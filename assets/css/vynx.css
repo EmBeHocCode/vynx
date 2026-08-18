@@ -680,8 +680,6 @@ input:focus-visible {
 
 .vynx-section {
     margin-bottom: 8rem;
-    content-visibility: auto;
-    contain-intrinsic-size: 720px;
 }
 
 .vynx-section-head {
@@ -3523,7 +3521,6 @@ input:focus-visible {
 @media (max-width: 900px) {
     .vynx-section {
         margin-bottom: 5.5rem;
-        contain-intrinsic-size: 620px;
     }
 
     .glass-card,
