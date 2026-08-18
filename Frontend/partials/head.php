@@ -34,7 +34,7 @@ $isLandingStylesheet = $stylesheetPath === 'assets/css/vynx-home.min.css';
     <link rel="icon" href="<?= vc_url('favicon.ico') ?>" sizes="any">
     <link rel="icon" type="image/png" href="<?= vc_url('assets/images/res/vynx-logo.png') ?>">
     <?php if ($isLandingStylesheet): ?>
-        <link rel="preload" href="<?= vc_url('assets/fonts/pixelify-sans-700.ttf') ?>" as="font" type="font/ttf" crossorigin>
+        <link rel="preload" href="<?= vc_url('assets/fonts/SVN-Determination%20Sans.ttf') ?>" as="font" type="font/ttf" crossorigin>
     <?php endif; ?>
     <?php if (!$isLandingStylesheet): ?>
         <link rel="preconnect" href="https://fonts.googleapis.com">
