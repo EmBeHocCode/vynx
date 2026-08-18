@@ -6,6 +6,11 @@ $assetVersion = static function (string $path): string {
     $absolutePath = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, ltrim($path, '/'));
     return file_exists($absolutePath) ? (string) filemtime($absolutePath) : '1';
 };
+$requestScheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+$requestHost = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
+$requestPath = strtok((string) ($_SERVER['REQUEST_URI'] ?? VC_BASE_URL), '?') ?: VC_BASE_URL;
+$canonicalUrl = $requestScheme . '://' . $requestHost . $requestPath;
+$logoUrl = $requestScheme . '://' . $requestHost . vc_url('assets/images/res/vynx-logo.png');
 ?>
 <!doctype html>
 <html class="dark" lang="vi">
@@ -14,6 +19,18 @@ $assetVersion = static function (string $path): string {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= vc_e($pageTitle) ?></title>
     <meta name="description" content="<?= vc_e($pageDescription) ?>">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#0a0c11">
+    <link rel="canonical" href="<?= vc_e($canonicalUrl) ?>">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="<?= vc_e($pageTitle) ?>">
+    <meta property="og:description" content="<?= vc_e($pageDescription) ?>">
+    <meta property="og:url" content="<?= vc_e($canonicalUrl) ?>">
+    <meta property="og:image" content="<?= vc_e($logoUrl) ?>">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <script src="<?= vc_url('assets/js/tailwind-config.js') ?>?v=<?= vc_e($assetVersion('assets/js/tailwind-config.js')) ?>"></script>
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
