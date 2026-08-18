@@ -7,19 +7,19 @@
             <p>Cloud VPS, ví thanh toán và MyVPS trong một tài khoản VynxCloud.</p>
         </div>
         <nav aria-label="Sản phẩm VynxCloud">
-            <h4>Sản phẩm</h4>
+            <p class="vynx-footer-heading">Sản phẩm</p>
             <a href="<?= vc_url('products/') ?>">Cloud VPS</a>
             <a href="<?= vc_url('#control') ?>">Quản lý MyVPS</a>
             <a href="<?= vc_url('#workflow') ?>">Quy trình sử dụng</a>
         </nav>
         <nav aria-label="Tài khoản người dùng">
-            <h4>Tài khoản</h4>
+            <p class="vynx-footer-heading">Tài khoản</p>
             <a href="<?= vc_url('auth/login.php') ?>">Đăng nhập</a>
             <a href="<?= vc_url('auth/register.php') ?>">Đăng ký</a>
             <a href="<?= vc_url('auth/forgot-password.php') ?>">Quên mật khẩu</a>
         </nav>
         <nav aria-label="Hỗ trợ VynxCloud">
-            <h4>Hỗ trợ</h4>
+            <p class="vynx-footer-heading">Hỗ trợ</p>
             <a href="<?= vc_url('#faq') ?>">FAQ</a>
             <a href="<?= vc_url('#support') ?>">Gửi góp ý</a>
             <a href="<?= vc_url('#control') ?>">Theo dõi VPS</a>

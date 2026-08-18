@@ -28,6 +28,8 @@ $logoUrl = $requestScheme . '://' . $requestHost . vc_url('assets/images/res/vyn
     <meta property="og:url" content="<?= vc_e($canonicalUrl) ?>">
     <meta property="og:image" content="<?= vc_e($logoUrl) ?>">
     <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="<?= vc_url('favicon.ico') ?>" sizes="any">
+    <link rel="icon" type="image/png" href="<?= vc_url('assets/images/res/vynx-logo.png') ?>">
     <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

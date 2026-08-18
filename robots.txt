@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: http://104.248.157.207:8089/sitemap.xml

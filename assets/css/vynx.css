@@ -4,6 +4,7 @@
     --vynx-border: #263241;
     --vynx-text: #e2e2e9;
     --vynx-pink: #ff006e;
+    --vynx-pink-action: #c90058;
     --vynx-green: #58cc02;
     --vynx-cyan: #3cd7ff;
 
@@ -71,7 +72,7 @@ input:focus-visible {
 }
 
 .btn-primary {
-    background-color: var(--vynx-pink);
+    background-color: var(--vynx-pink-action);
     color: white;
     transition: all 0.3s ease;
     position: relative;
@@ -1386,11 +1387,12 @@ input:focus-visible {
     font-size: 0.92rem;
 }
 
-.vynx-footer h4 {
+.vynx-footer-heading {
     margin: 0 0 12px;
     color: white;
     font-size: 0.86rem;
     letter-spacing: 0;
+    font-weight: 800;
 }
 
 .vynx-footer a {
@@ -3764,7 +3766,7 @@ input:focus-visible {
         border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
 
-    .vynx-footer h4 {
+    .vynx-footer-heading {
         width: 100%;
         margin: 0 0 2px;
         font-size: 0.78rem;
