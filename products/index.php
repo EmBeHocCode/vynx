@@ -34,21 +34,30 @@ vynx_render_layout(function (array $routes) use ($categories, $products, $select
 <main class="vynx-product-page">
     <section class="vynx-product-hero reveal active">
         <div class="vynx-product-hero-copy">
-            <span class="vynx-kicker">Cloud VPS Catalog</span>
-            <h1>Chọn gói VPS phù hợp cho website, API và dự án số.</h1>
-            <p>Danh sách gói được lấy từ cơ sở dữ liệu, giúp phần sản phẩm dễ quản lý, dễ mở rộng và không bị phụ thuộc vào dữ liệu viết cứng trong mã nguồn.</p>
+            <span class="vynx-kicker">VPS Catalog</span>
+            <h1><span>Chọn VPS theo</span><span>nhu cầu triển khai.</span></h1>
+            <p>So sánh CPU, RAM, SSD/NVMe và giá theo tháng ngay trong catalog. Mỗi gói đều có thông số rõ ràng để người dùng chọn nhanh, thanh toán ví và quản lý lại trong MyVPS.</p>
             <div class="vynx-product-trust">
-                <span><i></i>SSD/NVMe</span>
-                <span><i></i>Thông tin SSH</span>
-                <span><i></i>Quản lý MyVPS</span>
+                <span><i></i>Website</span>
+                <span><i></i>API nhỏ</span>
+                <span><i></i>Học Linux</span>
                 <span><i></i>Thanh toán ví</span>
             </div>
         </div>
-        <div class="vynx-product-terminal glass-card" aria-hidden="true">
-            <div><span></span><span></span><span></span></div>
-            <code>&gt; vynx catalog:list</code>
-            <code>&gt; filter --type cloud-vps</code>
-            <code>&gt; status: ready</code>
+        <div class="vynx-product-terminal glass-card" aria-label="Tóm tắt catalog VPS">
+            <div class="vynx-product-panel-top">
+                <span></span><span></span><span></span>
+                <b>Đang mở bán</b>
+            </div>
+            <p class="vynx-product-panel-label">Tổng quan catalog</p>
+            <strong><?= count($products) ?> gói VPS đang mở bán</strong>
+            <p class="vynx-product-panel-text">Catalog được tải từ database, có thể lọc theo danh mục, tìm theo tên gói và sắp xếp theo giá.</p>
+            <dl class="vynx-product-panel-list">
+                <div><dt>Danh mục</dt><dd><?= count($categories) ?></dd></div>
+                <div><dt>Bộ lọc</dt><dd>Search + sort</dd></div>
+                <div><dt>Sau mua</dt><dd>MyVPS</dd></div>
+            </dl>
+            <span class="vynx-product-panel-status"><i></i> Sẵn sàng thanh toán</span>
         </div>
     </section>
 
