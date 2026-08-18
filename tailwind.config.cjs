@@ -35,12 +35,12 @@ module.exports = {
         "margin-desktop": "48px"
       },
       fontFamily: {
-        "headline-lg": ["SVN Determination Sans", "Inter", "sans-serif"],
+        "headline-lg": ["Inter", "system-ui", "sans-serif"],
         "label-mono": ["JetBrains Mono", "monospace"],
         "body-lg": ["Inter", "sans-serif"],
         "body-md": ["Inter", "sans-serif"],
-        "headline-md": ["SVN Determination Sans", "Inter", "sans-serif"],
-        display: ["SVN Determination Sans", "Inter", "sans-serif"]
+        "headline-md": ["Inter", "system-ui", "sans-serif"],
+        display: ["Inter", "system-ui", "sans-serif"]
       },
       fontSize: {
         "headline-lg": ["clamp(1.75rem, 3vw, 2.5rem)", { lineHeight: "1.2", letterSpacing: "0", fontWeight: "700" }],

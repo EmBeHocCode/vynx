@@ -65,16 +65,8 @@ body {
     background-size: 24px 24px;
 }
 
-.font-display,
-.font-headline-lg,
-.font-headline-md,
 .vynx-hero-copy h1,
-.vynx-section-head h2,
-.vynx-control-copy h2,
-.vynx-faq-grid h2,
-.vynx-cta-panel h2,
-.vynx-price-card h3,
-.vynx-step-card h3 {
+.vynx-trust .text-headline-md {
     font-family: "SVN Determination Sans", Inter, system-ui, sans-serif;
 }
 
