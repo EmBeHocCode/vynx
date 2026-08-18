@@ -6,6 +6,7 @@
 assets/uploads/*
 !assets/uploads/.htaccess
 Backend/storage/*
+.deploy/
 
 # OS/editor noise
 Thumbs.db
