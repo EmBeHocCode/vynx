@@ -35,12 +35,12 @@ module.exports = {
         "margin-desktop": "48px"
       },
       fontFamily: {
-        "headline-lg": ["Inter", "sans-serif"],
+        "headline-lg": ["Pixelify Sans", "Inter", "sans-serif"],
         "label-mono": ["JetBrains Mono", "monospace"],
         "body-lg": ["Inter", "sans-serif"],
         "body-md": ["Inter", "sans-serif"],
-        "headline-md": ["Inter", "sans-serif"],
-        display: ["Inter", "sans-serif"]
+        "headline-md": ["Pixelify Sans", "Inter", "sans-serif"],
+        display: ["Pixelify Sans", "Inter", "sans-serif"]
       },
       fontSize: {
         "headline-lg": ["clamp(1.75rem, 3vw, 2.5rem)", { lineHeight: "1.2", letterSpacing: "0", fontWeight: "700" }],

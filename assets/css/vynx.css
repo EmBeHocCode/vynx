@@ -32,6 +32,22 @@
     src: url("../fonts/material-symbols-vynx.woff2") format("woff2");
 }
 
+@font-face {
+    font-family: "Pixelify Sans";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("../fonts/pixelify-sans-500.ttf") format("truetype");
+}
+
+@font-face {
+    font-family: "Pixelify Sans";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("../fonts/pixelify-sans-700.ttf") format("truetype");
+}
+
 * {
     box-sizing: border-box;
 }
@@ -47,6 +63,19 @@ body {
     overflow-x: hidden;
     background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
     background-size: 24px 24px;
+}
+
+.font-display,
+.font-headline-lg,
+.font-headline-md,
+.vynx-hero-copy h1,
+.vynx-section-head h2,
+.vynx-control-copy h2,
+.vynx-faq-grid h2,
+.vynx-cta-panel h2,
+.vynx-price-card h3,
+.vynx-step-card h3 {
+    font-family: "Pixelify Sans", Inter, system-ui, sans-serif;
 }
 
 a {
