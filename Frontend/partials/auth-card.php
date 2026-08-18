@@ -40,6 +40,7 @@ $authFormNote = [
 
             <span class="auth-eyebrow"><?= vc_e($authEyebrow) ?></span>
             <h1><?= vc_e($authTitle) ?></h1>
+            <span class="vynx-nightmare-line auth-nightmare-line">Secure Access Node</span>
             <p><?= vc_e($authLead) ?></p>
 
             <div class="auth-benefits" aria-label="Điểm nổi bật">

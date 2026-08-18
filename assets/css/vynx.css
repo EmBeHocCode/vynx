@@ -48,6 +48,14 @@
     src: url("../fonts/SVN-Determination%20Sans.ttf") format("truetype");
 }
 
+@font-face {
+    font-family: "Nightmare Codehack";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("../fonts/Nightmare%20Codehack.otf") format("opentype");
+}
+
 * {
     box-sizing: border-box;
 }
@@ -73,6 +81,37 @@ body {
 .vynx-hero-copy h1 {
     font-size: clamp(2.35rem, 4.55vw, 3.65rem);
     line-height: 1.15;
+}
+
+.vynx-nightmare-line {
+    width: fit-content;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: -6px;
+    color: rgba(226, 226, 233, 0.9);
+    font-family: "Nightmare Codehack", "JetBrains Mono", monospace;
+    font-size: clamp(1.25rem, 2.3vw, 2.15rem);
+    line-height: 1;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-shadow:
+        0 0 18px rgba(255, 0, 110, 0.28),
+        0 0 28px rgba(60, 215, 255, 0.16);
+}
+
+.vynx-nightmare-line::before {
+    content: "";
+    width: 34px;
+    height: 1px;
+    display: inline-block;
+    background: linear-gradient(90deg, var(--vynx-pink), var(--vynx-cyan));
+    box-shadow: 0 0 16px rgba(255, 0, 110, 0.55);
+}
+
+.auth-nightmare-line {
+    margin: 14px 0 2px;
+    font-size: clamp(1.35rem, 2.2vw, 2rem);
 }
 
 a {
@@ -3780,6 +3819,16 @@ input:focus-visible {
         line-height: 1.14;
         letter-spacing: 0;
         overflow-wrap: anywhere;
+    }
+
+    .vynx-nightmare-line {
+        max-width: 100%;
+        font-size: clamp(1.05rem, 5.4vw, 1.42rem);
+        letter-spacing: 0.04em;
+    }
+
+    .vynx-nightmare-line::before {
+        width: 22px;
     }
 
     .vynx-hero-copy p {

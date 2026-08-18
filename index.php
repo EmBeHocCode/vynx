@@ -18,6 +18,7 @@ vynx_render_layout(function (array $routes) use ($plans, $useCases, $controlItem
                 Triển khai VPS <span class="text-transparent bg-clip-text bg-gradient-to-r from-accent-pink to-tertiary">nhanh</span>,<br>
                 quản lý dễ,<br class="vynx-hero-mobile-break"> vận hành ổn định.
             </h1>
+            <span class="vynx-nightmare-line">Cloud Ops After Dark</span>
             <p class="font-body-lg text-body-lg text-on-surface-variant max-w-xl">
                 VynxCloud là nền tảng Cloud VPS dark-tech cho mua gói VPS, thanh toán ví, quản lý MyVPS và hỗ trợ người dùng. Tất cả được thiết kế để triển khai nhanh, quản lý dễ và vận hành ổn định.
             </p>
