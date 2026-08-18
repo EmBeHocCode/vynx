@@ -1,0 +1,137 @@
+<?php
+declare(strict_types=1);
+
+require __DIR__ . '/../Backend/config/site.php';
+require __DIR__ . '/../Frontend/layouts/layout.php';
+
+$selectedCategory = trim((string) ($_GET['category'] ?? ''));
+$searchQuery = trim((string) ($_GET['q'] ?? ''));
+$sort = trim((string) ($_GET['sort'] ?? 'featured'));
+$validSorts = ['featured', 'price_asc', 'price_desc', 'latest'];
+
+if (!in_array($sort, $validSorts, true)) {
+    $sort = 'featured';
+}
+
+$categories = [];
+$products = [];
+$catalogError = '';
+
+try {
+    $categories = vynx_catalog_categories();
+    $products = vynx_catalog_products([
+        'category' => $selectedCategory,
+        'q' => $searchQuery,
+        'sort' => $sort,
+    ]);
+} catch (Throwable $error) {
+    $catalogError = 'Chưa thể tải dữ liệu sản phẩm. Vui lòng kiểm tra database hoặc import file SQL catalog.';
+}
+
+vynx_render_layout(function (array $routes) use ($categories, $products, $selectedCategory, $searchQuery, $sort, $catalogError): void {
+?>
+
+<main class="vynx-product-page">
+    <section class="vynx-product-hero reveal active">
+        <div class="vynx-product-hero-copy">
+            <span class="vynx-kicker">Cloud VPS Catalog</span>
+            <h1>Chọn gói VPS phù hợp cho website, API và dự án số.</h1>
+            <p>Danh sách gói được lấy từ cơ sở dữ liệu, giúp phần sản phẩm dễ quản lý, dễ mở rộng và không bị phụ thuộc vào dữ liệu viết cứng trong mã nguồn.</p>
+            <div class="vynx-product-trust">
+                <span><i></i>SSD/NVMe</span>
+                <span><i></i>Thông tin SSH</span>
+                <span><i></i>Quản lý MyVPS</span>
+                <span><i></i>Thanh toán ví</span>
+            </div>
+        </div>
+        <div class="vynx-product-terminal glass-card" aria-hidden="true">
+            <div><span></span><span></span><span></span></div>
+            <code>&gt; vynx catalog:list</code>
+            <code>&gt; filter --type cloud-vps</code>
+            <code>&gt; status: ready</code>
+        </div>
+    </section>
+
+    <section class="vynx-product-toolbar glass-card" aria-label="Bộ lọc sản phẩm">
+        <form method="get" action="<?= vc_e($routes['products'] ?? vc_url('products/')) ?>">
+            <label>
+                <span>Tìm gói VPS</span>
+                <input type="search" name="q" value="<?= vc_e($searchQuery) ?>" placeholder="Nhập CPU, RAM, tên gói...">
+            </label>
+            <label>
+                <span>Danh mục</span>
+                <select name="category">
+                    <option value="">Tất cả danh mục</option>
+                    <?php foreach ($categories as $category): ?>
+                        <?php $slug = (string) ($category['slug'] ?? ''); ?>
+                        <option value="<?= vc_e($slug) ?>" <?= $selectedCategory === $slug ? 'selected' : '' ?>>
+                            <?= vc_e((string) ($category['name'] ?? 'Danh mục')) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <label>
+                <span>Sắp xếp</span>
+                <select name="sort">
+                    <option value="featured" <?= $sort === 'featured' ? 'selected' : '' ?>>Nổi bật</option>
+                    <option value="price_asc" <?= $sort === 'price_asc' ? 'selected' : '' ?>>Giá tăng dần</option>
+                    <option value="price_desc" <?= $sort === 'price_desc' ? 'selected' : '' ?>>Giá giảm dần</option>
+                    <option value="latest" <?= $sort === 'latest' ? 'selected' : '' ?>>Mới nhất</option>
+                </select>
+            </label>
+            <button class="btn-primary" type="submit">
+                <span class="material-symbols-outlined" aria-hidden="true">filter_alt</span>
+                Lọc
+            </button>
+        </form>
+    </section>
+
+    <?php if ($catalogError !== ''): ?>
+        <section class="vynx-product-empty glass-card">
+            <span class="material-symbols-outlined" aria-hidden="true">database</span>
+            <h2>Chưa có dữ liệu catalog</h2>
+            <p><?= vc_e($catalogError) ?></p>
+        </section>
+    <?php elseif ($products === []): ?>
+        <section class="vynx-product-empty glass-card">
+            <span class="material-symbols-outlined" aria-hidden="true">search_off</span>
+            <h2>Không tìm thấy gói phù hợp</h2>
+            <p>Thử bỏ bớt bộ lọc hoặc nhập từ khóa ngắn hơn để xem lại toàn bộ gói VPS.</p>
+            <a class="btn-secondary vynx-small-btn" href="<?= vc_e($routes['products'] ?? vc_url('products/')) ?>">Xem tất cả gói</a>
+        </section>
+    <?php else: ?>
+        <section class="vynx-product-grid" aria-label="Danh sách gói VPS">
+            <?php foreach ($products as $product): ?>
+                <?php $primarySpecs = vynx_product_primary_specs($product); ?>
+                <article class="vynx-product-card glass-card <?= !empty($product['is_featured']) ? 'is-featured' : '' ?>">
+                    <div class="vynx-product-card-head">
+                        <span><?= vc_e((string) ($product['badge'] ?: $product['category_name'] ?? 'Cloud VPS')) ?></span>
+                        <?php if (!empty($product['is_featured'])): ?><b>Bán chạy</b><?php endif; ?>
+                    </div>
+                    <h2><?= vc_e((string) $product['name']) ?></h2>
+                    <p><?= vc_e((string) ($product['short_description'] ?? 'Gói Cloud VPS cho nhu cầu triển khai thực tế.')) ?></p>
+                    <div class="vynx-product-price">
+                        <strong><?= vc_e(vynx_money((float) $product['price'])) ?></strong>
+                        <span>/tháng</span>
+                    </div>
+                    <div class="vynx-product-specs">
+                        <?php foreach ($primarySpecs as $label => $value): ?>
+                            <span><small><?= vc_e($label) ?></small><b><?= vc_e($value) ?></b></span>
+                        <?php endforeach; ?>
+                    </div>
+                    <div class="vynx-product-actions">
+                        <a class="btn-primary" href="<?= vc_e(vc_url('products/show.php?id=' . (int) $product['id'])) ?>">Xem chi tiết</a>
+                        <a class="btn-secondary" href="<?= vc_e($routes['login'] ?? vc_url('auth/login.php')) ?>">Mua gói</a>
+                    </div>
+                </article>
+            <?php endforeach; ?>
+        </section>
+    <?php endif; ?>
+</main>
+
+<?php
+}, [
+    'title' => 'Sản phẩm Cloud VPS - VynxCloud',
+    'description' => 'Danh sách gói Cloud VPS VynxCloud lấy dữ liệu từ cơ sở dữ liệu.',
+    'body_class' => 'font-body-md text-body-md antialiased selection:bg-accent-pink selection:text-white min-h-screen flex flex-col',
+]);
