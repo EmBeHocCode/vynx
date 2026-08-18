@@ -27,12 +27,13 @@ if (!function_exists('vynx_routes')) {
 if (!function_exists('vynx_render_layout')) {
     function vynx_render_layout(callable $contentRenderer, array $options = []): void
     {
-        global $site, $pageTitle, $pageDescription, $bodyClass, $layoutRoutes, $layoutShowHeader;
+        global $site, $pageTitle, $pageDescription, $bodyClass, $stylesheetPath, $layoutRoutes, $layoutShowHeader;
 
         $layoutRoutes = vynx_routes();
         $pageTitle = (string) ($options['title'] ?? ($pageTitle ?? $site['name']));
         $pageDescription = (string) ($options['description'] ?? ($pageDescription ?? $site['description']));
         $bodyClass = (string) ($options['body_class'] ?? ($bodyClass ?? ''));
+        $stylesheetPath = (string) ($options['stylesheet'] ?? ($stylesheetPath ?? 'assets/css/vynx-bundle.min.css'));
         $layoutShowHeader = (bool) ($options['show_header'] ?? true);
 
         require dirname(__DIR__) . '/partials/head.php';

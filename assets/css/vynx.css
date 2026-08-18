@@ -24,12 +24,21 @@
     --vynx-avatar-frame-shift-y: 0px;
 }
 
+@font-face {
+    font-family: "Material Symbols Outlined";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("../fonts/material-symbols-vynx.woff2") format("woff2");
+}
+
 * {
     box-sizing: border-box;
 }
 
 html {
     scroll-behavior: smooth;
+    overflow-x: hidden;
 }
 
 body {
@@ -55,6 +64,23 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible {
     outline: 3px solid rgba(60, 215, 255, 0.75);
+}
+
+.material-symbols-outlined {
+    width: 1em;
+    display: inline-block;
+    overflow: hidden;
+    direction: ltr;
+    font-family: "Material Symbols Outlined", sans-serif;
+    font-size: 24px;
+    font-style: normal;
+    font-weight: normal;
+    letter-spacing: 0;
+    line-height: 1;
+    text-transform: none;
+    white-space: nowrap;
+    word-wrap: normal;
+    font-feature-settings: "liga";
 }
 
 .glass-card {
@@ -156,6 +182,10 @@ input:focus-visible {
     align-items: center;
     flex: 0 0 auto;
     min-width: 0;
+}
+
+.vynx-hero-mobile-break {
+    display: none;
 }
 
 .vynx-header-logo {
@@ -3683,6 +3713,7 @@ input:focus-visible {
     }
 
     main {
+        width: 100%;
         max-width: 100vw;
         overflow-x: hidden;
     }
@@ -3696,42 +3727,70 @@ input:focus-visible {
     }
 
     .vynx-hero-copy {
-        width: min(100%, calc(100vw - 32px));
-        max-width: 100%;
+        width: 320px !important;
+        max-width: min(100%, calc(100vw - 48px)) !important;
+        min-width: 0;
+    }
+
+    .vynx-hero-mobile-break {
+        display: block;
+    }
+
+    .vynx-hero-copy > * {
+        max-width: 100% !important;
         min-width: 0;
     }
 
     .vynx-hero-copy h1 {
-        width: min(100%, calc(100vw - 32px));
-        max-width: calc(100vw - 32px);
-        font-size: clamp(2.65rem, 11vw, 3.1rem);
+        width: 100% !important;
+        max-width: 100% !important;
+        font-size: clamp(2.2rem, 9.4vw, 2.65rem);
         line-height: 1.08;
-        letter-spacing: -0.035em;
+        letter-spacing: 0;
         overflow-wrap: anywhere;
     }
 
     .vynx-hero-copy p {
-        width: min(100%, calc(100vw - 32px));
-        max-width: calc(100vw - 32px);
+        width: 100% !important;
+        max-width: 100% !important;
+        font-size: 0.98rem;
         overflow-wrap: anywhere;
     }
 
     .vynx-hero-actions {
         display: grid !important;
         grid-template-columns: 1fr;
-        width: min(100%, calc(100vw - 32px));
-        max-width: calc(100vw - 32px);
+        width: 320px !important;
+        max-width: min(100%, calc(100vw - 48px)) !important;
     }
 
     .vynx-hero-actions > a {
         width: 100%;
-        max-width: calc(100vw - 32px);
+        max-width: 100%;
         justify-content: center;
     }
 
     .vynx-trust {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         align-items: flex-start;
-        flex-wrap: wrap;
+        gap: 12px !important;
+        width: 320px !important;
+        max-width: min(100%, calc(100vw - 48px)) !important;
+    }
+
+    .vynx-trust > div {
+        min-width: 0;
+    }
+
+    .vynx-trust .text-headline-md {
+        font-size: 1.28rem;
+        line-height: 1.15;
+    }
+
+    .vynx-trust .text-label-mono {
+        font-size: 0.68rem;
+        letter-spacing: 0.04em;
     }
 
     .vynx-section-head h2,
