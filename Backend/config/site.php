@@ -1,7 +1,23 @@
 <?php
 declare(strict_types=1);
 
-const VC_BASE_URL = '/VynxCloud/';
+function vc_detect_base_url(): string
+{
+    $configured = getenv('VYNX_BASE_URL');
+    if (is_string($configured) && trim($configured) !== '') {
+        $base = '/' . trim($configured, '/') . '/';
+        return $base === '//' ? '/' : $base;
+    }
+
+    $scriptName = (string) ($_SERVER['SCRIPT_NAME'] ?? '');
+    if (str_starts_with($scriptName, '/VynxCloud/')) {
+        return '/VynxCloud/';
+    }
+
+    return '/';
+}
+
+define('VC_BASE_URL', vc_detect_base_url());
 
 function vc_url(string $path = ''): string
 {
