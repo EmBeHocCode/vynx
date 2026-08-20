@@ -319,6 +319,17 @@ if (vynx_is_post()) {
             vynx_flash('success', 'Đã đổi mật khẩu tài khoản.');
             $redirectToTab('security');
         }
+
+        if ($action === 'wallet_deposit_demo') {
+            $amount = (float) ($_POST['amount'] ?? 0);
+            if (!vynx_create_wallet_deposit((int) $user['id'], $amount, 'Nạp ví VynxCloud')) {
+                vynx_flash('danger', 'Chưa nạp được ví, vui lòng chọn số tiền hợp lệ.');
+                $redirectToTab('wallet');
+            }
+
+            vynx_flash('success', 'Đã nạp ví thành công.');
+            $redirectToTab('wallet');
+        }
     } catch (Throwable $exception) {
         vynx_flash('danger', 'Chưa xử lý được thao tác profile. Vui lòng kiểm tra database rồi thử lại.');
         $redirectToTab($activeTab);
@@ -332,8 +343,20 @@ $avatarFrameUrl = vynx_avatar_frame_url($avatarFrame);
 $avatarFrameKey = $avatarFrame !== '' ? preg_replace('/[^a-z0-9_-]/i', '-', pathinfo($avatarFrame, PATHINFO_FILENAME)) : '';
 $avatarScale = max(0.78, min(1.24, (float) ($user['avatar_scale'] ?? 1)));
 $isAdmin = strtolower((string) ($user['role'] ?? 'user')) === 'admin';
+$walletTransactions = [];
+$orders = [];
+$vpsServices = [];
+try {
+    $walletTransactions = vynx_user_wallet_transactions((int) $user['id'], 12);
+    $orders = vynx_user_orders((int) $user['id'], 12);
+    $vpsServices = vynx_user_vps_services((int) $user['id'], 12);
+} catch (Throwable) {
+    $walletTransactions = [];
+    $orders = [];
+    $vpsServices = [];
+}
 
-vynx_render_layout(function (array $routes) use ($user, $activeTab, $profileTabs, $tabDescriptions, $frameAssets, $avatarUrl, $avatarFrame, $avatarFrameUrl, $avatarFrameKey, $avatarScale, $isAdmin): void {
+vynx_render_layout(function (array $routes) use ($user, $activeTab, $profileTabs, $tabDescriptions, $frameAssets, $avatarUrl, $avatarFrame, $avatarFrameUrl, $avatarFrameKey, $avatarScale, $isAdmin, $walletTransactions, $orders, $vpsServices): void {
     $genderLabels = [
         'unknown' => 'Chưa cập nhật',
         'male' => 'Nam',
@@ -343,6 +366,8 @@ vynx_render_layout(function (array $routes) use ($user, $activeTab, $profileTabs
     $walletBalance = (float) ($user['wallet_balance'] ?? 0);
     $createdLabel = !empty($user['created_at']) ? date('d.m.Y', strtotime((string) $user['created_at'])) : 'Chưa rõ';
     $lastLoginLabel = !empty($user['last_login_at']) ? date('d/m/Y H:i', strtotime((string) $user['last_login_at'])) : 'Chưa có';
+    $activeVpsCount = count(array_filter($vpsServices, static fn (array $item): bool => (string) ($item['status'] ?? '') === 'completed'));
+    $attentionCount = count(array_filter($vpsServices, static fn (array $item): bool => in_array((string) ($item['status'] ?? ''), ['processing', 'paid', 'failed'], true)));
 ?>
 <main class="vynx-account-page" data-account-shell>
     <aside class="vynx-account-sidebar" aria-label="Account Center">
@@ -430,13 +455,13 @@ vynx_render_layout(function (array $routes) use ($user, $activeTab, $profileTabs
 
                 <article class="vynx-account-card glass-card">
                     <h3>VPS đang dùng</h3>
-                    <strong>0</strong>
-                    <p>Chưa có VPS đang sử dụng.</p>
+                    <strong><?= number_format($activeVpsCount) ?></strong>
+                    <p><?= $activeVpsCount > 0 ? 'Dịch vụ đã sẵn sàng trong MyVPS.' : 'Chưa có VPS đã hoàn tất setup.' ?></p>
                 </article>
                 <article class="vynx-account-card glass-card">
                     <h3>Cần chú ý</h3>
-                    <strong>0</strong>
-                    <p>Hiện chưa có cảnh báo mới.</p>
+                    <strong><?= number_format($attentionCount) ?></strong>
+                    <p><?= $attentionCount > 0 ? 'Có đơn VPS đang chờ setup hoặc cần kiểm tra.' : 'Hiện chưa có cảnh báo mới.' ?></p>
                 </article>
                 <article class="vynx-account-card glass-card">
                     <h3>Thao tác nhanh</h3>
@@ -652,6 +677,101 @@ vynx_render_layout(function (array $routes) use ($user, $activeTab, $profileTabs
                 </div>
                 <button class="btn-primary vynx-profile-submit" type="submit">Đổi mật khẩu</button>
             </form>
+        <?php elseif ($activeTab === 'wallet'): ?>
+            <section class="vynx-account-grid">
+                <article class="vynx-account-card vynx-account-card--wide glass-card">
+                    <h3>Ví điện tử</h3>
+                    <p>Số dư dùng để thanh toán gói VPS và lưu lại biến động sau mỗi lần nạp hoặc mua dịch vụ.</p>
+                    <div class="vynx-wallet-balance">
+                        <span>Số dư hiện tại</span>
+                        <strong><?= vc_e(vynx_money($walletBalance)) ?></strong>
+                    </div>
+                    <form class="vynx-wallet-deposit" method="post" action="<?= vc_e(vc_url('profile/index.php?tab=wallet')) ?>">
+                        <?= vynx_csrf_field() ?>
+                        <input type="hidden" name="profile_action" value="wallet_deposit_demo">
+                        <label for="deposit_amount">Nạp ví nhanh</label>
+                        <div>
+                            <select id="deposit_amount" name="amount">
+                                <option value="50000">50.000đ</option>
+                                <option value="100000">100.000đ</option>
+                                <option value="300000">300.000đ</option>
+                                <option value="500000">500.000đ</option>
+                                <option value="1000000">1.000.000đ</option>
+                            </select>
+                            <button class="btn-primary" type="submit">Nạp ví</button>
+                        </div>
+                    </form>
+                </article>
+                <article class="vynx-account-card glass-card">
+                    <h3>Giao dịch gần đây</h3>
+                    <?php if ($walletTransactions === []): ?>
+                        <div class="vynx-empty-state is-compact"><span class="material-symbols-outlined">payments</span><strong>Chưa có giao dịch</strong></div>
+                    <?php else: ?>
+                        <div class="vynx-account-list">
+                            <?php foreach ($walletTransactions as $transaction): ?>
+                                <a href="<?= vc_e(vc_url('profile/index.php?tab=wallet')) ?>">
+                                    <span>
+                                        <b><?= vc_e((string) ($transaction['description'] ?? 'Giao dịch ví')) ?></b>
+                                        <small><?= vc_e((string) ($transaction['transaction_code'] ?? '')) ?> · <?= vc_e(date('d/m/Y H:i', strtotime((string) ($transaction['created_at'] ?? 'now')))) ?></small>
+                                    </span>
+                                    <strong class="<?= (string) ($transaction['direction'] ?? 'credit') === 'credit' ? 'is-credit' : 'is-debit' ?>">
+                                        <?= (string) ($transaction['direction'] ?? 'credit') === 'credit' ? '+' : '-' ?><?= vc_e(vynx_money((float) ($transaction['amount'] ?? 0))) ?>
+                                    </strong>
+                                </a>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+                </article>
+            </section>
+        <?php elseif ($activeTab === 'orders'): ?>
+            <section class="vynx-account-card vynx-account-card--full glass-card">
+                <h3>Lịch sử đơn hàng</h3>
+                <p>Theo dõi đơn đã thanh toán, trạng thái setup và chi tiết gói VPS đã mua.</p>
+                <?php if ($orders === []): ?>
+                    <div class="vynx-empty-state"><span class="material-symbols-outlined">receipt_long</span><strong>Chưa có đơn hàng</strong><small>Khi mua gói VPS, đơn sẽ xuất hiện tại đây.</small></div>
+                <?php else: ?>
+                    <div class="vynx-account-table">
+                        <?php foreach ($orders as $order): ?>
+                            <a href="<?= vc_e(vc_url('profile/order.php?id=' . (int) $order['id'])) ?>">
+                                <span><b><?= vc_e((string) ($order['order_code'] ?? 'ORD')) ?></b><small><?= vc_e((string) ($order['product_name'] ?? 'Cloud VPS')) ?></small></span>
+                                <span><?= vc_e(vynx_money((float) ($order['total_amount'] ?? 0))) ?></span>
+                                <span class="vynx-status-pill <?= vc_e(vynx_order_status_class((string) ($order['status'] ?? 'processing'))) ?>"><?= vc_e(vynx_order_status_label((string) ($order['status'] ?? 'processing'))) ?></span>
+                                <span><?= vc_e(date('d/m/Y', strtotime((string) ($order['created_at'] ?? 'now')))) ?></span>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </section>
+        <?php elseif ($activeTab === 'vps'): ?>
+            <section class="vynx-account-card vynx-account-card--full glass-card">
+                <h3>My VPS</h3>
+                <p>Quản lý các gói VPS đã mua, trạng thái setup, cấu hình và thông tin kết nối khi dịch vụ sẵn sàng.</p>
+                <?php if ($vpsServices === []): ?>
+                    <div class="vynx-empty-state"><span class="material-symbols-outlined">dns</span><strong>Chưa có VPS</strong><small>Chọn một gói VPS để bắt đầu tạo dịch vụ.</small><a class="btn-primary vynx-small-btn" href="<?= vc_e(vc_url('products/')) ?>">Xem gói VPS</a></div>
+                <?php else: ?>
+                    <div class="vynx-vps-list">
+                        <?php foreach ($vpsServices as $vps): ?>
+                            <article>
+                                <div class="vynx-vps-list-head">
+                                    <span class="material-symbols-outlined" aria-hidden="true">storage</span>
+                                    <div>
+                                        <h4><?= vc_e((string) ($vps['hostname'] ?: $vps['product_name'] ?? 'Cloud VPS')) ?></h4>
+                                        <p><?= vc_e((string) ($vps['product_name'] ?? 'Cloud VPS')) ?> · <?= vc_e((string) ($vps['order_code'] ?? '')) ?></p>
+                                    </div>
+                                    <b class="vynx-status-pill <?= vc_e(vynx_order_status_class((string) ($vps['status'] ?? 'processing'))) ?>"><?= vc_e(vynx_order_status_label((string) ($vps['status'] ?? 'processing'))) ?></b>
+                                </div>
+                                <div class="vynx-vps-spec-row">
+                                    <span><small>CPU</small><b><?= vc_e((string) ($vps['vps_cpu'] ?? 'Theo gói')) ?></b></span>
+                                    <span><small>RAM</small><b><?= vc_e((string) ($vps['vps_ram'] ?? 'Theo gói')) ?></b></span>
+                                    <span><small>Disk</small><b><?= vc_e((string) ($vps['vps_disk'] ?? 'Theo gói')) ?></b></span>
+                                    <span><small>OS</small><b><?= vc_e((string) ($vps['os'] ?? 'Ubuntu')) ?></b></span>
+                                </div>
+                                <a class="btn-secondary vynx-small-btn" href="<?= vc_e(vc_url('profile/order.php?id=' . (int) $vps['id'])) ?>">Xem chi tiết setup</a>
+                            </article>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </section>
         <?php else: ?>
             <section class="vynx-account-card glass-card">
                 <h3><?= vc_e($profileTabs[$activeTab]['label']) ?></h3>

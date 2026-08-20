@@ -12,5 +12,5 @@ vynx_logout_user();
 
 session_name('VYNXSESSID');
 session_start();
-vynx_flash('success', 'Em đã đăng xuất khỏi VynxCloud.');
+vynx_flash('success', 'Bạn đã đăng xuất khỏi VynxCloud.');
 vynx_redirect();

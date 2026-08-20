@@ -1,0 +1,71 @@
+USE vynxcloud;
+
+CREATE TABLE IF NOT EXISTS orders (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    order_code VARCHAR(60) NOT NULL UNIQUE,
+    product_id INT NULL,
+    product_name VARCHAR(180) NULL,
+    total_amount DECIMAL(15,2) NOT NULL DEFAULT 0,
+    billing_months INT NOT NULL DEFAULT 1,
+    status ENUM('pending','paid','processing','completed','cancelled','failed') NOT NULL DEFAULT 'processing',
+    vps_cpu VARCHAR(40) NULL,
+    vps_ram VARCHAR(40) NULL,
+    vps_disk VARCHAR(60) NULL,
+    vps_bandwidth VARCHAR(80) NULL,
+    vps_price DECIMAL(15,2) NULL,
+    os VARCHAR(120) NULL,
+    hostname VARCHAR(120) NULL,
+    server_ip VARCHAR(45) NULL,
+    ssh_username VARCHAR(80) NULL,
+    ssh_port INT NULL,
+    vps_region VARCHAR(80) NULL,
+    setup_note TEXT NULL,
+    activated_at DATETIME NULL,
+    expires_at DATETIME NULL,
+    completed_at DATETIME NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    CONSTRAINT fk_orders_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_orders_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL,
+    INDEX idx_orders_user_created (user_id, created_at),
+    INDEX idx_orders_status (status),
+    INDEX idx_orders_vps_lifecycle (status, expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS order_items (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    order_id INT NOT NULL,
+    product_id INT NULL,
+    product_name VARCHAR(180) NULL,
+    quantity INT NOT NULL DEFAULT 1,
+    unit_price DECIMAL(15,2) NOT NULL DEFAULT 0,
+    total_price DECIMAL(15,2) NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_order_items_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+    CONSTRAINT fk_order_items_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL,
+    INDEX idx_order_items_order (order_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS wallet_transactions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    transaction_code VARCHAR(60) NOT NULL UNIQUE,
+    transaction_type ENUM('deposit','spend','refund','adjustment') NOT NULL DEFAULT 'deposit',
+    payment_method VARCHAR(40) NOT NULL DEFAULT 'wallet',
+    direction ENUM('credit','debit') NOT NULL DEFAULT 'credit',
+    amount DECIMAL(15,2) NOT NULL DEFAULT 0,
+    balance_before DECIMAL(15,2) NOT NULL DEFAULT 0,
+    balance_after DECIMAL(15,2) NOT NULL DEFAULT 0,
+    status ENUM('pending','completed','failed') NOT NULL DEFAULT 'completed',
+    description VARCHAR(255) NULL,
+    provider VARCHAR(40) NULL,
+    external_reference VARCHAR(120) NULL,
+    completed_at DATETIME NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_wallet_transactions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_wallet_user_created (user_id, created_at),
+    INDEX idx_wallet_status_type (status, transaction_type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

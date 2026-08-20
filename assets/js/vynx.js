@@ -1,10 +1,21 @@
 const mobileMenuBtn = document.getElementById("mobile-menu-btn");
 const mobileMenu = document.getElementById("mobile-menu");
+const siteHeader = document.querySelector("[data-site-header]");
+
+if (siteHeader) {
+    const setHeaderScrollState = () => {
+        siteHeader.classList.toggle("is-scrolled", window.scrollY > 18);
+    };
+
+    setHeaderScrollState();
+    window.addEventListener("scroll", setHeaderScrollState, { passive: true });
+}
 
 if (mobileMenuBtn && mobileMenu) {
     const setMobileMenuState = (isOpen) => {
         mobileMenu.classList.toggle("hidden", !isOpen);
         mobileMenu.classList.toggle("is-open", isOpen);
+        mobileMenuBtn.classList.toggle("is-open", isOpen);
         mobileMenu.setAttribute("aria-hidden", String(!isOpen));
         document.body.classList.toggle("vynx-menu-open", isOpen);
         mobileMenuBtn.setAttribute("aria-expanded", String(isOpen));
@@ -504,3 +515,27 @@ document.querySelectorAll(".vynx-frame-delete").forEach((button) => {
         }
     });
 });
+
+const checkoutSummary = document.querySelector("[data-unit-price]");
+
+if (checkoutSummary) {
+    const unitPrice = Number.parseFloat(checkoutSummary.dataset.unitPrice || "0");
+    const totalTarget = checkoutSummary.querySelector("[data-checkout-total]");
+    const monthsTarget = checkoutSummary.querySelector("[data-checkout-months]");
+    const formatter = new Intl.NumberFormat("vi-VN");
+
+    document.querySelectorAll("[data-checkout-billing] input[type='radio']").forEach((radio) => {
+        radio.addEventListener("change", () => {
+            document.querySelectorAll("[data-checkout-billing] label").forEach((label) => label.classList.remove("active"));
+            radio.closest("label")?.classList.add("active");
+
+            const months = Number.parseInt(radio.dataset.months || radio.value || "1", 10);
+            if (monthsTarget) {
+                monthsTarget.textContent = `${months} tháng`;
+            }
+            if (totalTarget) {
+                totalTarget.textContent = `${formatter.format(unitPrice * months)}đ`;
+            }
+        });
+    });
+}

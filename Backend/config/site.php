@@ -32,6 +32,7 @@ function vc_e(string $value): string
 require_once __DIR__ . '/database.php';
 require_once dirname(__DIR__) . '/helpers/auth.php';
 require_once dirname(__DIR__) . '/helpers/products.php';
+require_once dirname(__DIR__) . '/helpers/orders.php';
 
 $site = [
     'name' => 'VynxCloud',

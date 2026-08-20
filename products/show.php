@@ -47,7 +47,7 @@ vynx_render_layout(function (array $routes) use ($product, $related): void {
                 <span>Giá gói</span>
                 <strong><?= vc_e(vynx_money((float) $product['price'])) ?></strong>
                 <small>/tháng</small>
-                <a class="btn-primary" href="<?= vc_e($routes['login'] ?? vc_url('auth/login.php')) ?>">Mua gói VPS</a>
+                <a class="btn-primary" href="<?= vc_e(vc_url('checkout/index.php?product_id=' . (int) $product['id'])) ?>">Mua gói VPS</a>
                 <a class="btn-secondary" href="<?= vc_e($routes['products'] ?? vc_url('products/')) ?>">Xem gói khác</a>
             </aside>
         </section>
@@ -67,10 +67,10 @@ vynx_render_layout(function (array $routes) use ($product, $related): void {
             <article class="glass-card">
                 <h2>Luồng sử dụng sau khi mua</h2>
                 <ol class="vynx-product-flow">
-                    <li>Đăng nhập tài khoản và nạp ví nếu cần.</li>
-                    <li>Chọn gói VPS, kiểm tra cấu hình và xác nhận thanh toán.</li>
-                    <li>Hệ thống ghi nhận đơn, sau đó thông tin VPS được cập nhật vào MyVPS.</li>
-                    <li>Người dùng xem IP, tài khoản SSH, thời hạn và trạng thái dịch vụ trong profile.</li>
+                    <li>Đăng nhập tài khoản, kiểm tra ví và chọn chu kỳ sử dụng.</li>
+                    <li>Xác nhận thanh toán để hệ thống tạo đơn VPS và trừ số dư ví.</li>
+                    <li>Đơn chuyển sang trạng thái đang setup để chờ cập nhật thông tin máy chủ.</li>
+                    <li>Khi VPS sẵn sàng, bạn theo dõi IP, SSH, thời hạn và trạng thái trong MyVPS.</li>
                 </ol>
             </article>
         </section>

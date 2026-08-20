@@ -209,6 +209,17 @@ function vynx_require_auth(): array
 {
     $user = vynx_current_user();
     if ($user === null) {
+        $requestUri = (string) ($_SERVER['REQUEST_URI'] ?? '');
+        if ($requestUri !== '') {
+            $path = $requestUri;
+            if (str_starts_with($path, VC_BASE_URL)) {
+                $path = substr($path, strlen(VC_BASE_URL));
+            }
+            $path = ltrim($path, '/');
+            if ($path !== '' && !str_starts_with($path, 'auth/')) {
+                $_SESSION['intended_path'] = $path;
+            }
+        }
         vynx_flash('warning', 'Vui lòng đăng nhập để vào khu vực tài khoản.');
         vynx_redirect('auth/login.php');
     }

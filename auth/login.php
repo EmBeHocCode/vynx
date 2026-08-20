@@ -43,8 +43,10 @@ if (vynx_is_post()) {
         vynx_login_user($user, !empty($_POST['remember']));
         vynx_db()->prepare('UPDATE users SET last_login_at = NOW(), updated_at = NOW() WHERE id = :id')->execute(['id' => (int) $user['id']]);
         vynx_old_clear();
+        $intendedPath = (string) ($_SESSION['intended_path'] ?? '');
+        unset($_SESSION['intended_path']);
         vynx_flash('success', 'Đăng nhập thành công. Chào mừng bạn quay lại VynxCloud.');
-        vynx_redirect('profile/index.php');
+        vynx_redirect($intendedPath !== '' ? $intendedPath : 'profile/index.php');
     } catch (Throwable $exception) {
         vynx_flash('danger', 'Chưa kết nối được database. Vui lòng import Backend/database/schema.sql rồi thử lại.');
         vynx_redirect('auth/login.php');

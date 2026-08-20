@@ -24,7 +24,7 @@ $authFormTitle = [
 $authFormNote = [
     'login' => 'Nhập thông tin để quay lại khu vực quản lý VPS, ví và lịch sử dịch vụ.',
     'register' => 'Tạo tài khoản để mua VPS, lưu đơn hàng và nhận thông tin kết nối SSH.',
-    'forgot' => 'Nhập email đã đăng ký, hệ thống sẽ mô phỏng bước gửi hướng dẫn đặt lại mật khẩu.',
+    'forgot' => 'Nhập email đã đăng ký để tạo yêu cầu đặt lại mật khẩu.',
 ][$authType] ?? $authLead;
 ?>
 <main class="auth-page">

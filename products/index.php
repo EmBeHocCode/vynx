@@ -25,7 +25,7 @@ try {
         'sort' => $sort,
     ]);
 } catch (Throwable $error) {
-    $catalogError = 'Chưa thể tải dữ liệu sản phẩm. Vui lòng kiểm tra database hoặc import file SQL catalog.';
+    $catalogError = 'Danh sách gói VPS hiện chưa sẵn sàng. Vui lòng thử lại sau hoặc liên hệ hỗ trợ để kiểm tra.';
 }
 
 vynx_render_layout(function (array $routes) use ($categories, $products, $selectedCategory, $searchQuery, $sort, $catalogError): void {
@@ -97,8 +97,8 @@ vynx_render_layout(function (array $routes) use ($categories, $products, $select
 
     <?php if ($catalogError !== ''): ?>
         <section class="vynx-product-empty glass-card">
-            <span class="material-symbols-outlined" aria-hidden="true">database</span>
-            <h2>Chưa có dữ liệu catalog</h2>
+            <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>
+            <h2>Chưa hiển thị được gói VPS</h2>
             <p><?= vc_e($catalogError) ?></p>
         </section>
     <?php elseif ($products === []): ?>
@@ -130,7 +130,7 @@ vynx_render_layout(function (array $routes) use ($categories, $products, $select
                     </div>
                     <div class="vynx-product-actions">
                         <a class="btn-primary" href="<?= vc_e(vc_url('products/show.php?id=' . (int) $product['id'])) ?>">Xem chi tiết</a>
-                        <a class="btn-secondary" href="<?= vc_e($routes['login'] ?? vc_url('auth/login.php')) ?>">Mua gói</a>
+                        <a class="btn-secondary" href="<?= vc_e(vc_url('checkout/index.php?product_id=' . (int) $product['id'])) ?>">Mua gói</a>
                     </div>
                 </article>
             <?php endforeach; ?>
@@ -141,6 +141,6 @@ vynx_render_layout(function (array $routes) use ($categories, $products, $select
 <?php
 }, [
     'title' => 'Sản phẩm Cloud VPS - VynxCloud',
-    'description' => 'Danh sách gói Cloud VPS VynxCloud lấy dữ liệu từ cơ sở dữ liệu.',
+    'description' => 'Danh sách gói Cloud VPS VynxCloud cho website, API, học Linux và dự án cá nhân.',
     'body_class' => 'font-body-md text-body-md antialiased selection:bg-accent-pink selection:text-white min-h-screen flex flex-col',
 ]);

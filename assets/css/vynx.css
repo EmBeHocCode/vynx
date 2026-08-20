@@ -121,14 +121,40 @@ a {
 
 button,
 a,
-input {
+input,
+select,
+textarea {
     outline-offset: 4px;
 }
 
 button:focus-visible,
 a:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
     outline: 3px solid rgba(60, 215, 255, 0.75);
+}
+
+select {
+    color-scheme: dark;
+    color: var(--vynx-text);
+    background-color: #121722;
+}
+
+select option,
+select optgroup {
+    color: var(--vynx-text);
+    background: #121722;
+}
+
+select option:checked {
+    color: #ffffff;
+    background: #243045;
+}
+
+select option:hover {
+    color: #ffffff;
+    background: #1d2636;
 }
 
 .material-symbols-outlined {
@@ -156,10 +182,50 @@ input:focus-visible {
 }
 
 .glass-nav {
-    background: rgba(17, 24, 39, 0.85);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    height: auto;
+    padding: 10px 16px;
+    background: transparent;
+    border-bottom: 0;
+    box-shadow: none;
+    transition: padding 260ms ease, transform 260ms ease;
+}
+
+.glass-nav > div {
+    width: min(100%, 1440px);
+    min-height: 72px;
+    height: 72px;
+    border: 1px solid transparent;
+    border-radius: 26px;
+    background: transparent;
+    transition:
+        width 340ms cubic-bezier(0.22, 1, 0.36, 1),
+        max-width 340ms cubic-bezier(0.22, 1, 0.36, 1),
+        min-height 260ms ease,
+        height 260ms ease,
+        border-color 260ms ease,
+        border-radius 260ms ease,
+        background 260ms ease,
+        box-shadow 260ms ease,
+        backdrop-filter 260ms ease;
+}
+
+.glass-nav.is-scrolled {
+    padding-top: 8px;
+    padding-bottom: 8px;
+}
+
+.glass-nav.is-scrolled > div {
+    width: min(calc(100vw - 32px), 1120px);
+    min-height: 64px;
+    height: 64px;
+    border-color: rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.025)),
+        rgba(8, 12, 20, 0.76);
+    box-shadow: 0 20px 54px rgba(0, 0, 0, 0.36), inset 0 1px rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
 }
 
 .btn-primary {
@@ -259,6 +325,12 @@ input:focus-visible {
     height: clamp(38px, 4vw, 44px);
     display: block;
     object-fit: contain;
+    transition: height 260ms ease, max-width 260ms ease;
+}
+
+.glass-nav.is-scrolled .vynx-header-logo {
+    height: 38px;
+    max-width: min(210px, 32vw);
 }
 
 .vynx-nav-link {
@@ -378,13 +450,90 @@ input:focus-visible {
     overflow: hidden;
 }
 
+.vynx-mobile-trigger {
+    width: 42px;
+    height: 42px;
+    display: none;
+    place-items: center;
+    flex: 0 0 42px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 50%;
+    color: var(--vynx-text);
+    background: rgba(255, 255, 255, 0.055);
+    box-shadow: inset 0 1px rgba(255, 255, 255, 0.08);
+    transition: transform 180ms ease, border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+}
+
+.vynx-mobile-trigger:hover,
+.vynx-mobile-trigger:focus-visible,
+.vynx-mobile-trigger.is-open {
+    border-color: rgba(88, 204, 2, 0.5);
+    background: rgba(88, 204, 2, 0.13);
+    box-shadow: 0 0 0 4px rgba(88, 204, 2, 0.08);
+    transform: translateY(-1px);
+}
+
+.vynx-hamburger-lines {
+    width: 22px;
+    display: grid;
+    gap: 5px;
+    justify-items: end;
+}
+
+.vynx-hamburger-lines i {
+    height: 2px;
+    display: block;
+    border-radius: 999px;
+    background: currentColor;
+    transition: width 180ms ease, transform 220ms ease, opacity 180ms ease, background 180ms ease;
+}
+
+.vynx-hamburger-lines i:nth-child(1) {
+    width: 22px;
+}
+
+.vynx-hamburger-lines i:nth-child(2) {
+    width: 15px;
+    color: rgba(226, 226, 233, 0.72);
+}
+
+.vynx-hamburger-lines i:nth-child(3) {
+    width: 19px;
+    color: rgba(226, 226, 233, 0.54);
+}
+
+.vynx-mobile-trigger:hover .vynx-hamburger-lines i,
+.vynx-mobile-trigger.is-open .vynx-hamburger-lines i {
+    width: 22px;
+    background: var(--vynx-green);
+}
+
+.vynx-mobile-trigger.is-open .vynx-hamburger-lines i:nth-child(1) {
+    transform: translateY(7px) rotate(45deg);
+}
+
+.vynx-mobile-trigger.is-open .vynx-hamburger-lines i:nth-child(2) {
+    opacity: 0;
+}
+
+.vynx-mobile-trigger.is-open .vynx-hamburger-lines i:nth-child(3) {
+    transform: translateY(-7px) rotate(-45deg);
+}
+
+@media (max-width: 1023px) {
+    .vynx-mobile-trigger {
+        display: grid;
+    }
+}
+
 .vynx-mobile-menu {
     position: fixed;
     inset: 0;
     z-index: 60;
-    display: grid;
-    place-items: stretch end;
-    padding: 12px;
+    display: flex;
+    justify-content: flex-end;
+    padding: 0;
+    pointer-events: none;
 }
 
 .vynx-mobile-menu.hidden {
@@ -395,37 +544,49 @@ input:focus-visible {
     position: absolute;
     inset: 0;
     border: 0;
+    opacity: 0;
     background:
         radial-gradient(circle at 80% 10%, rgba(255, 0, 110, 0.2), transparent 26rem),
         rgba(3, 5, 10, 0.72);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     cursor: pointer;
+    pointer-events: auto;
+    animation: vynx-mobile-backdrop-in 220ms ease forwards;
 }
 
 .vynx-mobile-panel {
     position: relative;
-    width: min(430px, calc(100vw - 24px));
-    max-height: calc(100dvh - 24px);
+    width: min(430px, 100vw);
+    height: 100dvh;
+    max-height: 100dvh;
     display: flex;
     flex-direction: column;
     gap: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 28px;
-    padding: 16px;
+    border-left: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 28px 0 0 28px;
+    padding: 18px;
     overflow: hidden auto;
     background:
         linear-gradient(145deg, rgba(255, 0, 110, 0.12), rgba(88, 204, 2, 0.08)),
         rgba(10, 12, 17, 0.96);
     box-shadow: -18px 28px 80px rgba(0, 0, 0, 0.58);
-    transform: translateX(18px) scale(0.98);
+    transform: translateX(100%);
     opacity: 0;
-    animation: vynx-mobile-panel-in 180ms ease forwards;
+    pointer-events: auto;
+    animation: vynx-mobile-panel-in 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    overscroll-behavior: contain;
+}
+
+@keyframes vynx-mobile-backdrop-in {
+    to {
+        opacity: 1;
+    }
 }
 
 @keyframes vynx-mobile-panel-in {
     to {
-        transform: translateX(0) scale(1);
+        transform: translateX(0);
         opacity: 1;
     }
 }
@@ -1209,6 +1370,7 @@ input:focus-visible {
     padding: 0 14px;
     color: white;
     background: rgba(255, 255, 255, 0.055);
+    color-scheme: dark;
 }
 
 .vynx-product-toolbar button {
@@ -3218,11 +3380,6 @@ input:focus-visible {
     resize: vertical;
 }
 
-.vynx-account-card select option {
-    color: var(--vynx-text);
-    background: #0a0c11;
-}
-
 .vynx-account-card input:disabled {
     color: rgba(230, 188, 194, 0.66);
     background: rgba(255, 255, 255, 0.045);
@@ -3637,6 +3794,448 @@ input:focus-visible {
     background: rgba(255, 255, 255, 0.045);
 }
 
+.vynx-checkout-page,
+.vynx-order-detail-page {
+    width: min(1180px, calc(100% - 40px));
+}
+
+.vynx-checkout-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 22px;
+    border-radius: 28px;
+    padding: clamp(24px, 4vw, 38px);
+    background:
+        radial-gradient(circle at 18% 20%, rgba(255, 0, 110, 0.18), transparent 24rem),
+        radial-gradient(circle at 86% 24%, rgba(88, 204, 2, 0.11), transparent 18rem),
+        rgba(17, 24, 39, 0.7);
+}
+
+.vynx-checkout-hero h1 {
+    max-width: 720px;
+    margin: 12px 0 10px;
+    color: #fff;
+    font-size: clamp(2rem, 4.2vw, 3.6rem);
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+}
+
+.vynx-checkout-hero p {
+    max-width: 680px;
+    margin: 0;
+    color: rgba(230, 188, 194, 0.84);
+    line-height: 1.7;
+}
+
+.vynx-checkout-grid,
+.vynx-order-detail-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+    gap: 20px;
+    align-items: start;
+}
+
+.vynx-checkout-card,
+.vynx-checkout-summary {
+    min-width: 0;
+    border-radius: 26px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 24px;
+}
+
+.vynx-checkout-card-head,
+.vynx-vps-list-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    margin-bottom: 20px;
+}
+
+.vynx-checkout-card-head > .material-symbols-outlined,
+.vynx-vps-list-head > .material-symbols-outlined {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    flex: 0 0 48px;
+    border-radius: 16px;
+    color: #071107;
+    background: linear-gradient(135deg, var(--vynx-green), var(--vynx-cyan));
+}
+
+.vynx-checkout-card h2,
+.vynx-checkout-summary h2,
+.vynx-vps-list h4 {
+    margin: 0;
+    color: #fff;
+}
+
+.vynx-checkout-card p,
+.vynx-vps-list-head p {
+    margin: 6px 0 0;
+    color: rgba(230, 188, 194, 0.78);
+    line-height: 1.55;
+}
+
+.vynx-checkout-spec-grid,
+.vynx-vps-spec-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin: 18px 0;
+}
+
+.vynx-checkout-spec-grid span,
+.vynx-vps-spec-row span {
+    min-width: 0;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    padding: 12px;
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.vynx-checkout-spec-grid small,
+.vynx-vps-spec-row small {
+    display: block;
+    color: rgba(230, 188, 194, 0.66);
+    font-size: 0.7rem;
+    font-weight: 800;
+}
+
+.vynx-checkout-spec-grid b,
+.vynx-vps-spec-row b {
+    display: block;
+    margin-top: 4px;
+    color: rgba(248, 250, 252, 0.96);
+    font-size: 0.9rem;
+}
+
+.vynx-checkout-options {
+    min-width: 0;
+    margin: 22px 0 0;
+    border: 0;
+    padding: 0;
+}
+
+.vynx-checkout-options legend,
+.vynx-checkout-note span,
+.vynx-wallet-deposit label {
+    display: block;
+    margin-bottom: 10px;
+    color: var(--vynx-text);
+    font-weight: 900;
+}
+
+.vynx-checkout-choice-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.vynx-checkout-choice-grid.is-os {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.vynx-checkout-choice-grid label {
+    position: relative;
+    display: grid;
+    gap: 5px;
+    min-height: 92px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 18px;
+    padding: 14px;
+    color: rgba(248, 250, 252, 0.88);
+    background: rgba(255, 255, 255, 0.04);
+    cursor: pointer;
+    transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
+}
+
+.vynx-checkout-choice-grid label:hover,
+.vynx-checkout-choice-grid label.active,
+.vynx-checkout-choice-grid label:has(input:checked) {
+    border-color: rgba(88, 204, 2, 0.62);
+    background: linear-gradient(180deg, rgba(88, 204, 2, 0.12), rgba(255, 0, 110, 0.06));
+    transform: translateY(-1px);
+}
+
+.vynx-checkout-choice-grid input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.vynx-checkout-choice-grid small {
+    color: rgba(230, 188, 194, 0.7);
+    line-height: 1.45;
+}
+
+.vynx-checkout-note {
+    display: grid;
+    margin-top: 22px;
+}
+
+.vynx-checkout-note textarea,
+.vynx-vps-access-grid input {
+    width: 100%;
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-radius: 16px;
+    color: var(--vynx-text);
+    background: rgba(3, 6, 12, 0.58);
+    padding: 13px 14px;
+}
+
+.vynx-checkout-summary {
+    position: sticky;
+    top: 104px;
+    display: grid;
+    gap: 14px;
+}
+
+.vynx-checkout-summary-row,
+.vynx-checkout-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.11);
+    padding-bottom: 12px;
+}
+
+.vynx-checkout-summary-row span,
+.vynx-checkout-total span {
+    color: rgba(230, 188, 194, 0.72);
+}
+
+.vynx-checkout-summary-row strong,
+.vynx-checkout-total strong {
+    color: #fff;
+    text-align: right;
+}
+
+.vynx-checkout-total {
+    border: 1px solid rgba(255, 0, 110, 0.24);
+    border-radius: 18px;
+    padding: 16px;
+    background: rgba(255, 0, 110, 0.08);
+}
+
+.vynx-checkout-total strong {
+    color: #ff8fbd;
+    font-size: 1.45rem;
+}
+
+.vynx-checkout-summary button,
+.vynx-checkout-summary a {
+    width: 100%;
+    min-height: 48px;
+    border-radius: 16px;
+    margin: 0;
+}
+
+.vynx-checkout-warning,
+.vynx-checkout-safe {
+    margin: 0;
+    color: rgba(230, 188, 194, 0.74);
+    line-height: 1.55;
+}
+
+.vynx-wallet-balance {
+    border: 1px solid rgba(88, 204, 2, 0.2);
+    border-radius: 22px;
+    padding: 20px;
+    background: radial-gradient(circle at 18% 20%, rgba(88, 204, 2, 0.16), rgba(255, 255, 255, 0.035));
+}
+
+.vynx-wallet-balance span {
+    color: rgba(230, 188, 194, 0.72);
+}
+
+.vynx-wallet-balance strong {
+    display: block;
+    margin-top: 6px;
+    color: #fff;
+    font-size: clamp(2rem, 4vw, 3rem);
+}
+
+.vynx-wallet-deposit {
+    display: grid;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.vynx-wallet-deposit > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+}
+
+.vynx-wallet-deposit button {
+    min-height: 48px;
+    border-radius: 15px;
+}
+
+.vynx-account-list,
+.vynx-account-table,
+.vynx-vps-list,
+.vynx-setup-timeline {
+    display: grid;
+    gap: 10px;
+}
+
+.vynx-account-list a,
+.vynx-account-table a,
+.vynx-vps-list article,
+.vynx-setup-timeline div {
+    min-width: 0;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 18px;
+    padding: 14px;
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.vynx-account-list a,
+.vynx-account-table a {
+    display: grid;
+    align-items: center;
+    gap: 12px;
+    color: inherit;
+}
+
+.vynx-account-list a {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.vynx-account-table a {
+    grid-template-columns: minmax(180px, 1fr) 140px 140px 92px;
+}
+
+.vynx-account-list b,
+.vynx-account-table b {
+    display: block;
+    color: #fff;
+}
+
+.vynx-account-list small,
+.vynx-account-table small {
+    display: block;
+    margin-top: 3px;
+    color: rgba(230, 188, 194, 0.68);
+}
+
+.is-credit {
+    color: #b7ff90 !important;
+}
+
+.is-debit {
+    color: #ff8fbd !important;
+}
+
+.vynx-status-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: fit-content;
+    min-height: 30px;
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 0.74rem;
+    font-weight: 900;
+    white-space: nowrap;
+}
+
+.vynx-status-pill.is-success {
+    color: #b7ff90;
+    background: rgba(88, 204, 2, 0.13);
+}
+
+.vynx-status-pill.is-warning {
+    color: #ffe08a;
+    background: rgba(255, 193, 7, 0.13);
+}
+
+.vynx-status-pill.is-danger {
+    color: #ff9abf;
+    background: rgba(255, 0, 110, 0.14);
+}
+
+.vynx-status-pill.is-muted {
+    color: rgba(230, 188, 194, 0.82);
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.vynx-vps-list article {
+    display: grid;
+    gap: 14px;
+}
+
+.vynx-vps-list-head {
+    margin-bottom: 0;
+}
+
+.vynx-vps-list-head div {
+    min-width: 0;
+    flex: 1;
+}
+
+.vynx-setup-timeline div {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 12px;
+}
+
+.vynx-setup-timeline i {
+    width: 14px;
+    height: 14px;
+    margin-top: 3px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.18);
+    box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.04);
+}
+
+.vynx-setup-timeline .is-done i {
+    background: var(--vynx-green);
+    box-shadow: 0 0 0 5px rgba(88, 204, 2, 0.12);
+}
+
+.vynx-setup-timeline b,
+.vynx-setup-timeline small {
+    display: block;
+}
+
+.vynx-setup-timeline b {
+    color: #fff;
+}
+
+.vynx-setup-timeline small {
+    margin-top: 3px;
+    color: rgba(230, 188, 194, 0.72);
+    line-height: 1.5;
+}
+
+.vynx-vps-access-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.vynx-vps-access-grid label {
+    display: grid;
+    gap: 8px;
+}
+
+.vynx-vps-access-grid span {
+    color: rgba(230, 188, 194, 0.74);
+    font-weight: 850;
+}
+
+.vynx-empty-state.is-compact {
+    min-height: 180px;
+}
+
 .site-footer {
     border-top: 1px solid rgba(255, 255, 255, 0.08);
     background: rgba(6, 8, 12, 0.82);
@@ -3690,8 +4289,7 @@ input:focus-visible {
         margin-bottom: 5.5rem;
     }
 
-    .glass-card,
-    .glass-nav {
+    .glass-card {
         backdrop-filter: none;
         -webkit-backdrop-filter: none;
     }
@@ -3734,6 +4332,33 @@ input:focus-visible {
     .vynx-product-grid,
     .vynx-product-grid.is-related {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .vynx-checkout-hero,
+    .vynx-checkout-grid,
+    .vynx-order-detail-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .vynx-checkout-hero {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .vynx-checkout-summary {
+        position: static;
+    }
+
+    .vynx-checkout-choice-grid,
+    .vynx-checkout-choice-grid.is-os,
+    .vynx-checkout-spec-grid,
+    .vynx-vps-spec-row,
+    .vynx-vps-access-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .vynx-account-table a {
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .vynx-footer {
@@ -4081,8 +4706,25 @@ input:focus-visible {
     .vynx-product-grid,
     .vynx-product-grid.is-related,
     .vynx-product-actions,
-    .vynx-product-specs {
+    .vynx-product-specs,
+    .vynx-checkout-choice-grid,
+    .vynx-checkout-choice-grid.is-os,
+    .vynx-checkout-spec-grid,
+    .vynx-vps-spec-row,
+    .vynx-vps-access-grid,
+    .vynx-wallet-deposit > div {
         grid-template-columns: 1fr;
+    }
+
+    .vynx-checkout-page,
+    .vynx-order-detail-page {
+        width: min(calc(100vw - 32px), 1180px);
+        max-width: calc(100vw - 32px);
+    }
+
+    .vynx-checkout-card,
+    .vynx-checkout-summary {
+        padding: 18px;
     }
 
     .vynx-product-card p {
