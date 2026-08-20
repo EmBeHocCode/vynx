@@ -164,6 +164,9 @@ const avatarActions = document.querySelector(".vynx-avatar-actions");
 
 if (avatarActions) {
     const avatarMenu = avatarActions.querySelector(".vynx-avatar-actions-menu");
+    const syncAvatarMenuOpenState = () => {
+        document.body.classList.toggle("vynx-avatar-modal-open", avatarActions.open);
+    };
     const positionAvatarMenu = () => {
         if (!avatarMenu || !avatarActions.open) {
             return;
@@ -187,7 +190,10 @@ if (avatarActions) {
         });
     });
 
-    avatarActions.addEventListener("toggle", positionAvatarMenu);
+    avatarActions.addEventListener("toggle", () => {
+        syncAvatarMenuOpenState();
+        positionAvatarMenu();
+    });
     window.addEventListener("resize", positionAvatarMenu);
 
     document.addEventListener("click", (event) => {
@@ -197,12 +203,14 @@ if (avatarActions) {
 
         if (!avatarActions.contains(event.target)) {
             avatarActions.removeAttribute("open");
+            syncAvatarMenuOpenState();
         }
     });
 
     document.addEventListener("keydown", (event) => {
         if (event.key === "Escape") {
             avatarActions.removeAttribute("open");
+            syncAvatarMenuOpenState();
         }
     });
 }
