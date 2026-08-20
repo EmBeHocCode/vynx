@@ -91,7 +91,7 @@ $headerAvatarScale = is_array($headerUser) ? vynx_avatar_scale($headerUser) : 1;
                 <a class="btn-primary font-body-md text-body-md font-semibold py-2 px-6 rounded-lg scale-95 active:scale-90 transition-transform" href="<?= vc_e($routes['register'] ?? vc_url('auth/register.php')) ?>">Bắt đầu ngay</a>
             </div>
         <?php endif; ?>
-        <button class="vynx-mobile-trigger lg:hidden" id="mobile-menu-btn" type="button" aria-label="Mở menu" aria-expanded="false">
+        <button class="vynx-mobile-trigger" id="mobile-menu-btn" type="button" aria-label="Mở menu" aria-expanded="false">
             <span class="vynx-hamburger-lines" aria-hidden="true">
                 <i></i>
                 <i></i>

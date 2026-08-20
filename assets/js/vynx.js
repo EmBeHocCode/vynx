@@ -61,6 +61,65 @@ if ("IntersectionObserver" in window && revealElements.length > 0) {
     revealElements.forEach((element) => element.classList.add("active"));
 }
 
+const typewriterTarget = document.querySelector("[data-vynx-typewriter]");
+
+if (typewriterTarget) {
+    let phrases = [];
+
+    try {
+        phrases = JSON.parse(typewriterTarget.dataset.phrases || "[]");
+    } catch (error) {
+        phrases = [];
+    }
+
+    phrases = phrases.filter((phrase) => typeof phrase === "string" && phrase.trim() !== "");
+
+    const longestPhrase = phrases.reduce((longest, phrase) => (phrase.length > longest.length ? phrase : longest), "");
+    const typeSlot = Math.max(longestPhrase.length + 1, typewriterTarget.textContent.length + 1, 14);
+    typewriterTarget.closest(".vynx-type-line")?.style.setProperty("--vynx-type-slot", `${typeSlot}ch`);
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (phrases.length > 1 && !reduceMotion) {
+        let phraseIndex = 0;
+        let charIndex = typewriterTarget.textContent.length;
+        let isDeleting = true;
+
+        const tick = () => {
+            const current = phrases[phraseIndex] || "";
+
+            if (isDeleting) {
+                charIndex -= 1;
+                typewriterTarget.textContent = current.slice(0, Math.max(0, charIndex));
+
+                if (charIndex <= 0) {
+                    isDeleting = false;
+                    phraseIndex = (phraseIndex + 1) % phrases.length;
+                    window.setTimeout(tick, 180);
+                    return;
+                }
+
+                window.setTimeout(tick, 18);
+                return;
+            }
+
+            const next = phrases[phraseIndex] || "";
+            charIndex += 1;
+            typewriterTarget.textContent = next.slice(0, charIndex);
+
+            if (charIndex >= next.length) {
+                isDeleting = true;
+                window.setTimeout(tick, 3200);
+                return;
+            }
+
+            window.setTimeout(tick, 28);
+        };
+
+        window.setTimeout(tick, 3200);
+    }
+}
+
 document.querySelectorAll("[data-demo-form]").forEach((form) => {
     form.addEventListener("submit", (event) => {
         event.preventDefault();
@@ -96,7 +155,7 @@ if (accountShell && sidebarToggle) {
 
         const icon = sidebarToggle.querySelector(".material-symbols-outlined");
         if (icon) {
-            icon.textContent = "menu";
+            icon.textContent = isCollapsed ? "chevron_right" : "chevron_left";
         }
     });
 }

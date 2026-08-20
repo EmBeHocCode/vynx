@@ -15,13 +15,26 @@ vynx_render_layout(function (array $routes) use ($plans, $useCases, $controlItem
                 <span class="font-label-mono text-label-mono text-accent-pink uppercase tracking-widest">Cloud VPS thế hệ mới</span>
             </div>
             <h1 class="font-display text-display text-on-surface">
-                Triển khai VPS <span class="text-transparent bg-clip-text bg-gradient-to-r from-accent-pink to-tertiary">nhanh</span>,<br>
-                quản lý dễ,<br class="vynx-hero-mobile-break"> vận hành ổn định.
+                <span class="vynx-hero-static">VynxCloud giúp</span>
+                <span class="vynx-type-line">
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-accent-pink to-tertiary" data-vynx-typewriter data-phrases='["mua và quản lý","theo dõi vận hành","bot hỗ trợ khách","admin xử lý nhanh"]'>mua và quản lý</span><span class="vynx-type-caret" aria-hidden="true"></span>
+                </span>
+                <span class="vynx-hero-static">VPS gọn hơn.</span>
             </h1>
             <span class="vynx-nightmare-line">Cloud Ops After Dark</span>
             <p class="font-body-lg text-body-lg text-on-surface-variant max-w-xl">
                 VynxCloud là nền tảng Cloud VPS dark-tech cho mua gói VPS, thanh toán ví, quản lý MyVPS và hỗ trợ người dùng. Tất cả được thiết kế để triển khai nhanh, quản lý dễ và vận hành ổn định.
             </p>
+            <div class="vynx-hero-bot-card glass-card">
+                <div class="vynx-alise-avatar">
+                    <img src="<?= vc_url('assets/images/alise/girl_blonde_deer_5.png') ?>" alt="Alise bot assistant" width="128" height="128" loading="eager">
+                </div>
+                <div>
+                    <span>ALISE BOT CORE</span>
+                    <strong>Bot hỗ trợ khách hàng và quản trị</strong>
+                    <p>Chuẩn bị kết nối tư vấn gói VPS, nhắc việc admin và gom tín hiệu vận hành trong dashboard.</p>
+                </div>
+            </div>
             <div class="vynx-hero-actions flex flex-wrap gap-4 mt-4">
                 <a class="btn-primary py-3 px-8 rounded-lg font-semibold flex items-center gap-2" href="<?= vc_url('products/') ?>">
                     Xem gói VPS <span class="material-symbols-outlined text-sm" aria-hidden="true">arrow_forward</span>
@@ -46,40 +59,66 @@ vynx_render_layout(function (array $routes) use ($plans, $useCases, $controlItem
             </div>
         </div>
 
-        <div class="relative h-[500px] w-full hidden lg:block perspective-1000">
-            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full perspective-[1200px] transform-style-3d group">
-                <div class="glass-card absolute top-[20%] left-[20%] w-64 h-32 rounded-xl border-accent-pink/50 float-anim flex flex-col p-4 shadow-[0_20px_50px_rgba(0,0,0,0.5)]">
-                    <div class="flex justify-between items-center mb-2">
-                        <span class="font-label-mono text-xs text-on-surface-variant">NODE-ALPHA-01</span>
-                        <span class="w-2 h-2 rounded-full bg-secondary shadow-[0_0_8px_#73e930]"></span>
+        <div class="vynx-hero-visual hidden lg:block" aria-label="Minh họa bảng vận hành VPS VynxCloud">
+            <div class="vynx-visual-shell">
+                <div class="vynx-visual-rail" aria-hidden="true"></div>
+
+                <div class="vynx-ops-board glass-card">
+                    <div class="vynx-ops-head">
+                        <div>
+                            <span>VYNX OPS</span>
+                            <strong>Control Center</strong>
+                        </div>
+                        <b>ONLINE</b>
                     </div>
-                    <div class="space-y-2 mt-auto">
-                        <div class="h-1.5 w-full bg-surface-container rounded overflow-hidden">
-                            <div class="h-full bg-accent-pink w-[75%]"></div>
+
+                    <div class="vynx-ops-grid">
+                        <div class="vynx-ops-stat">
+                            <span>ACTIVE VPS</span>
+                            <strong>24</strong>
                         </div>
-                        <div class="h-1.5 w-full bg-surface-container rounded overflow-hidden">
-                            <div class="h-full bg-tertiary w-[45%]"></div>
+                        <div class="vynx-ops-stat">
+                            <span>QUEUE</span>
+                            <strong>03</strong>
                         </div>
+                        <div class="vynx-ops-stat">
+                            <span>BOT REPLY</span>
+                            <strong>98%</strong>
+                        </div>
+                    </div>
+
+                    <div class="vynx-ops-bars">
+                        <div style="--bar: 78%; --tone: var(--vynx-pink);"><span>CPU</span><i></i><b>78%</b></div>
+                        <div style="--bar: 52%; --tone: var(--vynx-cyan);"><span>RAM</span><i></i><b>52%</b></div>
+                        <div style="--bar: 34%; --tone: var(--vynx-green);"><span>DISK</span><i></i><b>34%</b></div>
                     </div>
                 </div>
 
-                <div class="glass-card absolute top-[50%] left-[40%] w-72 h-40 rounded-xl border-tertiary/30 float-anim-delayed flex flex-col p-4 shadow-[0_20px_50px_rgba(0,0,0,0.5)] z-20">
-                    <div class="flex justify-between items-center border-b border-glass-border pb-2 mb-2">
-                        <span class="font-label-mono text-xs text-on-surface">TERMINAL</span>
-                        <div class="flex gap-1">
-                            <span class="w-2 h-2 rounded-full bg-error"></span>
-                            <span class="w-2 h-2 rounded-full bg-secondary"></span>
-                            <span class="w-2 h-2 rounded-full bg-tertiary"></span>
-                        </div>
+                <div class="vynx-node-card glass-card">
+                    <span>NODE-ALPHA-01</span>
+                    <strong>SSH reachable</strong>
+                    <b>stable</b>
+                </div>
+
+                <div class="vynx-terminal-card glass-card">
+                    <div class="vynx-terminal-top">
+                        <span>TERMINAL</span>
+                        <i></i><i></i><i></i>
                     </div>
-                    <div class="font-label-mono text-xs text-tertiary leading-relaxed">
-                        &gt; root@vynx:~# deploy init<br>
-                        &gt; [OK] Allocating resources...<br>
-                        &gt; [OK] Network configured.<br>
-                        &gt; <span class="text-accent-pink animate-pulse">_</span>
+                    <p>
+                        &gt; setup vps --auto<br>
+                        &gt; wallet verified<br>
+                        &gt; service activated<span>_</span>
+                    </p>
+                </div>
+
+                <div class="vynx-bot-signal glass-card">
+                    <img src="<?= vc_url('assets/images/alise/girl_blonde_deer_5.png') ?>" alt="Alise bot assistant" width="96" height="96" loading="lazy">
+                    <div>
+                        <span>ALISE BOT</span>
+                        <strong>3 việc cần xử lý</strong>
                     </div>
                 </div>
-                <div class="absolute bottom-0 left-0 w-full h-32 bg-gradient-to-t from-accent-pink/10 to-transparent blur-2xl transform rotate-x-60"></div>
             </div>
         </div>
     </section>

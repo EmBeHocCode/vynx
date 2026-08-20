@@ -369,6 +369,18 @@ vynx_render_layout(function (array $routes) use ($user, $activeTab, $profileTabs
     $activeVpsCount = count(array_filter($vpsServices, static fn (array $item): bool => (string) ($item['status'] ?? '') === 'completed'));
     $attentionCount = count(array_filter($vpsServices, static fn (array $item): bool => in_array((string) ($item['status'] ?? ''), ['processing', 'paid', 'failed'], true)));
 ?>
+<style id="vynx-profile-pixel-font">
+@font-face{font-family:"VT323";font-style:normal;font-weight:400;font-display:swap;src:url("<?= vc_e(vc_url('assets/fonts/vt323.ttf')) ?>") format("truetype")}
+.vynx-account-page,.vynx-account-page *:not(.material-symbols-outlined){font-family:"VT323","Be Vietnam Pro","Segoe UI",system-ui,sans-serif!important;letter-spacing:0!important}
+.vynx-account-page :where(h1,h2,h3,h4,strong,b,a,button,label,span,small,p):not(.material-symbols-outlined){font-weight:400!important}
+.vynx-account-title h1{font-size:clamp(3.5rem,6.4vw,5.4rem)!important;line-height:.88!important}
+.vynx-account-title p,.vynx-account-card p,.vynx-profile-identity p,.vynx-profile-avatar-copy p{font-size:1.42rem!important;line-height:1.32!important}
+.vynx-account-card h2,.vynx-account-card h3,.vynx-profile-identity h2,.vynx-profile-avatar-copy h2{font-size:clamp(1.9rem,2.8vw,2.45rem)!important;line-height:1!important}
+.vynx-account-card>strong{font-size:clamp(3.4rem,5vw,4.8rem)!important;line-height:.9!important}
+.vynx-account-side-head h2,.vynx-side-label,.vynx-account-side-nav a,.vynx-account-side-bottom a,.vynx-account-side-bottom button{font-size:1.28rem!important;line-height:1.05!important}
+.vynx-account-page input,.vynx-account-page select,.vynx-account-page textarea{font-size:1.25rem!important}
+.vynx-account-page .material-symbols-outlined{font-family:"Material Symbols Outlined",sans-serif!important;font-weight:normal!important}
+</style>
 <main class="vynx-account-page" data-account-shell>
     <aside class="vynx-account-sidebar" aria-label="Account Center">
         <div class="vynx-account-side-head">
@@ -387,7 +399,7 @@ vynx_render_layout(function (array $routes) use ($user, $activeTab, $profileTabs
                 <p><?= vc_e(ucfirst((string) ($user['role'] ?? 'user'))) ?></p>
             </div>
             <button class="vynx-sidebar-toggle" type="button" data-sidebar-toggle aria-label="Thu gọn menu tài khoản" aria-expanded="true">
-                <span class="material-symbols-outlined" aria-hidden="true">menu_open</span>
+                <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
             </button>
         </div>
 

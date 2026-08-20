@@ -8,6 +8,12 @@
     --vynx-pink-action: #c90058;
     --vynx-green: #58cc02;
     --vynx-cyan: #3cd7ff;
+    --vynx-font-body: "VT323", "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+    --vynx-font-display: "VT323", "SVN Determination Sans", "Be Vietnam Pro", system-ui, sans-serif;
+    --vynx-font-pixel: "Press Start 2P", "VT323", monospace;
+    --vynx-font-menu: "VT323", "SVN Determination Sans", "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+    --vynx-font-ui: "Nunito Sans", "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+    --vynx-font-sidebar: "VT323", "SVN Determination Sans", "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
 
     /* Avatar sizing control. */
     --vynx-avatar-master-scale: 1;
@@ -57,6 +63,54 @@
     src: url("../fonts/Nightmare%20Codehack.otf") format("opentype");
 }
 
+@font-face {
+    font-family: "Press Start 2P";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("../fonts/press-start-2p.ttf") format("truetype");
+}
+
+@font-face {
+    font-family: "VT323";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("../fonts/vt323.ttf") format("truetype");
+}
+
+@font-face {
+    font-family: "Nunito Sans";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("../fonts/nunito-sans-400.ttf") format("truetype");
+}
+
+@font-face {
+    font-family: "Nunito Sans";
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url("../fonts/nunito-sans-600.ttf") format("truetype");
+}
+
+@font-face {
+    font-family: "Nunito Sans";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("../fonts/nunito-sans-700.ttf") format("truetype");
+}
+
+@font-face {
+    font-family: "Nunito Sans";
+    font-style: normal;
+    font-weight: 800;
+    font-display: swap;
+    src: url("../fonts/nunito-sans-800.ttf") format("truetype");
+}
+
 * {
     box-sizing: border-box;
 }
@@ -72,16 +126,21 @@ body {
     overflow-x: hidden;
     background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
     background-size: 24px 24px;
+    font-family: var(--vynx-font-body);
+    font-size: 20px;
+    letter-spacing: 0;
 }
 
 .vynx-hero-copy h1,
 .vynx-trust .text-headline-md {
-    font-family: "SVN Determination Sans", Inter, system-ui, sans-serif;
+    font-family: var(--vynx-font-display);
+    font-weight: 400;
 }
 
 .vynx-hero-copy h1 {
-    font-size: clamp(2.35rem, 4.55vw, 3.65rem);
-    line-height: 1.15;
+    font-size: clamp(3.15rem, 6.2vw, 5.45rem);
+    line-height: 0.92;
+    letter-spacing: 0;
 }
 
 .vynx-nightmare-line {
@@ -91,10 +150,10 @@ body {
     gap: 10px;
     margin-top: -6px;
     color: rgba(226, 226, 233, 0.9);
-    font-family: "Nightmare Codehack", "JetBrains Mono", monospace;
-    font-size: clamp(1.25rem, 2.3vw, 2.15rem);
-    line-height: 1;
-    letter-spacing: 0.06em;
+    font-family: var(--vynx-font-pixel);
+    font-size: clamp(0.72rem, 1.1vw, 1rem);
+    line-height: 1.8;
+    letter-spacing: 0;
     text-transform: uppercase;
     text-shadow:
         0 0 18px rgba(255, 0, 110, 0.28),
@@ -112,7 +171,529 @@ body {
 
 .auth-nightmare-line {
     margin: 14px 0 2px;
-    font-size: clamp(1.35rem, 2.2vw, 2rem);
+    font-size: clamp(0.72rem, 1vw, 0.98rem);
+}
+
+.vynx-type-line,
+.vynx-hero-static {
+    display: block;
+}
+
+.vynx-type-line {
+    width: min(100%, var(--vynx-type-slot, 18ch));
+    min-height: 1.05em;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.vynx-type-line [data-vynx-typewriter] {
+    display: inline;
+    white-space: nowrap;
+    vertical-align: baseline;
+}
+
+.vynx-type-caret {
+    width: 0.11em;
+    height: 0.86em;
+    display: inline-block;
+    margin-left: 0.08em;
+    vertical-align: -0.08em;
+    background: var(--vynx-green);
+    box-shadow: 0 0 16px rgba(88, 204, 2, 0.76);
+    animation: vynx-caret-blink 840ms steps(2, start) infinite;
+}
+
+@keyframes vynx-caret-blink {
+    50% {
+        opacity: 0;
+    }
+}
+
+.vynx-hero-bot-card {
+    width: min(100%, 540px);
+    display: grid;
+    grid-template-columns: 86px minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    border-color: rgba(88, 204, 2, 0.2);
+    border-radius: 22px;
+    padding: 12px 14px;
+    background:
+        linear-gradient(135deg, rgba(88, 204, 2, 0.1), rgba(255, 0, 110, 0.08)),
+        rgba(12, 18, 28, 0.72);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.24);
+}
+
+.vynx-alise-avatar {
+    width: 82px;
+    aspect-ratio: 1;
+    display: grid;
+    place-items: end center;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 18px;
+    background:
+        radial-gradient(circle at 50% 18%, rgba(60, 215, 255, 0.22), transparent 58%),
+        rgba(3, 6, 12, 0.72);
+}
+
+.vynx-alise-avatar img {
+    width: 76px;
+    height: 76px;
+    object-fit: contain;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.38));
+}
+
+.vynx-hero-bot-card span {
+    display: block;
+    color: #b7ff90;
+    font-family: var(--vynx-font-pixel);
+    font-size: 0.58rem;
+    line-height: 1.7;
+}
+
+.vynx-hero-bot-card strong {
+    display: block;
+    margin-top: 2px;
+    color: white;
+    font-size: 1.42rem;
+    font-weight: 400;
+    line-height: 1.05;
+}
+
+.vynx-hero-bot-card p {
+    margin: 6px 0 0;
+    color: rgba(230, 188, 194, 0.84);
+    font-size: 1.08rem;
+    line-height: 1.25;
+}
+
+.vynx-hero-visual {
+    position: relative;
+    width: 100%;
+    min-height: 560px;
+    perspective: 1200px;
+}
+
+.vynx-visual-shell {
+    position: relative;
+    width: min(100%, 590px);
+    height: 560px;
+    margin-left: auto;
+    transform-style: preserve-3d;
+}
+
+.vynx-visual-shell::before {
+    content: "";
+    position: absolute;
+    inset: 44px 22px 28px 34px;
+    border: 1px solid rgba(88, 204, 2, 0.12);
+    border-radius: 34px;
+    background-image:
+        linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+    background-size: 22px 22px;
+    mask-image: linear-gradient(180deg, transparent, #000 16%, #000 84%, transparent);
+}
+
+.vynx-visual-rail {
+    position: absolute;
+    top: 104px;
+    left: 74px;
+    width: 410px;
+    height: 315px;
+    border-left: 1px solid rgba(60, 215, 255, 0.24);
+    border-bottom: 1px solid rgba(255, 0, 110, 0.22);
+    transform: skewY(-5deg);
+}
+
+.vynx-visual-rail::before,
+.vynx-visual-rail::after {
+    content: "";
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    background: var(--vynx-green);
+    box-shadow: 0 0 16px rgba(88, 204, 2, 0.72);
+}
+
+.vynx-visual-rail::before {
+    top: -5px;
+    left: -5px;
+}
+
+.vynx-visual-rail::after {
+    right: -5px;
+    bottom: -5px;
+    background: var(--vynx-pink);
+    box-shadow: 0 0 16px rgba(255, 0, 110, 0.7);
+}
+
+.vynx-ops-board,
+.vynx-node-card,
+.vynx-terminal-card,
+.vynx-bot-signal {
+    position: absolute;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.38);
+}
+
+.vynx-ops-board {
+    top: 78px;
+    right: 24px;
+    z-index: 3;
+    width: 390px;
+    border-color: rgba(255, 0, 110, 0.34);
+    border-radius: 28px;
+    padding: 20px;
+    background:
+        linear-gradient(145deg, rgba(255, 0, 110, 0.12), rgba(60, 215, 255, 0.08)),
+        rgba(9, 13, 22, 0.86);
+    animation: vynx-panel-float 7s ease-in-out infinite;
+}
+
+.vynx-ops-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.vynx-ops-head span,
+.vynx-ops-stat span,
+.vynx-node-card span,
+.vynx-bot-signal span {
+    display: block;
+    color: rgba(226, 226, 233, 0.62);
+    font-family: var(--vynx-font-pixel);
+    font-size: 0.5rem;
+    line-height: 1.8;
+}
+
+.vynx-ops-head strong {
+    display: block;
+    margin-top: 3px;
+    color: #fff;
+    font-size: 1.55rem;
+    font-weight: 400;
+}
+
+.vynx-ops-head b,
+.vynx-node-card b {
+    border: 1px solid rgba(88, 204, 2, 0.3);
+    border-radius: 999px;
+    padding: 5px 9px;
+    color: #b7ff90;
+    background: rgba(88, 204, 2, 0.1);
+    font-family: var(--vynx-font-pixel);
+    font-size: 0.46rem;
+    font-weight: 400;
+}
+
+.vynx-ops-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 18px 0;
+}
+
+.vynx-ops-stat {
+    min-width: 0;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    padding: 10px;
+    background: rgba(255, 255, 255, 0.035);
+}
+
+.vynx-ops-stat strong {
+    display: block;
+    color: #fff;
+    font-size: 1.8rem;
+    font-weight: 400;
+    line-height: 1;
+}
+
+.vynx-ops-bars {
+    display: grid;
+    gap: 12px;
+}
+
+.vynx-ops-bars div {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 42px;
+    align-items: center;
+    gap: 10px;
+    color: rgba(226, 226, 233, 0.78);
+    font-family: var(--vynx-font-ui);
+    font-size: 0.78rem;
+}
+
+.vynx-ops-bars i {
+    height: 7px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.vynx-ops-bars i::before {
+    content: "";
+    display: block;
+    width: var(--bar);
+    height: 100%;
+    border-radius: inherit;
+    background: var(--tone);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--tone), transparent 42%);
+    animation: vynx-bar-pulse 3.8s ease-in-out infinite;
+}
+
+.vynx-ops-bars b {
+    color: rgba(226, 226, 233, 0.9);
+    font-weight: 700;
+    text-align: right;
+}
+
+.vynx-node-card {
+    top: 44px;
+    left: 18px;
+    z-index: 2;
+    width: 210px;
+    border-color: rgba(88, 204, 2, 0.24);
+    border-radius: 22px;
+    padding: 14px;
+    transform: rotate(-3deg);
+    animation: vynx-panel-float 8s ease-in-out infinite reverse;
+}
+
+.vynx-node-card strong {
+    display: block;
+    margin: 8px 0 12px;
+    color: #fff;
+    font-size: 1.28rem;
+    font-weight: 400;
+}
+
+.vynx-terminal-card {
+    right: 56px;
+    bottom: 46px;
+    z-index: 4;
+    width: 310px;
+    border-color: rgba(60, 215, 255, 0.26);
+    border-radius: 22px;
+    padding: 14px;
+    transform: rotate(-2deg);
+    animation: vynx-panel-float 6.5s ease-in-out infinite 0.8s;
+}
+
+.vynx-terminal-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.vynx-terminal-top span {
+    margin-right: auto;
+    color: rgba(226, 226, 233, 0.72);
+    font-family: var(--vynx-font-pixel);
+    font-size: 0.5rem;
+}
+
+.vynx-terminal-top i {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--vynx-pink);
+}
+
+.vynx-terminal-top i:nth-child(3) {
+    background: var(--vynx-green);
+}
+
+.vynx-terminal-top i:nth-child(4) {
+    background: var(--vynx-cyan);
+}
+
+.vynx-terminal-card p {
+    margin: 12px 0 0;
+    color: var(--vynx-cyan);
+    font-family: var(--vynx-font-display);
+    font-size: 1.04rem;
+    line-height: 1.28;
+}
+
+.vynx-terminal-card p span {
+    color: var(--vynx-pink);
+    animation: vynx-caret-blink 840ms steps(2, start) infinite;
+}
+
+.vynx-bot-signal {
+    left: 46px;
+    bottom: 88px;
+    z-index: 5;
+    display: grid;
+    grid-template-columns: 62px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    width: 255px;
+    border-color: rgba(255, 0, 110, 0.3);
+    border-radius: 22px;
+    padding: 10px 12px;
+    background:
+        linear-gradient(135deg, rgba(255, 0, 110, 0.1), rgba(88, 204, 2, 0.07)),
+        rgba(8, 12, 20, 0.82);
+}
+
+.vynx-bot-signal img {
+    width: 62px;
+    height: 62px;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+
+.vynx-bot-signal strong {
+    display: block;
+    color: #fff;
+    font-size: 1.24rem;
+    font-weight: 400;
+    line-height: 1.05;
+}
+
+@keyframes vynx-panel-float {
+    0%,
+    100% {
+        translate: 0 0;
+    }
+
+    50% {
+        translate: 0 -14px;
+    }
+}
+
+@keyframes vynx-bar-pulse {
+    0%,
+    100% {
+        filter: brightness(0.92);
+    }
+
+    50% {
+        filter: brightness(1.28);
+    }
+}
+
+.font-body-lg,
+.font-body-md,
+.font-headline-lg,
+.font-headline-md,
+.font-label-mono,
+.vynx-product-hero p,
+.vynx-product-detail p,
+.vynx-section-head p,
+.vynx-control-copy p,
+.vynx-faq-grid p,
+.vynx-cta-panel p,
+.vynx-price-card p,
+.vynx-step-card p,
+.vynx-price-card li,
+.vynx-product-card,
+.vynx-product-toolbar,
+.vynx-checkout-page,
+.vynx-profile-page {
+    font-family: var(--vynx-font-body);
+}
+
+.font-label-mono,
+.vynx-card-top span,
+.vynx-dashboard-head span,
+.vynx-kicker,
+.vynx-price,
+.vynx-product-panel-label,
+.vynx-product-panel-list,
+.vynx-product-panel-status {
+    letter-spacing: 0;
+}
+
+body,
+button,
+input,
+select,
+textarea,
+.font-body-lg,
+.font-body-md,
+.text-body-lg,
+.text-body-md,
+.vynx-nav-link,
+.vynx-nav-menu,
+.vynx-mobile-link,
+.vynx-mobile-login,
+.vynx-mobile-submit,
+.vynx-footer,
+.auth-body,
+.auth-card,
+.auth-info,
+.vynx-product-page,
+.vynx-product-card,
+.vynx-product-toolbar,
+.vynx-checkout-page,
+.vynx-profile-page,
+.vynx-account-page {
+    font-family: var(--vynx-font-body);
+    letter-spacing: 0;
+}
+
+.vynx-nav-link,
+.vynx-nav-menu a,
+.vynx-nav-menu strong,
+.vynx-nav-menu small,
+.vynx-mobile-link,
+.vynx-mobile-login,
+.vynx-mobile-submit {
+    font-family: var(--vynx-font-menu);
+    letter-spacing: 0;
+}
+
+.font-display,
+.font-headline-lg,
+.font-headline-md,
+.vynx-section-head h2,
+.vynx-control-copy h2,
+.vynx-faq-grid h2,
+.vynx-cta-panel h2,
+.vynx-product-hero h1,
+.vynx-product-detail h1,
+.vynx-price-card h3,
+.vynx-step-card h3,
+.auth-info h1,
+.auth-card h1,
+.vynx-profile-hero h1,
+.vynx-checkout-hero h1,
+.vynx-product-card h2 {
+    font-family: var(--vynx-font-display);
+    font-weight: 400;
+    letter-spacing: 0;
+}
+
+.font-label-mono,
+.vynx-kicker,
+.auth-eyebrow,
+.vynx-card-top span,
+.vynx-product-card-head span,
+.vynx-product-panel-label,
+.vynx-product-panel-status,
+.vynx-profile-chip,
+.vynx-account-sidebar small,
+.vynx-checkout-summary small {
+    font-family: var(--vynx-font-body);
+    letter-spacing: 0;
+}
+
+.material-symbols-outlined,
+.brand-mark.material-symbols-outlined {
+    font-family: "Material Symbols Outlined", sans-serif;
 }
 
 a {
@@ -188,6 +769,8 @@ select option:hover {
     background: transparent;
     border-bottom: 0;
     box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     transition: padding 260ms ease, transform 260ms ease;
 }
 
@@ -207,31 +790,45 @@ select option:hover {
         border-radius 260ms ease,
         background 260ms ease,
         box-shadow 260ms ease,
-        backdrop-filter 260ms ease;
+        backdrop-filter 260ms ease,
+        -webkit-backdrop-filter 260ms ease;
 }
 
 .glass-nav.is-scrolled {
     padding-top: 8px;
     padding-bottom: 8px;
+    background: transparent;
 }
 
 .glass-nav.is-scrolled > div {
     width: min(calc(100vw - 32px), 1120px);
     min-height: 64px;
     height: 64px;
-    border-color: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.16);
     border-radius: 999px;
-    background:
-        linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.025)),
-        rgba(8, 12, 20, 0.76);
-    box-shadow: 0 20px 54px rgba(0, 0, 0, 0.36), inset 0 1px rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+    background: rgba(17, 21, 30, 0.62);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18), inset 0 1px rgba(255, 255, 255, 0.08);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    overflow: visible;
+}
+
+.glass-nav.is-scrolled .vynx-nav-dropdown,
+.glass-nav.is-scrolled .vynx-user-dropdown {
+    z-index: 90;
+}
+
+.glass-nav.is-scrolled .vynx-nav-menu,
+.glass-nav.is-scrolled .vynx-user-menu {
+    z-index: 100;
 }
 
 .btn-primary {
     background-color: var(--vynx-pink-action);
     color: white;
+    font-family: var(--vynx-font-body);
+    font-size: 1.14rem;
+    letter-spacing: 0;
     transition: all 0.3s ease;
     position: relative;
     overflow: hidden;
@@ -246,6 +843,9 @@ select option:hover {
     background: transparent;
     border: 1px solid rgba(255, 255, 255, 0.2);
     color: white;
+    font-family: var(--vynx-font-body);
+    font-size: 1.14rem;
+    letter-spacing: 0;
     transition: all 0.3s ease;
 }
 
@@ -344,7 +944,9 @@ select option:hover {
     padding: 0 14px;
     color: var(--vynx-text);
     background: transparent;
+    font-size: 1.1rem;
     font-weight: 700;
+    line-height: 1;
     transition: color 180ms ease, background 180ms ease;
 }
 
@@ -421,14 +1023,14 @@ select option:hover {
 }
 
 .vynx-nav-menu strong {
-    font-size: 0.96rem;
+    font-size: 1.08rem;
     line-height: 1.25;
 }
 
 .vynx-nav-menu small {
     margin-top: -2px;
     color: rgba(230, 188, 194, 0.78);
-    font-size: 0.78rem;
+    font-size: 0.92rem;
     line-height: 1.4;
 }
 
@@ -463,6 +1065,18 @@ select option:hover {
     background: rgba(255, 255, 255, 0.055);
     box-shadow: inset 0 1px rgba(255, 255, 255, 0.08);
     transition: transform 180ms ease, border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+}
+
+.vynx-mobile-trigger::before {
+    content: "";
+    width: 21px;
+    height: 14px;
+    display: none;
+    border-radius: 2px;
+    background:
+        linear-gradient(var(--vynx-text), var(--vynx-text)) 0 0 / 21px 2px no-repeat,
+        linear-gradient(var(--vynx-green), var(--vynx-green)) 6px 6px / 15px 2px no-repeat,
+        linear-gradient(var(--vynx-cyan), var(--vynx-cyan)) 2px 12px / 19px 2px no-repeat;
 }
 
 .vynx-mobile-trigger:hover,
@@ -522,8 +1136,26 @@ select option:hover {
 }
 
 @media (max-width: 1023px) {
-    .vynx-mobile-trigger {
-        display: grid;
+    .vynx-mobile-trigger,
+    .vynx-mobile-trigger.lg\:hidden {
+        position: fixed;
+        top: 18px;
+        right: 18px;
+        z-index: 58;
+        display: grid !important;
+        border-color: rgba(255, 255, 255, 0.2);
+        background: rgba(8, 12, 20, 0.86);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28), inset 0 1px rgba(255, 255, 255, 0.08);
+        opacity: 1;
+        visibility: visible;
+    }
+
+    .vynx-mobile-trigger::before {
+        display: block;
+    }
+
+    .vynx-mobile-trigger .vynx-hamburger-lines {
+        display: none;
     }
 }
 
@@ -669,6 +1301,7 @@ select option:hover {
     padding: 10px 12px;
     color: rgba(248, 250, 252, 0.92);
     background: rgba(255, 255, 255, 0.045);
+    font-size: 1.08rem;
     font-weight: 700;
     transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
 }
@@ -923,9 +1556,11 @@ select option:hover {
 .vynx-cta-panel h2 {
     margin: 0.6rem 0 0;
     color: var(--vynx-text);
-    font-size: clamp(2rem, 4vw, 3.35rem);
-    line-height: 1.06;
-    letter-spacing: -0.04em;
+    font-family: var(--vynx-font-display);
+    font-size: clamp(2.7rem, 5vw, 4.35rem);
+    font-weight: 400;
+    line-height: 0.96;
+    letter-spacing: 0;
 }
 
 .vynx-section-head p,
@@ -947,10 +1582,10 @@ select option:hover {
     padding: 6px 13px;
     color: var(--vynx-pink);
     background: rgba(255, 0, 110, 0.06);
-    font-family: "JetBrains Mono", monospace;
-    font-size: 0.78rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
+    font-family: var(--vynx-font-body);
+    font-size: 1.06rem;
+    font-weight: 400;
+    letter-spacing: 0;
     text-transform: uppercase;
 }
 
@@ -995,8 +1630,8 @@ select option:hover {
 .vynx-card-top span,
 .vynx-dashboard-head span {
     color: rgba(230, 188, 194, 0.82);
-    font-family: "JetBrains Mono", monospace;
-    font-size: 0.8rem;
+    font-family: var(--vynx-font-body);
+    font-size: 1.02rem;
 }
 
 .vynx-card-top b,
@@ -1012,7 +1647,10 @@ select option:hover {
 .vynx-step-card h3 {
     margin: 22px 0 10px;
     color: var(--vynx-text);
-    font-size: 1.25rem;
+    font-family: var(--vynx-font-display);
+    font-size: 1.75rem;
+    font-weight: 400;
+    line-height: 1;
 }
 
 .vynx-price-card p,
@@ -1152,9 +1790,11 @@ select option:hover {
     max-width: 760px;
     margin: 16px 0 14px;
     color: white;
-    font-size: clamp(2.35rem, 4.45vw, 4.15rem);
-    line-height: 1.06;
-    letter-spacing: -0.04em;
+    font-family: var(--vynx-font-display);
+    font-size: clamp(3rem, 5.6vw, 5rem);
+    font-weight: 400;
+    line-height: 0.94;
+    letter-spacing: 0;
 }
 
 .vynx-product-hero h1 span {
@@ -1165,8 +1805,8 @@ select option:hover {
 .vynx-product-detail p {
     max-width: 720px;
     color: rgba(230, 188, 194, 0.84);
-    font-size: 1.02rem;
-    line-height: 1.75;
+    font-size: 1.26rem;
+    line-height: 1.45;
 }
 
 .vynx-product-trust,
@@ -2417,42 +3057,63 @@ select option:hover {
     max-width: 100%;
     min-height: 100vh;
     box-sizing: border-box;
-    padding: 104px 24px 64px 304px;
+    padding: 112px 28px 64px 342px;
     background-image: radial-gradient(circle at 2px 2px, rgba(226, 226, 233, 0.045) 1px, transparent 0);
     background-size: 24px 24px;
+    font-family: var(--vynx-font-ui);
+    font-size: 16px;
     transition: padding 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.vynx-account-page :where(p, a, button, input, select, textarea, small, label, b, strong, h1, h2, h3, h4, h5, h6):not(.material-symbols-outlined) {
+    font-family: var(--vynx-font-ui);
+    letter-spacing: 0;
 }
 
 .vynx-account-sidebar {
     position: fixed;
-    top: 80px;
-    bottom: 0;
-    left: 0;
+    top: 96px;
+    bottom: 24px;
+    left: 20px;
     z-index: 35;
-    width: 280px;
+    width: 292px;
     display: flex;
     flex-direction: column;
-    gap: 18px;
-    border-right: 1px solid rgba(255, 255, 255, 0.08);
-    padding: 24px 18px;
-    background: rgba(17, 24, 39, 0.78);
-    backdrop-filter: blur(18px);
-    box-shadow: 18px 0 60px rgba(0, 0, 0, 0.28);
+    gap: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 28px;
+    padding: 18px 14px;
+    background:
+        linear-gradient(145deg, rgba(255, 0, 110, 0.07), rgba(88, 204, 2, 0.035)),
+        rgba(9, 14, 24, 0.82);
+    backdrop-filter: blur(22px);
+    box-shadow: 0 22px 70px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     overflow: hidden;
-    transition: width 280ms cubic-bezier(0.22, 1, 0.36, 1), padding 280ms cubic-bezier(0.22, 1, 0.36, 1), background 220ms ease, box-shadow 220ms ease;
+    transition:
+        width 280ms cubic-bezier(0.22, 1, 0.36, 1),
+        padding 280ms cubic-bezier(0.22, 1, 0.36, 1),
+        background 220ms ease,
+        border-radius 220ms ease,
+        box-shadow 220ms ease;
 }
 
 .vynx-account-side-head {
+    position: static;
     display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 4px 6px 20px;
-    transition: gap 260ms ease, padding 260ms ease;
+    align-items: flex-start;
+    gap: 12px;
+    min-height: 70px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 22px;
+    padding: 10px 14px 10px 10px;
+    background: rgba(255, 255, 255, 0.035);
+    transition: background 220ms ease, border-color 220ms ease;
 }
 
 .vynx-side-copy {
     min-width: 0;
     flex: 1;
+    align-self: center;
     max-width: 150px;
     overflow: hidden;
     transition: max-width 220ms ease, opacity 180ms ease, transform 220ms ease;
@@ -2460,45 +3121,55 @@ select option:hover {
 
 .vynx-account-side-head h2 {
     margin: 0;
-    color: #ffb2bf;
-    font-size: 1.25rem;
-    font-weight: 900;
-    letter-spacing: -0.02em;
+    color: rgba(255, 255, 255, 0.94);
+    font-family: var(--vynx-font-ui);
+    font-size: 0.92rem;
+    font-weight: 800;
+    letter-spacing: 0;
 }
 
 .vynx-account-side-head p {
-    margin: 2px 0 0;
-    color: rgba(230, 188, 194, 0.8);
-    font-family: "JetBrains Mono", monospace;
-    font-size: 0.8rem;
+    width: fit-content;
+    margin: 6px 0 0;
+    border: 1px solid rgba(88, 204, 2, 0.22);
+    border-radius: 999px;
+    padding: 2px 8px;
+    color: #b7ff90;
+    background: rgba(88, 204, 2, 0.08);
+    font-family: var(--vynx-font-ui);
+    font-size: 0.7rem;
+    font-weight: 700;
 }
 
 .vynx-account-side-nav {
     flex: 1;
     min-height: 0;
     display: grid;
-    gap: 6px;
+    align-content: start;
+    gap: 8px;
     overflow-x: hidden;
     overflow-y: auto;
-    padding-right: 2px;
+    padding: 2px 4px 2px 0;
 }
 
 .vynx-account-side-nav a,
 .vynx-account-side-bottom button,
 .vynx-account-side-bottom a {
-    min-height: 44px;
+    min-height: 48px;
     display: flex;
     align-items: center;
-    gap: 12px;
-    border: 0;
-    border-radius: 12px;
-    padding: 10px 12px;
-    color: rgba(230, 188, 194, 0.88);
+    gap: 11px;
+    border: 1px solid transparent;
+    border-radius: 16px;
+    padding: 11px 12px;
+    color: rgba(230, 188, 194, 0.8);
     background: transparent;
-    font-family: "JetBrains Mono", monospace;
-    font-weight: 800;
-    font-size: 0.86rem;
+    font-family: var(--vynx-font-ui);
+    font-weight: 750;
+    font-size: 0.95rem;
+    line-height: 1.2;
     text-align: left;
+    white-space: nowrap;
     transition: transform 190ms ease, color 180ms ease, background 180ms ease, border-color 180ms ease, box-shadow 190ms ease;
 }
 
@@ -2506,25 +3177,37 @@ select option:hover {
 .vynx-account-side-bottom button:hover,
 .vynx-account-side-bottom a:hover {
     color: var(--vynx-text);
-    background: rgba(255, 255, 255, 0.05);
-    transform: translateX(2px);
+    border-color: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.055);
+    transform: translateY(-1px);
 }
 
 .vynx-account-side-nav a.active {
-    border-right: 4px solid var(--vynx-green);
+    border-color: rgba(88, 204, 2, 0.28);
     color: #b7ff90;
-    background: rgba(88, 204, 2, 0.13);
+    background:
+        linear-gradient(90deg, rgba(88, 204, 2, 0.19), rgba(88, 204, 2, 0.07)),
+        rgba(88, 204, 2, 0.06);
+    box-shadow: inset 3px 0 0 var(--vynx-green), 0 12px 28px rgba(88, 204, 2, 0.08);
 }
 
-.vynx-account-side-nav span,
-.vynx-account-side-bottom span {
-    font-size: 21px;
+.vynx-account-side-nav .material-symbols-outlined,
+.vynx-account-side-bottom .material-symbols-outlined {
+    font-size: 22px;
+    line-height: 1;
 }
 
 .vynx-side-label {
     min-width: 0;
-    max-width: 170px;
+    max-width: 190px;
     overflow: hidden;
+    text-overflow: ellipsis;
+    color: inherit;
+    font-family: var(--vynx-font-ui);
+    font-size: 0.95rem;
+    font-weight: 760;
+    letter-spacing: 0;
+    line-height: 1.25;
     transition: max-width 220ms ease, opacity 180ms ease, transform 220ms ease;
 }
 
@@ -2547,12 +3230,14 @@ select option:hover {
     justify-content: center;
     border: 1px solid rgba(255, 255, 255, 0.16) !important;
     color: var(--vynx-cyan) !important;
+    background: rgba(60, 215, 255, 0.045) !important;
+    font-size: 0.86rem !important;
     overflow: hidden;
     transition: min-height 220ms ease, padding 220ms ease, opacity 160ms ease, border-color 180ms ease, transform 180ms ease;
 }
 
 .vynx-account-content {
-    width: min(1180px, calc(100vw - 352px));
+    width: min(1180px, calc(100vw - 390px));
     margin-inline: auto;
     transition: width 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -2569,9 +3254,10 @@ select option:hover {
 .vynx-account-title h1 {
     margin: 8px 0 8px;
     color: var(--vynx-text);
-    font-size: clamp(2.2rem, 4vw, 3.4rem);
-    line-height: 1.04;
-    letter-spacing: -0.045em;
+    font-size: clamp(2rem, 3.4vw, 3rem);
+    font-weight: 850;
+    line-height: 1.08;
+    letter-spacing: 0;
 }
 
 .vynx-account-title p {
@@ -2634,8 +3320,8 @@ select option:hover {
 .vynx-account-card h3 {
     margin: 0 0 12px;
     color: var(--vynx-text);
-    font-size: 1.28rem;
-    font-weight: 850;
+    font-size: 1.14rem;
+    font-weight: 800;
 }
 
 .vynx-account-card p {
@@ -2647,7 +3333,8 @@ select option:hover {
     display: block;
     margin: 8px 0;
     color: var(--vynx-text);
-    font-size: 3rem;
+    font-size: 2.45rem;
+    font-weight: 850;
     line-height: 1;
 }
 
@@ -2668,7 +3355,8 @@ select option:hover {
 .vynx-profile-identity h2 {
     margin: 0;
     color: var(--vynx-text);
-    font-size: 1.55rem;
+    font-size: 1.45rem;
+    font-weight: 850;
 }
 
 .vynx-inline-title span {
@@ -2677,8 +3365,9 @@ select option:hover {
     padding: 4px 10px;
     color: #b7ff90;
     background: rgba(88, 204, 2, 0.13);
-    font-family: "JetBrains Mono", monospace;
+    font-family: var(--vynx-font-ui);
     font-size: 0.72rem;
+    font-weight: 800;
     text-transform: uppercase;
 }
 
@@ -3238,49 +3927,62 @@ select option:hover {
 }
 
 .vynx-sidebar-toggle {
-    position: relative;
-    z-index: 1;
-    flex: 0 0 36px;
-    width: 36px;
-    height: 36px;
+    position: absolute;
+    top: 8px;
+    right: -34px;
+    z-index: 4;
+    flex: 0 0 34px;
+    width: 34px;
+    height: 48px;
     display: grid;
     place-items: center;
-    border: 1px solid rgba(60, 215, 255, 0.22);
-    border-radius: 999px;
-    color: rgba(230, 188, 194, 0.9);
-    background: rgba(255, 255, 255, 0.035);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    border: 0;
+    border-radius: 0;
+    color: #dfffd1;
+    background: transparent;
+    box-shadow: none;
     cursor: pointer;
-    transition: border-color 180ms ease, background 180ms ease, color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+    overflow: visible;
+    transition: color 180ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .vynx-sidebar-toggle .material-symbols-outlined {
-    font-size: 23px;
+    position: relative;
+    z-index: 2;
+    display: block;
+    width: 11px;
+    height: 11px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    font-size: 0;
     line-height: 1;
-    transition: transform 200ms ease;
+    transform: translateX(3px) rotate(135deg);
+    transition: transform 180ms ease, color 180ms ease;
 }
 
 .vynx-sidebar-toggle:hover {
-    border-color: rgba(60, 215, 255, 0.56);
-    color: #dff7ff;
-    background: rgba(60, 215, 255, 0.1);
-    box-shadow: 0 10px 24px rgba(60, 215, 255, 0.12);
-    transform: translateY(-1px);
+    color: #b7ff90;
 }
 
 .vynx-sidebar-toggle:hover .material-symbols-outlined {
-    transform: scale(0.92);
+    transform: translateX(1px) rotate(135deg);
 }
 
 .vynx-account-page.is-sidebar-collapsed {
-    padding-left: 112px;
+    padding-left: 128px;
 }
 
 .vynx-account-page.is-sidebar-collapsed .vynx-account-sidebar {
-    width: 84px;
-    padding-inline: 14px;
-    background: rgba(17, 24, 39, 0.86);
-    box-shadow: 10px 0 34px rgba(0, 0, 0, 0.22);
+    bottom: auto;
+    width: 78px;
+    height: auto;
+    max-height: calc(100vh - 120px);
+    padding: 16px 10px;
+    border-radius: 26px;
+    background:
+        linear-gradient(180deg, rgba(255, 0, 110, 0.05), rgba(88, 204, 2, 0.035)),
+        rgba(9, 14, 24, 0.88);
+    box-shadow: 0 18px 52px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
 .vynx-account-page.is-sidebar-collapsed .vynx-side-copy,
@@ -3300,34 +4002,38 @@ select option:hover {
 }
 
 .vynx-account-page.is-sidebar-collapsed .vynx-account-side-head {
-    flex-direction: column;
-    gap: 14px;
-    padding-inline: 0;
-    padding-bottom: 18px;
+    gap: 0;
+    min-height: 64px;
+    border-color: transparent;
+    padding: 8px 0;
+    background: transparent;
+    transition: background 160ms ease, border-color 160ms ease;
 }
 
 .vynx-account-page.is-sidebar-collapsed .vynx-sidebar-toggle {
-    flex-basis: 38px;
-    width: 38px;
-    height: 38px;
-    color: rgba(230, 188, 194, 0.92);
-    border-color: rgba(255, 255, 255, 0.14);
-    background: rgba(255, 255, 255, 0.045);
+    top: 8px;
+    right: -34px;
+    flex-basis: 34px;
+    width: 34px;
+    height: 48px;
 }
 
 .vynx-account-page.is-sidebar-collapsed .vynx-account-upgrade {
-    min-height: 0;
-    padding: 0;
-    border-color: transparent !important;
+    display: none;
 }
 
 .vynx-account-page.is-sidebar-collapsed .vynx-account-side-nav a,
 .vynx-account-page.is-sidebar-collapsed .vynx-account-side-bottom button {
-    padding-inline: 0;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    margin-inline: auto;
+    padding: 0;
+    border-radius: 15px;
 }
 
 .vynx-account-page.is-sidebar-collapsed .vynx-account-content {
-    width: min(1180px, calc(100vw - 152px));
+    width: min(1180px, calc(100vw - 170px));
 }
 
 .vynx-account-sidebar,
@@ -3340,6 +4046,14 @@ select option:hover {
 .vynx-account-sidebar {
     overflow-x: hidden;
     overflow-y: auto;
+}
+
+.vynx-account-side-nav a:focus-visible,
+.vynx-account-side-bottom button:focus-visible,
+.vynx-account-side-bottom a:focus-visible,
+.vynx-sidebar-toggle:focus-visible {
+    outline: 2px solid rgba(88, 204, 2, 0.72);
+    outline-offset: 3px;
 }
 
 .vynx-account-sidebar::-webkit-scrollbar,
@@ -3361,6 +4075,194 @@ select option:hover {
 .vynx-account-side-nav::-webkit-scrollbar-track,
 .vynx-frame-grid::-webkit-scrollbar-track {
     background: rgba(255, 255, 255, 0.045);
+}
+
+.vynx-account-sidebar {
+    width: 268px;
+    padding: 14px 12px;
+    border-radius: 26px;
+    background:
+        linear-gradient(180deg, rgba(255, 0, 110, 0.055), rgba(88, 204, 2, 0.025)),
+        rgba(8, 12, 20, 0.88);
+    overflow: visible;
+}
+
+.vynx-account-sidebar,
+.vynx-account-sidebar :where(a, button, h2, p, span, small, b):not(.material-symbols-outlined) {
+    font-family: var(--vynx-font-sidebar) !important;
+    letter-spacing: 0 !important;
+}
+
+.vynx-account-side-head {
+    min-height: 64px;
+    border-radius: 20px;
+    padding: 8px 12px 8px 8px;
+    background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.018)),
+        rgba(255, 255, 255, 0.026);
+}
+
+.vynx-account-side-head h2 {
+    font-size: 1.06rem !important;
+    font-weight: 800 !important;
+    line-height: 1.05 !important;
+}
+
+.vynx-account-side-head p {
+    margin-top: 5px;
+    font-size: 0.82rem !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+}
+
+.vynx-sidebar-toggle {
+    top: 8px;
+    right: -34px;
+    width: 34px;
+    height: 48px;
+    color: #dfffd1;
+}
+
+.vynx-sidebar-toggle .material-symbols-outlined {
+    display: block;
+    width: 11px;
+    height: 11px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    font-size: 0;
+    transform: translateX(3px) rotate(135deg);
+}
+
+.vynx-sidebar-toggle::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    display: none;
+}
+
+.vynx-sidebar-toggle::after {
+    content: "";
+    position: absolute;
+    top: 10px;
+    bottom: 10px;
+    left: 0;
+    display: none;
+}
+
+.vynx-sidebar-toggle:hover::before,
+.vynx-sidebar-toggle:focus-visible::before {
+    display: none;
+}
+
+.vynx-sidebar-toggle:hover .material-symbols-outlined {
+    transform: translateX(1px) rotate(135deg);
+}
+
+.vynx-account-side-nav {
+    gap: 6px;
+    padding: 4px 0;
+    scrollbar-width: none;
+}
+
+.vynx-account-side-nav::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+}
+
+.vynx-account-side-nav a,
+.vynx-account-side-bottom button,
+.vynx-account-side-bottom a {
+    min-height: 44px;
+    border-radius: 14px;
+    padding: 10px 12px;
+    font-size: 1.14rem !important;
+    font-weight: 760 !important;
+    line-height: 1.08 !important;
+}
+
+.vynx-account-side-nav a.active {
+    border-color: rgba(88, 204, 2, 0.34);
+    background:
+        linear-gradient(90deg, rgba(88, 204, 2, 0.2), rgba(88, 204, 2, 0.08)),
+        rgba(255, 255, 255, 0.02);
+    box-shadow: inset 3px 0 0 var(--vynx-green);
+}
+
+.vynx-account-side-nav .material-symbols-outlined,
+.vynx-account-side-bottom .material-symbols-outlined {
+    font-size: 20px;
+}
+
+.vynx-account-side-bottom {
+    gap: 8px;
+}
+
+.vynx-account-upgrade {
+    min-height: 42px;
+    border-radius: 14px;
+}
+
+.vynx-account-page {
+    padding-left: 324px;
+}
+
+.vynx-account-content {
+    width: min(1180px, calc(100vw - 370px));
+}
+
+.vynx-account-page.is-sidebar-collapsed {
+    padding-left: 118px;
+}
+
+.vynx-account-page.is-sidebar-collapsed .vynx-account-sidebar {
+    bottom: auto;
+    width: 72px;
+    height: auto;
+    max-height: calc(100vh - 120px);
+    padding: 14px 9px;
+    gap: 8px;
+}
+
+.vynx-account-page.is-sidebar-collapsed .vynx-account-side-head {
+    padding: 8px 0;
+    transition: background 160ms ease, border-color 160ms ease;
+}
+
+.vynx-account-page.is-sidebar-collapsed .vynx-sidebar-toggle {
+    top: 8px;
+    right: -34px;
+}
+
+.vynx-account-page.is-sidebar-collapsed .vynx-sidebar-toggle .material-symbols-outlined {
+    transform: translateX(1px) rotate(-45deg);
+}
+
+.vynx-account-page.is-sidebar-collapsed .vynx-sidebar-toggle:hover .material-symbols-outlined {
+    transform: translateX(3px) rotate(-45deg);
+}
+
+.vynx-account-page.is-sidebar-collapsed .vynx-account-side-nav a,
+.vynx-account-page.is-sidebar-collapsed .vynx-account-side-bottom button {
+    width: 38px;
+    height: 38px;
+    min-height: 38px;
+    border-radius: 13px;
+}
+
+.vynx-account-page.is-sidebar-collapsed .vynx-account-side-nav {
+    flex: 0 0 auto;
+    gap: 2px;
+    padding: 2px 0;
+    overflow: visible;
+}
+
+.vynx-account-page.is-sidebar-collapsed .vynx-account-side-bottom {
+    gap: 2px;
+    margin-top: 4px;
+}
+
+.vynx-account-page.is-sidebar-collapsed .vynx-account-content {
+    width: min(1180px, calc(100vw - 160px));
 }
 
 .vynx-account-card input:not([type="radio"]):not([type="range"]):not([type="file"]),
@@ -4279,7 +5181,7 @@ select option:hover {
     display: flex;
     justify-content: space-between;
     gap: 20px;
-    padding-top: 28px;
+    padding-top: 8px;
     margin-top: 34px;
     border-top: 1px solid rgba(255, 255, 255, 0.08);
     font-size: 0.88rem;
@@ -4522,14 +5424,20 @@ select option:hover {
         width: 100%;
         max-width: 100%;
         min-height: auto;
-        margin-bottom: 5rem;
+        margin-bottom: 4rem;
         overflow-x: hidden;
+        justify-items: center;
+        text-align: center;
     }
 
     .vynx-hero-copy {
-        width: 320px !important;
-        max-width: min(100%, calc(100vw - 48px)) !important;
+        width: min(100%, 350px) !important;
+        max-width: min(100%, calc(100vw - 32px)) !important;
+        margin-inline: auto !important;
         min-width: 0;
+        align-items: center;
+        gap: 1.05rem;
+        text-align: center;
     }
 
     .vynx-hero-mobile-break {
@@ -4539,21 +5447,64 @@ select option:hover {
     .vynx-hero-copy > * {
         max-width: 100% !important;
         min-width: 0;
+        margin-left: auto;
+        margin-right: auto;
     }
 
     .vynx-hero-copy h1 {
         width: 100% !important;
         max-width: 100% !important;
-        font-size: clamp(2.05rem, 8.8vw, 2.45rem);
+        font-size: clamp(1.95rem, 8vw, 2.34rem);
         line-height: 1.14;
         letter-spacing: 0;
+        text-align: center;
         overflow-wrap: anywhere;
+    }
+
+    .vynx-type-line {
+        margin-inline: auto;
+        min-height: 1.22em;
+    }
+
+    .vynx-hero-bot-card {
+        width: min(100%, 340px);
+        grid-template-columns: 68px minmax(0, 1fr);
+        align-items: center;
+        gap: 12px;
+        padding: 10px;
+        border-radius: 18px;
+        text-align: left;
+    }
+
+    .vynx-alise-avatar {
+        width: 66px;
+        border-radius: 15px;
+    }
+
+    .vynx-alise-avatar img {
+        width: 62px;
+        height: 62px;
+    }
+
+    .vynx-hero-bot-card span {
+        font-size: 0.48rem;
+        line-height: 1.6;
+    }
+
+    .vynx-hero-bot-card strong {
+        font-size: 1.1rem;
+    }
+
+    .vynx-hero-bot-card p {
+        font-size: 0.94rem;
+        line-height: 1.32;
     }
 
     .vynx-nightmare-line {
         max-width: 100%;
-        font-size: clamp(1.05rem, 5.4vw, 1.42rem);
-        letter-spacing: 0.04em;
+        justify-content: center;
+        font-size: clamp(0.64rem, 2.9vw, 0.82rem);
+        letter-spacing: 0;
     }
 
     .vynx-nightmare-line::before {
@@ -4563,15 +5514,18 @@ select option:hover {
     .vynx-hero-copy p {
         width: 100% !important;
         max-width: 100% !important;
-        font-size: 0.98rem;
+        font-size: 1.05rem;
+        line-height: 1.5;
+        text-align: center;
         overflow-wrap: anywhere;
     }
 
     .vynx-hero-actions {
         display: grid !important;
         grid-template-columns: 1fr;
-        width: 320px !important;
-        max-width: min(100%, calc(100vw - 48px)) !important;
+        width: min(100%, 340px) !important;
+        max-width: min(100%, calc(100vw - 32px)) !important;
+        margin-inline: auto;
     }
 
     .vynx-hero-actions > a {
@@ -4585,8 +5539,10 @@ select option:hover {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         align-items: flex-start;
         gap: 12px !important;
-        width: 320px !important;
-        max-width: min(100%, calc(100vw - 48px)) !important;
+        width: min(100%, 340px) !important;
+        max-width: min(100%, calc(100vw - 32px)) !important;
+        margin-inline: auto;
+        text-align: center;
     }
 
     .vynx-trust > div {
@@ -4599,8 +5555,8 @@ select option:hover {
     }
 
     .vynx-trust .text-label-mono {
-        font-size: 0.68rem;
-        letter-spacing: 0.04em;
+        font-size: 0.95rem;
+        letter-spacing: 0;
     }
 
     .vynx-section-head h2,

@@ -30,6 +30,15 @@ vynx_render_layout(function (array $routes) use ($order, $status, $isCompleted, 
     ];
 ?>
 
+<style id="vynx-profile-pixel-font">
+@font-face{font-family:"VT323";font-style:normal;font-weight:400;font-display:swap;src:url("<?= vc_e(vc_url('assets/fonts/vt323.ttf')) ?>") format("truetype")}
+.vynx-order-detail-page,.vynx-order-detail-page *:not(.material-symbols-outlined){font-family:"VT323","Be Vietnam Pro","Segoe UI",system-ui,sans-serif!important;letter-spacing:0!important}
+.vynx-order-detail-page :where(h1,h2,h3,h4,strong,b,a,button,label,span,small,p):not(.material-symbols-outlined){font-weight:400!important}
+.vynx-order-detail-page h1{font-size:clamp(3.25rem,6vw,5rem)!important;line-height:.9!important}
+.vynx-order-detail-page h2{font-size:clamp(1.9rem,2.8vw,2.45rem)!important;line-height:1!important}
+.vynx-order-detail-page p,.vynx-order-detail-page small,.vynx-order-detail-page input{font-size:1.28rem!important;line-height:1.3!important}
+.vynx-order-detail-page .material-symbols-outlined{font-family:"Material Symbols Outlined",sans-serif!important;font-weight:normal!important}
+</style>
 <main class="vynx-product-page vynx-order-detail-page">
     <section class="vynx-checkout-hero glass-card">
         <div>
