@@ -21,6 +21,12 @@ Desktop.ini
 *.bak
 *.swp
 
+# Font source archives/extracted vendor packs
+assets/fonts/*.zip
+assets/fonts/28ecae0d478b2a2709f4cd730c08eb79/
+assets/fonts/nightmare-codehack/
+assets/fonts/SVN-Determination*.otf
+
 # Dependency folders if added later
 vendor/
 node_modules/
