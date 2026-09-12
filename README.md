@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="frontend/public/assets/images/logo.png" alt="Vynx logo" width="88">
+  <img src="upload/theme/vynx-logo.png" alt="Vynx logo" width="240">
   <h1>Vynx</h1>
   <p><strong>Cloud VPS, Hosting, Cronjob và nền tảng quản lý dịch vụ số.</strong></p>
   <p><strong>Cloud VPS, Hosting, Cronjob and digital-service management platform.</strong></p>
