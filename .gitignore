@@ -1,32 +1,30 @@
-.env
-.env.*
-!.env.example
+# Local configuration and secrets
+/config.php
+/.env
+/.env.*
+!/.env.example
 
-# Runtime uploads/cache
-assets/uploads/*
-!assets/uploads/.htaccess
-Backend/storage/*
-.deploy/
+# Dependencies are restored with Composer
+/vendor/
 
-# OS/editor noise
-Thumbs.db
-Desktop.ini
-.DS_Store
-.idea/
-.vscode/
+# Private database dump; use database/schema.sql and migrations instead
+/dichvulight.com.sql
+*.sql.gz
 
-# Logs/temp
+# Runtime/cache/log files
+**/error_log
 *.log
-*.tmp
-*.bak
-*.swp
+/upload/cache_*.json
+/scripts/__pycache__/
+*.py[cod]
 
-# Font source archives/extracted vendor packs
-assets/fonts/*.zip
-assets/fonts/28ecae0d478b2a2709f4cd730c08eb79/
-assets/fonts/nightmare-codehack/
-assets/fonts/SVN-Determination*.otf
+# Runtime user media: keep generated avatars out of source control
+/upload/avatars/*
+!/upload/avatars/.gitignore
+!/upload/avatars/.htaccess
 
-# Dependency folders if added later
-vendor/
-node_modules/
+# IDE and operating system files
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db

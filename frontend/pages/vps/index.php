@@ -1,0 +1,664 @@
+<?php
+$projectRoot = realpath(dirname(__DIR__, 3));
+if ($projectRoot !== false) {
+    $_SERVER['DOCUMENT_ROOT'] = $projectRoot;
+}
+
+require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/bootstrap/init.php');
+
+$package_id = isset($_GET["package"]) ? (int)$_GET["package"] : 0;
+if (!$package_id) {
+    new Redirect('/');
+    exit;
+}
+
+$vpsApi = new TdhostAPI();
+$products = $vpsApi->getProducts('vps');
+$billing_cycles = $vpsApi->getBillingCycles();
+
+$current_product = null;
+if (isset($products['error']) && $products['error'] == 0 && !empty($products['data'])) {
+    foreach ($products['data'] as $p) {
+        if ($p['id'] == $package_id) {
+            $current_product = $p;
+            break;
+        }
+    }
+}
+
+if (!$current_product) {
+    new Redirect('/');
+    exit;
+}
+
+$os_list = $vpsApi->getOsList($current_product['server_id'] ?? 1);
+
+function getOsImage($os_name) {
+    $os_name = strtolower($os_name);
+    if (str_contains($os_name, 'windows')) {
+        return '/assets/images/windows.png';
+    } elseif (str_contains($os_name, 'ubuntu')) {
+        return '/assets/images/ubuntu.png';
+    } elseif (str_contains($os_name, 'centos')) {
+        return '/assets/images/centos.png';
+    } elseif (str_contains($os_name, 'debian')) {
+        return '/assets/images/debian.png';
+    } elseif (str_contains($os_name, 'alma')) {
+        return '/assets/images/almalinux.png';
+    }
+    return '/assets/images/centos.png';
+}
+
+$title = "Đăng ký Cloud VPS - " . htmlspecialchars($current_product['name']) . " - " . $db->site('title');
+require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.php');
+?>
+
+<!-- Static utility bundle for this legacy order view; no runtime Tailwind CDN. -->
+<link rel="stylesheet" href="/assets/css/vps-order-utilities.css?v=<?= time() ?>">
+
+<style>
+    /* Base styles for cards to prevent JS interference */
+    .item,
+    .os {
+        border: 2px solid #e2e8f0 !important;
+        background-color: #ffffff !important;
+        transition: all 0.2s ease-in-out;
+        box-sizing: border-box;
+    }
+
+    .item:hover,
+    .os:hover {
+        border-color: #93c5fd !important;
+        background-color: #f8fafc !important;
+    }
+
+    @keyframes modal-progress {
+        0% {
+            left: -50%;
+            width: 50%;
+        }
+
+        100% {
+            left: 100%;
+            width: 50%;
+        }
+    }
+
+    .animate-modal-progress {
+        animation: modal-progress 1.5s ease-in-out infinite;
+    }
+
+    /* Custom active states for JS toggle */
+    .item.active-select,
+    .os.active-select {
+        border-color: #2563eb !important;
+        background-color: #eff6ff !important;
+    }
+
+    .item.active-select h6,
+    .os.active-select h6 {
+        color: #1d4ed8 !important;
+    }
+
+    .item .check-icon,
+    .os .check-icon {
+        opacity: 0;
+        transition: opacity 0.2s ease-in-out;
+    }
+
+    .item.active-select .check-icon,
+    .os.active-select .check-icon {
+        opacity: 1;
+    }
+
+    .os img {
+        transition: transform 0.2s ease-in-out;
+    }
+
+    .os.active-select img {
+        transform: scale(1.12);
+    }
+
+    /* Custom Scrollbar for OS List if it gets too long */
+    .os-grid {
+        max-height: 400px;
+        overflow-y: auto;
+        padding-right: 5px;
+    }
+
+    .os-grid::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .os-grid::-webkit-scrollbar-thumb {
+        background-color: #cbd5e1;
+        border-radius: 10px;
+    }
+    
+    .summary-wrapper {
+        position: sticky;
+        top: 90px;
+    }
+</style>
+
+<body data-pc-preset="preset-1" data-pc-sidebar-theme="dark" data-pc-sidebar-caption="true" data-pc-direction="ltr" data-pc-theme="dark">
+
+<div class="pc-container">
+    <div class="pc-content vynx-page service-form-page vps-order-page">
+
+        <!-- Breadcrumbs -->
+        <div class="mb-4">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h4 class="fw-bold mb-1">Đăng ký dịch vụ VPS: <?= htmlspecialchars($current_product['name']) ?></h4>
+                    <ul class="breadcrumb mb-0">
+                        <li class="breadcrumb-item"><a href="/">Trang Chủ</a></li>
+                        <li class="breadcrumb-item"><a href="/?tab=vps">Cloud VPS</a></li>
+                        <li class="breadcrumb-item active"><?= htmlspecialchars($current_product['name']) ?></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="container mx-auto py-4" id="order">
+            <div class="grid grid-cols-12 gap-6">
+
+                <!-- Configuration column (Left) -->
+                <div class="col-span-12 lg:col-span-8">
+                    <div class="bg-white shadow-sm border border-slate-100 rounded-2xl p-5 md:p-6 mb-4">
+                        <div class="mb-6 border-b border-slate-100 pb-4">
+                            <h2 class="text-2xl font-bold text-slate-800 tracking-tight">Cấu hình gói <span class="text-blue-500"><?= htmlspecialchars($current_product['name']) ?></span></h2>
+                            <p class="text-slate-500 text-sm mt-1">Tùy chỉnh thông số máy chủ phù hợp với nhu cầu của bạn</p>
+                        </div>
+
+                        <div class="space-y-8">
+                            <!-- Mua thêm -->
+                            <div class="border border-slate-200 hover:border-slate-300 rounded-2xl p-4 bg-slate-50/30 hover:bg-slate-50/60 transition-all duration-300">
+                                <div class="flex flex-wrap items-center justify-between gap-2 cursor-pointer select-none" id="toggleConfigHeader">
+                                    <h3 class="text-lg font-semibold text-slate-800 flex items-center mb-0">
+                                        <i class="fa-solid fa-microchip mr-2 text-blue-500"></i> Mua thêm cấu hình nếu cần
+                                    </h3>
+                                    <div class="flex items-center gap-2 text-slate-500">
+                                        <span class="text-xs font-semibold px-2.5 py-1 bg-blue-50 text-blue-600 rounded-full border border-blue-100 hidden transition-all duration-300" id="configSummaryBadge"></span>
+                                        <span class="text-xs font-semibold px-2.5 py-1 bg-slate-100 rounded-full text-slate-600 border border-slate-200" id="toggleConfigText">Mở rộng</span>
+                                        <i class="fa-solid fa-chevron-down text-sm transition-transform duration-300" id="toggleConfigIcon"></i>
+                                    </div>
+                                </div>
+                                <div id="configSection" class="mt-4" style="display: none;">
+                                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                        <!-- CPU -->
+                                        <div
+                                            class="bg-white rounded-xl p-4 border border-slate-200 transition-all hover:border-blue-300 hover:shadow-md text-center">
+                                            <label class="block text-sm font-bold text-slate-700 mb-3">CPU <br><span
+                                                    class="text-xs text-slate-500 font-normal">(1ĐV = 1Core)</span></label>
+                                            <div class="flex items-center justify-center">
+                                                <button
+                                                    class="decrement-touchspin w-10 h-10 rounded-l-lg bg-white border border-slate-300 text-slate-600 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-300 transition-colors flex items-center justify-center font-bold" type="button" data-target="cpu"><i
+                                                        class='bx bx-minus'></i></button>
+                                                <input
+                                                    class="input-touchspin w-16 h-10 border-y border-slate-300 bg-white text-center font-bold text-slate-800 focus:outline-none"
+                                                    id="cpu" type="number" value="0" disabled>
+                                                <button
+                                                    class="increment-touchspin w-10 h-10 rounded-r-lg bg-white border border-slate-300 text-slate-600 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-300 transition-colors flex items-center justify-center font-bold" type="button" data-target="cpu"><i
+                                                        class='bx bx-plus'></i></button>
+                                            </div>
+                                        </div>
+                                        <!-- RAM -->
+                                        <div
+                                            class="bg-white rounded-xl p-4 border border-slate-200 transition-all hover:border-blue-300 hover:shadow-md text-center">
+                                            <label class="block text-sm font-bold text-slate-700 mb-3">RAM <br><span
+                                                    class="text-xs text-slate-500 font-normal">(1ĐV = 1GB)</span></label>
+                                            <div class="flex items-center justify-center">
+                                                <button
+                                                    class="decrement-touchspin w-10 h-10 rounded-l-lg bg-white border border-slate-300 text-slate-600 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-300 transition-colors flex items-center justify-center font-bold" type="button" data-target="ram"><i
+                                                        class='bx bx-minus'></i></button>
+                                                <input
+                                                    class="input-touchspin w-16 h-10 border-y border-slate-300 bg-white text-center font-bold text-slate-800 focus:outline-none"
+                                                    id="ram" type="number" value="0" disabled>
+                                                <button
+                                                    class="increment-touchspin w-10 h-10 rounded-r-lg bg-white border border-slate-300 text-slate-600 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-300 transition-colors flex items-center justify-center font-bold" type="button" data-target="ram"><i
+                                                        class='bx bx-plus'></i></button>
+                                            </div>
+                                        </div>
+                                        <!-- DISK -->
+                                        <div
+                                            class="bg-white rounded-xl p-4 border border-slate-200 transition-all hover:border-blue-300 hover:shadow-md text-center">
+                                            <label class="block text-sm font-bold text-slate-700 mb-3">DISK <br><span
+                                                    class="text-xs text-slate-500 font-normal">(1ĐV = 10GB)</span></label>
+                                            <div class="flex items-center justify-center">
+                                                <button
+                                                    class="decrement-touchspin w-10 h-10 rounded-l-lg bg-white border border-slate-300 text-slate-600 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-300 transition-colors flex items-center justify-center font-bold" type="button" data-target="disk"><i
+                                                        class='bx bx-minus'></i></button>
+                                                <input
+                                                    class="input-touchspin w-16 h-10 border-y border-slate-300 bg-white text-center font-bold text-slate-800 focus:outline-none"
+                                                    id="disk" type="number" value="0" disabled>
+                                                <button
+                                                    class="increment-touchspin w-10 h-10 rounded-r-lg bg-white border border-slate-300 text-slate-600 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-300 transition-colors flex items-center justify-center font-bold" type="button" data-target="disk"><i
+                                                        class='bx bx-plus'></i></button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Billing Cycle Selection -->
+                            <div>
+                                <h3 class="text-lg font-semibold text-slate-800 mb-4 flex items-center">
+                                    <i class="bx bx-calendar mr-2 text-blue-500 fs-4"></i> Chu kỳ thanh toán
+                                </h3>
+                                <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                    <?php
+                                    $default_price = 0;
+                                    if (isset($billing_cycles['error']) && $billing_cycles['error'] == 0 && !empty($billing_cycles['data'])) :
+                                        $first_cycle = true;
+                                        foreach ($billing_cycles['data'] as $bc) :
+                                            $key = $bc['key'] ?? '';
+                                            $months = 1;
+                                            if ($key == 'twomonthly') $months = 2;
+                                            if ($key == 'quarterly') $months = 3;
+                                            if ($key == 'semi_annually') $months = 6;
+                                            if ($key == 'annually') $months = 12;
+                                            if ($key == 'biennially') $months = 24;
+                                            if ($key == 'triennially') $months = 36;
+                                            
+                                            $price_total = 0;
+                                            if ($months == 1) $price_total = $current_product['pricing']['monthly']['amount'] ?? 0;
+                                            if ($months == 2) $price_total = $current_product['pricing']['twomonthly']['amount'] ?? 0;
+                                            if ($months == 3) $price_total = $current_product['pricing']['quarterly']['amount'] ?? 0;
+                                            if ($months == 6) $price_total = $current_product['pricing']['semi_annually']['amount'] ?? 0;
+                                            if ($months == 12) $price_total = $current_product['pricing']['annually']['amount'] ?? 0;
+                                            if ($months == 24) $price_total = $current_product['pricing']['biennially']['amount'] ?? 0;
+                                            if ($months == 36) $price_total = $current_product['pricing']['triennially']['amount'] ?? 0;
+                                            
+                                            if ($price_total > 0):
+                                                if ($first_cycle) {
+                                                    $default_price = $price_total;
+                                                }
+                                    ?>
+                                        <div role="button" 
+                                             class="item payment-cycle relative rounded-xl p-4 text-center cursor-pointer <?= $first_cycle ? 'active-select' : '' ?>" 
+                                             data-month="<?= $months ?>" 
+                                             data-price="<?= $price_total ?>"
+                                             data-cycle="<?= htmlspecialchars($bc['label']) ?>">
+                                            <div class="check-icon absolute top-2 right-2 text-blue-600">
+                                                <i class="bx bxs-check-circle fs-5"></i>
+                                            </div>
+                                            <h6 class="text-sm md:text-base font-bold text-slate-700 transition-colors mb-1">
+                                                <?= htmlspecialchars($bc['label']) ?>
+                                            </h6>
+                                            <p class="text-blue-600 font-extrabold mt-1 mb-0">
+                                                <?= format_cash($price_total) ?>đ
+                                            </p>
+                                        </div>
+                                    <?php 
+                                                $first_cycle = false;
+                                            endif;
+                                        endforeach; 
+                                    else:
+                                        if (isset($current_product['pricing']) && is_array($current_product['pricing'])):
+                                            $first_cycle = true;
+                                            $margin = $db->site('vps_profit_margin_percent') ?: 0;
+                                            foreach ($current_product['pricing'] as $key => $price_data):
+                                                $months = 1;
+                                                if ($key == 'twomonthly') $months = 2;
+                                                if ($key == 'quarterly') $months = 3;
+                                                if ($key == 'semi_annually') $months = 6;
+                                                if ($key == 'annually') $months = 12;
+                                                if ($key == 'biennially') $months = 24;
+                                                if ($key == 'triennially') $months = 36;
+                                                $price_total = $price_data['amount'];
+                                                $price_total = $price_total + ($price_total * $margin / 100);
+                                                if ($first_cycle) {
+                                                    $default_price = $price_total;
+                                                }
+                                    ?>
+                                        <div role="button" 
+                                             class="item payment-cycle relative rounded-xl p-4 text-center cursor-pointer <?= $first_cycle ? 'active-select' : '' ?>" 
+                                             data-month="<?= $months ?>" 
+                                             data-price="<?= $price_total ?>"
+                                             data-cycle="<?= htmlspecialchars($price_data['billing_cycle']) ?>">
+                                            <div class="check-icon absolute top-2 right-2 text-blue-600">
+                                                <i class="bx bxs-check-circle fs-5"></i>
+                                            </div>
+                                            <h6 class="text-sm md:text-base font-bold text-slate-700 transition-colors mb-1">
+                                                <?= htmlspecialchars($price_data['billing_cycle']) ?>
+                                            </h6>
+                                            <p class="text-blue-600 font-extrabold mt-1 mb-0">
+                                                <?= format_cash($price_total) ?>đ
+                                            </p>
+                                        </div>
+                                    <?php
+                                                $first_cycle = false;
+                                            endforeach;
+                                        else:
+                                            echo "<div class='col-span-3 text-center text-danger'>Lỗi tải chu kỳ thanh toán!</div>";
+                                        endif;
+                                    endif; 
+                                    ?>
+                                </div>
+                            </div>
+
+                            <!-- OS Selection Grid -->
+                            <div>
+                                <h3 class="text-lg font-semibold text-slate-800 mb-4 flex items-center">
+                                    <i class="bx bx-disc mr-2 text-blue-500 fs-4"></i> Hệ điều hành
+                                </h3>
+                                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 os-grid">
+                                    <?php
+                                    $default_os_id = '';
+                                    if (isset($os_list['error']) && $os_list['error'] == 0 && isset($os_list['data']['os-vps'])) {
+                                        $first_os = true;
+                                        foreach ($os_list['data']['os-vps'] as $os) {
+                                            $os_img = getOsImage($os['os-name']);
+                                            $active_class = $first_os ? 'active-select' : '';
+                                            if ($first_os) {
+                                                $default_os_id = $os['os-id'];
+                                            }
+                                    ?>
+                                        <div role="button"
+                                             class="os os-item relative rounded-xl p-3 text-center cursor-pointer flex flex-col items-center justify-center gap-2 <?= $active_class ?>"
+                                             data-osid="<?= $os['os-id'] ?>">
+                                            <div class="check-icon absolute top-2 right-2 text-blue-600">
+                                                <i class="bx bxs-check-circle fs-5"></i>
+                                            </div>
+                                            <img src="<?= $os_img ?>" alt="<?= htmlspecialchars($os['os-name']) ?>"
+                                                 class="w-10 h-10 object-contain drop-shadow-sm">
+                                            <h6 class="text-[13px] font-semibold text-slate-700 leading-tight transition-colors mb-0">
+                                                <?= htmlspecialchars($os['os-name']) ?>
+                                            </h6>
+                                        </div>
+                                    <?php
+                                            $first_os = false;
+                                        }
+                                    } else {
+                                        echo "<div class='col-span-4 text-center text-danger'>Lỗi tải hệ điều hành!</div>";
+                                    }
+                                    ?>
+                                </div>
+                                <input type="hidden" id="os_id" value="<?= $default_os_id ?>">
+                            </div>
+
+                            <!-- Server Information Inputs -->
+                            <div>
+                                <h3 class="text-lg font-semibold text-slate-800 mb-4 flex items-center">
+                                    <i class="bx bx-server mr-2 text-blue-500 fs-4"></i> Thông tin máy chủ
+                                </h3>
+                                <div class="space-y-4">
+                                    <div>
+                                        <label class="block text-sm font-bold text-slate-700 mb-1">Mật khẩu (Root Password)</label>
+                                        <input type="text" id="password" class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all font-semibold" placeholder="Để trống nếu muốn hệ thống tự tạo">
+                                        <small class="text-slate-500 block mt-1">Mật khẩu để đăng nhập vào VPS của bạn.</small>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-bold text-slate-700 mb-1">Tên máy chủ (Tùy chọn)</label>
+                                        <input type="text" id="server_name" class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all font-semibold" placeholder="Ví dụ: my-vps-server">
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Order Summary column (Right) -->
+                <div class="col-span-12 lg:col-span-4">
+                    <div class="summary-wrapper">
+                        <div class="bg-white shadow-md border border-slate-100 rounded-2xl p-5 md:p-6">
+                            <div class="border-b border-slate-100 pb-4 mb-4">
+                                <h3 class="text-lg font-bold text-slate-800 flex items-center mb-0">
+                                    <i class="bx bx-receipt mr-2 text-blue-500 fs-4"></i> Đơn hàng của bạn
+                                </h3>
+                            </div>
+                            
+                            <!-- Detailed breakdown -->
+                            <div class="space-y-3 mb-6">
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-slate-500">Gói dịch vụ:</span>
+                                    <span class="font-semibold text-slate-800 text-right"><?= htmlspecialchars($current_product['name']) ?></span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-slate-500">Chu kỳ:</span>
+                                    <span id="summaryCycle" class="font-semibold text-blue-600 text-right">1 Tháng</span>
+                                </div>
+                                
+                                <div class="border-t border-dashed border-slate-200 pt-3 mt-3"></div>
+                                
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-slate-500">Cấu hình gốc:</span>
+                                    <span class="text-slate-700 text-right">
+                                        <?= htmlspecialchars($current_product['cpu']) ?> Cores / 
+                                        <?= htmlspecialchars($current_product['ram']) ?> GB RAM / 
+                                        <?= htmlspecialchars($current_product['disk']) ?> GB NVMe
+                                    </span>
+                                </div>
+                                <div id="summaryAddonRow" class="flex justify-between text-sm hidden">
+                                    <span class="text-slate-500">Cấu hình mua thêm:</span>
+                                    <span id="summaryAddonDetails" class="font-semibold text-slate-800 text-right text-xs"></span>
+                                </div>
+                            </div>
+                            
+                            <div class="border-t border-slate-100 pt-4 mb-4">
+                                <div class="flex justify-between align-items-center mb-3">
+                                    <span class="text-base font-bold text-slate-800">Tổng cộng:</span>
+                                    <span class="text-xl font-extrabold text-red-600" id="summarySubtotal">
+                                        <?= format_cash($default_price) ?> VNĐ
+                                    </span>
+                                </div>
+                            </div>
+                            
+                            <button onclick="confirmAction(<?= $package_id ?>)" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-xl shadow-md transition-all duration-200 flex items-center justify-center gap-2 border-0 cursor-pointer">
+                                <i class="bx bx-credit-card fs-5"></i> Thanh toán
+                            </button>
+                            
+                            <div class="text-center mt-4">
+                                <a href="/?tab=vps" class="text-sm font-semibold text-slate-500 hover:text-blue-600 transition-colors no-underline">
+                                    ← Chọn gói cấu hình khác
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+let selectedMonths = 1;
+let currentPrice = <?= $default_price ?>;
+let addonCpuPrice = <?= $db->site('vps_addon_cpu_price') ?: 30000 ?>;
+let addonRamPrice = <?= $db->site('vps_addon_ram_price') ?: 20000 ?>;
+let addonDiskPrice = <?= $db->site('vps_addon_disk_price') ?: 10000 ?>;
+
+$(document).ready(function () {
+    // Click events for Billing Cycles
+    $(document).on('click', '.payment-cycle', function () {
+        $('.payment-cycle').removeClass('active-select');
+        $(this).addClass('active-select');
+        selectedMonths = parseInt($(this).data('month'));
+        currentPrice = parseFloat($(this).data('price'));
+        const cycleText = $(this).data('cycle');
+        updateSummary(cycleText);
+    });
+
+    // Click events for OS Items
+    $(document).on('click', '.os-item', function () {
+        $('.os-item').removeClass('active-select');
+        $(this).addClass('active-select');
+        $('#os_id').val($(this).data('osid'));
+    });
+
+    // Expand/Collapse config section
+    $(document).on('click', '#toggleConfigHeader', function () {
+        const section = $('#configSection');
+        const text = $('#toggleConfigText');
+        const icon = $('#toggleConfigIcon');
+        
+        if (section.is(':visible')) {
+            section.slideUp(200);
+            text.text('Mở rộng');
+            icon.removeClass('fa-chevron-up').addClass('fa-chevron-down');
+        } else {
+            section.slideDown(200);
+            text.text('Thu gọn');
+            icon.removeClass('fa-chevron-down').addClass('fa-chevron-up');
+        }
+    });
+
+    // Touchspin button clicks
+    $(document).on('click', '.increment-touchspin', function () {
+        const targetId = $(this).data('target');
+        const input = $('#' + targetId);
+        let val = parseInt(input.val()) || 0;
+        input.val(val + 1);
+        totalPayment();
+    });
+
+    $(document).on('click', '.decrement-touchspin', function () {
+        const targetId = $(this).data('target');
+        const input = $('#' + targetId);
+        let val = parseInt(input.val()) || 0;
+        if (val > 0) {
+            input.val(val - 1);
+            totalPayment();
+        }
+    });
+
+    // Trigger default selections
+    const firstCycle = $('.payment-cycle').first();
+    if (firstCycle.length) {
+        firstCycle.click();
+    }
+});
+
+function totalPayment() {
+    const formatter = new Intl.NumberFormat('vi-VN');
+    
+    // Extra resources values
+    const cpuVal = parseInt($('#cpu').val()) || 0;
+    const ramVal = parseInt($('#ram').val()) || 0;
+    const diskVal = parseInt($('#disk').val()) || 0;
+    const diskGB = diskVal * 10;
+    
+    // Cycle discount rates
+    const rates = {
+        1: 1.0,
+        2: 0.98,
+        3: 0.97,
+        6: 0.94,
+        12: 0.88,
+        24: 0.76,
+        36: 0.64
+    };
+    
+    const rate = rates[selectedMonths] || 1.0;
+    
+    // Base monthly / cycle cost
+    const addonMonthly = (cpuVal * addonCpuPrice) + (ramVal * addonRamPrice) + (diskVal * addonDiskPrice);
+    const addonTotal = addonMonthly * selectedMonths * rate;
+    const totalCost = currentPrice + addonTotal;
+    
+    // Update total display
+    $('#summarySubtotal').text(formatter.format(totalCost) + ' VNĐ');
+    
+    // Update summary badge on the expander header
+    if (cpuVal > 0 || ramVal > 0 || diskVal > 0) {
+        let badgeParts = [];
+        if (cpuVal > 0) badgeParts.push(`+${cpuVal} CPU`);
+        if (ramVal > 0) badgeParts.push(`+${ramVal} GB RAM`);
+        if (diskVal > 0) badgeParts.push(`+${diskGB} GB Disk`);
+        
+        $('#configSummaryBadge').text(badgeParts.join(', ')).removeClass('hidden');
+        $('#summaryAddonDetails').text(badgeParts.join(', '));
+        $('#summaryAddonRow').removeClass('hidden');
+    } else {
+        $('#configSummaryBadge').addClass('hidden');
+        $('#summaryAddonRow').addClass('hidden');
+    }
+}
+
+function updateSummary(cycleText = '1 Tháng') {
+    $('#summaryCycle').text(cycleText);
+    totalPayment();
+}
+
+function confirmAction(id) {
+    const os_id = document.getElementById('os_id').value;
+    if (!os_id) {
+        showMessage('Vui lòng chọn hệ điều hành!', 'error');
+        return;
+    }
+
+    Swal.fire({
+        title: 'Xác Nhận Mua VPS!',
+        text: "Bạn đồng ý thanh toán mua gói VPS này chứ?",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#3085d6',
+        cancelButtonColor: '#d33',
+        confirmButtonText: 'Đồng ý',
+        cancelButtonText: 'Hủy'
+    }).then(async (confirm) => {
+        if (confirm.isConfirmed) {
+            await createOrder(id, os_id);
+        }
+    });
+}
+
+const createOrder = async (package_id, os_id) => {
+    Swal.fire({
+        icon: "info",
+        title: "Đang khởi tạo VPS!",
+        html: "Quá trình này có thể mất tới 1-3 phút. Vui lòng không đóng trang!",
+        timerProgressBar: true,
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        allowEnterKey: false,
+        didOpen: () => {
+            Swal.showLoading();
+        }
+    });
+
+    $.ajax({
+        url: '/model/order/vps',
+        method: 'POST',
+        dataType: 'JSON',
+        data: {
+            csrf_token: csrf_token,
+            package_id: package_id,
+            os_id: os_id,
+            billing_cycle: selectedMonths,
+            password: $('#password').val(),
+            server_name: $('#server_name').val(),
+            cpu: parseInt($('#cpu').val()) || 0,
+            ram: parseInt($('#ram').val()) || 0,
+            disk: parseInt($('#disk').val()) || 0
+        },
+        success: function(result) {
+            Swal.close();
+            if (result.status === 'success') {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Đăng ký VPS thành công!',
+                    text: result.msg,
+                    allowOutsideClick: true,
+                    confirmButtonText: 'Xem lịch sử'
+                }).then((confirm) => {
+                    if (confirm.isConfirmed) {
+                        window.location.href = '/customer/history/vps';
+                    }
+                });
+            } else {
+                Swal.fire('Thất bại', result.msg, 'error');
+            }
+        },
+        error: function(xhr) {
+            Swal.fire('Lỗi hệ thống', xhr.responseText, 'error');
+        }
+    });
+};
+</script>
+
+<?php require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/footer.php'); ?>

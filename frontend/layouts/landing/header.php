@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><?= htmlspecialchars($landingTitle, ENT_QUOTES, 'UTF-8') ?></title>
+    <meta name="description" content="<?= htmlspecialchars($landingDescription, ENT_QUOTES, 'UTF-8') ?>">
+    <meta name="theme-color" content="#fafafa" data-landing-theme-color>
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="<?= htmlspecialchars($landingTitle, ENT_QUOTES, 'UTF-8') ?>">
+    <meta property="og:description" content="<?= htmlspecialchars($landingDescription, ENT_QUOTES, 'UTF-8') ?>">
+    <meta property="og:url" content="<?= htmlspecialchars(DOMAIN . $landingUrl('/'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="canonical" href="<?= htmlspecialchars(DOMAIN . $landingUrl('/'), ENT_QUOTES, 'UTF-8') ?>">
+    <?php if ($landingFavicon !== '') : ?>
+    <link rel="icon" href="<?= htmlspecialchars($landingFavicon, ENT_QUOTES, 'UTF-8') ?>" type="image/x-icon">
+    <?php endif; ?>
+
+    <script>
+    (function () {
+        try {
+            var storedTheme = localStorage.getItem('vynx-theme');
+            var legacyTheme = localStorage.getItem('vynx-landing-theme');
+            var theme = storedTheme || legacyTheme || 'dark';
+            theme = theme === 'light' ? 'light' : 'dark';
+
+            if (!storedTheme && legacyTheme) {
+                localStorage.setItem('vynx-theme', theme);
+            }
+
+            document.documentElement.dataset.landingTheme = theme;
+            document.documentElement.dataset.theme = theme;
+            document.documentElement.classList.toggle('dark', theme === 'dark');
+            document.documentElement.classList.toggle('dark-mode', theme === 'dark');
+        } catch (error) {
+            document.documentElement.dataset.landingTheme = 'dark';
+            document.documentElement.dataset.theme = 'dark';
+            document.documentElement.classList.add('dark', 'dark-mode');
+        }
+    }());
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.css" rel="stylesheet">
+    <link rel="stylesheet" href="<?= htmlspecialchars($landingUrl('/assets/css/landing.css'), ENT_QUOTES, 'UTF-8') ?>?v=<?= $landingCssVersion ?>">
+</head>
+<body class="vynx-landing-page">
+    <a class="landing-skip-link" href="#landing-main">Chuyển tới nội dung chính</a>
+
+    <header class="landing-header" data-landing-header>
+        <div class="landing-container landing-header-inner">
+            <a class="landing-brand" href="<?= htmlspecialchars($landingUrl('/'), ENT_QUOTES, 'UTF-8') ?>" aria-label="Vynx - Trang chủ">
+                <?php if ($landingLogoUrl !== '') : ?>
+                    <span class="landing-brand-logo-wrap">
+                        <img class="landing-brand-logo" src="<?= htmlspecialchars($landingLogoUrl, ENT_QUOTES, 'UTF-8') ?>" alt="Vynx">
+                    </span>
+                <?php else : ?>
+                    <span class="landing-brand-mark" aria-hidden="true"><i class="ri-cloud-line"></i></span>
+                    <span class="landing-brand-name">Vynx</span>
+                <?php endif; ?>
+            </a>
+
+            <button class="landing-menu-toggle" type="button" data-landing-menu-toggle aria-controls="landing-navigation" aria-expanded="false" aria-label="Mở menu điều hướng">
+                <i class="ri-menu-3-line" aria-hidden="true"></i>
+            </button>
+
+            <div class="landing-navigation" id="landing-navigation" data-landing-navigation>
+                <nav class="landing-nav" aria-label="Điều hướng landing page">
+                    <a href="#loi-ich">Lợi ích</a>
+                    <a href="#san-pham">Sản phẩm</a>
+                    <a href="#use-case">Ứng dụng</a>
+                    <a href="#faq">FAQ</a>
+                </nav>
+
+                <div class="landing-header-actions<?= $landingIsAuthenticated ? ' is-authenticated' : '' ?>">
+                    <button class="landing-icon-button" type="button" data-landing-theme-toggle aria-label="Chuyển giao diện sáng tối" aria-pressed="false">
+                        <i class="ri-sun-line landing-theme-icon-light" aria-hidden="true"></i>
+                        <i class="ri-moon-line landing-theme-icon-dark" aria-hidden="true"></i>
+                    </button>
+                    <?php if ($landingIsAuthenticated) : ?>
+                        <a class="landing-button landing-button-ghost landing-header-login landing-account-link" href="<?= htmlspecialchars($landingUrl('/customer/profile'), ENT_QUOTES, 'UTF-8') ?>" aria-label="Mở tài khoản <?= htmlspecialchars($landingAccountLabel, ENT_QUOTES, 'UTF-8') ?>" title="Tài khoản <?= htmlspecialchars($landingAccountLabel, ENT_QUOTES, 'UTF-8') ?>">
+                            <span class="landing-avatar-host<?= $landingAvatarHasFrame ? ' has-avatar-frame' : '' ?>">
+                                <img class="landing-avatar-image" src="<?= htmlspecialchars($landingAvatarUrl, ENT_QUOTES, 'UTF-8') ?>" alt="Ảnh đại diện của <?= htmlspecialchars($landingAccountLabel, ENT_QUOTES, 'UTF-8') ?>">
+                                <?php if ($landingAvatarHasFrame) : ?>
+                                    <img class="landing-avatar-frame" src="<?= htmlspecialchars($landingAvatarFrameUrl, ENT_QUOTES, 'UTF-8') ?>" alt="" aria-hidden="true">
+                                <?php endif; ?>
+                            </span>
+                            <span class="landing-account-label"><?= htmlspecialchars($landingAccountLabel, ENT_QUOTES, 'UTF-8') ?></span>
+                        </a>
+                        <a class="landing-button landing-button-primary landing-header-cta" href="<?= htmlspecialchars($landingUrl('/home'), ENT_QUOTES, 'UTF-8') ?>">
+                            <i class="ri-dashboard-3-line" aria-hidden="true"></i> Mở Console
+                        </a>
+                    <?php else : ?>
+                        <a class="landing-button landing-button-ghost landing-header-login" href="<?= htmlspecialchars($landingUrl('/login'), ENT_QUOTES, 'UTF-8') ?>">Đăng nhập</a>
+                        <a class="landing-button landing-button-primary landing-header-cta" href="<?= htmlspecialchars($landingUrl($landingProductPath ?? '/home?tab=vps'), ENT_QUOTES, 'UTF-8') ?>">Khám phá sản phẩm</a>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main id="landing-main">

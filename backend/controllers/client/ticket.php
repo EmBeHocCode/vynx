@@ -1,0 +1,149 @@
+<?php
+require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/bootstrap/init.php';
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    die(JsonMsg('error', 'Invalid request method'));
+}
+
+if (!isset($_POST["csrf_token"]) || $_POST["csrf_token"] != $_SESSION["csrf_token"]) {
+    die(JsonMsg('error', 'Lỗi xác thực CSRF!'));
+}
+
+if (!$user) {
+    die(JsonMsg('error', 'Vui lòng đăng nhập!'));
+}
+
+$action = isset($_POST['action']) ? $_POST['action'] : '';
+
+if (!function_exists('ticket_reply_payload')) {
+    function ticket_reply_payload($reply)
+    {
+        $senderName = trim((string)($reply['name'] ?? ''));
+        if ($senderName === '') {
+            $senderName = trim((string)($reply['username'] ?? 'Người dùng Vynx'));
+        }
+
+        $hasAvatar = trim((string)($reply['avatar'] ?? '')) !== '';
+        $avatarUrl = $hasAvatar ? user_avatar_url($reply) : '';
+        if ($avatarUrl === '/assets/images/avt.png') {
+            $avatarUrl = '';
+            $hasAvatar = false;
+        }
+
+        return [
+            'id' => (int)$reply['id'],
+            'ticket_id' => (int)$reply['ticket_id'],
+            'user_id' => (int)$reply['user_id'],
+            'message' => $reply['message'],
+            'is_admin' => (int)$reply['is_admin'],
+            'created_at' => $reply['created_at'],
+            'created_at_label' => date('H:i d/m/Y', strtotime($reply['created_at'])),
+            'sender_name' => $senderName,
+            'avatar_url' => $avatarUrl,
+            'frame_url' => $hasAvatar ? user_avatar_frame_url($reply) : ''
+        ];
+    }
+}
+
+if (!function_exists('ticket_json_response')) {
+    function ticket_json_response($status, $msg, $extra = [])
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        die(json_encode(array_merge([
+            'status' => $status,
+            'msg' => $msg
+        ], $extra), JSON_UNESCAPED_UNICODE));
+    }
+}
+
+if ($action == 'create') {
+    $subject = Anti_xss($_POST['subject'] ?? '');
+    $message = Anti_xss($_POST['message'] ?? '');
+
+    if (empty($subject) || empty($message)) {
+        die(JsonMsg('error', 'Vui lòng nhập đầy đủ Chủ đề và Nội dung!'));
+    }
+
+    $db->insert_safe("tbl_tickets", [
+        'user_id' => $data_user['id'],
+        'subject' => $subject,
+        'status' => 'open',
+        'created_at' => date('Y-m-d H:i:s'),
+        'updated_at' => date('Y-m-d H:i:s')
+    ]);
+
+    $ticket_id = $db->get_id_insert();
+
+    $db->insert_safe("tbl_ticket_replies", [
+        'ticket_id' => $ticket_id,
+        'user_id' => $data_user['id'],
+        'message' => $message,
+        'is_admin' => 0,
+        'created_at' => date('Y-m-d H:i:s')
+    ]);
+
+    die(JsonMsg('success', 'Đã gửi yêu cầu hỗ trợ thành công!'));
+} elseif ($action == 'reply') {
+    $ticket_id = (int)($_POST['ticket_id'] ?? 0);
+    $message = Anti_xss($_POST['message'] ?? '');
+
+    if (!$ticket_id || empty($message)) {
+        die(JsonMsg('error', 'Vui lòng nhập nội dung!'));
+    }
+
+    $ticket = $db->get_row("SELECT * FROM `tbl_tickets` WHERE `id` = '$ticket_id' AND `user_id` = '{$data_user['id']}'");
+    if (!$ticket) {
+        die(JsonMsg('error', 'Ticket không tồn tại!'));
+    }
+
+    if ($ticket['status'] == 'closed') {
+        die(JsonMsg('error', 'Ticket này đã bị đóng!'));
+    }
+
+    $db->insert_safe("tbl_ticket_replies", [
+        'ticket_id' => $ticket_id,
+        'user_id' => $data_user['id'],
+        'message' => $message,
+        'is_admin' => 0,
+        'created_at' => date('Y-m-d H:i:s')
+    ]);
+    $reply_id = $db->get_id_insert();
+
+    $db->update("tbl_tickets", [
+        'status' => 'open',
+        'updated_at' => date('Y-m-d H:i:s')
+    ], " `id` = '$ticket_id' ");
+
+    $reply = $db->get_row("SELECT r.*, u.username, u.name, u.avatar, u.level FROM `tbl_ticket_replies` r LEFT JOIN `users` u ON u.id = r.user_id WHERE r.`id` = '$reply_id'");
+
+    ticket_json_response('success', 'Đã gửi phản hồi thành công!', [
+        'reply' => $reply ? ticket_reply_payload($reply) : null,
+        'ticket_status' => 'open'
+    ]);
+} elseif ($action == 'fetch') {
+    $ticket_id = (int)($_POST['ticket_id'] ?? 0);
+    $last_id = (int)($_POST['last_id'] ?? 0);
+
+    if (!$ticket_id) {
+        die(JsonMsg('error', 'Thiếu ID Ticket!'));
+    }
+
+    $ticket = $db->get_row("SELECT * FROM `tbl_tickets` WHERE `id` = '$ticket_id' AND `user_id` = '{$data_user['id']}'");
+    if (!$ticket) {
+        die(JsonMsg('error', 'Ticket không tồn tại!'));
+    }
+
+    $replies = $db->get_list("SELECT r.*, u.username, u.name, u.avatar, u.level FROM `tbl_ticket_replies` r LEFT JOIN `users` u ON u.id = r.user_id WHERE r.`ticket_id` = '$ticket_id' AND r.`id` > '$last_id' ORDER BY r.`id` ASC");
+    $payload = [];
+    foreach ($replies as $reply) {
+        $payload[] = ticket_reply_payload($reply);
+    }
+
+    ticket_json_response('success', 'Đã lấy tin nhắn mới.', [
+        'replies' => $payload,
+        'ticket_status' => $ticket['status'],
+        'updated_at' => $ticket['updated_at']
+    ]);
+} else {
+    die(JsonMsg('error', 'Action không hợp lệ!'));
+}

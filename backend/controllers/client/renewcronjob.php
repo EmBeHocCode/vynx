@@ -1,0 +1,113 @@
+<?php
+require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/bootstrap/init.php';
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    die(JsonMsg('error', 'Invalid request method'));
+}
+
+if (!isset($_POST["csrf_token"]) || $_POST["csrf_token"] != $_SESSION["csrf_token"]) {
+    die(JsonMsg('error', 'Lỗi xác thực CSRF!'));
+}
+
+if (!$user) {
+    die(JsonMsg('error', 'Vui lòng đăng nhập để tiếp tục!'));
+}
+
+$id = isset($_POST['id']) ? (int)$_POST['id'] : 0;
+$months = isset($_POST['months']) ? (int)$_POST['months'] : 1;
+
+if (!$id || $months < 1) {
+    die(JsonMsg('error', 'Dữ liệu không hợp lệ.'));
+}
+
+$cronjob = $db->get_row("SELECT * FROM `tbl_cronjobs` WHERE `id` = '$id' AND `user_id` = '{$data_user['id']}'");
+
+if (!$cronjob) {
+    die(JsonMsg('error', 'Cronjob không tồn tại hoặc bạn không có quyền truy cập.'));
+}
+
+// Fetch server price again or just use stored price
+// Wait, stored price is the total price for previous registration. Let's calculate from per-month price.
+// To be safe, we fetch servers from API again.
+$agencyApi = new AgencyAPI();
+$serversRes = $agencyApi->getCronServers();
+
+$selected_server = null;
+if (isset($serversRes['error']) && $serversRes['error'] == 0 && !empty($serversRes['data'])) {
+    foreach ($serversRes['data'] as $sv) {
+        if ($sv['id'] == $cronjob['server_id']) {
+            $selected_server = $sv;
+            break;
+        }
+    }
+}
+
+if (!$selected_server) {
+    // Nếu API lỗi, dùng giá cũ (price lúc tạo chia cho tháng lúc tạo, nhưng tbl_cronjobs không lưu số tháng lúc tạo)
+    // Tạm bỏ qua, yêu cầu API phải chạy.
+    die(JsonMsg('error', 'Không thể lấy thông tin máy chủ để tính giá gia hạn.'));
+}
+
+// Kiểm tra bật tắt
+if ($db->site('cronjob_status') == '0') {
+    die(JsonMsg('error', 'Dịch vụ Cronjob đang tạm bảo trì.'));
+}
+
+$cost_price = $selected_server['price'];
+
+// 1. Tính giá bán (đã Markup)
+$markup_percent = (float)($db->site('cronjob_markup_percent') ?? 0);
+$sell_price = $cost_price + ($cost_price * $markup_percent / 100);
+
+// 2. Tính chiết khấu cho CTV/Đại lý
+$final_price = $sell_price;
+if ($db->site('cronjob_discount_status') == '1' && $data_user['chietkhau'] > 0) {
+    $final_price = $sell_price - ($sell_price * $data_user['chietkhau'] / 100);
+}
+
+$total_price = $final_price * $months;
+
+if ($data_user['money'] < $total_price) {
+    die(JsonMsg('error', 'Số dư không đủ. Cần ' . format_cash($total_price) . 'đ để gia hạn.'));
+}
+
+// Trừ tiền
+$isMoney = RemoveCredits($data_user['id'], $total_price, "Thanh toán gia hạn Cronjob (#{$cronjob['trans_id']} - $months tháng)");
+if ($isMoney) {
+    // Gọi API
+    $res = $agencyApi->actionCronjob($cronjob['trans_id'], 'renew', ['months' => $months]);
+
+    if (isset($res['error']) && $res['error'] == 0) {
+        $new_end_date = max(time(), $cronjob['end_date']) + ($months * 30 * 24 * 3600);
+        $db->update('tbl_cronjobs', [
+            'end_date' => $new_end_date,
+            'status' => 'Active'
+        ], " `id` = '$id' ");
+
+        // Tính hoa hồng Affiliate
+        $affiliate_percent = (float)($db->site('cronjob_affiliate_percent') ?? 0);
+        if ($affiliate_percent > 0 && $data_user['ref_id'] > 0) {
+            $commission = $total_price * $affiliate_percent / 100;
+            if ($commission > 0) {
+                $db->cong('users', 'ref_money', $commission, " `id` = '{$data_user['ref_id']}' ");
+                $db->cong('users', 'ref_total_money', $commission, " `id` = '{$data_user['ref_id']}' ");
+                $db->insert('log_ref', [
+                    'user_id' => $data_user['ref_id'],
+                    'reason' => 'Hoa hồng gia hạn Cronjob từ ' . $data_user['username'],
+                    'sotien' => $commission,
+                    'status' => 1,
+                    'time' => time()
+                ]);
+            }
+        }
+
+        die(JsonMsg('success', 'Gia hạn thành công!'));
+    } else {
+        // Hoàn tiền
+        PlusCredits($data_user['id'], $total_price, "Hoàn tiền do lỗi gia hạn Cronjob API");
+        $msg = isset($res['message']) ? $res['message'] : 'Lỗi hệ thống mẹ';
+        die(JsonMsg('error', 'Lỗi API: ' . $msg));
+    }
+} else {
+    die(JsonMsg('error', 'Giao dịch thất bại.'));
+}

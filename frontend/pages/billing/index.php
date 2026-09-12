@@ -1,0 +1,382 @@
+<?php
+require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/bootstrap/init.php');
+
+if (!@$user) {
+    new Redirect('/login');
+    exit;
+}
+
+$title = "Nạp Ngân Hàng Tự Động - " . $db->site('title');
+require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.php');
+
+$sotin1trang = 10;
+if (isset($_GET['page'])) {
+    $page = Anti_xss(intval($_GET['page']));
+} else {
+    $page = 1;
+}
+$from = ($page - 1) * $sotin1trang;
+
+$where = ' `id` > 0 AND `user_id` = "' . $data_user['id'] . '"';
+$order_by = 'ORDER BY id DESC';
+
+$tid = '';
+$content = '';
+$createdate = '';
+
+if (!empty($_GET['content'])) {
+    $content = Anti_xss($_GET['content']);
+    $where .= ' AND `description` LIKE "%' . $content . '%" ';
+}
+if (!empty($_GET['tid'])) {
+    $tid = Anti_xss($_GET['tid']);
+    $where .= ' AND `trans_id` LIKE "%' . $tid . '%" ';
+}
+if (!empty($_GET['purchase_date'])) {
+    $createdate = Anti_xss($_GET['purchase_date']);
+    $create_date_1 = explode(' to ', $createdate);
+    if ($create_date_1[0] != $create_date_1[1]) {
+        $start_date = strtotime($create_date_1[0] . ' 00:00:00');
+        $end_date = strtotime($create_date_1[1] . ' 23:59:59');
+        $where .= " AND `create_time` >= " . $start_date . " AND `create_time` <= " . $end_date;
+    }
+}
+
+$listLogs = $db->get_list("SELECT * FROM `invoices` WHERE $where ORDER BY `id` DESC LIMIT $from,$sotin1trang ");
+?>
+
+<body data-pc-preset="preset-1" data-pc-sidebar-theme="dark" data-pc-sidebar-caption="true" data-pc-direction="ltr" data-pc-theme="dark">
+
+<div class="pc-container">
+    <div class="pc-content vynx-page billing-page deposit-page">
+
+        <!-- Page Header -->
+        <div class="mb-4">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h3 class="fw-bold mb-1 text-dark">Nạp ngân hàng</h3>
+                    <ul class="breadcrumb mb-0" style="background: transparent; padding: 0;">
+                        <li class="breadcrumb-item"><a href="/" class="text-muted text-decoration-none">Trang Chủ</a></li>
+                        <li class="breadcrumb-item text-primary" aria-current="page">Nạp ngân hàng</li>
+                    </ul>
+                </div>
+                <a href="/deposit-card" class="btn btn-outline-primary btn-wave d-inline-flex align-items-center gap-2">
+                    <i class="ri-bank-card-line fs-18"></i>
+                    <span>Nạp thẻ cào</span>
+                </a>
+            </div>
+        </div>
+
+        <section class="py-2">
+            <div class="row mb-5">
+
+                <!-- Left Column: Payment Section -->
+                <div class="col-lg-5 col-md-12 mb-4">
+                    <div class="card h-100 shadow-sm border-0">
+                        <div class="card-header d-flex align-items-center gap-2 py-3">
+                            <div class="avatar-circle-sm text-bg-primary-light d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                            <i class="ri-wallet-3-line text-primary fs-18"></i>
+                            </div>
+                            <h5 class="card-title mb-0 fw-bold">Phương thức thanh toán</h5>
+                        </div>
+                        <div class="card-body p-4">
+                            <div class="mb-4">
+                                <label class="form-label fw-bold text-secondary">Chọn ngân hàng</label>
+                                <select class="form-select border shadow-none" id="bankSelect" style="height: 48px; border-radius: 12px; font-weight: 500;">
+                                    <option value="">-- Chọn ngân hàng thanh toán --</option>
+                                    <?php foreach ($db->get_list("SELECT * FROM `bank`") as $bank) : ?>
+                                        <option
+                                            value="<?= $bank['id'] ?>"
+                                            data-qr="<?= qr_bank($bank['short_name'], $bank['accountNumber'], $bank['accountName'], 0, $db->site('prefix_autobank') . $data_user['id']) ?>"
+                                            data-bank-name="<?= $bank['short_name'] ?>"
+                                            data-account-number="<?= $bank['accountNumber'] ?>"
+                                            data-account-name="<?= $bank['accountName'] ?>"
+                                            data-transfer="<?= $db->site('prefix_autobank') . $data_user['id'] ?>">
+                                            NGÂN HÀNG <?= $bank['short_name'] ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+
+                            <!-- Placeholder -->
+                            <div id="paymentPlaceholder" class="text-center py-5 px-4 rounded-4 bg-light border border-dashed" style="border-radius: 16px;">
+                                <div class="avatar-circle-lg bg-primary-light text-primary mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 60px; height: 60px; border-radius: 50%;">
+                                    <i class="ri-information-line fs-32"></i>
+                                </div>
+                                <h6 class="fw-bold text-dark mb-1">Chưa chọn ngân hàng</h6>
+                                <p class="text-muted small mb-0">Vui lòng chọn ngân hàng phía trên để lấy thông tin thanh toán tự động.</p>
+                            </div>
+
+                            <!-- Payment Form & Info -->
+                            <div id="bankForm" class="d-none">
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold text-secondary">Số tiền muốn nạp (VNĐ)</label>
+                                    <div class="input-group">
+                                        <input type="number" id="amountInput" class="form-control border shadow-none" placeholder="Nhập số tiền tối thiểu 1,000đ" min="1000" style="height: 48px; border-radius: 12px 0 0 12px;">
+                                        <span class="input-group-text bg-light text-muted fw-bold border-start-0" style="border-radius: 0 12px 12px 0; border: 1px solid rgba(226, 232, 240, 1);">VNĐ</span>
+                                    </div>
+                                </div>
+
+                                <button class="btn btn-primary w-100 py-3 mb-4 shadow-primary" id="generateQrBtn" style="border-radius: 12px; font-weight: 700; height: 48px;">
+                                <i class="ri-qr-code-line me-2"></i> Tạo mã QR thanh toán
+                                </button>
+
+                                <div id="paymentInfo" class="d-none">
+                                    <hr class="my-4 opacity-50">
+                                    <h6 class="fw-bold text-dark text-center mb-3">Quét mã QR để thanh toán nhanh</h6>
+                                    
+                                    <!-- QR Code container with scanner animation -->
+                                    <div class="qr-container position-relative overflow-hidden mb-4 mx-auto" style="max-width: 250px; border-radius: 16px; border: 2px dashed rgba(4, 169, 245, 0.4); padding: 12px; background: #ffffff;">
+                                        <img id="qrImage" class="img-fluid w-100" style="border-radius: 8px;">
+                                        <div class="qr-scanner"></div>
+                                    </div>
+
+                                    <!-- Premium Invoice details -->
+                                    <div class="payment-details-card bg-light rounded-4 p-3 mb-4 border" style="border-radius: 16px;">
+                                        <div class="d-flex justify-content-between align-items-center py-2.5 border-bottom">
+                                            <span class="text-muted small">Ngân hàng</span>
+                                            <strong id="infoBank" class="text-dark"></strong>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center py-2.5 border-bottom">
+                                            <span class="text-muted small">Số tài khoản</span>
+                                            <span class="fw-bold text-dark d-flex align-items-center">
+                                                <span id="infoAccount" class="me-1.5"></span>
+                                                <i class="ri-file-copy-line text-primary cursor-pointer hover-scale" onclick="copyText('infoAccount', this)" style="font-size: 1.1rem; transition: transform 0.2s;"></i>
+                                            </span>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center py-2.5 border-bottom">
+                                            <span class="text-muted small">Chủ tài khoản</span>
+                                            <strong id="infoName" class="text-dark text-uppercase"></strong>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center py-2.5 border-bottom">
+                                            <span class="text-muted small">Số tiền</span>
+                                            <span class="fw-bold text-danger d-flex align-items-center">
+                                                <span id="infoAmount" class="me-1.5"></span> VNĐ
+                                                <span id="infoAmountRaw" style="display:none;"></span>
+                                                <i class="ri-file-copy-line text-primary cursor-pointer hover-scale" onclick="copyText('infoAmountRaw', this)" style="font-size: 1.1rem; transition: transform 0.2s;"></i>
+                                            </span>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center py-2.5">
+                                            <span class="text-muted small">Nội dung CK</span>
+                                            <span class="fw-bold text-primary d-flex align-items-center">
+                                                <span id="infoTransfer" class="badge bg-primary-light text-primary fs-13 py-1.5 px-3 rounded-pill me-1.5"></span>
+                                                <i class="ri-file-copy-line text-primary cursor-pointer hover-scale" onclick="copyText('infoTransfer', this)" style="font-size: 1.1rem; transition: transform 0.2s;"></i>
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div class="alert alert-warning border-0 p-3 mb-0 text-dark-50" style="border-radius: 12px; background-color: rgba(255, 193, 7, 0.1);">
+                                        <div class="d-flex gap-2">
+                                    <i class="ri-error-warning-line text-warning fs-18 mt-0.5"></i>
+                                            <div class="small">
+                                                <strong class="text-warning">Lưu ý quan trọng:</strong><br>
+                                                Vui lòng chuyển khoản đúng số tiền và nội dung chuyển khoản để hệ thống tự động cộng tiền trong 1-3 phút.
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: History Section -->
+                <div class="col-lg-7 col-md-12">
+                    <div class="card h-100 shadow-sm border-0">
+                        <div class="card-header d-flex align-items-center gap-2 py-3">
+                            <div class="avatar-circle-sm text-bg-primary-light d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
+                            <i class="ri-history-line text-primary fs-18"></i>
+                            </div>
+                            <h5 class="card-title mb-0 fw-bold">Lịch sử nạp tiền</h5>
+                        </div>
+                        <div class="card-body p-4">
+                            <!-- Filters -->
+                            <form method="GET" action="" class="row g-3 mb-4">
+                                <div class="col-md-5 col-12">
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-white border-end-0" style="border-radius: 10px 0 0 10px; border-color: rgba(226, 232, 240, 1);"><i class="bx bx-search text-muted"></i></span>
+                                        <input class="form-control border-start-0 shadow-none ps-0" name="trans_id" type="text" value="<?= $tid ?>" placeholder="Tìm mã giao dịch..." style="border-radius: 0 10px 10px 0; height: 42px;">
+                                    </div>
+                                </div>
+                                <div class="col-md-4 col-12">
+                                    <input class="form-control shadow-none" name="payment_method" value="" type="text" placeholder="Phương thức nạp..." style="border-radius: 10px; height: 42px;">
+                                </div>
+                                <div class="col-md-3 col-12 d-flex gap-2">
+                                    <button type="submit" class="btn btn-primary px-3 w-100" style="border-radius: 10px; height: 42px;">
+                                <i class="ri-filter-3-line"></i> Lọc
+                                    </button>
+                                    <a href="/deposit-bank" class="btn btn-outline-secondary px-3 w-100" style="border-radius: 10px; height: 42px;">
+                                <i class="ri-refresh-line"></i> Reset
+                                    </a>
+                                </div>
+                            </form>
+
+                            <!-- Table -->
+                            <div class="table-responsive rounded-4 border overflow-hidden">
+                                <table class="table align-middle text-center mb-0">
+                                    <thead class="table-light text-uppercase fs-12 fw-bold text-secondary">
+                                        <tr>
+                                            <th class="py-3">Mã GD</th>
+                                            <th class="py-3">Phương thức</th>
+                                            <th class="py-3">Mô tả</th>
+                                            <th class="py-3">Số tiền</th>
+                                            <th class="py-3">Thời gian</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="fs-14">
+                                        <?php if (empty($listLogs)): ?>
+                                            <tr>
+                                                <td colspan="5" class="text-center text-muted py-5">
+                                                    <div class="empty-state py-4">
+                                    <i class="ri-inbox-archive-line fs-48 text-muted opacity-30 mb-2"></i>
+                                                        <p class="mb-0">Không tìm thấy lịch sử nạp tiền nào.</p>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        <?php else: ?>
+                                            <?php foreach ($listLogs as $bank) : ?>
+                                                <tr class="hover-bg-light">
+                                                    <td class="fw-bold"><span class="badge bg-secondary-light text-secondary rounded-pill font-monospace py-1 px-2.5">#<?= $bank["trans_id"] ?></span></td>
+                                                    <td><span class="badge bg-primary-light text-primary rounded-pill py-1 px-2.5"><?= $bank["payment_method"] ?></span></td>
+                                                    <td class="text-start max-width-200 text-truncate"><?= $bank["description"] ?></td>
+                                                    <td class="fw-bold text-success">+<?= format_cash($bank["amount"]) ?>đ</td>
+                                                    <td class="text-muted"><?= date('H:i d-m-Y', $bank["create_time"]) ?></td>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                        <?php endif; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </div>
+</div>
+
+<script>
+function copyText(id, btnEl) {
+    const el = document.getElementById(id);
+    const textToCopy = el.innerText || el.textContent;
+    navigator.clipboard.writeText(textToCopy).then(() => {
+        if (btnEl) {
+            const originalClass = btnEl.className;
+    btnEl.className = 'ri-check-line text-success hover-scale';
+            btnEl.style.transform = 'scale(1.2)';
+            setTimeout(() => {
+                btnEl.className = originalClass;
+                btnEl.style.transform = '';
+            }, 1500);
+        }
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    const bankSelect = document.getElementById('bankSelect');
+    const placeholder = document.getElementById('paymentPlaceholder');
+    const bankForm = document.getElementById('bankForm');
+    const amountInput = document.getElementById('amountInput');
+    const generateBtn = document.getElementById('generateQrBtn');
+    const qrImage = document.getElementById('qrImage');
+    const paymentInfo = document.getElementById('paymentInfo');
+    const infoBank = document.getElementById('infoBank');
+    const infoAccount = document.getElementById('infoAccount');
+    const infoName = document.getElementById('infoName');
+    const infoAmount = document.getElementById('infoAmount');
+    const infoAmountRaw = document.getElementById('infoAmountRaw');
+    const infoTransfer = document.getElementById('infoTransfer');
+
+    let current = {};
+
+    bankSelect.addEventListener('change', function () {
+        const opt = this.options[this.selectedIndex];
+        if (!this.value) {
+            placeholder.style.display = 'block';
+            bankForm.classList.add('d-none');
+            return;
+        }
+        current = {
+            qr: opt.dataset.qr,
+            bank: opt.dataset.bankName,
+            account: opt.dataset.accountNumber,
+            name: opt.dataset.accountName,
+            transfer: opt.dataset.transfer
+        };
+        placeholder.style.display = 'none';
+        bankForm.classList.remove('d-none');
+        paymentInfo.classList.add('d-none');
+        amountInput.value = '';
+    });
+
+    generateBtn.addEventListener('click', function () {
+        const amount = parseInt(amountInput.value.replace(/\D/g, ''));
+        if (!amount || amount < 1000) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Lỗi',
+                text: 'Vui lòng nhập số tiền lớn hơn 1.000 VNĐ.',
+                confirmButtonColor: '#04a9f5'
+            });
+            return;
+        }
+        let qrBase = current.qr.replace(/&?amount=\d+/g, '');
+        qrImage.src = qrBase + '&amount=' + amount + '&_=' + Date.now();
+        infoBank.innerText = current.bank;
+        infoAccount.innerText = current.account;
+        infoName.innerText = current.name;
+        infoAmount.innerText = formatMoney(amount);
+        infoAmountRaw.innerText = amount;
+        infoTransfer.innerText = current.transfer;
+        paymentInfo.classList.remove('d-none');
+    });
+});
+
+function formatMoney(amount) {
+    return amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+</script>
+
+<style>
+/* CSS scanning line animation */
+.qr-container {
+    position: relative;
+    box-shadow: 0 8px 30px rgba(4, 169, 245, 0.08);
+    transition: all 0.3s ease;
+}
+.qr-container:hover {
+    border-color: #04a9f5 !important;
+    box-shadow: 0 12px 40px rgba(4, 169, 245, 0.15);
+}
+.qr-scanner {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, #04a9f5, transparent);
+    box-shadow: 0 0 8px #04a9f5;
+    animation: scan 2s linear infinite;
+}
+@keyframes scan {
+    0% { top: 0%; }
+    50% { top: 100%; }
+    100% { top: 0%; }
+}
+
+.hover-scale:hover {
+    transform: scale(1.15);
+    color: #04a9f5 !important;
+}
+
+.hover-bg-light:hover {
+    background-color: rgba(4, 169, 245, 0.02) !important;
+}
+
+.max-width-200 {
+    max-width: 200px;
+}
+</style>
+
+<?php require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/footer.php'); ?>

@@ -1,0 +1,133 @@
+<?php
+require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/bootstrap/init.php';
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    die(JsonMsg('error', 'Invalid request method'));
+}
+
+if (!isset($_POST["csrf_token"]) || $_POST["csrf_token"] != $_SESSION["csrf_token"]) {
+    die(JsonMsg('error', 'Lỗi xác thực CSRF!'));
+}
+
+if (!$user) {
+    die(JsonMsg('error', 'Vui lòng đăng nhập để tiếp tục!'));
+}
+
+$url = isset($_POST['url']) ? Anti_xss($_POST['url']) : '';
+$cron_expression = isset($_POST['cron_expression']) ? Anti_xss($_POST['cron_expression']) : '';
+$method = isset($_POST['method']) ? Anti_xss($_POST['method']) : 'GET';
+$headers = isset($_POST['headers']) ? Anti_xss($_POST['headers']) : '';
+$body = isset($_POST['body']) ? Anti_xss($_POST['body']) : '';
+$server_id = isset($_POST['server_id']) ? (int)$_POST['server_id'] : 0;
+$months = isset($_POST['months']) ? (int)$_POST['months'] : 1;
+
+if (!$url || !$cron_expression || !$server_id || $months < 1) {
+    die(JsonMsg('error', 'Vui lòng điền đầy đủ các thông tin bắt buộc.'));
+}
+
+if (!filter_var($url, FILTER_VALIDATE_URL)) {
+    die(JsonMsg('error', 'Đường dẫn URL không hợp lệ.'));
+}
+
+$agencyApi = new AgencyAPI();
+$serversRes = $agencyApi->getCronServers();
+
+$selected_server = null;
+if (isset($serversRes['error']) && $serversRes['error'] == 0 && !empty($serversRes['data'])) {
+    foreach ($serversRes['data'] as $sv) {
+        if ($sv['id'] == $server_id) {
+            $selected_server = $sv;
+            break;
+        }
+    }
+}
+
+if (!$selected_server) {
+    die(JsonMsg('error', 'Máy chủ Cronjob không tồn tại hoặc bảo trì.'));
+}
+
+// Kiểm tra bật tắt
+if ($db->site('cronjob_status') == '0') {
+    die(JsonMsg('error', 'Dịch vụ Cronjob đang tạm bảo trì.'));
+}
+
+// Lấy giá gốc từ TDHost
+$cost_price = $selected_server['price'];
+
+// 1. Tính giá bán (đã Markup)
+$markup_percent = (float)($db->site('cronjob_markup_percent') ?? 0);
+$sell_price = $cost_price + ($cost_price * $markup_percent / 100);
+
+// 2. Tính chiết khấu cho CTV/Đại lý
+$final_price = $sell_price;
+if ($db->site('cronjob_discount_status') == '1' && $data_user['chietkhau'] > 0) {
+    $final_price = $sell_price - ($sell_price * $data_user['chietkhau'] / 100);
+}
+
+$total_price = $final_price * $months;
+
+if ($data_user['money'] < $total_price) {
+    die(JsonMsg('error', 'Số dư không đủ. Cần ' . format_cash($total_price) . 'đ để thanh toán.'));
+}
+
+// Trừ tiền
+$isMoney = RemoveCredits($data_user['id'], $total_price, "Thanh toán thuê Cronjob ($months tháng) tại máy chủ " . $selected_server['name']);
+if ($isMoney) {
+    // Gọi API (truyền số tháng và giá gốc cho API mẹ)
+    $apiParams = [
+        'url' => $url,
+        'cron_expression' => $cron_expression,
+        'server_id' => $server_id,
+        'months' => $months,
+        'method' => $method,
+        'headers' => $headers,
+        'body' => $body
+    ];
+    $res = $agencyApi->createCronjob($apiParams);
+
+    if (isset($res['error']) && $res['error'] == 0) {
+        $trans_id = isset($res['data']['trans_id']) ? $res['data']['trans_id'] : (isset($res['data']['id']) ? $res['data']['id'] : uniqid('CRON_'));
+        
+        $db->insert_safe('tbl_cronjobs', [
+            'user_id' => $data_user['id'],
+            'trans_id' => $trans_id,
+            'server_id' => $server_id,
+            'url' => $url,
+            'cron_expression' => $cron_expression,
+            'method' => $method,
+            'headers' => $headers,
+            'body' => $body,
+            'start_date' => time(),
+            'end_date' => time() + ($months * 30 * 24 * 3600),
+            'price' => $total_price,
+            'status' => 'Active',
+            'created_at' => date('Y-m-d H:i:s')
+        ]);
+
+        // Tính hoa hồng Affiliate
+        $affiliate_percent = (float)($db->site('cronjob_affiliate_percent') ?? 0);
+        if ($affiliate_percent > 0 && $data_user['ref_id'] > 0) {
+            $commission = $total_price * $affiliate_percent / 100;
+            if ($commission > 0) {
+                $db->cong('users', 'ref_money', $commission, " `id` = '{$data_user['ref_id']}' ");
+                $db->cong('users', 'ref_total_money', $commission, " `id` = '{$data_user['ref_id']}' ");
+                $db->insert('log_ref', [
+                    'user_id' => $data_user['ref_id'],
+                    'reason' => 'Hoa hồng thuê Cronjob từ ' . $data_user['username'],
+                    'sotien' => $commission,
+                    'status' => 1,
+                    'time' => time()
+                ]);
+            }
+        }
+
+        die(JsonMsg('success', 'Thuê Cronjob thành công!'));
+    } else {
+        // Hoàn tiền
+        PlusCredits($data_user['id'], $total_price, "Hoàn tiền do lỗi tạo Cronjob API");
+        $msg = isset($res['message']) ? $res['message'] : 'Lỗi hệ thống mẹ';
+        die(JsonMsg('error', 'Lỗi API: ' . $msg));
+    }
+} else {
+    die(JsonMsg('error', 'Giao dịch thất bại, vui lòng liên hệ admin.'));
+}

@@ -1,0 +1,444 @@
+<?php
+$title = "Chỉnh sửa thành viên";
+require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
+require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
+
+if (isset($_GET['id']) && $data_user['level'] == 'admin') {
+    $user = $db->get_row(" SELECT * FROM `users` WHERE `id` = '" . Anti_xss($_GET['id']) . "'  ");
+    if (!$user) {
+        new Redirect('/cpanel/users/list');
+        exit;
+    }
+} else {
+    new Redirect('/cpanel/users/list');
+    exit;
+}
+
+if (isset($_POST['btnCongTien']) && $data_user['level'] == 'admin') {
+    $value = Anti_xss($_POST['amount']);
+    $ghichu = Anti_xss($_POST['reason']);
+    $wallet = Anti_xss($_POST['wallet']);
+    if ($value <= 0) {
+        die('<script type="text/javascript">if(!alert("Số tiền nhập không hợp lệ!")){window.history.back().location.reload();}</script>');
+    }
+    if($wallet == 2){
+        $db->cong("users", "wallet", $value, " `username` = '" . $user['username'] . "' ");
+        PlusCredits($user['id'],$value,$ghichu);
+    }else{
+        PlusCredits($user['id'],$value,$ghichu);
+    }
+    die('<script type="text/javascript">if(!alert("Cộng tiền thành công!")){window.history.back().location.reload();}</script>');
+}
+
+if (isset($_POST['btnTruTien']) && $data_user['level'] == 'admin') {
+    $value = Anti_xss($_POST['amount']);
+    $ghichu = Anti_xss($_POST['reason']);
+    if ($value <= 0) {
+        die('<script type="text/javascript">if(!alert("Số tiền nhập không hợp lệ!")){window.history.back().location.reload();}</script>');
+    }
+    RemoveCredits($user['id'],$value,$ghichu);
+    die('<script type="text/javascript">if(!alert("Trừ tiền thành công!")){window.history.back().location.reload();}</script>');
+}
+
+if (isset($_POST['btnSaveUser']) && $data_user['level'] == 'admin') {
+    $isUpdate = $db->update("users", array(
+        'username' => Anti_xss($_POST['username']),
+        'level' => Anti_xss($_POST['level']),
+        'banned' => Anti_xss($_POST['banned']),
+        'token' => Anti_xss($_POST['token']),
+        'email' => Anti_xss($_POST['email']),
+        'status_2fa' => Anti_xss($_POST['status_2fa']),
+        'chietkhau' => Anti_xss($_POST['chietkhau']),
+        'login_attempts' => 0
+    ), " `id` = '" . $user['id'] . "' ");
+    
+    if ($isUpdate) {
+        if (!empty($_POST['password'])) {
+            $password = Anti_xss($_POST['password']);
+            $db->update("users", array(
+                'password' => sha1($password),
+            ), " `id` = '" . $user['id'] . "' ");
+        }
+        die('<script type="text/javascript">if(!alert("Cập nhật thông tin thành công")){window.history.back().location.reload();}</script>');
+    } else {
+        die('<script type="text/javascript">if(!alert("Cập nhật thông tin thất bại")){window.history.back().location.reload();}</script>');
+    }
+}
+?>
+
+<style>
+    .user-card {
+        background: #fff;
+        border: 1px solid rgba(226, 232, 240, 0.8);
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.015);
+        margin-bottom: 24px;
+        overflow: hidden;
+    }
+    .user-card-header {
+        background: #f8fafc;
+        border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+        padding: 16px 24px;
+        font-weight: 700;
+        color: #1e293b;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .user-card-body {
+        padding: 24px;
+    }
+    .form-group-custom {
+        margin-bottom: 20px;
+    }
+    .form-group-custom label {
+        font-weight: 600;
+        color: #334155;
+        margin-bottom: 6px;
+        font-size: 0.9rem;
+    }
+    .form-group-custom .form-control,
+    .form-group-custom .form-select {
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 10px 14px;
+        transition: all 0.2s ease;
+    }
+    .form-group-custom .form-control:focus,
+    .form-group-custom .form-select:focus {
+        border-color: #04a9f5;
+        box-shadow: 0 0 0 3px rgba(4, 169, 245, 0.1);
+    }
+    .icon-container {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: rgba(4, 169, 245, 0.1);
+        color: #04a9f5;
+        font-size: 1.15rem;
+    }
+    .financial-info-box {
+        background-color: #f8fafc;
+        border: 1px solid rgba(226, 232, 240, 0.8);
+        border-radius: 10px;
+        padding: 15px;
+        text-align: center;
+        height: 100%;
+    }
+</style>
+
+<div class="main-content app-content">
+    <div class="container-fluid">
+        <!-- Header -->
+        <div class="d-md-flex d-block align-items-center justify-content-between my-4 page-header-breadcrumb">
+            <div>
+                <h4 class="page-title fw-semibold fs-18 mb-1">
+                    <a class="btn btn-alt-secondary btn-sm me-2" href="/cpanel/users/list" data-bs-toggle="tooltip" title="Quay lại danh sách">
+                        <i class="bx bx-arrow-back align-middle"></i>
+                    </a>
+                    Chỉnh sửa thành viên: <span class="text-primary"><?= htmlspecialchars($user['username']) ?></span>
+                </h4>
+                <p class="text-muted mb-0 small">Quản lý số dư ví, đổi thông tin đăng nhập, phân quyền và khóa tài khoản thành viên.</p>
+            </div>
+            <div class="ms-md-1 ms-0">
+                <nav>
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item"><a href="/cpanel/users/list">Thành viên</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Chỉnh sửa</li>
+                    </ol>
+                </nav>
+            </div>
+        </div>
+
+        <!-- Quick Action Toolbar -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card custom-card">
+                    <div class="card-body p-3 d-flex flex-wrap gap-2">
+                        <button type="button" data-bs-toggle="modal" data-bs-target="#modal-addCredit" class="btn btn-success d-flex align-items-center gap-1 shadow-success">
+                            <i class="bx bx-plus-circle fs-16"></i> Cộng số dư
+                        </button>
+                        <button type="button" data-bs-toggle="modal" data-bs-target="#modal-removeCredit" class="btn btn-danger d-flex align-items-center gap-1 shadow-danger">
+                            <i class="bx bx-minus-circle fs-16"></i> Trừ số dư
+                        </button>
+                        <a href="/cpanel/logs?user_id=<?=$user['id']?>" target="_blank" class="btn btn-primary d-flex align-items-center gap-1 shadow-primary">
+                            <i class="bx bx-history fs-16"></i> Nhật ký hoạt động
+                        </a>
+                        <a href="/cpanel/transactions?user_id=<?=$user['id']?>" target="_blank" class="btn btn-info d-flex align-items-center gap-1 text-white shadow-info">
+                            <i class="bx bx-transfer fs-16"></i> Biến động số dư
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <form action="" method="POST">
+            <div class="row">
+                <!-- Left Column: Main Information & Advanced Settings -->
+                <div class="col-xl-8 col-12">
+                    <!-- Basic Information -->
+                    <div class="user-card">
+                        <div class="user-card-header">
+                            <div class="icon-container"><i class="bx bx-user"></i></div>
+                            <span>Thông tin cơ bản</span>
+                        </div>
+                        <div class="user-card-body">
+                            <div class="row">
+                                <div class="col-md-6 form-group-custom">
+                                    <label>Tên đăng nhập <span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light"><i class="bx bx-user"></i></span>
+                                        <input type="text" class="form-control" value="<?= $user['username'] ?>" name="username" required>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 form-group-custom">
+                                    <label>Địa chỉ Email <span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light"><i class="bx bx-envelope"></i></span>
+                                        <input type="email" class="form-control" value="<?= $user['email'] ?>" name="email" required>
+                                    </div>
+                                </div>
+                                <div class="col-12 form-group-custom">
+                                    <label>Mật khẩu mới</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light"><i class="bx bx-lock-alt"></i></span>
+                                        <input type="text" class="form-control" placeholder="Để trống nếu không muốn đổi mật khẩu" name="password">
+                                    </div>
+                                    <small class="text-muted mt-1 d-block"><i>Mật khẩu khi nhập sẽ tự động mã hóa dạng SHA1 trước khi lưu vào cơ sở dữ liệu.</i></small>
+                                </div>
+                                <div class="col-12 form-group-custom">
+                                    <label>Access Token API <span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light"><i class="bx bx-key"></i></span>
+                                        <input type="text" class="form-control font-monospace" value="<?= $user['token'] ?>" name="token" required>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Config / Permissions -->
+                    <div class="user-card">
+                        <div class="user-card-header">
+                            <div class="icon-container" style="background: rgba(40, 199, 111, 0.1); color: #28c76f;"><i class="bx bx-cog"></i></div>
+                            <span>Cài đặt nâng cao & Phân quyền</span>
+                        </div>
+                        <div class="user-card-body">
+                            <div class="row">
+                                <div class="col-md-6 form-group-custom">
+                                    <label>Nhóm quyền (Admin Role)</label>
+                                    <select class="form-select" name="level">
+                                        <option <?= $user['level'] == 'member' ? 'selected' : '' ?> value="member">Khách hàng (Member)</option>
+                                        <option <?= $user['level'] == 'admin' ? 'selected' : '' ?> value="admin">Quản trị viên (Super Admin)</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 form-group-custom">
+                                    <label>Trạng thái tài khoản</label>
+                                    <select class="form-select" name="banned">
+                                        <option <?= $user['banned'] == '0' ? 'selected' : '' ?> value="0">Đang hoạt động (Live)</option>
+                                        <option <?= $user['banned'] == '1' ? 'selected' : '' ?> value="1">Đang bị khóa (Banned)</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 form-group-custom">
+                                    <label>Chiết khấu CTV / Đại lý (%)</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light"><i class="bx bx-percent"></i></span>
+                                        <input type="text" class="form-control" value="<?= $user['chietkhau'] ?>" name="chietkhau">
+                                    </div>
+                                </div>
+                                <div class="col-md-6 form-group-custom">
+                                    <label>Bảo mật Google 2FA</label>
+                                    <select class="form-select" name="status_2fa">
+                                        <option <?= $user['status_2fa'] == 1 ? 'selected' : '' ?> value="1">Bật bảo mật (ON)</option>
+                                        <option <?= $user['status_2fa'] == 0 ? 'selected' : '' ?> value="0">Tắt bảo mật (OFF)</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 form-group-custom">
+                                    <label>Google 2FA Secret Key</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light"><i class="bx bx-shield"></i></span>
+                                        <input type="text" class="form-control" value="<?= $user['secretkey'] ?>" disabled>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Wallet Stats & Activity Logs -->
+                <div class="col-xl-4 col-12">
+                    <!-- Financial Stats -->
+                    <div class="user-card">
+                        <div class="user-card-header">
+                            <div class="icon-container" style="background: rgba(255, 159, 67, 0.1); color: #ff9f43;"><i class="bx bx-wallet"></i></div>
+                            <span>Tài chính ví</span>
+                        </div>
+                        <div class="user-card-body">
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <div class="financial-info-box">
+                                        <div class="text-muted small fw-semibold text-uppercase mb-1">Số dư khả dụng</div>
+                                        <h4 class="fw-bold text-success mb-0"><?= format_cash($user['money']) ?>đ</h4>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="financial-info-box">
+                                        <div class="text-muted small fw-semibold text-uppercase mb-1">Tổng tiền nạp</div>
+                                        <h5 class="fw-bold text-primary mb-0"><?= format_cash($user['total_money']) ?>đ</h5>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="financial-info-box">
+                                        <div class="text-muted small fw-semibold text-uppercase mb-1">Tiền đã tiêu</div>
+                                        <h5 class="fw-bold text-danger mb-0"><?= format_cash($user['total_money'] - $user['money']) ?>đ</h5>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Activity Stats -->
+                    <div class="user-card">
+                        <div class="user-card-header">
+                            <div class="icon-container" style="background: rgba(108, 117, 125, 0.1); color: #6c757d;"><i class="bx bx-navigation"></i></div>
+                            <span>Lịch sử đăng nhập</span>
+                        </div>
+                        <div class="user-card-body">
+                            <div class="form-group-custom mb-3">
+                                <label class="small text-muted mb-1">Địa chỉ IP Cuối</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bx bx-map-pin"></i></span>
+                                    <input type="text" class="form-control form-control-sm" value="<?= $user['ip'] ?>" disabled>
+                                </div>
+                            </div>
+                            <div class="form-group-custom mb-3">
+                                <label class="small text-muted mb-1">Thiết bị Cuối</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bx bx-laptop"></i></span>
+                                    <input type="text" class="form-control form-control-sm text-wrap" value="<?= $user['device'] ?>" disabled style="font-size: 0.8rem;">
+                                </div>
+                            </div>
+                            <div class="form-group-custom mb-3">
+                                <label class="small text-muted mb-1">Ngày đăng ký</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bx bx-calendar-plus"></i></span>
+                                    <input type="text" class="form-control form-control-sm" value="<?= $user['create_date'] ?>" disabled>
+                                </div>
+                            </div>
+                            <div class="form-group-custom mb-0">
+                                <label class="small text-muted mb-1">Lần hoạt động cuối</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bx bx-calendar-check"></i></span>
+                                    <input type="text" class="form-control form-control-sm" value="<?= date('Y-m-d H:i:s', $user['time_session']) ?>" disabled>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fixed Save/Back Actions bar -->
+            <div class="card custom-card mt-3">
+                <div class="card-body p-3 d-flex gap-2">
+                    <a class="btn btn-alt-secondary px-4 py-2" href="/cpanel/users/list"><i class="bx bx-arrow-back me-1"></i> Quay lại</a>
+                    <button type="submit" class="btn btn-primary px-4 py-2" name="btnSaveUser"><i class="bx bx-save me-1"></i> Lưu thay đổi</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Add Credit -->
+<div class="modal fade" id="modal-addCredit" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form action="" method="POST">
+                <div class="modal-header">
+                    <h6 class="modal-title"><i class="bx bx-plus-circle text-success me-1"></i> CỘNG SỐ DƯ THÀNH VIÊN</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div id="notice_debit" class="alert alert-light-warning border border-warning-subtle d-flex align-items-start gap-2 mb-3" style="display: none;" role="alert">
+                        <i class="bx bx-info-circle text-warning fs-5"></i>
+                        <div class="small">Khi chọn <b>VÍ GHI NỢ</b>, số dư sẽ được cộng trước cho user trong trường hợp auto bank delay, khi auto bank hoạt động trở lại, hệ thống sẽ tự động trừ lại số tiền đã cộng.</div>
+                    </div>
+                    <div class="form-group-custom mb-3">
+                        <label>Loại ví nhận tiền</label>
+                        <select class="form-select" name="wallet">
+                            <option value="1">VÍ CHÍNH</option>
+                            <option value="2">VÍ GHI NỢ</option>
+                        </select>
+                    </div>
+                    <script>
+                        document.addEventListener("DOMContentLoaded", function() {
+                            var selectWallet = document.querySelector('select[name="wallet"]');
+                            var noticeDebit = document.getElementById('notice_debit');
+                            if(selectWallet) {
+                                selectWallet.addEventListener('change', function() {
+                                    if (this.value === "2") {
+                                        noticeDebit.style.display = 'flex';
+                                    } else {
+                                        noticeDebit.style.display = 'none';
+                                    }
+                                });
+                            }
+                        });
+                    </script>
+                    <div class="form-group-custom mb-3">
+                        <label>Số tiền cộng (VND) <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <input type="number" class="form-control text-end fw-bold" name="amount" placeholder="Nhập số tiền..." required min="1">
+                            <span class="input-group-text">VND</span>
+                        </div>
+                    </div>
+                    <div class="form-group-custom mb-0">
+                        <label>Lý do cộng tiền</label>
+                        <textarea class="form-control" name="reason" placeholder="VD: Khách hàng nạp tay, Cộng bù tiền..." rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" name="btnCongTien" class="btn btn-success"><i class="bx bx-check-circle me-1"></i>Thực hiện</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Remove Credit -->
+<div class="modal fade" id="modal-removeCredit" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form action="" method="POST">
+                <div class="modal-header">
+                    <h6 class="modal-title"><i class="bx bx-minus-circle text-danger me-1"></i> TRỪ SỐ DƯ THÀNH VIÊN</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="form-group-custom mb-3">
+                        <label>Số tiền trừ (VND) <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <input type="number" class="form-control text-end fw-bold" name="amount" placeholder="Nhập số tiền..." required min="1">
+                            <span class="input-group-text">VND</span>
+                        </div>
+                    </div>
+                    <div class="form-group-custom mb-0">
+                        <label>Lý do trừ tiền</label>
+                        <textarea class="form-control" name="reason" placeholder="VD: Trừ tiền mua sai gói, Phạt vi phạm..." rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" name="btnTruTien" class="btn btn-danger"><i class="bx bx-check-circle me-1"></i>Thực hiện</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<?php
+require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/footer.php');
+?>

@@ -1,0 +1,144 @@
+<?php
+$title = "Bảng điều khiển Quản trị";
+require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
+
+$recent_deposits = $db->get_list("SELECT * FROM `invoices` ORDER BY `id` DESC LIMIT 10");
+?>
+
+<main id="main-container">
+    <div class="content vynx-admin-dashboard">
+        <section class="vynx-admin-page-heading" aria-labelledby="admin-dashboard-title">
+            <div>
+                <div class="vynx-admin-eyebrow">Tổng quan hệ thống</div>
+                <h1 id="admin-dashboard-title">Xin chào, <?= htmlspecialchars($data_user['username'], ENT_QUOTES, 'UTF-8') ?></h1>
+                <p>Theo dõi hoạt động và truy cập nhanh các khu vực quản trị của Vynx.</p>
+            </div>
+            <div class="vynx-admin-date" aria-label="Thời gian hiện tại">
+                <i class="ri-calendar-line" aria-hidden="true"></i>
+                <span><?= date('d/m/Y') ?></span>
+                <span class="vynx-admin-date-separator" aria-hidden="true"></span>
+                <span><?= date('H:i') ?></span>
+            </div>
+        </section>
+
+        <section class="vynx-admin-metrics" aria-label="Chỉ số quản trị">
+            <a class="vynx-admin-metric" href="/cpanel/users/list">
+                <span class="vynx-admin-metric-icon is-primary"><i class="ri-group-line" aria-hidden="true"></i></span>
+                <span class="vynx-admin-metric-content">
+                    <span class="vynx-admin-metric-label">Tổng thành viên</span>
+                    <strong><?= number_format(usersTotal()) ?></strong>
+                    <span class="vynx-admin-metric-note">Toàn thời gian</span>
+                </span>
+                <i class="ri-arrow-right-up-line vynx-admin-metric-arrow" aria-hidden="true"></i>
+            </a>
+
+            <article class="vynx-admin-metric">
+                <span class="vynx-admin-metric-icon is-positive"><i class="ri-wallet-3-line" aria-hidden="true"></i></span>
+                <span class="vynx-admin-metric-content">
+                    <span class="vynx-admin-metric-label">Tổng doanh thu</span>
+                    <strong><?= format_cash(revenueTotal()) ?>đ</strong>
+                    <span class="vynx-admin-metric-note">Toàn thời gian</span>
+                </span>
+            </article>
+
+            <a class="vynx-admin-metric" href="/cpanel/users/list">
+                <span class="vynx-admin-metric-icon is-neutral"><i class="ri-user-add-line" aria-hidden="true"></i></span>
+                <span class="vynx-admin-metric-content">
+                    <span class="vynx-admin-metric-label">Thành viên mới</span>
+                    <strong><?= number_format(usersMonthTotal()) ?></strong>
+                    <span class="vynx-admin-metric-note">Tháng <?= date('m') ?></span>
+                </span>
+                <i class="ri-arrow-right-up-line vynx-admin-metric-arrow" aria-hidden="true"></i>
+            </a>
+
+            <article class="vynx-admin-metric">
+                <span class="vynx-admin-metric-icon is-positive"><i class="ri-line-chart-line" aria-hidden="true"></i></span>
+                <span class="vynx-admin-metric-content">
+                    <span class="vynx-admin-metric-label">Doanh thu hôm nay</span>
+                    <strong><?= format_cash(revenueDayTotal()) ?>đ</strong>
+                    <span class="vynx-admin-metric-note is-live"><span aria-hidden="true"></span> Đang cập nhật</span>
+                </span>
+            </article>
+        </section>
+
+        <div class="vynx-admin-dashboard-grid">
+            <section class="vynx-admin-panel" aria-labelledby="recent-deposits-title">
+                <header class="vynx-admin-panel-header">
+                    <div>
+                        <h2 id="recent-deposits-title">Nạp tiền gần đây</h2>
+                        <p>10 giao dịch mới nhất trong hệ thống</p>
+                    </div>
+                    <a class="vynx-admin-panel-link" href="/cpanel/transactions">Xem lịch sử <i class="ri-arrow-right-line" aria-hidden="true"></i></a>
+                </header>
+
+                <div class="vynx-admin-activity-list">
+                    <?php if (empty($recent_deposits)): ?>
+                        <div class="vynx-admin-empty-state">
+                            <span><i class="ri-inbox-2-line" aria-hidden="true"></i></span>
+                            <strong>Chưa có giao dịch</strong>
+                            <p>Giao dịch nạp tiền mới sẽ xuất hiện tại đây.</p>
+                        </div>
+                    <?php else: ?>
+                        <?php foreach ($recent_deposits as $balance): ?>
+                            <article class="vynx-admin-activity-item">
+                                <span class="vynx-admin-activity-icon"><i class="ri-arrow-down-circle-line" aria-hidden="true"></i></span>
+                                <div class="vynx-admin-activity-main">
+                                    <div>
+                                        <a href="/cpanel/user/edit/<?= (int) $balance['user_id'] ?>"><?= htmlspecialchars(getRowUser($balance['user_id'], 'username'), ENT_QUOTES, 'UTF-8') ?></a>
+                                        <span>đã nạp</span>
+                                        <strong><?= format_cash($balance['amount']) ?>đ</strong>
+                                    </div>
+                                    <span class="vynx-admin-method"><?= htmlspecialchars($balance['payment_method'], ENT_QUOTES, 'UTF-8') ?></span>
+                                </div>
+                                <time><?= timeAgo($balance['create_time']) ?></time>
+                            </article>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </div>
+            </section>
+
+            <aside class="vynx-admin-side-stack">
+                <section class="vynx-admin-panel" aria-labelledby="quick-actions-title">
+                    <header class="vynx-admin-panel-header">
+                        <div>
+                            <h2 id="quick-actions-title">Thao tác nhanh</h2>
+                            <p>Lối tắt tới các khu vực thường dùng</p>
+                        </div>
+                    </header>
+                    <nav class="vynx-admin-quick-actions" aria-label="Thao tác nhanh">
+                        <a href="/cpanel/hosting/history">
+                            <span class="is-primary"><i class="ri-server-line" aria-hidden="true"></i></span>
+                            <span><strong>Quản lý Hosting</strong><small>Máy chủ và đơn hàng</small></span>
+                            <i class="ri-arrow-right-s-line" aria-hidden="true"></i>
+                        </a>
+                        <a href="/cpanel/vps/history">
+                            <span class="is-positive"><i class="ri-cloud-line" aria-hidden="true"></i></span>
+                            <span><strong>Quản lý Cloud VPS</strong><small>Gói dịch vụ và đơn hàng</small></span>
+                            <i class="ri-arrow-right-s-line" aria-hidden="true"></i>
+                        </a>
+                        <a href="/cpanel/users/list">
+                            <span class="is-neutral"><i class="ri-user-settings-line" aria-hidden="true"></i></span>
+                            <span><strong>Thành viên</strong><small>Tài khoản và số dư</small></span>
+                            <i class="ri-arrow-right-s-line" aria-hidden="true"></i>
+                        </a>
+                        <a href="/cpanel/settings">
+                            <span class="is-neutral"><i class="ri-settings-3-line" aria-hidden="true"></i></span>
+                            <span><strong>Cài đặt hệ thống</strong><small>Cấu hình vận hành</small></span>
+                            <i class="ri-arrow-right-s-line" aria-hidden="true"></i>
+                        </a>
+                    </nav>
+                </section>
+
+                <section class="vynx-admin-guidance" aria-label="Gợi ý quản trị">
+                    <span><i class="ri-shield-check-line" aria-hidden="true"></i></span>
+                    <div>
+                        <strong>Khu vực quản trị Vynx</strong>
+                        <p>Dùng thanh điều hướng để quản lý dịch vụ, thanh toán, thành viên và cấu hình.</p>
+                    </div>
+                </section>
+            </aside>
+        </div>
+    </div>
+</main>
+
+<?php require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/footer.php'); ?>

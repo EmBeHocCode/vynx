@@ -1,0 +1,224 @@
+<?php
+require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/bootstrap/init.php');
+$title = 'Đặt lại mật khẩu - ' . $db->site('title');
+
+if (empty($_GET['token'])) {
+    new Redirect('/');
+}
+$token = Anti_xss($_GET['token']);
+
+if (!$getUser = $db->get_row("SELECT * FROM `users` WHERE `otp` = '" . $token . "' ")) {
+    new Redirect('/');
+}
+
+if ($getUser['otp'] == NULL) {
+    new Redirect('/');
+}
+?>
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><?= htmlspecialchars($title) ?></title>
+
+    <meta name="title" content="<?= htmlspecialchars($db->site('title')) ?>">
+    <meta name="description" content="Đặt lại mật khẩu mới cho tài khoản của bạn tại <?= htmlspecialchars($db->site('title')) ?>">
+
+    <!-- Favicon -->
+    <link rel="icon" href="<?= DOMAIN . $db->site('favicon') ?>" type="image/x-icon" />
+
+    <!-- CSRF Token -->
+    <script>var csrf_token = "<?= generate_csrf_token() ?>";</script>
+
+    <!-- CSS & Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.css" />
+    <link rel="stylesheet" href="/assets/css/style.css?v=1768405809" />
+    <link rel="stylesheet" href="/assets/css/style-preset.css" />
+
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+    <!-- FuiToast -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/khangapi/fui-toast-js@refs/heads/master/fuiToast.min.css" />
+    <script src="https://cdn.jsdelivr.net/gh/khangapi/fui-toast-js@refs/heads/master/fuiToast.min.js"></script>
+
+    <style>
+        .swal2-popup { background-color: #ffffff !important; }
+        .swal2-backdrop-show { background: rgba(0,0,0,0.45) !important; backdrop-filter: blur(3px); }
+        @media (max-width: 992px) {
+            .login-wrapper { flex-direction: column; }
+            .login-left { display: none; }
+            .login-right { width: 100%; padding: 30px 15px; }
+        }
+        .btn-login {
+            background: #1e40af;
+            color: white;
+            font-weight: 600;
+        }
+        .btn-login:hover {
+            background: #1e3a8a;
+        }
+        .input-group-text {
+            cursor: pointer;
+            background: #f8f9fa;
+            border-left: none;
+        }
+        .input-group-text:hover {
+            background: #e9ecef;
+        }
+    </style>
+    <script src="/assets/js/theme.js?v=<?= time() ?>"></script>
+    <link rel="stylesheet" href="/assets/css/vynx-shadcn.css?v=<?= time() ?>" />
+    <link rel="stylesheet" href="/assets/css/custom-cursor.css?v=<?= time() ?>" />
+</head>
+<body>
+
+<button type="button" class="auth-theme-toggle" data-theme-toggle aria-label="Chuyển giao diện">
+    <i class="ri-sun-line theme-icon-light" aria-hidden="true"></i>
+    <i class="ri-moon-line theme-icon-dark" aria-hidden="true"></i>
+</button>
+
+<div id="fui-toast"></div>
+
+<script>
+function showMessage(message, type = 'info') {
+    if (typeof FuiToast === 'undefined') {
+        console.error('FuiToast chưa load');
+        return;
+    }
+    switch (type) {
+        case 'success': FuiToast.success(message); break;
+        case 'error':   FuiToast.error(message);   break;
+        case 'warning': FuiToast.warning(message); break;
+        default:        FuiToast.info(message);    break;
+    }
+}
+</script>
+
+<div class="login-wrapper">
+    <div class="login-left">
+        <img src="/assets/images/atras.png" class="hero-illustration" alt="Hostnix Cloud Illustration">
+    </div>
+
+    <div class="login-right">
+        <div class="login-box">
+            <div class="logo-wrap">
+                <img src="<?= $db->site('logo') ?>" class="logo-main" alt=" Logo">
+            </div>
+
+            <h2>Đặt lại mật khẩu</h2>
+            <p>Nhập mật khẩu mới để hoàn tất quá trình đặt lại.</p>
+
+            <form id="resetForm" method="post">
+                <div class="form-group">
+                    <label>Mật khẩu mới</label>
+                    <div class="input-group">
+                        <input type="password" id="newpassword" name="newpassword" placeholder="Mật khẩu mới (tối thiểu 8 ký tự)" required autocomplete="new-password">
+                        <span class="input-group-text" id="toggleNewPass">
+                            <i class="bx bx-show" id="eyeNew"></i>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Xác nhận mật khẩu</label>
+                    <div class="input-group">
+                        <input type="password" id="renewpassword" name="renewpassword" placeholder="Xác nhận mật khẩu" required autocomplete="new-password">
+                        <span class="input-group-text" id="toggleConfirmPass">
+                            <i class="bx bx-show" id="eyeConfirm"></i>
+                        </span>
+                    </div>
+                </div>
+
+                <button type="submit" id="btnSubmit" class="btn-login w-full">
+                    Thay đổi mật khẩu
+                </button>
+            </form>
+
+            <div class="mt-6 text-center">
+                <a href="/login" class="text-blue-600 hover:underline">← Quay lại đăng nhập</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+    // Toggle password visibility
+    $('#toggleNewPass').on('click', function() {
+        const field = $('#newpassword');
+        const icon = $('#eyeNew');
+        const isPassword = field.attr('type') === 'password';
+        field.attr('type', isPassword ? 'text' : 'password');
+        icon.toggleClass('bx-show bx-hide');
+    });
+
+    $('#toggleConfirmPass').on('click', function() {
+        const field = $('#renewpassword');
+        const icon = $('#eyeConfirm');
+        const isPassword = field.attr('type') === 'password';
+        field.attr('type', isPassword ? 'text' : 'password');
+        icon.toggleClass('bx-show bx-hide');
+    });
+
+    // Form submit
+    $('#resetForm').on('submit', function(e) {
+        e.preventDefault();
+
+        const newPass = $('#newpassword').val();
+        const confirmPass = $('#renewpassword').val();
+
+        if (newPass !== confirmPass) {
+            showMessage('Mật khẩu xác nhận không khớp!', 'error');
+            return;
+        }
+
+        if (newPass.length < 8) {
+            showMessage('Mật khẩu phải có ít nhất 8 ký tự!', 'error');
+            return;
+        }
+
+        $('#btnSubmit')
+            .html('<i class="bx bx-loader-alt bx-spin"></i> Đang xử lý...')
+            .prop('disabled', true);
+
+        $.ajax({
+            url: '/model/forgotpassword',
+            method: 'POST',
+            dataType: 'JSON',
+            data: {
+                csrf_token: csrf_token,
+                newpassword: newPass,
+                renewpassword: confirmPass,
+                otp: '<?= $token ?>',
+                action: 'change'
+            },
+            success: function(response) {
+                if (response.status === 'success') {
+                    showMessage(response.msg || 'Đặt lại mật khẩu thành công!', 'success');
+                    setTimeout(() => {
+                        location.href = '/login'; 
+                    }, 2000);
+                } else {
+                    showMessage(response.msg || 'Không thể thay đổi mật khẩu. Token có thể đã hết hạn.', 'error');
+                }
+            },
+            error: function() {
+                showMessage('Không thể kết nối máy chủ. Vui lòng thử lại sau!', 'error');
+            },
+            complete: function() {
+                $('#btnSubmit')
+                    .html('Thay đổi mật khẩu')
+                    .prop('disabled', false);
+            }
+        });
+    });
+});
+</script>
+
+<script src="/assets/js/custom-cursor.js?v=<?= time() ?>"></script>
+</body>
+</html>

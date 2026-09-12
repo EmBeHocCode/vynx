@@ -1,0 +1,811 @@
+/* Vynx Admin presentation layer — keeps Dashmix behavior while matching Console UI. */
+
+:root {
+    --admin-sidebar-width: 248px;
+    --admin-header-height: 64px;
+}
+
+body { overflow-x: hidden; }
+
+#sidebar {
+    width: var(--admin-sidebar-width) !important;
+    background: var(--sidebar) !important;
+    border-right: 1px solid var(--sidebar-border) !important;
+    box-shadow: none !important;
+}
+
+#sidebar .vynx-admin-sidebar-header {
+    height: var(--admin-header-height) !important;
+    padding: 0 14px !important;
+    border-bottom: 1px solid var(--sidebar-border) !important;
+}
+
+.vynx-admin-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    color: var(--sidebar-foreground) !important;
+}
+
+.vynx-admin-logo-box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 112px;
+    height: 36px;
+    padding: 3px 6px;
+    overflow: hidden;
+    flex: 0 0 auto;
+    background: #fff;
+    border: 1px solid var(--sidebar-border);
+    border-radius: 8px;
+}
+
+.vynx-admin-logo-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: none !important;
+}
+
+.vynx-admin-role {
+    padding-left: 9px;
+    border-left: 1px solid var(--sidebar-border);
+    color: var(--muted-foreground);
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+#sidebar .js-sidebar-scroll { height: calc(100vh - var(--admin-header-height)); }
+#sidebar .content-side { padding: 10px 8px 20px !important; }
+
+#sidebar .nav-main-heading {
+    padding: 16px 10px 5px !important;
+    color: var(--muted-foreground) !important;
+    font-size: 0.65rem !important;
+    letter-spacing: 0.11em !important;
+}
+
+#sidebar .nav-main-link {
+    min-height: 38px;
+    margin: 2px 0 !important;
+    padding: 8px 10px !important;
+    border-radius: 7px !important;
+    color: var(--sidebar-foreground) !important;
+    font-size: 0.86rem !important;
+    font-weight: 500 !important;
+    transform: none !important;
+}
+
+#sidebar .nav-main-link:hover {
+    color: var(--sidebar-foreground) !important;
+    background: var(--sidebar-accent) !important;
+}
+
+#sidebar .nav-main-link.active {
+    color: var(--primary) !important;
+    background: color-mix(in srgb, var(--primary) 12%, var(--sidebar)) !important;
+    box-shadow: inset 2px 0 0 var(--primary) !important;
+}
+
+#sidebar .nav-main-link-icon {
+    width: 28px !important;
+    margin-right: 4px !important;
+    color: var(--muted-foreground) !important;
+    font-size: 1.05rem !important;
+    transform: none !important;
+}
+
+#sidebar .nav-main-link.active .nav-main-link-icon { color: var(--primary) !important; }
+
+#sidebar .nav-main-item.open > .nav-main-link-submenu {
+    color: var(--primary) !important;
+    background: color-mix(in srgb, var(--primary) 11%, var(--sidebar)) !important;
+    border-radius: 7px !important;
+    box-shadow: inset 2px 0 0 var(--primary) !important;
+}
+
+#sidebar .nav-main-item.open > .nav-main-link-submenu .nav-main-link-icon {
+    color: var(--primary) !important;
+}
+
+#sidebar .nav-main-submenu {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+}
+
+/* Dashmix keeps collapsed submenu elements at height: 0. Spacing on that
+   element becomes the stray horizontal boxes visible between navigation rows. */
+#sidebar .nav-main-item:not(.open) > .nav-main-submenu {
+    display: none !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+#sidebar .nav-main-item.open > .nav-main-submenu {
+    display: block;
+    height: auto !important;
+    margin: 3px 0 5px 34px !important;
+    padding: 3px !important;
+    overflow: visible !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-left: 1px solid var(--sidebar-border) !important;
+    box-shadow: none !important;
+}
+
+#sidebar .nav-main-submenu .nav-main-link {
+    min-height: 32px;
+    margin: 1px 0 1px 7px !important;
+    padding: 6px 9px !important;
+    font-size: 0.82rem !important;
+}
+
+#page-header {
+    height: var(--admin-header-height) !important;
+    background: color-mix(in srgb, var(--card) 94%, transparent) !important;
+    border-bottom: 1px solid var(--border) !important;
+    box-shadow: none !important;
+    backdrop-filter: blur(14px) !important;
+}
+
+#page-header .content-header {
+    height: var(--admin-header-height) !important;
+    max-width: none !important;
+    padding: 0 24px !important;
+}
+
+#page-header .btn-alt-secondary,
+#page-header-user-dropdown {
+    min-height: 36px;
+    padding: 7px 11px !important;
+    color: var(--foreground) !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    border-radius: 7px !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+#page-header .btn-alt-secondary:hover,
+#page-header-user-dropdown:hover {
+    color: var(--foreground) !important;
+    background: var(--surface-hover) !important;
+    border-color: var(--border) !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+#page-header .bg-body-light.rounded-pill {
+    min-width: 0 !important;
+    padding: 6px 11px !important;
+    background: var(--surface) !important;
+    border-color: var(--border) !important;
+    border-radius: 7px !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+/* Complete Bootstrap variants with semantic foreground tokens. Global link
+   colors otherwise leak into button labels, producing red-on-red controls. */
+.btn-danger,
+.btn-danger:hover,
+.btn-danger:focus,
+.btn-danger:active {
+    color: var(--destructive-foreground) !important;
+    background: var(--destructive) !important;
+    border-color: var(--destructive) !important;
+}
+
+.btn-success,
+.btn-success:hover,
+.btn-success:focus,
+.btn-success:active {
+    color: var(--positive-foreground) !important;
+    background: var(--positive) !important;
+    border-color: var(--positive) !important;
+}
+
+.vynx-filter-reset,
+.vynx-secondary-action {
+    color: var(--muted-foreground) !important;
+    background: transparent !important;
+    border-color: var(--border) !important;
+}
+
+.vynx-filter-reset:hover,
+.vynx-filter-reset:focus,
+.vynx-secondary-action:hover,
+.vynx-secondary-action:focus {
+    color: var(--foreground) !important;
+    background: var(--surface-hover) !important;
+    border-color: color-mix(in srgb, var(--foreground) 22%, var(--border)) !important;
+}
+
+.btn:disabled,
+.btn.disabled,
+.btn[aria-disabled="true"] {
+    color: var(--muted-foreground) !important;
+    background: var(--muted) !important;
+    border-color: var(--border) !important;
+    box-shadow: none !important;
+    opacity: 0.58 !important;
+    cursor: not-allowed !important;
+    pointer-events: none;
+}
+
+.vynx-admin-header-avatar {
+    position: relative;
+    display: inline-flex;
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+}
+
+.vynx-admin-header-avatar > .js-user-avatar {
+    width: 28px;
+    height: 28px;
+    object-fit: cover;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+}
+
+.vynx-admin-header-avatar .avatar-frame-layer {
+    inset: 50% auto auto 50%;
+    width: 38px;
+    height: 38px;
+    transform: translate(-50%, -50%);
+}
+
+#main-container {
+    padding-top: var(--admin-header-height) !important;
+    background: var(--background) !important;
+}
+
+#main-container > .content {
+    width: 100%;
+    max-width: 1680px;
+    margin: 0 auto;
+    padding: 26px 28px 36px !important;
+}
+
+.vynx-admin-dashboard { color: var(--foreground); }
+
+.vynx-admin-page-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+.vynx-admin-eyebrow {
+    margin-bottom: 5px;
+    color: var(--primary);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.vynx-admin-page-heading h1 {
+    margin: 0;
+    color: var(--foreground);
+    font-size: clamp(1.35rem, 2vw, 1.7rem);
+    font-weight: 650;
+    letter-spacing: -0.025em;
+}
+
+.vynx-admin-page-heading p,
+.vynx-admin-panel-header p,
+.vynx-admin-guidance p,
+.vynx-admin-empty-state p {
+    margin: 4px 0 0;
+    color: var(--muted-foreground);
+    font-size: 0.84rem;
+}
+
+.vynx-admin-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 36px;
+    padding: 7px 11px;
+    white-space: nowrap;
+    color: var(--muted-foreground);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    font-size: 0.78rem;
+}
+
+.vynx-admin-date i { color: var(--primary); font-size: 1rem; }
+.vynx-admin-date-separator { width: 1px; height: 14px; background: var(--border); }
+
+.vynx-admin-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.vynx-admin-metric {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    min-height: 116px;
+    padding: 17px;
+    color: var(--foreground) !important;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-xs);
+    transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+a.vynx-admin-metric:hover {
+    color: var(--foreground) !important;
+    background: var(--surface);
+    border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+}
+
+.vynx-admin-metric-icon,
+.vynx-admin-quick-actions > a > span:first-child,
+.vynx-admin-activity-icon,
+.vynx-admin-guidance > span,
+.vynx-admin-empty-state > span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    color: var(--muted-foreground);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.vynx-admin-metric-icon {
+    width: 38px;
+    height: 38px;
+    margin-right: 13px;
+    font-size: 1.15rem;
+}
+
+.vynx-admin-metric-icon.is-primary,
+.vynx-admin-quick-actions .is-primary {
+    color: var(--primary);
+    background: var(--accent);
+    border-color: color-mix(in srgb, var(--primary) 22%, var(--border));
+}
+
+.vynx-admin-metric-icon.is-positive,
+.vynx-admin-quick-actions .is-positive {
+    color: var(--success-foreground);
+    background: var(--success-subtle);
+    border-color: var(--success-border);
+}
+
+.vynx-admin-metric-content { display: flex; min-width: 0; flex-direction: column; }
+
+.vynx-admin-metric-label {
+    overflow: hidden;
+    color: var(--muted-foreground);
+    font-size: 0.72rem;
+    font-weight: 650;
+    letter-spacing: 0.025em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vynx-admin-metric strong {
+    margin: 2px 0;
+    overflow: hidden;
+    color: var(--foreground);
+    font-size: 1.45rem;
+    font-weight: 650;
+    letter-spacing: -0.035em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vynx-admin-metric-note { color: var(--muted-foreground); font-size: 0.7rem; }
+.vynx-admin-metric-note.is-live { color: var(--success-foreground); }
+
+.vynx-admin-metric-note.is-live span {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 3px;
+    background: var(--positive);
+    border-radius: 50%;
+}
+
+.vynx-admin-metric-arrow {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    color: var(--muted-foreground);
+    font-size: 0.9rem;
+    opacity: 0.65;
+}
+
+.vynx-admin-dashboard-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(340px, 0.8fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.vynx-admin-side-stack { display: grid; gap: 12px; }
+
+.vynx-admin-panel {
+    overflow: hidden;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-xs);
+}
+
+.vynx-admin-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 67px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+}
+
+.vynx-admin-panel-header h2 {
+    margin: 0;
+    color: var(--foreground);
+    font-size: 0.94rem;
+    font-weight: 650;
+}
+
+.vynx-admin-panel-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex: 0 0 auto;
+    color: var(--primary) !important;
+    font-size: 0.76rem;
+    font-weight: 600;
+}
+
+.vynx-admin-activity-list { max-height: 482px; overflow-y: auto; }
+
+.vynx-admin-activity-item {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    gap: 11px;
+    align-items: center;
+    min-height: 65px;
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--border);
+}
+
+.vynx-admin-activity-item:last-child { border-bottom: 0; }
+.vynx-admin-activity-item:hover { background: var(--surface); }
+
+.vynx-admin-activity-icon {
+    width: 34px;
+    height: 34px;
+    color: var(--success-foreground);
+    background: var(--success-subtle);
+    border-color: var(--success-border);
+    font-size: 1rem;
+}
+
+.vynx-admin-activity-main { min-width: 0; color: var(--muted-foreground); font-size: 0.8rem; }
+
+.vynx-admin-activity-main > div {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vynx-admin-activity-main a { color: var(--foreground) !important; font-weight: 650; }
+.vynx-admin-activity-main strong { color: var(--success-foreground); font-weight: 650; }
+
+.vynx-admin-method {
+    display: inline-block;
+    margin-top: 3px;
+    color: var(--muted-foreground);
+    font-size: 0.69rem;
+    text-transform: uppercase;
+}
+
+.vynx-admin-activity-item time { color: var(--muted-foreground); font-size: 0.7rem; white-space: nowrap; }
+
+.vynx-admin-empty-state {
+    display: flex;
+    min-height: 318px;
+    padding: 36px 20px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.vynx-admin-empty-state > span { width: 42px; height: 42px; margin-bottom: 11px; font-size: 1.2rem; }
+.vynx-admin-empty-state strong { font-size: 0.88rem; }
+
+.vynx-admin-quick-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 12px;
+}
+
+.vynx-admin-quick-actions > a {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    gap: 9px;
+    align-items: center;
+    min-height: 66px;
+    padding: 9px;
+    color: var(--foreground) !important;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.vynx-admin-quick-actions > a:hover {
+    background: var(--surface-hover);
+    border-color: color-mix(in srgb, var(--primary) 28%, var(--border));
+}
+
+.vynx-admin-quick-actions > a > span:first-child { width: 34px; height: 34px; font-size: 1rem; }
+
+.vynx-admin-quick-actions > a > span:nth-child(2) {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+}
+
+.vynx-admin-quick-actions strong {
+    overflow: hidden;
+    font-size: 0.78rem;
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vynx-admin-quick-actions small {
+    overflow: hidden;
+    color: var(--muted-foreground);
+    font-size: 0.66rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vynx-admin-quick-actions > a > i { color: var(--muted-foreground); }
+
+.vynx-admin-guidance {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 15px;
+    background: color-mix(in srgb, var(--accent) 55%, var(--card));
+    border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--border));
+    border-radius: var(--radius);
+}
+
+.vynx-admin-guidance > span {
+    width: 36px;
+    height: 36px;
+    color: var(--primary);
+    background: var(--accent);
+    border-color: color-mix(in srgb, var(--primary) 22%, var(--border));
+    font-size: 1rem;
+}
+
+.vynx-admin-guidance strong { color: var(--foreground); font-size: 0.82rem; }
+
+#page-footer { background: var(--background) !important; border-top: 1px solid var(--border); }
+
+#page-footer .content {
+    padding-top: 13px !important;
+    padding-bottom: 13px !important;
+    color: var(--muted-foreground);
+}
+
+/* Legacy Admin pages contain light-only utility classes and inline surfaces.
+   Remap presentation to the shared shadcn tokens without changing page logic. */
+html[data-theme="dark"] #main-container,
+html.dark #main-container,
+html.dark-mode #main-container,
+html[data-theme="dark"] .main-content.app-content,
+html.dark .main-content.app-content,
+html.dark-mode .main-content.app-content {
+    color: var(--foreground) !important;
+    background: var(--background) !important;
+}
+
+html[data-theme="dark"] :is(.card, .block, .settings-card, .user-card, .edit-card, .theme-upload-card, .save-bar),
+html.dark :is(.card, .block, .settings-card, .user-card, .edit-card, .theme-upload-card, .save-bar),
+html.dark-mode :is(.card, .block, .settings-card, .user-card, .edit-card, .theme-upload-card, .save-bar) {
+    color: var(--card-foreground) !important;
+    background: var(--card) !important;
+    border-color: var(--border) !important;
+    box-shadow: var(--shadow-xs) !important;
+}
+
+html[data-theme="dark"] :is(.card-header, .card-footer, .block-header, .settings-card-header, .user-card-header, .edit-card-header, .theme-card-header, .search-card, .table-summary-alert),
+html.dark :is(.card-header, .card-footer, .block-header, .settings-card-header, .user-card-header, .edit-card-header, .theme-card-header, .search-card, .table-summary-alert),
+html.dark-mode :is(.card-header, .card-footer, .block-header, .settings-card-header, .user-card-header, .edit-card-header, .theme-card-header, .search-card, .table-summary-alert) {
+    color: var(--foreground) !important;
+    background: var(--surface) !important;
+    border-color: var(--border) !important;
+}
+
+html[data-theme="dark"] :is(.bg-white, .bg-light, .bg-body, .bg-body-light),
+html.dark :is(.bg-white, .bg-light, .bg-body, .bg-body-light),
+html.dark-mode :is(.bg-white, .bg-light, .bg-body, .bg-body-light) {
+    color: var(--foreground) !important;
+    background: var(--surface) !important;
+    border-color: var(--border) !important;
+}
+
+html[data-theme="dark"] :is(.text-dark, .text-body, .block-title, .card-title, label),
+html.dark :is(.text-dark, .text-body, .block-title, .card-title, label),
+html.dark-mode :is(.text-dark, .text-body, .block-title, .card-title, label) {
+    color: var(--foreground) !important;
+}
+
+html[data-theme="dark"] :is(.text-muted, .text-secondary, small, .form-text),
+html.dark :is(.text-muted, .text-secondary, small, .form-text),
+html.dark-mode :is(.text-muted, .text-secondary, small, .form-text) {
+    color: var(--muted-foreground) !important;
+}
+
+html[data-theme="dark"] :is(.form-control, .form-select, .input-group-text, textarea, select, input:not([type="checkbox"]):not([type="radio"])),
+html.dark :is(.form-control, .form-select, .input-group-text, textarea, select, input:not([type="checkbox"]):not([type="radio"])),
+html.dark-mode :is(.form-control, .form-select, .input-group-text, textarea, select, input:not([type="checkbox"]):not([type="radio"])) {
+    color: var(--foreground) !important;
+    background: var(--surface) !important;
+    border-color: var(--border) !important;
+}
+
+html[data-theme="dark"] .input-group,
+html.dark .input-group,
+html.dark-mode .input-group {
+    border-color: var(--border) !important;
+}
+
+html[data-theme="dark"] .input-group :is(.btn-link, button),
+html.dark .input-group :is(.btn-link, button),
+html.dark-mode .input-group :is(.btn-link, button) {
+    color: var(--muted-foreground) !important;
+    background: var(--surface-hover) !important;
+    border-color: var(--border) !important;
+}
+
+html[data-theme="dark"] :is(.table, .table-responsive, .dataTables_wrapper),
+html.dark :is(.table, .table-responsive, .dataTables_wrapper),
+html.dark-mode :is(.table, .table-responsive, .dataTables_wrapper) {
+    color: var(--foreground) !important;
+    background: var(--card) !important;
+    border-color: var(--border) !important;
+}
+
+html[data-theme="dark"] .table > :not(caption) > * > *,
+html.dark .table > :not(caption) > * > *,
+html.dark-mode .table > :not(caption) > * > * {
+    color: inherit !important;
+    background: transparent !important;
+    border-color: var(--border) !important;
+    box-shadow: none !important;
+}
+
+html[data-theme="dark"] .table thead th,
+html.dark .table thead th,
+html.dark-mode .table thead th {
+    color: var(--muted-foreground) !important;
+    background: var(--surface) !important;
+}
+
+html[data-theme="dark"] .table tbody tr:hover > *,
+html.dark .table tbody tr:hover > *,
+html.dark-mode .table tbody tr:hover > * {
+    background: var(--surface-hover) !important;
+}
+
+html[data-theme="dark"] :is(.dropdown-menu, .modal-content, .popover, .select2-dropdown, .flatpickr-calendar, .swal2-popup),
+html.dark :is(.dropdown-menu, .modal-content, .popover, .select2-dropdown, .flatpickr-calendar, .swal2-popup),
+html.dark-mode :is(.dropdown-menu, .modal-content, .popover, .select2-dropdown, .flatpickr-calendar, .swal2-popup) {
+    color: var(--popover-foreground) !important;
+    background: var(--popover) !important;
+    border-color: var(--border) !important;
+}
+
+html[data-theme="dark"] :is(.dropdown-item, .select2-results__option, .popover-body, .modal-body),
+html.dark :is(.dropdown-item, .select2-results__option, .popover-body, .modal-body),
+html.dark-mode :is(.dropdown-item, .select2-results__option, .popover-body, .modal-body) {
+    color: var(--popover-foreground) !important;
+}
+
+html[data-theme="dark"] :is(.dropdown-item:hover, .dropdown-item:focus, .select2-results__option--highlighted),
+html.dark :is(.dropdown-item:hover, .dropdown-item:focus, .select2-results__option--highlighted),
+html.dark-mode :is(.dropdown-item:hover, .dropdown-item:focus, .select2-results__option--highlighted) {
+    color: var(--foreground) !important;
+    background: var(--surface-hover) !important;
+}
+
+html[data-theme="dark"] :is(.page-link, .nav-tabs, .nav-tabs .nav-link),
+html.dark :is(.page-link, .nav-tabs, .nav-tabs .nav-link),
+html.dark-mode :is(.page-link, .nav-tabs, .nav-tabs .nav-link) {
+    color: var(--muted-foreground) !important;
+    background: transparent !important;
+    border-color: var(--border) !important;
+}
+
+html[data-theme="dark"] :is(.page-link:hover, .page-link.active, .nav-tabs .nav-link:hover, .nav-tabs .nav-link.active),
+html.dark :is(.page-link:hover, .page-link.active, .nav-tabs .nav-link:hover, .nav-tabs .nav-link.active),
+html.dark-mode :is(.page-link:hover, .page-link.active, .nav-tabs .nav-link:hover, .nav-tabs .nav-link.active) {
+    color: var(--foreground) !important;
+    background: var(--surface-hover) !important;
+}
+
+html[data-theme="dark"] .btn-upload-custom,
+html.dark .btn-upload-custom,
+html.dark-mode .btn-upload-custom {
+    color: var(--foreground) !important;
+    background: var(--surface) !important;
+    border-color: var(--border) !important;
+}
+
+@media (min-width: 992px) {
+    #page-container.sidebar-o { padding-left: var(--admin-sidebar-width) !important; }
+
+    #page-container.sidebar-o #page-header,
+    #page-container.sidebar-o #page-footer { padding-left: var(--admin-sidebar-width) !important; }
+}
+
+@media (max-width: 1279.98px) {
+    .vynx-admin-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .vynx-admin-dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 991.98px) {
+    .vynx-admin-role { display: none; }
+    #page-header .content-header { padding: 0 14px !important; }
+    #main-container > .content { padding: 20px 16px 28px !important; }
+}
+
+@media (max-width: 575.98px) {
+    .vynx-admin-page-heading {
+        align-items: flex-start;
+        margin-bottom: 16px;
+        flex-direction: column;
+    }
+
+    .vynx-admin-date { width: 100%; justify-content: center; }
+    .vynx-admin-metrics { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+    .vynx-admin-metric { min-height: 94px; padding: 14px; }
+    .vynx-admin-quick-actions { grid-template-columns: minmax(0, 1fr); }
+    .vynx-admin-panel-header { align-items: flex-start; flex-direction: column; gap: 7px; }
+    .vynx-admin-activity-item { grid-template-columns: 34px minmax(0, 1fr); }
+    .vynx-admin-activity-item time { grid-column: 2; }
+    #page-header .space-x-1 { display: inline-flex; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vynx-admin-metric,
+    .vynx-admin-quick-actions > a { transition: none; }
+}

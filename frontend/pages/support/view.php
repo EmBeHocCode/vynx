@@ -1,0 +1,258 @@
+<?php
+require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/bootstrap/init.php';
+if (!@$user) {
+    new Redirect('/login');
+    exit;
+}
+
+$id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+$ticket = $db->get_row("SELECT * FROM `tbl_tickets` WHERE `id` = '$id' AND `user_id` = '{$data_user['id']}'");
+
+if (!$ticket) {
+    die("Ticket không tồn tại hoặc bạn không có quyền xem.");
+}
+
+$title = "Hỗ trợ #" . $ticket['id'];
+require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.php');
+
+$replies = $db->get_list("SELECT r.*, u.username, u.name, u.avatar, u.level FROM `tbl_ticket_replies` r LEFT JOIN `users` u ON u.id = r.user_id WHERE r.`ticket_id` = '$id' ORDER BY r.`created_at` ASC");
+$last_reply_id = 0;
+foreach ($replies as $reply) {
+    $last_reply_id = max($last_reply_id, (int)$reply['id']);
+}
+
+if (!function_exists('ticket_reply_sender_name')) {
+    function ticket_reply_sender_name($reply, $fallback = 'Người dùng Vynx')
+    {
+        $name = trim((string)($reply['name'] ?? ''));
+        if ($name === '') {
+            $name = trim((string)($reply['username'] ?? ''));
+        }
+
+        return $name !== '' ? $name : $fallback;
+    }
+}
+
+if (!function_exists('ticket_reply_avatar_url')) {
+    function ticket_reply_avatar_url($reply)
+    {
+        if (trim((string)($reply['avatar'] ?? '')) === '') {
+            return '';
+        }
+
+        $avatarUrl = user_avatar_url($reply);
+        return $avatarUrl === '/assets/images/avt.png' ? '' : $avatarUrl;
+    }
+}
+?>
+
+<div class="pc-container">
+    <div class="pc-content vynx-page account-page ticket-detail-page">
+        <div class="container-fluid">
+            <div class="row g-4">
+                <?php require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/account/menu.php'); ?>
+                
+                <div class="col-lg-8 col-md-8">
+                    <div class="card shadow-sm border-0 dashboard-card mb-4" style="border-radius: 16px;">
+                        <div class="card-header bg-white p-4" style="border-bottom: 1px solid #f1f5f9;">
+                            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                                <div>
+                                    <h5 class="fw-bold mb-1 text-dark">[#TKT-<?= $ticket['id'] ?>] <?= htmlspecialchars($ticket['subject']) ?></h5>
+                                    <small class="text-muted">Mở lúc: <?= htmlspecialchars($ticket['created_at']) ?></small>
+                                </div>
+                                <div>
+                                    <?php if($ticket['status'] == 'open'): ?>
+                                        <span id="ticketStatusBadge" class="badge badge-soft-primary px-3 py-2 rounded">Đang mở</span>
+                                    <?php elseif($ticket['status'] == 'answered'): ?>
+                                        <span id="ticketStatusBadge" class="badge badge-soft-success px-3 py-2 rounded">Đã trả lời</span>
+                                    <?php else: ?>
+                                        <span id="ticketStatusBadge" class="badge badge-soft-secondary px-3 py-2 rounded">Đã đóng</span>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="ticketThread" class="card-body ticket-chat-panel" data-last-reply-id="<?= $last_reply_id ?>">
+                            <?php foreach($replies as $reply): ?>
+                                <?php $isOwn = !$reply['is_admin']; ?>
+                                <?php $avatarUrl = ticket_reply_avatar_url($reply); ?>
+                                <?php $frameUrl = $avatarUrl !== '' ? user_avatar_frame_url($reply) : ''; ?>
+                                <div class="ticket-message <?= $isOwn ? 'is-own' : 'is-peer' ?>" data-reply-id="<?= (int)$reply['id'] ?>">
+                                    <div class="ticket-avatar<?= $avatarUrl !== '' ? ' has-image' : '' ?>">
+                                        <?php if ($avatarUrl !== ''): ?>
+                                            <img src="<?= htmlspecialchars($avatarUrl, ENT_QUOTES, 'UTF-8') ?>" alt="Ảnh đại diện <?= htmlspecialchars(ticket_reply_sender_name($reply), ENT_QUOTES, 'UTF-8') ?>">
+                                            <?php if ($frameUrl !== ''): ?><img class="ticket-avatar-frame" src="<?= htmlspecialchars($frameUrl, ENT_QUOTES, 'UTF-8') ?>" alt="" aria-hidden="true"><?php endif; ?>
+                                        <?php else: ?>
+                                            <i class="ri-<?= $isOwn ? 'user-3-line' : 'customer-service-2-line' ?>"></i>
+                                        <?php endif; ?>
+                                    </div>
+                                    <div class="ticket-bubble">
+                                        <div class="ticket-bubble-meta">
+                                            <span class="ticket-bubble-sender">
+                                                <strong><?= $isOwn ? 'Bạn' : 'Hỗ trợ viên' ?></strong>
+                                                <small><?= htmlspecialchars(ticket_reply_sender_name($reply), ENT_QUOTES, 'UTF-8') ?></small>
+                                            </span>
+                                            <span class="ticket-bubble-time"><?= date('H:i d/m/Y', strtotime($reply['created_at'])) ?></span>
+                                        </div>
+                                        <div class="ticket-bubble-text"><?= nl2br(htmlspecialchars($reply['message'])) ?></div>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                        <?php if($ticket['status'] != 'closed'): ?>
+                        <div id="ticketReplyBox" class="card-footer bg-white p-4 ticket-reply-footer">
+                            <div class="mb-3">
+                                <textarea id="tk_reply" class="form-control" rows="3" placeholder="Nhập câu trả lời của bạn..." style="border-radius: 10px; border-color: #cbd5e1; padding: 12px; font-size: 0.92rem;"></textarea>
+                            </div>
+                            <div class="ticket-reply-actions">
+                                <span class="ticket-live-hint"><span class="ticket-live-dot"></span> Tin nhắn mới tự cập nhật, không cần tải lại trang.</span>
+                                <button id="ticketSendButton" type="button" class="btn btn-primary d-flex align-items-center gap-1 ticket-send-button" onclick="replyTicket()" style="background: linear-gradient(135deg, #04a9f5 0%, #028ac8 100%); border: none; font-weight: 600; border-radius: 8px; padding: 10px 20px;">
+                                    <i class="ri-send-plane-2-line"></i><span>Gửi phản hồi</span>
+                                </button>
+                            </div>
+                        </div>
+                        <?php else: ?>
+                        <div class="card-footer bg-light p-4 text-center text-muted" style="border-radius: 0 0 16px 16px; border-top: 1px solid #f1f5f9;">
+                            <i class="ri-lock-2-line fs-4 mb-1"></i> Yêu cầu này đã được đóng. Bạn không thể gửi phản hồi thêm.
+                        </div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const ticketId = <?= $ticket['id'] ?>;
+const ticketEndpoint = '/model/ticket/action';
+const ticketThread = document.getElementById('ticketThread');
+let lastReplyId = Number(ticketThread?.dataset.lastReplyId || 0);
+let ticketPolling = null;
+
+function escapeTicketHtml(value) {
+    return String(value || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+function ticketReplyHtml(reply) {
+    const isOwn = Number(reply.is_admin) === 0;
+    const roleLabel = isOwn ? 'Bạn' : 'Hỗ trợ viên';
+    const icon = isOwn ? 'ri-user-3-line' : 'ri-customer-service-2-line';
+    const message = escapeTicketHtml(reply.message).replace(/\n/g, '<br>');
+    const senderName = escapeTicketHtml(reply.sender_name || 'Người dùng Vynx');
+    const avatarUrl = String(reply.avatar_url || '');
+    const frameUrl = String(reply.frame_url || '');
+    const avatarContent = avatarUrl
+        ? `<img src="${escapeTicketHtml(avatarUrl)}" alt="Ảnh đại diện ${senderName}">${frameUrl ? `<img class="ticket-avatar-frame" src="${escapeTicketHtml(frameUrl)}" alt="" aria-hidden="true">` : ''}`
+        : `<i class="${icon}"></i>`;
+
+    return `
+        <div class="ticket-message ${isOwn ? 'is-own' : 'is-peer'}" data-reply-id="${Number(reply.id)}">
+            <div class="ticket-avatar ${avatarUrl ? 'has-image' : ''}">${avatarContent}</div>
+            <div class="ticket-bubble">
+                <div class="ticket-bubble-meta">
+                    <span class="ticket-bubble-sender"><strong>${roleLabel}</strong><small>${senderName}</small></span>
+                    <span class="ticket-bubble-time">${escapeTicketHtml(reply.created_at_label || reply.created_at)}</span>
+                </div>
+                <div class="ticket-bubble-text">${message}</div>
+            </div>
+        </div>`;
+}
+
+function appendTicketReply(reply) {
+    if (!ticketThread || !reply || !reply.id || document.querySelector(`[data-reply-id="${Number(reply.id)}"]`)) {
+        return;
+    }
+    ticketThread.insertAdjacentHTML('beforeend', ticketReplyHtml(reply));
+    lastReplyId = Math.max(lastReplyId, Number(reply.id));
+    ticketThread.dataset.lastReplyId = String(lastReplyId);
+    ticketThread.scrollTop = ticketThread.scrollHeight;
+}
+
+function updateTicketStatus(status) {
+    const badge = document.getElementById('ticketStatusBadge');
+    if (!badge || !status) return;
+
+    const labels = {
+        open: ['badge badge-soft-primary px-3 py-2 rounded', 'Đang mở'],
+        answered: ['badge badge-soft-success px-3 py-2 rounded', 'Đã trả lời'],
+        closed: ['badge badge-soft-secondary px-3 py-2 rounded', 'Đã đóng']
+    };
+    const current = labels[status] || labels.open;
+    badge.className = current[0];
+    badge.textContent = current[1];
+
+    if (status === 'closed') {
+        document.getElementById('ticketReplyBox')?.remove();
+    }
+}
+
+function fetchTicketReplies() {
+    if (document.hidden || !ticketThread) return;
+    $.post(ticketEndpoint, {
+        action: 'fetch',
+        ticket_id: ticketId,
+        last_id: lastReplyId,
+        csrf_token: csrf_token
+    }, function(res) {
+        if (res.status !== 'success') return;
+        (res.replies || []).forEach(appendTicketReply);
+        updateTicketStatus(res.ticket_status);
+    }, 'json');
+}
+
+if (ticketThread) {
+    ticketThread.scrollTop = ticketThread.scrollHeight;
+    ticketPolling = setInterval(fetchTicketReplies, 5000);
+}
+
+function setTicketSending(isSending) {
+    const button = document.getElementById('ticketSendButton');
+    const textarea = document.getElementById('tk_reply');
+    if (!button) return;
+
+    button.disabled = isSending;
+    button.classList.toggle('is-sending', isSending);
+    button.innerHTML = isSending
+        ? '<span class="ticket-button-spinner" aria-hidden="true"></span><span>Đang gửi...</span>'
+        : '<i class="ri-send-plane-2-line"></i><span>Gửi phản hồi</span>';
+
+    if (textarea) {
+        textarea.disabled = isSending;
+    }
+}
+
+function replyTicket() {
+    let message = $('#tk_reply').val();
+    if(!message) {
+        Swal.fire('Lỗi', 'Vui lòng nhập nội dung', 'error');
+        return;
+    }
+
+    setTicketSending(true);
+    $.post('/model/ticket/action', {
+        action: 'reply',
+        ticket_id: ticketId,
+        message: message,
+        csrf_token: csrf_token
+    }, function(res) {
+        if(res.status == 'success') {
+            $('#tk_reply').val('');
+            appendTicketReply(res.reply);
+            updateTicketStatus(res.ticket_status);
+        } else {
+            Swal.fire('Thất bại', res.msg || 'Có lỗi xảy ra', 'error');
+        }
+    }, 'json').fail(function() {
+        Swal.fire('Thất bại', 'Không gửi được phản hồi, vui lòng thử lại.', 'error');
+    }).always(function() {
+        setTicketSending(false);
+    });
+}
+</script>
+
+<?php require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/footer.php'); ?>
