@@ -339,4 +339,5 @@ require $projectRoot . '/frontend/layouts/landing/header.php';
 
 </main>
 
+<?php require $projectRoot . '/frontend/layouts/legal/guest-policy-gate.php'; ?>
 <?php require $projectRoot . '/frontend/layouts/landing/footer.php'; ?>

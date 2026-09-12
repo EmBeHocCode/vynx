@@ -1,22 +1,22 @@
 (function () {
     'use strict';
 
-    var STORAGE_KEY = 'vynx-console-policy-ack';
+    var DEFAULT_STORAGE_KEY = 'vynx-console-policy-ack';
     var ACK_LIFETIME_MS = 24 * 60 * 60 * 1000;
     var WAIT_SECONDS = 5;
 
-    function readAcknowledgement() {
+    function readAcknowledgement(storageKey) {
         try {
-            var value = window.sessionStorage.getItem(STORAGE_KEY);
+            var value = window.sessionStorage.getItem(storageKey);
             return value ? JSON.parse(value) : null;
         } catch (error) {
             return null;
         }
     }
 
-    function saveAcknowledgement(gate) {
+    function saveAcknowledgement(gate, storageKey) {
         try {
-            window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
+            window.sessionStorage.setItem(storageKey, JSON.stringify({
                 nonce: gate.dataset.sessionNonce,
                 signature: gate.dataset.policySignature,
                 expiresAt: Date.now() + ACK_LIFETIME_MS
@@ -62,6 +62,9 @@
         var waitBox = gate.querySelector('[data-policy-wait]');
         var form = gate.querySelector('[data-policy-form]');
         var errorBox = gate.querySelector('[data-policy-error]');
+        var mode = gate.dataset.policyMode || 'console';
+        var storageKey = gate.dataset.storageKey || DEFAULT_STORAGE_KEY;
+        var readyLabel = gate.dataset.readyLabel || 'Xác nhận và vào Console';
         var remaining = WAIT_SECONDS;
 
         gate.hidden = false;
@@ -72,7 +75,7 @@
 
         function renderCountdown() {
             countdown.textContent = String(remaining);
-            submitLabel.textContent = remaining > 0 ? 'Chờ ' + remaining + ' giây' : 'Xác nhận và vào Console';
+            submitLabel.textContent = remaining > 0 ? 'Chờ ' + remaining + ' giây' : readyLabel;
         }
 
         renderCountdown();
@@ -99,6 +102,15 @@
             event.preventDefault();
             if (checkbox.disabled || !checkbox.checked) return;
 
+            if (mode === 'guest') {
+                saveAcknowledgement(gate, storageKey);
+                setPageInert(gate, false);
+                document.body.classList.remove('vynx-policy-locked');
+                gate.setAttribute('aria-hidden', 'true');
+                gate.remove();
+                return;
+            }
+
             submit.disabled = true;
             submit.setAttribute('aria-busy', 'true');
             submitLabel.textContent = 'Đang lưu xác nhận...';
@@ -119,7 +131,7 @@
                     });
                 })
                 .then(function (data) {
-                    saveAcknowledgement(gate);
+                    saveAcknowledgement(gate, storageKey);
                     setPageInert(gate, false);
                     document.body.classList.remove('vynx-policy-locked');
                     gate.setAttribute('aria-hidden', 'true');
@@ -170,7 +182,8 @@
         var gate = document.querySelector('[data-console-policy-gate]');
         if (!gate) return;
 
-        var acknowledgement = readAcknowledgement();
+        var storageKey = gate.dataset.storageKey || DEFAULT_STORAGE_KEY;
+        var acknowledgement = readAcknowledgement(storageKey);
         var requiresPersistence = gate.dataset.requiresPersistence === 'true';
         var shouldShow = requiresPersistence || isReloadNavigation() || !isAcknowledgementCurrent(gate, acknowledgement);
 
