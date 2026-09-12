@@ -1,5 +1,6 @@
 <?php
 require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/bootstrap/init.php';
+require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/submission_guard.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     die(JsonMsg('error', 'Invalid request method'));
@@ -67,6 +68,13 @@ if ($action == 'create') {
         die(JsonMsg('error', 'Vui lòng nhập đầy đủ Chủ đề và Nội dung!'));
     }
 
+    if (submission_guard_is_duplicate('ticket:create:' . (int)$data_user['id'], [
+        'subject' => $subject,
+        'message' => $message,
+    ])) {
+        die(JsonMsg('error', 'Nội dung này vừa được gửi. Vui lòng chờ vài giây trước khi gửi lại.'));
+    }
+
     $db->insert_safe("tbl_tickets", [
         'user_id' => $data_user['id'],
         'subject' => $subject,
@@ -111,6 +119,12 @@ if ($action == 'create') {
 
     if ($ticket['status'] == 'closed') {
         die(JsonMsg('error', 'Ticket này đã bị đóng!'));
+    }
+
+    if (submission_guard_is_duplicate('ticket:reply:' . (int)$data_user['id'] . ':' . $ticket_id, [
+        'message' => $message,
+    ])) {
+        die(JsonMsg('error', 'Tin nhắn này vừa được gửi. Vui lòng chờ vài giây trước khi gửi lại.'));
     }
 
     $db->insert_safe("tbl_ticket_replies", [

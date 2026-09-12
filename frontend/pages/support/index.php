@@ -158,14 +158,27 @@ $total = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `user_id` = '{$data_u
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
-                <button type="button" class="btn btn-primary" onclick="createTicket()">Gửi Yêu Cầu</button>
+                <button id="ticketCreateButton" type="button" class="btn btn-primary" onclick="createTicket()">Gửi Yêu Cầu</button>
             </div>
         </div>
     </div>
 </div>
 
 <script>
+let ticketCreateInFlight = false;
+
+function setTicketCreateSending(isSending) {
+    const button = document.getElementById('ticketCreateButton');
+    if (!button) return;
+    button.disabled = isSending;
+    button.innerHTML = isSending
+        ? '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Đang gửi...'
+        : 'Gửi Yêu Cầu';
+}
+
 function createTicket() {
+    if (ticketCreateInFlight) return;
+
     let subject = $('#tk_subject').val();
     let message = $('#tk_message').val();
     
@@ -174,6 +187,9 @@ function createTicket() {
         return;
     }
 
+    ticketCreateInFlight = true;
+    setTicketCreateSending(true);
+    let ticketCreated = false;
     Swal.fire({title: 'Đang gửi...', allowOutsideClick: false, didOpen: () => Swal.showLoading()});
     $.post('/model/ticket/action', {
         action: 'create',
@@ -182,6 +198,7 @@ function createTicket() {
         csrf_token: csrf_token
     }, function(res) {
         if(res.status == 'success') {
+            ticketCreated = true;
             if (window.VynxSounds && typeof window.VynxSounds.playSend === 'function') {
                 window.VynxSounds.playSend();
             }
@@ -189,7 +206,14 @@ function createTicket() {
         } else {
             Swal.fire('Thất bại', res.msg || 'Có lỗi xảy ra', 'error');
         }
-    }, 'json');
+    }, 'json').fail(function() {
+        Swal.fire('Thất bại', 'Không gửi được yêu cầu, vui lòng thử lại.', 'error');
+    }).always(function() {
+        if (!ticketCreated) {
+            ticketCreateInFlight = false;
+            setTicketCreateSending(false);
+        }
+    });
 }
 </script>
 

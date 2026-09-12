@@ -1,5 +1,6 @@
 <?php
 require_once realpath($_SERVER['DOCUMENT_ROOT']) . '/backend/bootstrap/init.php';
+require_once realpath($_SERVER['DOCUMENT_ROOT']) . '/backend/services/submission_guard.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -223,6 +224,13 @@ if (!$ticket || $ticket['status'] === 'closed') {
         'updated_at' => $now,
     ]);
     $ticket = $db->get_row_safe('SELECT * FROM `tbl_tickets` WHERE `id` = ?', [(int)$db->get_id_insert()]);
+}
+
+$senderScope = $isAuthenticated ? 'user:' . $userId : 'guest:' . $guestTokenHash;
+if (submission_guard_is_duplicate('landing_support:' . $senderScope . ':' . (int)$ticket['id'], [
+    'message' => $message,
+])) {
+    support_chat_respond('error', 'Tin nhắn này vừa được gửi. Vui lòng chờ vài giây trước khi gửi lại.');
 }
 
 $safeMessage = Anti_xss($message);

@@ -240,6 +240,7 @@ const ticketId = <?= $ticket['id'] ?>;
 const ticketEndpoint = '/model/admin/ticket/action';
 const ticketThread = document.getElementById('ticketThread');
 let lastReplyId = Number(ticketThread?.dataset.lastReplyId || 0);
+let ticketSendInFlight = false;
 
 function escapeTicketHtml(value) {
     return String(value || '')
@@ -344,12 +345,15 @@ function setTicketSending(isSending) {
 }
 
 function adminReplyTicket() {
+    if (ticketSendInFlight) return;
+
     let message = $('#tk_reply').val();
     if(!message) {
         Swal.fire('Lỗi', 'Vui lòng nhập nội dung phản hồi', 'error');
         return;
     }
 
+    ticketSendInFlight = true;
     setTicketSending(true);
     $.post('/model/admin/ticket/action', {
         action: 'reply',
@@ -370,6 +374,7 @@ function adminReplyTicket() {
     }, 'json').fail(function() {
         Swal.fire('Thất bại', 'Không gửi được phản hồi, vui lòng thử lại.', 'error');
     }).always(function() {
+        ticketSendInFlight = false;
         setTicketSending(false);
     });
 }

@@ -235,6 +235,21 @@
         return values;
     }
 
+    function beginFormSubmit(form) {
+        if (!form || form.dataset.submitting === '1') return false;
+        form.dataset.submitting = '1';
+        var submit = form.querySelector('[type="submit"]');
+        if (submit) submit.disabled = true;
+        return true;
+    }
+
+    function endFormSubmit(form) {
+        if (!form) return;
+        form.dataset.submitting = '0';
+        var submit = form.querySelector('[type="submit"]');
+        if (submit) submit.disabled = false;
+    }
+
     document.querySelectorAll('[data-forum-composer-toggle]').forEach(function (button) {
         button.addEventListener('click', function () {
             var composer = document.querySelector('[data-forum-composer]');
@@ -254,13 +269,12 @@
     if (composer) {
         composer.addEventListener('submit', function (event) {
             event.preventDefault();
-            var submit = composer.querySelector('[type="submit"]');
-            submit.disabled = true;
+            if (!beginFormSubmit(composer)) return;
             request('create_post', formValues(composer)).then(function (data) {
                 window.location.href = data.redirect;
             }).catch(function (error) {
                 showFeedback(error.message, 'error');
-                submit.disabled = false;
+                endFormSubmit(composer);
             });
         });
     }
@@ -332,25 +346,32 @@
     document.querySelectorAll('[data-forum-comment-form]').forEach(function (form) {
         form.addEventListener('submit', function (event) {
             event.preventDefault();
+            if (!beginFormSubmit(form)) return;
             request('comment', formValues(form)).then(function () {
                 reloadAfterSend();
-            }).catch(function (error) { showFeedback(error.message, 'error'); });
+            }).catch(function (error) {
+                showFeedback(error.message, 'error');
+                endFormSubmit(form);
+            });
         });
     });
     document.querySelectorAll('[data-forum-reply-form]').forEach(function (form) {
         form.addEventListener('submit', function (event) {
             event.preventDefault();
+            if (!beginFormSubmit(form)) return;
             request('reply', formValues(form)).then(function () {
                 reloadAfterSend();
-            }).catch(function (error) { showFeedback(error.message, 'error'); });
+            }).catch(function (error) {
+                showFeedback(error.message, 'error');
+                endFormSubmit(form);
+            });
         });
     });
 
     document.querySelectorAll('[data-forum-chat-form]').forEach(function (form) {
         form.addEventListener('submit', function (event) {
             event.preventDefault();
-            var submit = form.querySelector('[type="submit"]');
-            submit.disabled = true;
+            if (!beginFormSubmit(form)) return;
             request('chat', formValues(form)).then(function (data) {
                 if (Number(data.conversation_id) > 0) conversationId = Number(data.conversation_id);
                 appendChatMessage(data.message);
@@ -364,7 +385,7 @@
             }).catch(function (error) {
                 showFeedback(error.message, 'error');
             }).finally(function () {
-                submit.disabled = false;
+                endFormSubmit(form);
             });
         });
     });

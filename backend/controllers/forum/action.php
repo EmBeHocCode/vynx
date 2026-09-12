@@ -1,6 +1,7 @@
 <?php
 require_once realpath($_SERVER['DOCUMENT_ROOT']) . '/backend/bootstrap/init.php';
 require_once realpath($_SERVER['DOCUMENT_ROOT']) . '/backend/services/forum.php';
+require_once realpath($_SERVER['DOCUMENT_ROOT']) . '/backend/services/submission_guard.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     forum_json_response('error', 'Phương thức không hợp lệ.', [], 405);
@@ -131,6 +132,15 @@ if ($action === 'create_post') {
         forum_json_response('error', 'Danh mục không hợp lệ.');
     }
 
+    if (submission_guard_is_duplicate('forum:create_post:' . $userId, [
+        'title' => $title,
+        'content' => $content,
+        'category_id' => $categoryId,
+        'is_pinned' => ($isAdmin && (int)($_POST['is_pinned'] ?? 0) === 1) ? 1 : 0,
+    ])) {
+        forum_json_response('error', 'Nội dung này vừa được gửi. Vui lòng chờ vài giây trước khi gửi lại.', [], 409);
+    }
+
     $db->insert_safe('forum_posts', [
         'title' => $title,
         'content' => $content,
@@ -170,6 +180,12 @@ if ($action === 'comment' || $action === 'reply') {
         if (!$parent) {
             forum_json_response('error', 'Bình luận được trả lời không còn tồn tại.');
         }
+    }
+
+    if (submission_guard_is_duplicate('forum:' . $action . ':' . $userId . ':' . $postId . ':' . $parentId, [
+        'content' => $content,
+    ])) {
+        forum_json_response('error', 'Nội dung này vừa được gửi. Vui lòng chờ vài giây trước khi gửi lại.', [], 409);
     }
 
     $db->insert_safe('forum_comments', [
@@ -380,6 +396,12 @@ if ($action === 'chat') {
         }
         $conversationId = (int)$conversation['id'];
         $receiverId = (int)$conversation['admin_id'];
+    }
+
+    if (submission_guard_is_duplicate('forum:chat:' . $userId . ':' . $conversationId, [
+        'message' => $message,
+    ])) {
+        forum_json_response('error', 'Tin nhắn này vừa được gửi. Vui lòng chờ vài giây trước khi gửi lại.', [], 409);
     }
 
     $db->insert_safe('forum_chat_messages', [

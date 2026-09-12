@@ -137,6 +137,7 @@ const ticketId = <?= $ticket['id'] ?>;
 const ticketEndpoint = '/model/ticket/action';
 const ticketThread = document.getElementById('ticketThread');
 let lastReplyId = Number(ticketThread?.dataset.lastReplyId || 0);
+let ticketSendInFlight = false;
 let ticketPolling = null;
 
 function escapeTicketHtml(value) {
@@ -245,12 +246,15 @@ function setTicketSending(isSending) {
 }
 
 function replyTicket() {
+    if (ticketSendInFlight) return;
+
     let message = $('#tk_reply').val();
     if(!message) {
         Swal.fire('Lỗi', 'Vui lòng nhập nội dung', 'error');
         return;
     }
 
+    ticketSendInFlight = true;
     setTicketSending(true);
     $.post('/model/ticket/action', {
         action: 'reply',
@@ -271,6 +275,7 @@ function replyTicket() {
     }, 'json').fail(function() {
         Swal.fire('Thất bại', 'Không gửi được phản hồi, vui lòng thử lại.', 'error');
     }).always(function() {
+        ticketSendInFlight = false;
         setTicketSending(false);
     });
 }
