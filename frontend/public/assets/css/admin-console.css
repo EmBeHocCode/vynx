@@ -734,6 +734,17 @@ html.dark-mode :is(.dropdown-menu, .modal-content, .popover, .select2-dropdown, 
     border-color: var(--border) !important;
 }
 
+html[data-theme="dark"] .swal2-popup,
+html.dark .swal2-popup,
+html.dark-mode .swal2-popup {
+    background:
+        radial-gradient(circle at 20% 0%, color-mix(in srgb, var(--primary) 10%, transparent), transparent 34%),
+        var(--card) !important;
+    border-color: color-mix(in srgb, var(--border) 78%, var(--primary)) !important;
+    border-radius: 1.2rem !important;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, 0.22) !important;
+}
+
 html[data-theme="dark"] :is(.dropdown-item, .select2-results__option, .popover-body, .modal-body),
 html.dark :is(.dropdown-item, .select2-results__option, .popover-body, .modal-body),
 html.dark-mode :is(.dropdown-item, .select2-results__option, .popover-body, .modal-body) {

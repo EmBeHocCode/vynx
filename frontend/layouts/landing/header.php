@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-vynx-custom-cursor="<?= ((string)($db->site('custom_cursor_status') ?? '1') === '0') ? 'off' : 'on' ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -43,6 +43,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
     <link rel="stylesheet" href="<?= htmlspecialchars($landingUrl('/assets/css/landing.css'), ENT_QUOTES, 'UTF-8') ?>?v=<?= $landingCssVersion ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars($landingUrl('/assets/css/landing-support-chat.css'), ENT_QUOTES, 'UTF-8') ?>?v=<?= is_file($projectRoot . '/frontend/public/assets/css/landing-support-chat.css') ? filemtime($projectRoot . '/frontend/public/assets/css/landing-support-chat.css') : time() ?>">
     <?php foreach (($landingExtraStylesheets ?? []) as $stylesheet) : ?>
@@ -88,15 +89,28 @@
                         <i class="ri-moon-line landing-theme-icon-dark" aria-hidden="true"></i>
                     </button>
                     <?php if ($landingIsAuthenticated) : ?>
-                        <a class="landing-button landing-button-ghost landing-header-login landing-account-link" href="<?= htmlspecialchars($landingUrl('/customer/profile'), ENT_QUOTES, 'UTF-8') ?>" aria-label="Mở tài khoản <?= htmlspecialchars($landingAccountLabel, ENT_QUOTES, 'UTF-8') ?>" title="Tài khoản <?= htmlspecialchars($landingAccountLabel, ENT_QUOTES, 'UTF-8') ?>">
-                            <span class="landing-avatar-host<?= $landingAvatarHasFrame ? ' has-avatar-frame' : '' ?>">
-                                <img class="landing-avatar-image" src="<?= htmlspecialchars($landingAvatarUrl, ENT_QUOTES, 'UTF-8') ?>" alt="Ảnh đại diện của <?= htmlspecialchars($landingAccountLabel, ENT_QUOTES, 'UTF-8') ?>">
-                                <?php if ($landingAvatarHasFrame) : ?>
-                                    <img class="landing-avatar-frame" src="<?= htmlspecialchars($landingAvatarFrameUrl, ENT_QUOTES, 'UTF-8') ?>" alt="" aria-hidden="true">
-                                <?php endif; ?>
-                            </span>
-                            <span class="landing-account-label"><?= htmlspecialchars($landingAccountLabel, ENT_QUOTES, 'UTF-8') ?></span>
-                        </a>
+                        <div class="landing-account-menu" data-landing-account-menu>
+                            <button class="landing-button landing-button-ghost landing-header-login landing-account-link" type="button" data-landing-account-toggle aria-expanded="false" aria-haspopup="true" aria-label="Mở menu tài khoản <?= htmlspecialchars($landingAccountLabel, ENT_QUOTES, 'UTF-8') ?>" title="Tài khoản <?= htmlspecialchars($landingAccountLabel, ENT_QUOTES, 'UTF-8') ?>">
+                                <span class="landing-avatar-host<?= $landingAvatarHasFrame ? ' has-avatar-frame' : '' ?>">
+                                    <img class="landing-avatar-image" src="<?= htmlspecialchars($landingAvatarUrl, ENT_QUOTES, 'UTF-8') ?>" alt="Ảnh đại diện của <?= htmlspecialchars($landingAccountLabel, ENT_QUOTES, 'UTF-8') ?>">
+                                    <?php if ($landingAvatarHasFrame) : ?>
+                                        <img class="landing-avatar-frame" src="<?= htmlspecialchars($landingAvatarFrameUrl, ENT_QUOTES, 'UTF-8') ?>" alt="" aria-hidden="true">
+                                    <?php endif; ?>
+                                </span>
+                                <span class="landing-account-label"><?= htmlspecialchars($landingAccountLabel, ENT_QUOTES, 'UTF-8') ?></span>
+                                <i class="fa-solid fa-chevron-down landing-account-caret" aria-hidden="true"></i>
+                            </button>
+                            <div class="landing-account-dropdown" data-landing-account-dropdown hidden>
+                                <a href="<?= htmlspecialchars($landingUrl('/customer/profile'), ENT_QUOTES, 'UTF-8') ?>">
+                                    <i class="fa-solid fa-user" aria-hidden="true"></i>
+                                    <span>Tài khoản</span>
+                                </a>
+                                <a class="landing-account-logout" href="<?= htmlspecialchars($landingUrl('/logout'), ENT_QUOTES, 'UTF-8') ?>">
+                                    <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+                                    <span>Đăng xuất</span>
+                                </a>
+                            </div>
+                        </div>
                         <a class="landing-button landing-button-primary landing-header-cta" href="<?= htmlspecialchars($landingUrl('/home'), ENT_QUOTES, 'UTF-8') ?>">
                             <i class="ri-dashboard-3-line" aria-hidden="true"></i> Mở Console
                         </a>

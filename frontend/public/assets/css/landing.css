@@ -97,8 +97,8 @@ body.vynx-landing-page svg {
     top: 0;
     left: 0;
     z-index: 2147483647;
-    width: 48px;
-    height: 48px;
+    width: 36px;
+    height: 36px;
     pointer-events: none;
     opacity: 0;
     transform: translate3d(-80px, -80px, 0);
@@ -222,7 +222,7 @@ body.vynx-landing-page svg {
 .landing-custom-cursor img {
     width: 100%;
     height: 100%;
-    image-rendering: pixelated;
+    image-rendering: auto;
     transition: opacity 120ms ease, transform 120ms ease;
 }
 
@@ -395,6 +395,11 @@ body.vynx-landing-page svg {
     gap: 8px;
 }
 
+.landing-account-menu {
+    position: relative;
+    min-width: 0;
+}
+
 .landing-account-link {
     min-width: 0;
     gap: 8px;
@@ -445,6 +450,90 @@ body.vynx-landing-page svg {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.landing-account-caret {
+    font-size: 0.68rem;
+    opacity: 0.62;
+    transition: transform 160ms ease, opacity 160ms ease;
+}
+
+.landing-account-menu.is-open .landing-account-caret {
+    opacity: 0.9;
+    transform: rotate(180deg);
+}
+
+.landing-account-dropdown {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 60;
+    display: grid;
+    width: 178px;
+    gap: 4px;
+    padding: 8px;
+    color: var(--landing-card-foreground);
+    background: color-mix(in srgb, var(--landing-card) 92%, transparent);
+    border: 1px solid var(--landing-border);
+    border-radius: 16px;
+    box-shadow: var(--landing-shadow);
+    backdrop-filter: blur(18px);
+    transform-origin: top right;
+    animation: landingAccountMenuIn 140ms ease both;
+}
+
+.landing-account-dropdown[hidden] {
+    display: none;
+}
+
+.landing-account-dropdown a {
+    display: flex;
+    min-height: 38px;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    color: var(--landing-muted-foreground);
+    border-radius: 11px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: color 150ms ease, background-color 150ms ease, transform 150ms ease;
+}
+
+.landing-account-dropdown a:hover,
+.landing-account-dropdown a:focus-visible {
+    color: var(--landing-foreground);
+    background: var(--landing-muted);
+    outline: none;
+    transform: translateX(2px);
+}
+
+.landing-account-dropdown i {
+    width: 18px;
+    color: var(--landing-primary);
+    text-align: center;
+}
+
+.landing-account-dropdown .landing-account-logout:hover,
+.landing-account-dropdown .landing-account-logout:focus-visible {
+    color: #f9738f;
+    background: color-mix(in srgb, #fb7185 12%, transparent);
+}
+
+.landing-account-dropdown .landing-account-logout i {
+    color: #fb7185;
+}
+
+@keyframes landingAccountMenuIn {
+    from {
+        opacity: 0;
+        transform: translate3d(0, -6px, 0) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
 }
 
 .landing-menu-toggle,
@@ -2202,6 +2291,17 @@ body.vynx-landing-page svg {
         padding-inline: 10px;
     }
 
+    .landing-account-menu,
+    .landing-account-link {
+        width: 100%;
+    }
+
+    .landing-account-dropdown {
+        right: auto;
+        left: 0;
+        width: min(220px, calc(100vw - 56px));
+    }
+
     .landing-proof-wrap {
         grid-template-columns: 78px minmax(0, 1fr);
         gap: 14px;
@@ -2810,6 +2910,10 @@ body.vynx-landing-page svg {
     .landing-account-link {
         width: 44px;
         padding: 3px 5px;
+    }
+
+    .landing-account-caret {
+        display: none;
     }
 
     .landing-account-label {

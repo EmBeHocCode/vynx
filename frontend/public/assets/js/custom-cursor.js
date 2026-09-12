@@ -49,7 +49,8 @@
         var selectSequence = 0;
 
         function canRunCursor() {
-            return window.innerWidth >= 768
+            return root.dataset.vynxCustomCursor !== 'off'
+                && window.innerWidth >= 768
                 && finePointer.matches
                 && !reducedMotion.matches
                 && cursorAssets.normal.ready === true;
@@ -714,6 +715,7 @@
         }
 
         window.addEventListener('resize', handleViewportChange);
+        window.addEventListener('vynx:cursor-setting-change', syncCursor);
     }
 
     if (document.readyState === 'loading') {

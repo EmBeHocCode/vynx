@@ -431,6 +431,8 @@ CREATE TABLE `users` (
   `password` text DEFAULT NULL,
   `name` text DEFAULT NULL,
   `email` text DEFAULT NULL,
+  `phone` varchar(20) DEFAULT NULL,
+  `cccd` varchar(20) DEFAULT NULL,
   `avatar` varchar(255) DEFAULT NULL,
   `level` text DEFAULT NULL,
   `ctv` int(11) DEFAULT 0,

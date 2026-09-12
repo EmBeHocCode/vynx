@@ -6,7 +6,7 @@ if (!@$user || $data_user['level'] != 'admin') {
 }
 ?>
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-vynx-custom-cursor="<?= ((string)($db->site('custom_cursor_status') ?? '1') === '0') ? 'off' : 'on' ?>">
 
 <head>
     <meta charset="utf-8">

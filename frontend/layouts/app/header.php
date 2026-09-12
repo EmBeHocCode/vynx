@@ -40,7 +40,7 @@ if (!empty($user) && !empty($data_user)) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-vynx-custom-cursor="<?= ((string)($db->site('custom_cursor_status') ?? '1') === '0') ? 'off' : 'on' ?>">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />

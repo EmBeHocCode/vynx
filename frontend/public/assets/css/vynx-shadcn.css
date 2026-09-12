@@ -706,28 +706,149 @@ a:hover {
 
 .modal-backdrop.show,
 .swal2-backdrop-show {
-    background: rgba(23, 23, 23, 0.52) !important;
-    backdrop-filter: none !important;
+    background: rgba(10, 10, 14, 0.66) !important;
+    backdrop-filter: blur(5px) saturate(1.05) !important;
 }
 
 .swal2-popup {
+    width: min(430px, calc(100vw - 32px)) !important;
+    padding: 1.65rem 1.45rem 1.35rem !important;
     color: var(--foreground) !important;
-    background: var(--card) !important;
-    border: 1px solid var(--border) !important;
-    border-radius: 0.75rem !important;
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.12) !important;
+    background:
+        radial-gradient(circle at 20% 0%, color-mix(in srgb, var(--primary) 10%, transparent), transparent 34%),
+        var(--card) !important;
+    border: 1px solid color-mix(in srgb, var(--border) 78%, var(--primary)) !important;
+    border-radius: 1.2rem !important;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, 0.22) !important;
     font-family: var(--font-sans) !important;
 }
 
 .swal2-title {
+    margin: 0.35rem 0 0 !important;
+    padding: 0 !important;
     color: var(--foreground) !important;
     font-family: var(--font-heading) !important;
+    font-size: 1.35rem !important;
+    font-weight: 800 !important;
+    letter-spacing: 0 !important;
+}
+
+.swal2-html-container {
+    margin: 0.7rem auto 0 !important;
+    padding: 0 !important;
+    color: var(--muted-foreground) !important;
+    font-size: 0.98rem !important;
+    font-weight: 600 !important;
+    line-height: 1.55 !important;
+    white-space: pre-line !important;
+}
+
+.swal2-actions {
+    gap: 0.65rem !important;
+    margin: 1.25rem 0 0 !important;
+}
+
+.swal2-confirm,
+.swal2-cancel,
+.swal2-deny {
+    min-width: 94px !important;
+    min-height: 44px !important;
+    padding: 0.68rem 1.35rem !important;
+    border-radius: 0.85rem !important;
+    box-shadow: none !important;
+    font-size: 0.96rem !important;
+    font-weight: 800 !important;
+    transition: transform 160ms ease, filter 160ms ease, box-shadow 160ms ease, background-color 160ms ease !important;
 }
 
 .swal2-confirm {
-    background: var(--primary) !important;
-    border-radius: 0.5rem !important;
-    box-shadow: none !important;
+    color: var(--primary-foreground) !important;
+    background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 76%, var(--info))) !important;
+    border: 1px solid color-mix(in srgb, var(--primary) 70%, #ffffff) !important;
+    box-shadow: 0 10px 24px color-mix(in srgb, var(--primary) 24%, transparent) !important;
+}
+
+.swal2-cancel {
+    color: var(--foreground) !important;
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+}
+
+.swal2-deny {
+    color: var(--destructive-foreground) !important;
+    background: var(--destructive) !important;
+    border: 1px solid color-mix(in srgb, var(--destructive) 68%, #ffffff) !important;
+}
+
+.swal2-confirm:hover,
+.swal2-cancel:hover,
+.swal2-deny:hover {
+    filter: brightness(1.04) !important;
+    transform: translateY(-1px) !important;
+}
+
+.swal2-confirm:focus,
+.swal2-cancel:focus,
+.swal2-deny:focus {
+    outline: 3px solid var(--ring) !important;
+    outline-offset: 3px !important;
+}
+
+.swal2-loader {
+    border-color: var(--primary) transparent var(--primary) transparent !important;
+}
+
+.swal2-container {
+    z-index: 2147483646 !important;
+}
+
+body.swal2-shown .vynx-select,
+body.swal2-shown .vynx-select__menu,
+body.vynx-alert-open .vynx-select,
+body.vynx-alert-open .vynx-select__menu {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+.swal2-popup.vynx-billing-alert-popup {
+    width: min(430px, calc(100vw - 32px)) !important;
+}
+
+.swal2-popup.vynx-billing-alert-popup .swal2-title.vynx-billing-alert-title {
+    color: var(--foreground) !important;
+}
+
+.swal2-popup.vynx-billing-alert-popup .swal2-html-container.vynx-billing-alert-message {
+    color: var(--muted-foreground) !important;
+}
+
+@media (max-width: 575.98px) {
+    .swal2-popup {
+        padding: 1.45rem 1.15rem 1.2rem !important;
+        border-radius: 1rem !important;
+    }
+
+    .swal2-title {
+        font-size: 1.18rem !important;
+    }
+
+    .swal2-html-container {
+        font-size: 0.92rem !important;
+    }
+
+    .swal2-popup.vynx-billing-alert-popup {
+        border-radius: 1rem !important;
+    }
+
+    .swal2-popup.vynx-billing-alert-popup .swal2-title.vynx-billing-alert-title {
+        font-size: 1.18rem !important;
+    }
+
+    .swal2-popup.vynx-billing-alert-popup .swal2-html-container.vynx-billing-alert-message {
+        font-size: 0.92rem !important;
+    }
 }
 
 /* Sidebar + header ------------------------------------------------------- */
@@ -1451,29 +1572,14 @@ a:hover {
     overflow: hidden;
     border-color: var(--border) !important;
     box-shadow: none !important;
-    transition: border-color 150ms ease, box-shadow 150ms ease !important;
-}
-
-.vynx-home .service-plan-card::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(112deg, transparent 0%, transparent 42%, color-mix(in srgb, var(--primary) 14%, transparent) 50%, transparent 60%, transparent 100%);
-    opacity: 0;
-    transform: translate3d(-115%, 0, 0);
-    transition: opacity 160ms ease;
+    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease !important;
 }
 
 .vynx-home .service-plan-card:hover {
-    border-color: #d4d4d4 !important;
-    box-shadow: var(--shadow-sm) !important;
+    background: color-mix(in srgb, var(--primary) 3%, var(--card)) !important;
+    border-color: color-mix(in srgb, var(--primary) 28%, var(--border)) !important;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.06) !important;
     transform: none !important;
-}
-
-.vynx-home .service-plan-card:hover::before {
-    opacity: 1;
-    animation: vynxConsoleCardSweep 850ms ease-out 1;
 }
 
 .vynx-home .service-plan-card > .card-body {
@@ -1669,16 +1775,6 @@ a:hover {
     }
 }
 
-@keyframes vynxConsoleCardSweep {
-    0% {
-        transform: translate3d(-115%, 0, 0);
-    }
-
-    100% {
-        transform: translate3d(115%, 0, 0);
-    }
-}
-
 @media (max-width: 991.98px) {
     .vynx-hero-content {
         padding: 28px;
@@ -1833,6 +1929,68 @@ a:hover {
 .vynx-page .dashboard-card:hover {
     box-shadow: none !important;
     transform: none !important;
+}
+
+/* Console/dashboard cards should stay calm. Keep decorative sweep effects only
+   on the homepage hero and the separate landing page stylesheet. */
+.pc-container .card:not(.vynx-hero)::before,
+.pc-container .card:not(.vynx-hero)::after,
+.pc-container :where(
+    .dashboard-card,
+    .order-card,
+    .hosting-card,
+    .service-plan-card,
+    .plan-card,
+    .profile-card,
+    .history-card,
+    .ticket-stat-card,
+    .payment-details-card,
+    .recharge-card,
+    .stats-card,
+    .theme-upload-card,
+    .img-welcome-banner
+)::before,
+.pc-container :where(
+    .dashboard-card,
+    .order-card,
+    .hosting-card,
+    .service-plan-card,
+    .plan-card,
+    .profile-card,
+    .history-card,
+    .ticket-stat-card,
+    .payment-details-card,
+    .recharge-card,
+    .stats-card,
+    .theme-upload-card,
+    .img-welcome-banner
+)::after,
+#page-container .card::before,
+#page-container .card::after,
+#page-container :where(
+    .custom-card,
+    .dashboard-card,
+    .order-card,
+    .stats-card,
+    .search-card,
+    .recharge-card,
+    .theme-upload-card
+)::before,
+#page-container :where(
+    .custom-card,
+    .dashboard-card,
+    .order-card,
+    .stats-card,
+    .search-card,
+    .recharge-card,
+    .theme-upload-card
+)::after {
+    display: none !important;
+    content: none !important;
+    background: none !important;
+    animation: none !important;
+    transform: none !important;
+    opacity: 0 !important;
 }
 
 .vynx-page .card-header {
@@ -2002,11 +2160,13 @@ a:hover {
     border-radius: var(--radius) !important;
     box-shadow: none !important;
     transform: none !important;
+    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease !important;
 }
 
 .hosting-catalog-page .hosting-card:hover {
-    border-color: #d4d4d4 !important;
-    box-shadow: var(--shadow-sm) !important;
+    background: color-mix(in srgb, var(--primary) 3%, var(--card)) !important;
+    border-color: color-mix(in srgb, var(--primary) 28%, var(--border)) !important;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.06) !important;
     transform: none !important;
 }
 
@@ -3217,7 +3377,8 @@ html[data-theme="dark"] .vynx-home .service-plan-card:hover,
 html[data-theme="dark"] .hosting-catalog-page .hosting-card:hover,
 html.dark .vynx-home .service-plan-card:hover,
 html.dark .hosting-catalog-page .hosting-card:hover {
-    border-color: var(--input) !important;
+    background: color-mix(in srgb, var(--primary) 8%, var(--card)) !important;
+    border-color: color-mix(in srgb, var(--primary) 34%, var(--border)) !important;
     box-shadow: none !important;
 }
 

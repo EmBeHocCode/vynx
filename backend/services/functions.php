@@ -246,6 +246,45 @@ function isValidPassword($password)
     }
     return true; // Mật khẩu hợp lệ
 }
+function normalize_phone_number($phone)
+{
+    $raw = trim((string)$phone);
+    if ($raw === '') {
+        return '';
+    }
+
+    $compact = preg_replace('/[\s\-.()]/', '', $raw);
+    $digits = preg_replace('/\D+/', '', $compact);
+    if ($digits === '') {
+        return '';
+    }
+
+    if (preg_match('/^0084([0-9]{9,10})$/', $digits, $matches)) {
+        return '0' . $matches[1];
+    }
+
+    if (preg_match('/^84([0-9]{9,10})$/', $digits, $matches)) {
+        return '0' . $matches[1];
+    }
+
+    if (preg_match('/^0[0-9]{8,10}$/', $digits)) {
+        return $digits;
+    }
+
+    if (preg_match('/^00([1-9][0-9]{7,14})$/', $digits, $matches)) {
+        return '+' . $matches[1];
+    }
+
+    if (preg_match('/^\+[1-9][0-9]{7,14}$/', $compact)) {
+        return '+' . $digits;
+    }
+
+    if (preg_match('/^[1-9][0-9]{7,14}$/', $digits)) {
+        return '+' . $digits;
+    }
+
+    return '';
+}
 function custom_round($number,$intnumbeintnumber) {
     if ($number > $intnumbeintnumber + 0.2 && $number <= $intnumbeintnumber + 0.5) {
         return $intnumbeintnumber + 0.5;
@@ -269,7 +308,7 @@ function check_img($img)
     }
 
     $ext = strtolower(pathinfo((string)$file['name'], PATHINFO_EXTENSION));
-    $arr_type = ['jpg', 'jpeg', 'png', 'gif'];
+    $arr_type = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'ico'];
     return in_array($ext, $arr_type, true);
 }
 function parse_order_id($des, $memo)

@@ -7,6 +7,10 @@ if (!isset($_POST["csrf_token"]) || $_POST["csrf_token"] != $_SESSION["csrf_toke
 $username = Anti_xss($_POST['username']);
 $password = Anti_xss($_POST['password']);
 $email = Anti_xss($_POST['email']);
+$name = trim(Anti_xss($_POST['name'] ?? ''));
+$phone = normalize_phone_number(Anti_xss($_POST['phone'] ?? ''));
+$cccd = preg_replace('/\D+/', '', Anti_xss($_POST['cccd'] ?? ''));
+$nameLength = function_exists('mb_strlen') ? mb_strlen($name, 'UTF-8') : strlen($name);
 $acceptPolicies = isset($_POST['accept_policies']) ? (string)$_POST['accept_policies'] : '';
 $Cuser = "/^[A-Za-z0-9_.]{3,32}$/";
 $ipRegister = myip();
@@ -33,6 +37,22 @@ if ($acceptPolicies !== '1') {
     echo JsonMsg('error', 'Email không đúng định dạng');
 } elseif ($db->num_rows_safe("SELECT * FROM `users` WHERE `email` = ?", [$email]) > 0) {
     echo JsonMsg('error', 'Email này đã tồn tại trên hệ thống');
+} elseif (empty($name)) {
+    echo JsonMsg('error', 'Vui lòng nhập tên thật');
+} elseif ($nameLength < 2) {
+    echo JsonMsg('error', 'Tên thật quá ngắn');
+} elseif (empty($phone)) {
+    echo JsonMsg('error', 'Vui lòng nhập số điện thoại');
+} elseif (!preg_match('/^(?:0[0-9]{8,10}|\+[1-9][0-9]{7,14})$/', $phone)) {
+    echo JsonMsg('error', 'Số điện thoại không đúng định dạng');
+} elseif ($db->num_rows_safe("SELECT * FROM `users` WHERE `phone` = ?", [$phone]) > 0) {
+    echo JsonMsg('error', 'Số điện thoại này đã tồn tại trên hệ thống');
+} elseif (empty($cccd)) {
+    echo JsonMsg('error', 'Vui lòng nhập CCCD');
+} elseif (!preg_match('/^[0-9]{12}$/', $cccd)) {
+    echo JsonMsg('error', 'CCCD phải gồm 12 chữ số');
+} elseif ($db->num_rows_safe("SELECT * FROM `users` WHERE `cccd` = ?", [$cccd]) > 0) {
+    echo JsonMsg('error', 'CCCD này đã tồn tại trên hệ thống');
 } elseif (empty($username)) {
     echo JsonMsg('error', 'Vui lòng điền tên đăng nhập');
 } elseif (!preg_match($Cuser, $username)) {
@@ -57,7 +77,10 @@ if ($acceptPolicies !== '1') {
     $isInsert = $db->insert_safe("users", array(
         'username' => $username,
         'password' => $realPass,
+        'name' => $name,
         'email' => $email,
+        'phone' => $phone,
+        'cccd' => $cccd,
         'device'=>$_SERVER['HTTP_USER_AGENT'],
         'ip' => myip(),
         'ref_id'        => !empty($_SESSION['ref']) ? $_SESSION['ref'] : 0,

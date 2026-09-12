@@ -390,6 +390,14 @@ function performAction(action_type) {
     });
 }
 
+let pendingRenewVpsKey = null;
+let pendingUpgradeVpsKey = null;
+
+function makeOperationKey(prefix) {
+    const randomPart = window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2);
+    return prefix + '-' + randomPart;
+}
+
 function performRenew() {
     const cycle = $('#renew_cycle').val();
     
@@ -402,6 +410,9 @@ function performRenew() {
         cancelButtonText: 'Hủy'
     }).then((result) => {
         if (result.isConfirmed) {
+            if (!pendingRenewVpsKey) {
+                pendingRenewVpsKey = makeOperationKey('renew-vps');
+            }
             Swal.fire({title: 'Đang xử lý...', allowOutsideClick: false, didOpen: () => Swal.showLoading()});
             
             $.ajax({
@@ -411,17 +422,20 @@ function performRenew() {
                 data: {
                     csrf_token: csrf_token,
                     vps_id: <?= $row['id'] ?>,
-                    billing_cycle: cycle
+                    billing_cycle: cycle,
+                    idempotency_key: pendingRenewVpsKey
                 },
                 success: function(res) {
                     Swal.close();
                     if (res.status === 'success') {
                         Swal.fire('Thành công', res.msg, 'success').then(() => location.reload());
                     } else {
+                        pendingRenewVpsKey = null;
                         Swal.fire('Thất bại', res.msg || 'Có lỗi xảy ra', 'error');
                     }
                 },
                 error: function() {
+                    pendingRenewVpsKey = null;
                     Swal.close();
                     Swal.fire('Lỗi', 'Không kết nối được server', 'error');
                 }
@@ -464,6 +478,9 @@ function performUpgrade() {
         confirmButtonText: 'Thanh toán'
     }).then((result) => {
         if (result.isConfirmed) {
+            if (!pendingUpgradeVpsKey) {
+                pendingUpgradeVpsKey = makeOperationKey('upgrade-vps');
+            }
             Swal.fire({title: 'Đang xử lý nâng cấp...', allowOutsideClick: false, didOpen: () => Swal.showLoading()});
             $.ajax({
                 url: '/model/upgrade/vps',
@@ -474,17 +491,20 @@ function performUpgrade() {
                     vps_id: <?= $row['id'] ?>,
                     cpu: upCpu,
                     ram: upRam,
-                    disk: upDisk
+                    disk: upDisk,
+                    idempotency_key: pendingUpgradeVpsKey
                 },
                 success: function(res) {
                     Swal.close();
                     if (res.status === 'success') {
                         Swal.fire('Thành công', res.msg, 'success').then(() => location.reload());
                     } else {
+                        pendingUpgradeVpsKey = null;
                         Swal.fire('Thất bại', res.msg || 'Có lỗi xảy ra', 'error');
                     }
                 },
                 error: function() {
+                    pendingUpgradeVpsKey = null;
                     Swal.close();
                     Swal.fire('Lỗi', 'Không kết nối được server', 'error');
                 }

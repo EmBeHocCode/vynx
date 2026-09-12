@@ -87,6 +87,16 @@ $cycle_map = [
 ];
 $billingcycle_str = $cycle_map[$billing_cycle] ?? 'monthly';
 
+$operationPayload = [
+    'vps_id' => $vps_id,
+    'remote_vps_id' => (string)$vps['vps_id'],
+    'billing_cycle' => $billing_cycle,
+    'price_total' => (string)$price_total
+];
+$operationKey = operation_request_key('renew_vps', (int)$data_user['id'], $operationPayload, 900);
+$operationState = operation_begin($db, 'renew_vps', $operationKey, (int)$data_user['id'], $operationPayload, 900);
+operation_replay_or_wait($operationState);
+
 $res = $vpsApi->renewVps($vps['vps_id'], $billingcycle_str);
 
 if (isset($res['error']) && $res['error'] == 0) {
@@ -141,7 +151,11 @@ if (isset($res['error']) && $res['error'] == 0) {
         sendCSM($data_user['email'], $data_user['username'], $chu_de, $content, $bcc);
     }
 
-    die(JsonMsg('success', 'Gia hạn VPS thành công!'));
+    $response = ['status' => 'success', 'msg' => 'Gia hạn VPS thành công!'];
+    operation_finish($db, $operationKey, 'success', $response);
+    die(json_encode($response, JSON_UNESCAPED_UNICODE));
 } else {
-    die(JsonMsg('error', 'Lỗi từ API: ' . ($res['message'] ?? 'Không xác định')));
+    $response = ['status' => 'error', 'msg' => 'Lỗi từ API: ' . ($res['message'] ?? 'Không xác định')];
+    operation_finish($db, $operationKey, 'failed', $response);
+    die(json_encode($response, JSON_UNESCAPED_UNICODE));
 }

@@ -35,13 +35,37 @@ function check_active($path) {
         justify-content: space-between;
         gap: 10px;
         padding: 10px 12px;
-        color: #e2e8f0;
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(148, 163, 184, 0.22);
+        color: #111827;
+        background: #ffffff;
+        border: 1px solid rgba(148, 163, 184, 0.35);
         border-radius: 12px;
         font-weight: 700;
         font-size: 0.86rem;
         transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease;
+    }
+    .account-menu-toggle:hover,
+    .account-menu-toggle:focus-visible {
+        color: #e11d48;
+        background: #fff1f5;
+        border-color: rgba(251, 113, 133, 0.58);
+        outline: none;
+    }
+    html[data-theme="dark"] .account-menu-toggle,
+    html.dark .account-menu-toggle,
+    html.dark-mode .account-menu-toggle {
+        color: #f8fafc;
+        background: rgba(255, 255, 255, 0.04);
+        border-color: rgba(148, 163, 184, 0.28);
+    }
+    html[data-theme="dark"] .account-menu-toggle:hover,
+    html[data-theme="dark"] .account-menu-toggle:focus-visible,
+    html.dark .account-menu-toggle:hover,
+    html.dark .account-menu-toggle:focus-visible,
+    html.dark-mode .account-menu-toggle:hover,
+    html.dark-mode .account-menu-toggle:focus-visible {
+        color: #ffffff;
+        background: rgba(244, 63, 94, 0.14);
+        border-color: rgba(251, 113, 133, 0.55);
     }
     .account-menu-toggle i {
         font-size: 1.1rem;
@@ -148,7 +172,7 @@ function check_active($path) {
         border-radius: 0;
         object-fit: contain;
     }
-    @media (max-width: 575.98px) {
+    @media (max-width: 767.98px) {
         .account-sidebar-column {
             order: -1;
         }
@@ -179,13 +203,11 @@ function check_active($path) {
         .account-menu-toggle {
             display: flex;
         }
-        .account-sidebar hr,
-        .account-sidebar-nav {
-            display: none;
+        .account-menu-panel[hidden] {
+            display: none !important;
         }
-        .account-sidebar.is-open hr,
         .account-sidebar.is-open .account-sidebar-nav {
-            display: block;
+            animation: accountMenuReveal 180ms ease both;
         }
         .account-sidebar hr {
             margin: 12px 0;
@@ -213,6 +235,16 @@ function check_active($path) {
             font-size: 1rem;
         }
     }
+    @keyframes accountMenuReveal {
+        from {
+            opacity: 0;
+            transform: translateY(-6px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
 </style>
 
                     <div class="col-lg-4 col-md-4 account-sidebar-column">
@@ -232,9 +264,9 @@ function check_active($path) {
                                     <span><i class="ri-menu-4-line me-1" aria-hidden="true"></i> Menu tài khoản</span>
                                     <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
                                 </button>
-                                <hr>
+                                <hr class="account-menu-panel" data-account-menu-panel hidden>
 
-                                <div class="account-sidebar-nav">
+                                <div class="account-sidebar-nav account-menu-panel" data-account-menu-panel hidden>
                                 <div class="mb-4">
                                     <small class="menu-title">TÀI KHOẢN</small>
                                     <ul class="nav flex-column account-menu">
@@ -312,3 +344,53 @@ function check_active($path) {
                             </div>
                         </div>
                     </div>
+                    <script>
+                    document.addEventListener('DOMContentLoaded', function () {
+                        const sidebar = document.querySelector('.account-sidebar');
+                        const toggle = document.querySelector('[data-account-menu-toggle]');
+                        const panels = document.querySelectorAll('[data-account-menu-panel]');
+                        if (!sidebar || !toggle) return;
+
+                        const mobileQuery = window.matchMedia('(max-width: 767.98px)');
+                        let menuOpen = false;
+
+                        function setMenuOpen(isOpen) {
+                            menuOpen = Boolean(isOpen);
+                            sidebar.classList.toggle('is-open', isOpen);
+                            toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                            panels.forEach(function (panel) {
+                                panel.hidden = !isOpen;
+                            });
+                            toggle.querySelector('span').innerHTML = isOpen
+                                ? '<i class="ri-close-line me-1" aria-hidden="true"></i> Thu gọn menu'
+                                : '<i class="ri-menu-4-line me-1" aria-hidden="true"></i> Menu tài khoản';
+                        }
+
+                        function syncMenuMode() {
+                            if (mobileQuery.matches) {
+                                setMenuOpen(false);
+                            } else {
+                                setMenuOpen(true);
+                            }
+                        }
+
+                        toggle.addEventListener('click', function () {
+                            setMenuOpen(!menuOpen);
+                        });
+
+                        document.querySelectorAll('.account-sidebar-nav a').forEach(function (link) {
+                            link.addEventListener('click', function () {
+                                if (mobileQuery.matches) {
+                                    setMenuOpen(false);
+                                }
+                            });
+                        });
+
+                        if (mobileQuery.addEventListener) {
+                            mobileQuery.addEventListener('change', syncMenuMode);
+                        } else {
+                            mobileQuery.addListener(syncMenuMode);
+                        }
+                        syncMenuMode();
+                    });
+                    </script>

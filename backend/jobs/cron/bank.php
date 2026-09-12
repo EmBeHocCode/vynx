@@ -27,6 +27,18 @@ if (isset($_GET['type']) || !empty($_GET['type'])) {
         if ($id) {
             $row = $db->get_row(" SELECT * FROM `users` WHERE `id` = '$id' ");
             if ($row) {
+                $operationPayload = [
+                    'bank' => $type,
+                    'transaction_id' => (string)$tid,
+                    'amount' => (string)$amount,
+                    'user_id' => (int)$row['id']
+                ];
+                $operationKey = operation_request_key('bank_topup', (int)$row['id'], $operationPayload, 86400);
+                $operationState = operation_begin($db, 'bank_topup', $operationKey, (int)$row['id'], $operationPayload, 86400);
+                if ($operationState['state'] !== 'started' && $operationState['state'] !== 'retry') {
+                    continue;
+                }
+
                 if ($db->num_rows(" SELECT * FROM `invoices` WHERE `trans_id` = '$tid' ") == 0) {
                     $create = $db->insert("invoices", array(
                         'trans_id' => $tid,
@@ -45,12 +57,15 @@ if (isset($_GET['type']) || !empty($_GET['type'])) {
                                 if ($isCheckMoney) {
                                     $db->tru("users", "wallet", $amount, " `id` = '" . $row['id'] . "' ");
                                     $db->cong("users", "total_money", checkPromotion($amount), " `id` = '" . $row['id'] . "' ");
+                                    operation_finish($db, $operationKey, 'success', ['status' => 'success', 'msg' => 'Đã xử lý giao dịch ngân hàng']);
                                     echo '[<b style="color:green">-</b>] Xử lý thành công 1 hoá đơn.' . PHP_EOL;
                                 } else {
+                                    operation_finish($db, $operationKey, 'failed', ['status' => 'error', 'msg' => 'Không cộng được tiền ngân hàng']);
                                     echo '[<b style="color:red">!</b>] Xử lý không thành công 1 hoá đơn do lỗi nạp tiền.' . PHP_EOL;
                                 }
                             } else {
                                 $db->tru("users", "wallet", $amount, " `id` = '" . $row['id'] . "' ");
+                                operation_finish($db, $operationKey, 'success', ['status' => 'success', 'msg' => 'Đã trừ ghi nợ bằng giao dịch ngân hàng']);
                             }
                         } else {
                             $received = checkPromotion($amount);
@@ -74,10 +89,17 @@ if (isset($_GET['type']) || !empty($_GET['type'])) {
                                 ];
                                 $my_text = str_replace(array_keys($replacements), array_values($replacements), $my_text);
                                 sendMessAdmin($my_text);
+                                operation_finish($db, $operationKey, 'success', ['status' => 'success', 'msg' => 'Đã xử lý giao dịch ngân hàng']);
                                 echo '[<b style="color:green">-</b>] Xử lý thành công 1 hoá đơn.' . PHP_EOL;
+                            } else {
+                                operation_finish($db, $operationKey, 'failed', ['status' => 'error', 'msg' => 'Không cộng được tiền ngân hàng']);
                             }
                         }
+                    } else {
+                        operation_finish($db, $operationKey, 'failed', ['status' => 'error', 'msg' => 'Không tạo được hóa đơn ngân hàng']);
                     }
+                } else {
+                    operation_finish($db, $operationKey, 'success', ['status' => 'success', 'msg' => 'Giao dịch ngân hàng đã được xử lý trước đó']);
                 }
             }
         }

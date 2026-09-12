@@ -476,6 +476,12 @@ let currentPrice = <?= $default_price ?>;
 let addonCpuPrice = <?= $db->site('vps_addon_cpu_price') ?: 30000 ?>;
 let addonRamPrice = <?= $db->site('vps_addon_ram_price') ?: 20000 ?>;
 let addonDiskPrice = <?= $db->site('vps_addon_disk_price') ?: 10000 ?>;
+let pendingVpsOrderKey = null;
+
+function makeOperationKey(prefix) {
+    const randomPart = window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2);
+    return prefix + '-' + randomPart;
+}
 
 $(document).ready(function () {
     // Click events for Billing Cycles
@@ -619,6 +625,10 @@ function confirmAction(id) {
 }
 
 const createOrder = async (package_id, os_id) => {
+    if (!pendingVpsOrderKey) {
+        pendingVpsOrderKey = makeOperationKey('buy-vps');
+    }
+
     Swal.fire({
         icon: "info",
         title: "Đang khởi tạo VPS!",
@@ -646,7 +656,8 @@ const createOrder = async (package_id, os_id) => {
             cpu: parseInt($('#cpu').val()) || 0,
             ram: parseInt($('#ram').val()) || 0,
             disk: parseInt($('#disk').val()) || 0,
-            accept_policies: $('#acceptPolicies').is(':checked') ? 1 : 0
+            accept_policies: $('#acceptPolicies').is(':checked') ? 1 : 0,
+            idempotency_key: pendingVpsOrderKey
         },
         success: function(result) {
             Swal.close();
@@ -663,10 +674,12 @@ const createOrder = async (package_id, os_id) => {
                     }
                 });
             } else {
+                pendingVpsOrderKey = null;
                 Swal.fire('Thất bại', result.msg, 'error');
             }
         },
         error: function(xhr) {
+            pendingVpsOrderKey = null;
             Swal.fire('Lỗi hệ thống', xhr.responseText, 'error');
         }
     });

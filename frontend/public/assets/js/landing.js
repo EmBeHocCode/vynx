@@ -6,6 +6,9 @@
     var themeColor = document.querySelector('[data-landing-theme-color]');
     var menuToggle = document.querySelector('[data-landing-menu-toggle]');
     var navigation = document.querySelector('[data-landing-navigation]');
+    var accountMenu = document.querySelector('[data-landing-account-menu]');
+    var accountToggle = document.querySelector('[data-landing-account-toggle]');
+    var accountDropdown = document.querySelector('[data-landing-account-dropdown]');
     var zaloOpenButtons = document.querySelectorAll('[data-zalo-open]');
     var zaloModal = document.querySelector('[data-zalo-modal]');
     var zaloCloseButtons = document.querySelectorAll('[data-zalo-close]');
@@ -98,6 +101,38 @@
         });
     }
 
+    function setAccountMenuOpen(isOpen) {
+        if (!accountMenu || !accountToggle || !accountDropdown) return;
+        accountMenu.classList.toggle('is-open', isOpen);
+        accountDropdown.hidden = !isOpen;
+        accountToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    }
+
+    if (accountMenu && accountToggle && accountDropdown) {
+        accountToggle.addEventListener('click', function (event) {
+            event.preventDefault();
+            setAccountMenuOpen(accountDropdown.hidden);
+        });
+
+        document.addEventListener('click', function (event) {
+            if (!accountMenu.contains(event.target)) {
+                setAccountMenuOpen(false);
+            }
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                setAccountMenuOpen(false);
+            }
+        });
+
+        accountDropdown.querySelectorAll('a').forEach(function (link) {
+            link.addEventListener('click', function () {
+                setAccountMenuOpen(false);
+            });
+        });
+    }
+
     function setZaloModalOpen(isOpen) {
         if (!zaloModal) return;
 
@@ -158,7 +193,10 @@
         ];
 
         function canRunCursor() {
-            return window.innerWidth >= 768 && finePointer.matches && !reducedMotion.matches;
+            return root.dataset.vynxCustomCursor !== 'off'
+                && window.innerWidth >= 768
+                && finePointer.matches
+                && !reducedMotion.matches;
         }
 
         function isInteractiveTarget(target) {
@@ -293,6 +331,7 @@
             reducedMotion.addListener(syncCursor);
         }
         window.addEventListener('resize', syncCursor);
+        window.addEventListener('vynx:cursor-setting-change', syncCursor);
     }
 
     initCustomCursor();

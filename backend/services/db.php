@@ -27,6 +27,11 @@ class DB
         $this->connect();
         return mysqli_insert_id($this->connect);
     }
+    public function affected_rows()
+    {
+        $this->connect();
+        return mysqli_affected_rows($this->connect);
+    }
     public function dis_connect()
     {
         if ($this->connect) {

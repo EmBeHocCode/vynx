@@ -82,7 +82,7 @@ $listLogs = $db->get_list("SELECT * FROM `invoices` WHERE $where ORDER BY `id` D
                         <div class="card-body p-4">
                             <div class="mb-4">
                                 <label class="form-label fw-bold text-secondary">Chọn ngân hàng</label>
-                                <select class="form-select border shadow-none" id="bankSelect" style="height: 48px; border-radius: 12px; font-weight: 500;">
+                                <select class="form-select border shadow-none" id="bankSelect" data-vynx-native-select style="height: 48px; border-radius: 12px; font-weight: 500;">
                                     <option value="">-- Chọn ngân hàng thanh toán --</option>
                                     <?php foreach ($db->get_list("SELECT * FROM `bank`") as $bank) : ?>
                                         <option
@@ -274,6 +274,56 @@ function copyText(id, btnEl) {
     });
 }
 
+function closeBillingSelectMenus() {
+    document.querySelectorAll('.vynx-select__menu').forEach(function(menu) {
+        menu.hidden = true;
+    });
+    document.querySelectorAll('.vynx-select__trigger[aria-expanded="true"]').forEach(function(trigger) {
+        trigger.setAttribute('aria-expanded', 'false');
+    });
+}
+
+function cleanBillingAlertText(message) {
+    const lines = String(message || '')
+        .split(/\r?\n/)
+        .map(function(line) {
+            return line.trim();
+        })
+        .filter(Boolean)
+        .filter(function(line) {
+            const normalized = line.toLowerCase().replace(/[.!?]+$/g, '').trim();
+            return normalized !== 'chọn một giá trị' && normalized !== 'chon mot gia tri';
+        });
+
+    return lines.join('\n') || 'Vui lòng kiểm tra lại thông tin.';
+}
+
+function showBillingPopup(options) {
+    closeBillingSelectMenus();
+    document.body.classList.add('vynx-alert-open');
+
+    return Swal.fire({
+        title: options.title,
+        text: cleanBillingAlertText(options.text),
+        icon: options.icon,
+        confirmButtonText: options.confirmButtonText || 'OK',
+        buttonsStyling: false,
+        customClass: {
+            popup: 'vynx-billing-alert-popup',
+            title: 'vynx-billing-alert-title',
+            htmlContainer: 'vynx-billing-alert-message',
+            confirmButton: 'vynx-billing-alert-confirm'
+        },
+        didOpen: function() {
+            closeBillingSelectMenus();
+            document.body.classList.add('vynx-alert-open');
+        },
+        willClose: function() {
+            document.body.classList.remove('vynx-alert-open');
+        }
+    });
+}
+
 document.addEventListener('DOMContentLoaded', function () {
     const bankSelect = document.getElementById('bankSelect');
     const placeholder = document.getElementById('paymentPlaceholder');
@@ -311,14 +361,16 @@ document.addEventListener('DOMContentLoaded', function () {
         amountInput.value = '';
     });
 
-    generateBtn.addEventListener('click', function () {
+    generateBtn.addEventListener('click', function (event) {
+        event.preventDefault();
+        closeBillingSelectMenus();
+
         const amount = parseInt(amountInput.value.replace(/\D/g, ''));
         if (!amount || amount < 1000) {
-            Swal.fire({
+            showBillingPopup({
                 icon: 'error',
                 title: 'Lỗi',
-                text: 'Vui lòng nhập số tiền lớn hơn 1.000 VNĐ.',
-                confirmButtonColor: '#04a9f5'
+                text: 'Vui lòng nhập số tiền lớn hơn 1.000 VNĐ.'
             });
             return;
         }

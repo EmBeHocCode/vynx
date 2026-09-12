@@ -62,8 +62,49 @@ $captchaEnabled = $db->site('status_captcha') == 1;
             .login-left { display: none; }
             .login-right { width: 100%; padding: 30px 15px; }
         }
-        .input-group-text { cursor: pointer; background: #f8f9fa; border-left: none; }
-        .input-group-text:hover { background: #e9ecef; }
+        .auth-register-right { width: min(100%, 980px); }
+        .auth-register-box { max-width: 840px; }
+        .auth-register-box .logo-wrap { margin-bottom: 18px; }
+        .auth-register-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px 16px;
+        }
+        .auth-register-grid .form-group { margin-bottom: 0; }
+        .auth-password-field {
+            position: relative;
+        }
+        .auth-password-field input {
+            padding-right: 46px !important;
+        }
+        .auth-password-toggle {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            display: inline-grid;
+            width: 32px;
+            height: 32px;
+            place-items: center;
+            color: var(--muted-foreground, #64748b);
+            background: transparent;
+            border: 0;
+            border-radius: 999px;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-50%);
+            transition: opacity 140ms ease, visibility 140ms ease, background-color 140ms ease, color 140ms ease;
+        }
+        .auth-password-field:focus-within .auth-password-toggle,
+        .auth-password-field.is-filled .auth-password-toggle {
+            opacity: 1;
+            visibility: visible;
+        }
+        .auth-password-toggle:hover,
+        .auth-password-toggle:focus-visible {
+            color: var(--primary, #e11d48);
+            background: color-mix(in srgb, var(--primary, #e11d48) 10%, transparent);
+            outline: none;
+        }
         .auth-policy-consent {
             display: grid;
             grid-template-columns: 18px 1fr;
@@ -92,6 +133,13 @@ $captchaEnabled = $db->site('status_captcha') == 1;
         }
         .auth-legal-links a { color: var(--muted-foreground, #64748b); text-decoration: none; }
         .auth-legal-links a:hover { color: var(--primary, #e11d48); text-decoration: underline; }
+        @media (max-width: 900px) {
+            .auth-register-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 575px) {
+            .auth-register-grid { grid-template-columns: 1fr; }
+            .auth-register-box { max-width: 420px; }
+        }
     </style>
     <script src="/assets/js/theme.js?v=<?= time() ?>"></script>
     <link rel="stylesheet" href="/assets/css/vynx-shadcn.css?v=<?= time() ?>" />
@@ -126,8 +174,8 @@ function showMessage(message, type = 'info') {
         <img src="/assets/images/atras.png" class="hero-illustration" alt="Hostnix Cloud Illustration">
     </div>
 
-    <div class="login-right">
-        <div class="login-box">
+    <div class="login-right auth-register-right">
+        <div class="login-box auth-register-box">
             <div class="logo-wrap">
                 <img src="<?= $db->site('logo') ?>" class="logo-main" alt=" Logo">
             </div>
@@ -136,23 +184,40 @@ function showMessage(message, type = 'info') {
             <p>Tạo tài khoản mới để bắt đầu sử dụng dịch vụ.</p>
 
             <form id="registerForm" method="post">
-                <div class="form-group">
-                    <label>Email</label>
-                    <input type="email" id="email" name="email" placeholder="Ví dụ: tenban@gmail.com" required autocomplete="email">
-                </div>
+                <div class="auth-register-grid">
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="email" name="email" placeholder="tenban@gmail.com" required autocomplete="email">
+                    </div>
 
-                <div class="form-group">
-                    <label>Tên tài khoản</label>
-                    <input type="text" id="username" name="username" placeholder="Tên đăng nhập" required autocomplete="username">
-                </div>
+                    <div class="form-group">
+                        <label>Tên tài khoản</label>
+                        <input type="text" id="username" name="username" placeholder="Tên đăng nhập" required autocomplete="username">
+                    </div>
 
-                <div class="form-group">
-                    <label>Mật khẩu</label>
-                    <div class="input-group">
-                        <input type="password" id="password" name="password" placeholder="Mật khẩu (tối thiểu 8 ký tự)" required autocomplete="new-password">
-                        <span class="input-group-text" id="togglePassword">
-                            <i class="bx bx-show" id="eyeIcon"></i>
-                        </span>
+                    <div class="form-group">
+                        <label>Mật khẩu</label>
+                        <div class="auth-password-field">
+                            <input type="password" id="password" name="password" placeholder="Tối thiểu 8 ký tự" required autocomplete="new-password">
+                            <button class="auth-password-toggle" type="button" data-password-toggle="#password" aria-label="Hiện mật khẩu" aria-pressed="false">
+                                <i class="bx bx-show" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Tên thật</label>
+                        <input type="text" id="name" name="name" placeholder="Họ và tên" required autocomplete="name">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Số điện thoại</label>
+                        <input type="tel" id="phone" name="phone" placeholder="+84 888 941 220" required autocomplete="tel" inputmode="tel">
+                    </div>
+
+                    <div class="form-group">
+                        <label>CCCD</label>
+                        <input type="text" id="cccd" name="cccd" placeholder="12 số CCCD" required autocomplete="off" inputmode="numeric" maxlength="12">
                     </div>
                 </div>
 
@@ -213,13 +278,26 @@ function onCaptchaExpired() {
 }
 
 $(document).ready(function() {
-    // Toggle password visibility
-    $('#togglePassword').on('click', function() {
-        const passwordField = $('#password');
-        const eyeIcon = $('#eyeIcon');
-        const isPassword = passwordField.attr('type') === 'password';
-        passwordField.attr('type', isPassword ? 'text' : 'password');
-        eyeIcon.toggleClass('bx-show bx-hide');
+    $('[data-password-toggle]').each(function() {
+        const toggle = $(this);
+        const field = $(toggle.data('password-toggle'));
+        const wrapper = field.closest('.auth-password-field');
+
+        function syncPasswordState() {
+            wrapper.toggleClass('is-filled', field.val().length > 0);
+        }
+
+        field.on('input change', syncPasswordState);
+        syncPasswordState();
+
+        toggle.on('click', function() {
+            const isPassword = field.attr('type') === 'password';
+            field.attr('type', isPassword ? 'text' : 'password').trigger('focus');
+            toggle.attr('aria-label', isPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+            toggle.attr('aria-pressed', isPassword ? 'true' : 'false');
+            toggle.find('i').toggleClass('bx-show bx-hide');
+            syncPasswordState();
+        });
     });
 
     // Form submit
@@ -239,6 +317,9 @@ $(document).ready(function() {
                 email: $('#email').val().trim(),
                 username: $('#username').val().trim(),
                 password: $('#password').val(),
+                name: $('#name').val().trim(),
+                phone: $('#phone').val().trim(),
+                cccd: $('#cccd').val().trim(),
                 accept_policies: $('#accept_policies').is(':checked') ? 1 : 0,
                 captcha: getCaptchaResponse()
             },

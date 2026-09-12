@@ -509,6 +509,13 @@ function checkCoupon() {
 </script>
 
 <script>
+let pendingHostingOrderKey = null;
+
+function makeOperationKey(prefix) {
+    const randomPart = window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2);
+    return prefix + '-' + randomPart;
+}
+
 function confirmAction(id) {
     const domain = document.getElementById('domain').value.trim();
     if (!domain) {
@@ -539,6 +546,10 @@ function confirmAction(id) {
 }
 
 const Item = async (id) => {
+    if (!pendingHostingOrderKey) {
+        pendingHostingOrderKey = makeOperationKey('buy-hosting');
+    }
+
     Swal.fire({
         icon: "info",
         title: "Đang khởi tạo hosting!",
@@ -563,7 +574,8 @@ const Item = async (id) => {
             domain: $('#domain').val(),
             selectedMonths: selectedMonths,
             coupon: $('#coupon').val().trim(),
-            accept_policies: $('#acceptPolicies').is(':checked') ? 1 : 0
+            accept_policies: $('#acceptPolicies').is(':checked') ? 1 : 0,
+            idempotency_key: pendingHostingOrderKey
         },
         success: function(result) {
             Swal.close();
@@ -583,10 +595,12 @@ const Item = async (id) => {
                     }
                 });
             } else {
+                pendingHostingOrderKey = null;
                 Swal.fire('Thất bại', result.msg, 'error');
             }
         },
         error: function(xhr, status, error) {
+            pendingHostingOrderKey = null;
             Swal.fire('Thất bại', xhr.responseText, 'error');
         }
     });

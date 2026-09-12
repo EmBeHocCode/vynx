@@ -503,8 +503,20 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                                 <span class="fw-bold">#<?= $data_user['id'] ?></span>
                                             </div>
                                             <div class="info-list-item">
+                                                <span class="text-muted">Tên thật</span>
+                                                <span class="fw-semibold text-dark"><?= htmlspecialchars($data_user['name'] ?: 'Chưa cập nhật') ?></span>
+                                            </div>
+                                            <div class="info-list-item">
                                                 <span class="text-muted">Email hiện tại</span>
                                                 <span class="fw-semibold text-dark"><?= htmlspecialchars($data_user['email']) ?></span>
+                                            </div>
+                                            <div class="info-list-item">
+                                                <span class="text-muted">Số điện thoại</span>
+                                                <span class="fw-semibold text-dark"><?= htmlspecialchars($data_user['phone'] ?? 'Chưa cập nhật') ?></span>
+                                            </div>
+                                            <div class="info-list-item">
+                                                <span class="text-muted">CCCD</span>
+                                                <span class="fw-semibold text-dark"><?= htmlspecialchars($data_user['cccd'] ?? 'Chưa cập nhật') ?></span>
                                             </div>
                                             <div class="info-list-item">
                                                 <span class="text-muted">Ngày tham gia</span>
@@ -513,12 +525,24 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                         </div>
 
                                         <h6 class="fw-bold mb-3 d-flex align-items-center mt-4">
-                                            <i class="bx bx-envelope text-primary me-2 fs-5"></i> Cập nhật Email
+                                            <i class="bx bx-user-check text-primary me-2 fs-5"></i> Cập nhật thông tin
                                         </h6>
                                         <form method="POST" id="formChangeMail">
                                             <div class="mb-3">
+                                                <label class="form-label text-muted small fw-semibold">Tên thật</label>
+                                                <input type="text" id="input_real_name" name="name" class="form-control modern-input" value="<?= htmlspecialchars($data_user['name'] ?? '') ?>" required placeholder="Nhập họ và tên...">
+                                            </div>
+                                            <div class="mb-3">
                                                 <label class="form-label text-muted small fw-semibold">Địa chỉ Email mới</label>
                                                 <input type="email" id="input_new_email" name="new_email" class="form-control modern-input" value="<?= htmlspecialchars($data_user['email']) ?>" required placeholder="Nhập email của bạn...">
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label text-muted small fw-semibold">Số điện thoại</label>
+                                                <input type="tel" id="input_phone" name="phone" class="form-control modern-input" value="<?= htmlspecialchars($data_user['phone'] ?? '') ?>" required placeholder="+84 888 941 220" inputmode="tel" autocomplete="tel">
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label text-muted small fw-semibold">CCCD</label>
+                                                <input type="text" id="input_cccd" name="cccd" class="form-control modern-input" value="<?= htmlspecialchars($data_user['cccd'] ?? '') ?>" required placeholder="12 số CCCD" inputmode="numeric" maxlength="12">
                                             </div>
                                             <button type="submit" id="btnChangeMail" class="btn btn-primary premium-btn w-100">
                                                 <i class="bx bx-save me-1"></i> Lưu thay đổi
@@ -1151,14 +1175,17 @@ $(document).ready(function() {
             data: {
                 csrf_token: csrf_token, 
                 action: "changeInfo",   
-                email: $("#input_new_email").val().trim() 
+                name: $("#input_real_name").val().trim(),
+                email: $("#input_new_email").val().trim(),
+                phone: $("#input_phone").val().trim(),
+                cccd: $("#input_cccd").val().trim()
             },
             success: function(result) {
                 if (result.status === 'success') {
-                    showMessage('Cập nhật email thành công', 'success');
+                    showMessage('Cập nhật thông tin thành công', 'success');
                     setTimeout(() => location.reload(), 1500); 
                 } else {
-                    showMessage(result.msg || 'Cập nhật email thất bại. Vui lòng thử lại.', 'error');
+                    showMessage(result.msg || 'Cập nhật thông tin thất bại. Vui lòng thử lại.', 'error');
                 }
             },
             error: function(xhr, status, error) {

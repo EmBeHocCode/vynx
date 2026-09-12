@@ -60,6 +60,18 @@ $new_cpu = $vps['cpu'] + $up_cpu;
 $new_ram = $vps['ram'] + $up_ram;
 $new_disk = $vps['disk'] + $up_disk;
 
+$operationPayload = [
+    'vps_id' => $vps_id,
+    'remote_vps_id' => (string)$vps['vps_id'],
+    'cpu' => $up_cpu,
+    'ram' => $up_ram,
+    'disk' => $up_disk,
+    'price_total' => (string)$proratedTotal
+];
+$operationKey = operation_request_key('upgrade_vps', (int)$data_user['id'], $operationPayload, 900);
+$operationState = operation_begin($db, 'upgrade_vps', $operationKey, (int)$data_user['id'], $operationPayload, 900);
+operation_replay_or_wait($operationState);
+
 $res = $vpsApi->upgradeVps($vps['vps_id'], $new_cpu, $new_ram, $new_disk);
 
 if (isset($res['error']) && $res['error'] == 0) {
@@ -107,7 +119,11 @@ if (isset($res['error']) && $res['error'] == 0) {
         sendCSM($data_user['email'], $data_user['username'], $chu_de, $content, '');
     }
 
-    die(JsonMsg('success', 'Nâng cấp VPS thành công! Máy chủ có thể tự khởi động lại để nhận cấu hình mới.'));
+    $response = ['status' => 'success', 'msg' => 'Nâng cấp VPS thành công! Máy chủ có thể tự khởi động lại để nhận cấu hình mới.'];
+    operation_finish($db, $operationKey, 'success', $response);
+    die(json_encode($response, JSON_UNESCAPED_UNICODE));
 } else {
-    die(JsonMsg('error', 'Lỗi từ API nhà cung cấp: ' . ($res['message'] ?? 'Không hỗ trợ nâng cấp tự động qua API')));
+    $response = ['status' => 'error', 'msg' => 'Lỗi từ API nhà cung cấp: ' . ($res['message'] ?? 'Không hỗ trợ nâng cấp tự động qua API')];
+    operation_finish($db, $operationKey, 'failed', $response);
+    die(json_encode($response, JSON_UNESCAPED_UNICODE));
 }

@@ -120,6 +120,20 @@ if (!legal_record_acceptances(
     die(JsonMsg('error', 'Không thể lưu xác nhận chính sách. Giao dịch chưa bị trừ tiền, vui lòng thử lại.'));
 }
 
+$operationPayload = [
+    'package_id' => $package_id,
+    'os_id' => $os_id,
+    'billing_cycle' => $billing_cycle,
+    'server_name' => $server_name,
+    'cpu' => $cpu,
+    'ram' => $ram,
+    'disk' => $disk,
+    'price_total' => (string)$price_total
+];
+$operationKey = operation_request_key('buy_vps', (int)$data_user['id'], $operationPayload, 900);
+$operationState = operation_begin($db, 'buy_vps', $operationKey, (int)$data_user['id'], $operationPayload, 900);
+operation_replay_or_wait($operationState);
+
 // Trừ tiền người dùng trước (để đảm bảo an toàn)
 $db->update_safe("users", [
     'money' => $data_user['money'] - $price_total
@@ -197,7 +211,9 @@ if (isset($orderResponse['error']) && $orderResponse['error'] == 0) {
         sendCSM($data_user['email'], $data_user['username'], $chu_de, $content, $bcc);
     }
 
-    die(JsonMsg('success', 'VPS đã được khởi tạo thành công! Vui lòng chờ 1-3 phút để HĐH cài đặt xong.'));
+    $response = ['status' => 'success', 'msg' => 'VPS đã được khởi tạo thành công! Vui lòng chờ 1-3 phút để HĐH cài đặt xong.'];
+    operation_finish($db, $operationKey, 'success', $response);
+    die(json_encode($response, JSON_UNESCAPED_UNICODE));
 } else {
     // Hoàn tiền nếu API lỗi
     $db->update_safe("users", [
@@ -214,5 +230,7 @@ if (isset($orderResponse['error']) && $orderResponse['error'] == 0) {
     ]);
     
     $apiErrorMsg = isset($orderResponse['message']) ? $orderResponse['message'] : 'Lỗi không xác định từ nhà cung cấp';
-    die(JsonMsg('error', 'Lỗi API: ' . $apiErrorMsg));
+    $response = ['status' => 'error', 'msg' => 'Lỗi API: ' . $apiErrorMsg];
+    operation_finish($db, $operationKey, 'failed', $response);
+    die(json_encode($response, JSON_UNESCAPED_UNICODE));
 }

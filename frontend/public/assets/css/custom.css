@@ -39,14 +39,14 @@
     border: 1px solid #f1f5f9;
     border-top: 4px solid #04a9f5;
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.03), 0 8px 10px -6px rgba(0, 0, 0, 0.03);
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     background: #ffffff;
     overflow: hidden;
 }
 .vps-card:hover {
-    transform: translateY(-8px);
-    box-shadow: 0 20px 30px -5px rgba(4, 169, 245, 0.12), 0 10px 15px -5px rgba(4, 169, 245, 0.04);
-    border-color: rgba(4, 169, 245, 0.25);
+    background: rgba(4, 169, 245, 0.025);
+    box-shadow: 0 10px 24px -12px rgba(15, 23, 42, 0.16);
+    border-color: rgba(4, 169, 245, 0.28);
 }
 
 .plan-header-horizontal {
@@ -67,13 +67,13 @@
     color: #04a9f5;
     font-size: 26px;
     margin-right: 16px;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
     flex-shrink: 0;
 }
 .vps-card:hover .vps-icon-wrapper {
-    background: linear-gradient(135deg, #04a9f5 0%, #028ac8 100%);
-    color: #ffffff;
-    transform: rotate(5deg) scale(1.05);
+    background: rgba(4, 169, 245, 0.16);
+    color: #04a9f5;
+    transform: none;
 }
 
 /* Pricing and Info */
@@ -123,10 +123,10 @@
     font-size: 18px;
     color: #04a9f5;
     opacity: 0.85;
-    transition: transform 0.3s ease;
+    transition: opacity 0.2s ease;
 }
 .vps-card:hover .vps-spec .spec-label i {
-    transform: scale(1.1);
+    opacity: 1;
 }
 .vps-spec .spec-value {
     font-weight: 600;
@@ -160,7 +160,7 @@
     transition: transform 0.2s ease;
 }
 .vps-card:hover .btn-vps-buy i {
-    transform: translateX(3px);
+    transform: none;
 }
 
 /* Order page upgrades */

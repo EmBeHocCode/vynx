@@ -4,12 +4,20 @@ require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/head
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
 
 if (isset($_POST['btnSaveOption']) && $data_user['level'] == 'admin') {
-    uploadAndSaveOption('logo', 'logo');
-    uploadAndSaveOption('favicon', 'favicon');
-    uploadAndSaveOption('anhbia', 'anhbia');
-    uploadAndSaveOption('banner_active', 'banner_active');
-    uploadAndSaveOption('banner_1', 'banner_1');
-    die('<script type="text/javascript">if(!alert("Lưu thành công !")){window.history.back().location.reload();}</script>');
+    $uploadResults = [
+        uploadAndSaveOption('logo', 'logo'),
+        uploadAndSaveOption('favicon', 'favicon'),
+        uploadAndSaveOption('anhbia', 'anhbia'),
+        uploadAndSaveOption('banner_active', 'banner_active'),
+        uploadAndSaveOption('banner_1', 'banner_1')
+    ];
+    $uploadErrors = array_filter($uploadResults, function ($result) {
+        return in_array($result, ['invalid', 'failed'], true);
+    });
+    $message = empty($uploadErrors)
+        ? 'Lưu thành công !'
+        : 'Có ảnh chưa lưu được. Vui lòng chọn file JPG, PNG, GIF, WEBP, SVG hoặc ICO.';
+    die('<script type="text/javascript">if(!alert(' . json_encode($message) . ')){window.history.back().location.reload();}</script>');
 }
 ?>
 
@@ -180,7 +188,7 @@ if (isset($_POST['btnSaveOption']) && $data_user['level'] == 'admin') {
                                     <button type="button" class="btn-upload-custom">
                                         <i class="bx bx-upload"></i> Chọn Logo mới
                                     </button>
-                                    <input type="file" name="logo" onchange="previewFile(this, 'logo-preview')">
+                                    <input type="file" name="logo" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml,image/x-icon,.ico" onchange="previewFile(this, 'logo-preview')">
                                 </div>
                                 <div class="file-name-display" id="logo-filename">Chưa chọn tệp nào</div>
                             </div>
@@ -207,7 +215,7 @@ if (isset($_POST['btnSaveOption']) && $data_user['level'] == 'admin') {
                                     <button type="button" class="btn-upload-custom">
                                         <i class="bx bx-upload"></i> Chọn Favicon mới
                                     </button>
-                                    <input type="file" name="favicon" onchange="previewFile(this, 'favicon-preview')">
+                                    <input type="file" name="favicon" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml,image/x-icon,.ico" onchange="previewFile(this, 'favicon-preview')">
                                 </div>
                                 <div class="file-name-display" id="favicon-filename">Chưa chọn tệp nào</div>
                             </div>
@@ -234,7 +242,7 @@ if (isset($_POST['btnSaveOption']) && $data_user['level'] == 'admin') {
                                     <button type="button" class="btn-upload-custom">
                                         <i class="bx bx-upload"></i> Chọn Ảnh bìa mới
                                     </button>
-                                    <input type="file" name="anhbia" onchange="previewFile(this, 'anhbia-preview')">
+                                    <input type="file" name="anhbia" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml,image/x-icon,.ico" onchange="previewFile(this, 'anhbia-preview')">
                                 </div>
                                 <div class="file-name-display" id="anhbia-filename">Chưa chọn tệp nào</div>
                             </div>

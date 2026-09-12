@@ -25,14 +25,19 @@ if (isset($_GET["request_id"]) && isset($_GET["callback_sign"])) {
         exit("user không hợp lệ");
     }
     if ($status == 1) {
+        $db->update_safe("cards", ["status" => "processing", "update_date" => gettime()], " `id` = ? AND `status` = 'pending' ", [$row["id"]]);
+        if ($db->affected_rows() !== 1) {
+            exit("payment.already_handled");
+        }
+
         if ($db->site("card_ck") == 0) {
             $price = $amount;
         } else {
             $price = $value - $value * $db->site("card_ck") / 100;
         }
-        $db->update("cards", ["status" => "completed", "price" => $price, "update_date" => gettime()], " `id` = '" . $row["id"] . "' ");
         $isCong = PlusCredits($row["user_id"], $price, "Nạp thẻ cào Seri " . $row["serial"] . " - Pin " . $row["pin"], "TOPUP_CARD_" . $row["pin"]);
         if ($isCong) {
+            $db->update("cards", ["status" => "completed", "price" => $price, "update_date" => gettime()], " `id` = '" . $row["id"] . "' ");
             if ($db->site("status_ref") == 1 && $getUser["ref_id"] != 0) {
                 addRef($getUser['id'], $price, 'Hoa hồng thành viên');
             }
@@ -46,9 +51,10 @@ if (isset($_GET["request_id"]) && isset($_GET["callback_sign"])) {
             sendMessAdmin($my_text);
             exit("payment.success");
         }
+        $db->update("cards", ["status" => "error", "price" => 0, "update_date" => gettime(), "reason" => "Không thể cộng tiền, vui lòng liên hệ quản trị viên"], " `id` = '" . $row["id"] . "' ");
         exit("thẻ này đã được cộng tiền rồi");
     }
-    $db->update("cards", ["status" => "error", "price" => 0, "update_date" => gettime(), "reason" => "Thẻ cào không hợp lệ hoặc đã được sử dụng"], " `id` = '" . $row["id"] . "' ");
+    $db->update_safe("cards", ["status" => "error", "price" => 0, "update_date" => gettime(), "reason" => "Thẻ cào không hợp lệ hoặc đã được sử dụng"], " `id` = ? AND `status` = 'pending' ", [$row["id"]]);
     exit("payment.error");
 }
 

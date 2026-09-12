@@ -7,7 +7,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if ($user) {
         if ($_POST['action'] == 'changeInfo') {
             $email = Anti_xss($_POST['email']);
-            $Cuser = "/^[A-Za-z0-9_.]{3,32}$/";
+            $name = trim(Anti_xss($_POST['name'] ?? ''));
+            $phone = normalize_phone_number(Anti_xss($_POST['phone'] ?? ''));
+            $cccd = preg_replace('/\D+/', '', Anti_xss($_POST['cccd'] ?? ''));
+            $nameLength = function_exists('mb_strlen') ? mb_strlen($name, 'UTF-8') : strlen($name);
             if (time() - $data_user['time_session'] < 60) {
                 die(JsonMsg('error', 'Vui lòng thử lại sau 60 giây'));
             }
@@ -15,14 +18,32 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 die(JsonMsg('error', 'Email không đúng định dạng'));
             }
             if ($data_user['email'] != $email) {
-                if ($db->num_rows("SELECT * FROM `users` WHERE `email` = '{$email}'") > 0) {
+                if ($db->num_rows_safe("SELECT * FROM `users` WHERE `email` = ? AND `id` != ?", [$email, $data_user['id']]) > 0) {
                     die(JsonMsg('error', 'Email này đã tồn tại trên hệ thống'));
                 }
             }
-            $isUpdate = $db->update("users", array(
+            if ($name === '' || $nameLength < 2) {
+                die(JsonMsg('error', 'Vui lòng nhập tên thật hợp lệ'));
+            }
+            if ($phone === '' || !preg_match('/^(?:0[0-9]{8,10}|\+[1-9][0-9]{7,14})$/', $phone)) {
+                die(JsonMsg('error', 'Số điện thoại không đúng định dạng'));
+            }
+            if ($db->num_rows_safe("SELECT * FROM `users` WHERE `phone` = ? AND `id` != ?", [$phone, $data_user['id']]) > 0) {
+                die(JsonMsg('error', 'Số điện thoại này đã tồn tại trên hệ thống'));
+            }
+            if (!preg_match('/^[0-9]{12}$/', $cccd)) {
+                die(JsonMsg('error', 'CCCD phải gồm 12 chữ số'));
+            }
+            if ($db->num_rows_safe("SELECT * FROM `users` WHERE `cccd` = ? AND `id` != ?", [$cccd, $data_user['id']]) > 0) {
+                die(JsonMsg('error', 'CCCD này đã tồn tại trên hệ thống'));
+            }
+            $isUpdate = $db->update_safe("users", array(
+                'name' => $name,
                 'email' => $email,
+                'phone' => $phone,
+                'cccd' => $cccd,
                 'time_session' => time()
-            ), " `id` = '" . $data_user['id'] . "' ");
+            ), " `id` = ? ", [$data_user['id']]);
             if ($isUpdate) {
                 insert_log($data_user['id'], 'Cập nhật thông tin cá nhân');
                 die(JsonMsg('success', 'Cập nhật thành công'));

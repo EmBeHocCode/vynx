@@ -6,9 +6,17 @@ require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/side
 if (isset($_POST['SaveSettings']) && $data_user['level'] == 'admin') {
     foreach ($_POST as $key => $value) {
         if ($key == 'SaveSettings') continue;
-        $db->update("options", array(
-            'value' => $value
-        ), " `key` = '$key' ");
+        $option = $db->get_row_safe("SELECT * FROM `options` WHERE `key` = ?", [$key]);
+        if ($option) {
+            $db->update_safe("options", [
+                'value' => $value
+            ], " `key` = ? ", [$key]);
+        } else {
+            $db->insert("options", [
+                'key' => $key,
+                'value' => $value
+            ]);
+        }
     }
     die('<script type="text/javascript">if(!alert("Lưu thành công !")){window.history.back().location.reload();}</script>');
 }
@@ -246,6 +254,32 @@ if (isset($_POST['SaveSettings']) && $data_user['level'] == 'admin') {
                                     <div class="form-group-custom">
                                         <label class="d-block">Nội dung trang chính sách</label>
                                         <textarea id="page_policy" name="page_policy"><?=$db->site('page_policy')?></textarea>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Card: Trải nghiệm giao diện -->
+                            <div class="settings-card">
+                                <div class="settings-card-header">
+                                    <div class="icon-container" style="background: rgba(236, 42, 164, 0.1); color: #ec2aa4;"><i class="bx bx-mouse"></i></div>
+                                    <span>Trải nghiệm giao diện</span>
+                                </div>
+                                <div class="settings-card-body">
+                                    <div class="row align-items-end">
+                                        <div class="col-md-6 form-group-custom mb-md-0">
+                                            <label>Skin trỏ chuột</label>
+                                            <select class="form-select" name="custom_cursor_status">
+                                                <option value="1" <?=($db->site('custom_cursor_status') ?? '1') != '0' ? 'selected' : ''?>>Bật trên desktop</option>
+                                                <option value="0" <?=($db->site('custom_cursor_status') ?? '1') == '0' ? 'selected' : ''?>>Tắt, dùng trỏ chuột mặc định</option>
+                                            </select>
+                                            <div class="helper-text">Áp dụng chung cho landing page, console khách hàng và dashboard admin.</div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="alert alert-light border mb-0 small">
+                                                <i class="bx bx-info-circle me-1 text-primary"></i>
+                                                Skin chỉ hiển thị trên máy có chuột; mobile vẫn dùng thao tác chạm bình thường.
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>

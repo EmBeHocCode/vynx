@@ -247,19 +247,37 @@ function sendCSM($mail_nhan, $ten_nhan, $chu_de, $noi_dung, $bcc = '', $path = '
 }
 function uploadAndSaveOption($inputName, $optionKey) {
     global $db;
-    if (check_img($inputName)) {
-        $rand = random('0123456789QWERTYUIOPASDGHJKLZXCVBNM', rand(5,10));
-        $destination_path = realpath($_SERVER["DOCUMENT_ROOT"]);
-        $uploads_dir_audio = $destination_path.'/upload/theme/' . $rand . '.png';
-        $uploads_dir = '/upload/theme/' . $rand . '.png';
-        $tmp_name = $_FILES[$inputName]['tmp_name'];
-        $addlogo = move_uploaded_file($tmp_name, $uploads_dir_audio);
-        if ($addlogo) {
-            $db->update('options', [
-                'value'  => $uploads_dir
-            ], " `key` = '$optionKey' ");
-        }
+    $file = $_FILES[$inputName] ?? null;
+    if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+        return 'skipped';
     }
+
+    if (!check_img($inputName)) {
+        return 'invalid';
+    }
+
+    $rand = random('0123456789QWERTYUIOPASDGHJKLZXCVBNM', rand(5,10));
+    $ext = strtolower(pathinfo((string)$file['name'], PATHINFO_EXTENSION));
+    $destination_path = dirname(__DIR__, 2);
+    $theme_dir = $destination_path . '/upload/theme';
+
+    if (!is_dir($theme_dir)) {
+        mkdir($theme_dir, 0755, true);
+    }
+
+    $uploads_dir_audio = $theme_dir . '/' . $rand . '.' . $ext;
+    $uploads_dir = '/upload/theme/' . $rand . '.' . $ext;
+    $tmp_name = $file['tmp_name'];
+    $addlogo = move_uploaded_file($tmp_name, $uploads_dir_audio);
+    if ($addlogo) {
+        $db->update('options', [
+            'value'  => $uploads_dir
+        ], " `key` = '$optionKey' ");
+
+        return 'uploaded';
+    }
+
+    return 'failed';
 }
 function sendMessAdmin($my_text)
 {

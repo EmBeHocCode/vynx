@@ -83,7 +83,7 @@ $listLogs = $db->get_list("SELECT * FROM `cards` WHERE $where ORDER BY `id` DESC
                             <div class="row g-3">
                                 <div class="col-md-6 col-12 mb-2">
                                     <label class="form-label fw-bold text-secondary">Nhà mạng</label>
-                                    <select id="telco" class="form-select border shadow-none" style="height: 46px; border-radius: 10px; font-weight: 500;">
+                                    <select id="telco" class="form-select border shadow-none" data-vynx-native-select style="height: 46px; border-radius: 10px; font-weight: 500;">
                                         <option value="">-- Chọn nhà mạng --</option>
                                         <option value="VIETTEL">Viettel</option>
                                         <option value="VINAPHONE">Vinaphone</option>
@@ -93,7 +93,7 @@ $listLogs = $db->get_list("SELECT * FROM `cards` WHERE $where ORDER BY `id` DESC
                                 </div>
                                 <div class="col-md-6 col-12 mb-2">
                                     <label class="form-label fw-bold text-secondary">Mệnh giá</label>
-                                    <select id="amount" class="form-select border shadow-none" onchange="totalPrice()" style="height: 46px; border-radius: 10px; font-weight: 500;">
+                                    <select id="amount" class="form-select border shadow-none" data-vynx-native-select onchange="totalPrice()" style="height: 46px; border-radius: 10px; font-weight: 500;">
                                         <option value="">-- Chọn mệnh giá --</option>
                                         <option value="10000">10.000đ</option>
                                         <option value="20000">20.000đ</option>
@@ -119,7 +119,7 @@ $listLogs = $db->get_list("SELECT * FROM `cards` WHERE $where ORDER BY `id` DESC
                                 <b class="fs-18 fw-bold" id="ketqua_wrap"><span id="ketqua">0</span> VNĐ</b>
                             </div>
 
-                            <button class="btn btn-primary w-100 py-3 shadow-primary" id="submit" style="border-radius: 12px; font-weight: 700; height: 48px;">
+                            <button type="button" class="btn btn-primary w-100 py-3 shadow-primary" id="submit" style="border-radius: 12px; font-weight: 700; height: 48px;">
                                 <i class="ri-send-plane-2-line me-2"></i> Gửi thẻ cào
                             </button>
                         </div>
@@ -270,7 +270,70 @@ function formatMoney(amount) {
     return amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
 
-$("#submit").on("click", function() {
+let pendingCardTopupKey = null;
+
+function makeOperationKey(prefix) {
+    const randomPart = window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2);
+    return prefix + '-' + randomPart;
+}
+
+function closeBillingSelectMenus() {
+    document.querySelectorAll('.vynx-select__menu').forEach(function(menu) {
+        menu.hidden = true;
+    });
+    document.querySelectorAll('.vynx-select__trigger[aria-expanded="true"]').forEach(function(trigger) {
+        trigger.setAttribute('aria-expanded', 'false');
+    });
+}
+
+function cleanBillingAlertText(message) {
+    const lines = String(message || '')
+        .split(/\r?\n/)
+        .map(function(line) {
+            return line.trim();
+        })
+        .filter(Boolean)
+        .filter(function(line) {
+            const normalized = line.toLowerCase().replace(/[.!?]+$/g, '').trim();
+            return normalized !== 'chọn một giá trị' && normalized !== 'chon mot gia tri';
+        });
+
+    return lines.join('\n') || 'Vui lòng kiểm tra lại thông tin.';
+}
+
+function showBillingPopup(options) {
+    closeBillingSelectMenus();
+    document.body.classList.add('vynx-alert-open');
+
+    return Swal.fire({
+        title: options.title,
+        text: cleanBillingAlertText(options.text),
+        icon: options.icon,
+        confirmButtonText: options.confirmButtonText || 'OK',
+        buttonsStyling: false,
+        customClass: {
+            popup: 'vynx-billing-alert-popup',
+            title: 'vynx-billing-alert-title',
+            htmlContainer: 'vynx-billing-alert-message',
+            confirmButton: 'vynx-billing-alert-confirm'
+        },
+        didOpen: function() {
+            closeBillingSelectMenus();
+            document.body.classList.add('vynx-alert-open');
+        },
+        willClose: function() {
+            document.body.classList.remove('vynx-alert-open');
+        }
+    });
+}
+
+$("#submit").on("click", function(event) {
+    event.preventDefault();
+    closeBillingSelectMenus();
+
+    if (!pendingCardTopupKey) {
+        pendingCardTopupKey = makeOperationKey('topup-card');
+    }
     $('#submit').html('<i class="ri-loader-4-line ri-spin me-2"></i> Đang xử lý...').prop('disabled', true);
     $.ajax({
         type: 'POST',
@@ -282,14 +345,14 @@ $("#submit").on("click", function() {
             amount: $('#amount').val(),
             serial: $('#serial').val(),
             pin: $('#pin').val(),
+            idempotency_key: pendingCardTopupKey
         },
         success: function(respone) {
             if (respone.status == 'success') {
-                Swal.fire({
+                showBillingPopup({
                     title: 'Thành công!',
                     text: respone.msg,
                     icon: 'success',
-                    confirmButtonColor: '#04a9f5',
                     confirmButtonText: 'Đồng ý'
                 }).then((result) => {
                     if (result.isConfirmed) {
@@ -297,21 +360,21 @@ $("#submit").on("click", function() {
                     }
                 });
             } else {
-                Swal.fire({
+                pendingCardTopupKey = null;
+                showBillingPopup({
                     icon: 'error',
                     title: 'Lỗi',
-                    text: respone.msg,
-                    confirmButtonColor: '#04a9f5'
+                    text: respone.msg
                 });
             }
             $('#submit').html('<i class="ri-send-plane-2-line me-2"></i> Gửi thẻ cào').prop('disabled', false);
         },
         error: function() {
-            Swal.fire({
+            pendingCardTopupKey = null;
+            showBillingPopup({
                 icon: 'error',
                 title: 'Lỗi',
-                text: 'Không thể xử lý giao dịch. Vui lòng thử lại sau.',
-                confirmButtonColor: '#04a9f5'
+                text: 'Không thể xử lý giao dịch. Vui lòng thử lại sau.'
             });
             $('#submit').html('<i class="ri-send-plane-2-line me-2"></i> Gửi thẻ cào').prop('disabled', false);
         }

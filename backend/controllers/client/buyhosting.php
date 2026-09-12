@@ -87,6 +87,17 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 die(JsonMsg('error', 'Không thể lưu xác nhận chính sách. Giao dịch chưa bị trừ tiền, vui lòng thử lại.'));
             }
 
+            $operationPayload = [
+                'package_id' => (int)$product['id'],
+                'domain' => strtolower($domain),
+                'months' => (int)$month,
+                'coupon' => trim((string)($_POST['coupon'] ?? '')),
+                'total' => (string)$total
+            ];
+            $operationKey = operation_request_key('buy_hosting', (int)$data_user['id'], $operationPayload, 900);
+            $operationState = operation_begin($db, 'buy_hosting', $operationKey, (int)$data_user['id'], $operationPayload, 900);
+            operation_replay_or_wait($operationState);
+
             $isMoney = RemoveCredits($data_user['id'], $total, "Thanh toán đơn hàng mua hosting" . " <b>" . $product["name"] . "</b> - #" . $trans_id, "ORDER_" . $trans_id);
             if ($isMoney) {
                $username = substr(str_replace('-','',strtolower(extractDomain($domain))), 0, 12);
@@ -99,7 +110,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $result = createHostingViaAPI($whm['ip'], $whm['username'], $whm['password'], $username, $domain, $getUser['email'], $package, $password);
                 if (!is_array($result)) {
                     PlusCredits($data_user['id'],$total,"Hoàn tiền khi đăng ký lỗi hosting ".$product["name"]);
-                    exit(json_encode(array('status' => 'error', 'msg' => 'Không thể kết nối máy chủ WHM/cPanel để tạo hosting')));
+                    $response = ['status' => 'error', 'msg' => 'Không thể kết nối máy chủ WHM/cPanel để tạo hosting'];
+                    operation_finish($db, $operationKey, 'failed', $response);
+                    exit(json_encode($response, JSON_UNESCAPED_UNICODE));
                 }
 
                 if (isset($result['metadata']['result'])) {
@@ -137,19 +150,27 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                             $my_text = str_replace(array_keys($replacements), array_values($replacements), $my_text);
                             sendMessAdmin($my_text);
                         }
-                        die(JsonMsg('success', 'Đã tạo hosting thành công, cảm ơn bạn đã sử dụng dịch vụ'));
+                        $response = ['status' => 'success', 'msg' => 'Đã tạo hosting thành công, cảm ơn bạn đã sử dụng dịch vụ'];
+                        operation_finish($db, $operationKey, 'success', $response);
+                        die(json_encode($response, JSON_UNESCAPED_UNICODE));
                     } else {
                         PlusCredits($data_user['id'],$total,"Hoàn tiền khi đăng ký lỗi hosting ".$product["name"]);
                         $reason = $result['metadata']['reason'] ?? 'WHM/cPanel từ chối tạo hosting';
-                        exit(json_encode(array('status' => 'error', 'msg' => $reason)));
+                        $response = ['status' => 'error', 'msg' => $reason];
+                        operation_finish($db, $operationKey, 'failed', $response);
+                        exit(json_encode($response, JSON_UNESCAPED_UNICODE));
                     }
                 } else {
                     PlusCredits($data_user['id'],$total,"Hoàn tiền khi đăng ký lỗi hosting ".$product["name"]);
                     $reason = $result['metadata']['reason'] ?? $result['cpanelresult']['error'] ?? $result['error'] ?? 'WHM/cPanel trả về dữ liệu không hợp lệ khi tạo hosting';
-                    exit(json_encode(array('status' => 'error', 'msg' => $reason)));
+                    $response = ['status' => 'error', 'msg' => $reason];
+                    operation_finish($db, $operationKey, 'failed', $response);
+                    exit(json_encode($response, JSON_UNESCAPED_UNICODE));
                 }
             } else {
-                die(JsonMsg('error', 'Đã xảy ra lỗi, vui lòng liên hệ admin'));
+                $response = ['status' => 'error', 'msg' => 'Đã xảy ra lỗi, vui lòng liên hệ admin'];
+                operation_finish($db, $operationKey, 'failed', $response);
+                die(json_encode($response, JSON_UNESCAPED_UNICODE));
             }
         } catch (Exception $e) {
 

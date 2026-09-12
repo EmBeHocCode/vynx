@@ -91,6 +91,40 @@ if (isset($_GET['registered']) && $_GET['registered'] === '1' && !empty($_SESSIO
         }
         .auth-legal-links a { color: var(--muted-foreground, #64748b); text-decoration: none; }
         .auth-legal-links a:hover { color: var(--primary, #e11d48); text-decoration: underline; }
+        .auth-password-field {
+            position: relative;
+        }
+        .auth-password-field input {
+            padding-right: 46px !important;
+        }
+        .auth-password-toggle {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            display: inline-grid;
+            width: 32px;
+            height: 32px;
+            place-items: center;
+            color: var(--muted-foreground, #64748b);
+            background: transparent;
+            border: 0;
+            border-radius: 999px;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-50%);
+            transition: opacity 140ms ease, visibility 140ms ease, background-color 140ms ease, color 140ms ease;
+        }
+        .auth-password-field:focus-within .auth-password-toggle,
+        .auth-password-field.is-filled .auth-password-toggle {
+            opacity: 1;
+            visibility: visible;
+        }
+        .auth-password-toggle:hover,
+        .auth-password-toggle:focus-visible {
+            color: var(--primary, #e11d48);
+            background: color-mix(in srgb, var(--primary, #e11d48) 10%, transparent);
+            outline: none;
+        }
         @media (max-width: 992px) {
             .login-wrapper { flex-direction: column; }
             .login-left { display: none; }
@@ -147,7 +181,12 @@ function showMessage(message, type = 'info') {
 
                 <div class="form-group">
                     <label>Mật khẩu</label>
-                    <input type="password" id="password" name="password" value="<?= $prefillPassword ?>" placeholder="Mật khẩu" required autocomplete="current-password">
+                    <div class="auth-password-field">
+                        <input type="password" id="password" name="password" value="<?= $prefillPassword ?>" placeholder="Mật khẩu" required autocomplete="current-password">
+                        <button class="auth-password-toggle" type="button" data-password-toggle="#password" aria-label="Hiện mật khẩu" aria-pressed="false">
+                            <i class="bx bx-show" aria-hidden="true"></i>
+                        </button>
+                    </div>
                 </div>
 
                 <div class="login-actions">
@@ -209,6 +248,28 @@ function onCaptchaExpired() {
 
 $(document).ready(function() {
     const searchParams = new URLSearchParams(window.location.search);
+
+    $('[data-password-toggle]').each(function() {
+        const toggle = $(this);
+        const field = $(toggle.data('password-toggle'));
+        const wrapper = field.closest('.auth-password-field');
+
+        function syncPasswordState() {
+            wrapper.toggleClass('is-filled', field.val().length > 0);
+        }
+
+        field.on('input change', syncPasswordState);
+        syncPasswordState();
+
+        toggle.on('click', function() {
+            const isPassword = field.attr('type') === 'password';
+            field.attr('type', isPassword ? 'text' : 'password').trigger('focus');
+            toggle.attr('aria-label', isPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+            toggle.attr('aria-pressed', isPassword ? 'true' : 'false');
+            toggle.find('i').toggleClass('bx-show bx-hide');
+            syncPasswordState();
+        });
+    });
 
     if (searchParams.get('registered') === '1') {
         if (hasPendingLogin) {
