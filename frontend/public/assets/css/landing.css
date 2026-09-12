@@ -22,7 +22,7 @@
     --landing-shadow: 0 20px 55px rgba(23, 23, 23, 0.08);
     --landing-radius: 10px;
     --landing-radius-lg: 16px;
-    --landing-container: 1280px;
+    --landing-container: 1480px;
 }
 
 :root[data-landing-theme="dark"] {
