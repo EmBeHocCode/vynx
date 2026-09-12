@@ -61,7 +61,9 @@ $comments = $db->get_list_safe(
      ORDER BY fc.created_at ASC",
     [(int)$data_user['id'], (int)$data_user['id'], $postId]
 );
+$lastCommentId = 0;
 foreach ($comments as &$comment) {
+    $lastCommentId = max($lastCommentId, (int)$comment['id']);
     $comment['author_display'] = forum_display_name($comment);
     $comment['avatar_url'] = user_avatar_url($comment);
     $comment['frame_url'] = user_avatar_frame_url($comment);
@@ -74,6 +76,7 @@ $sidebar = forum_load_sidebar_data($db, $data_user, (int)($_GET['conversation'] 
 $forumData = [
     'post' => $post,
     'comments' => forum_build_comment_tree($comments),
+    'last_comment_id' => $lastCommentId,
     'sidebar' => $sidebar,
     'current_user' => [
         'id' => (int)$data_user['id'],

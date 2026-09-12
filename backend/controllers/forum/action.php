@@ -25,6 +25,29 @@ function forum_clean_text($value)
     return trim(strip_tags((string)$value));
 }
 
+function forum_comment_payload($row, $currentUserId, $isAdmin)
+{
+    return [
+        'id' => (int)$row['id'],
+        'post_id' => (int)$row['post_id'],
+        'parent_id' => (int)($row['parent_id'] ?? 0),
+        'user_id' => (int)$row['user_id'],
+        'content' => (string)$row['content'],
+        'is_deleted' => (int)$row['is_deleted'],
+        'created_at' => (string)$row['created_at'],
+        'time_label' => forum_time_label($row['created_at']),
+        'author_display' => forum_display_name($row),
+        'avatar_url' => user_avatar_url($row),
+        'frame_url' => user_avatar_frame_url($row),
+        'level' => (string)($row['level'] ?? ''),
+        'like_count' => (int)($row['like_count'] ?? 0),
+        'dislike_count' => (int)($row['dislike_count'] ?? 0),
+        'current_reaction' => $row['current_reaction'] ?? null,
+        'can_delete' => (int)$row['user_id'] === (int)$currentUserId || $isAdmin,
+        'is_mine' => (int)$row['user_id'] === (int)$currentUserId,
+    ];
+}
+
 $action = (string)($_POST['action'] ?? '');
 $userId = (int)$data_user['id'];
 $isAdmin = ($data_user['level'] ?? '') === 'admin';
@@ -34,6 +57,8 @@ $actorName = forum_display_name($data_user);
 if ($action === 'sync') {
     $lastMessageId = max(0, (int)($_POST['last_message_id'] ?? 0));
     $requestedConversationId = max(0, (int)($_POST['conversation_id'] ?? 0));
+    $requestedPostId = max(0, (int)($_POST['post_id'] ?? 0));
+    $lastCommentId = max(0, (int)($_POST['last_comment_id'] ?? 0));
     $conversation = false;
 
     if ($isAdmin && $requestedConversationId > 0) {
@@ -106,6 +131,42 @@ if ($action === 'sync') {
         }
     }
 
+    $newComments = [];
+    $commentCount = null;
+    $incomingPostNotificationId = 0;
+    if ($requestedPostId > 0) {
+        $post = $db->get_row_safe(
+            "SELECT id FROM forum_posts WHERE id = ? AND status IN ('published', 'solved') LIMIT 1",
+            [$requestedPostId]
+        );
+        if ($post) {
+            $commentRows = $db->get_list_safe(
+                "SELECT fc.*, u.username, u.name, u.avatar, u.level,
+                        (SELECT COUNT(*) FROM forum_reactions fr WHERE fr.target_type = 'comment' AND fr.target_id = fc.id AND fr.reaction_type = 'like') AS like_count,
+                        (SELECT COUNT(*) FROM forum_reactions fr WHERE fr.target_type = 'comment' AND fr.target_id = fc.id AND fr.reaction_type = 'dislike') AS dislike_count,
+                        (SELECT fr.reaction_type FROM forum_reactions fr WHERE fr.user_id = ? AND fr.target_type = 'comment' AND fr.target_id = fc.id LIMIT 1) AS current_reaction
+                 FROM forum_comments fc
+                 JOIN users u ON u.id = fc.user_id
+                 WHERE fc.post_id = ? AND fc.id > ?
+                 ORDER BY fc.id ASC LIMIT 100",
+                [$userId, $requestedPostId, $lastCommentId]
+            );
+            foreach ($commentRows as $commentRow) {
+                $newComments[] = forum_comment_payload($commentRow, $userId, $isAdmin);
+            }
+            $commentCount = (int)($db->get_row_safe(
+                'SELECT COUNT(*) AS total FROM forum_comments WHERE post_id = ? AND is_deleted = 0',
+                [$requestedPostId]
+            )['total'] ?? 0);
+            $incomingPostNotificationId = (int)($db->get_row_safe(
+                "SELECT MAX(id) AS id FROM forum_notifications
+                 WHERE user_id = ? AND related_type = 'post' AND related_id = ? AND type IN ('comment', 'reply') AND is_read = 0",
+                [$userId, $requestedPostId]
+            )['id'] ?? 0);
+            notification_mark_related_read($db, $userId, 'post', $requestedPostId, ['comment', 'reply']);
+        }
+    }
+
     $inbox = notification_load_inbox($db, $userId, $isAdmin, 8);
     forum_json_response('success', 'Đã đồng bộ diễn đàn.', [
         'notifications' => $inbox['items'],
@@ -114,6 +175,9 @@ if ($action === 'sync') {
         'incoming_notification_id' => $incomingNotificationId,
         'messages' => $messages,
         'conversations' => $conversations,
+        'comments' => $newComments,
+        'comment_count' => $commentCount,
+        'incoming_post_notification_id' => $incomingPostNotificationId,
     ]);
 }
 

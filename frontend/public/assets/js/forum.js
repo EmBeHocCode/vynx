@@ -7,11 +7,15 @@
     var apiUrl = root.dataset.api;
     var csrfToken = root.dataset.csrf;
     var currentUserId = String(root.dataset.userId || '0');
+    var currentPostId = Number(root.dataset.postId || 0);
+    var lastCommentId = Number(root.dataset.lastCommentId || 0);
     var initialNotificationId = Number(root.dataset.initialNotificationId || 0);
     var notificationList = document.querySelector('[data-forum-notification-list]');
     var liveStatus = document.querySelector('[data-forum-live-status]');
     var chatMessages = document.querySelector('[data-forum-chat-messages]');
     var conversationList = document.querySelector('[data-forum-conversation-list]');
+    var commentList = document.querySelector('[data-forum-comment-list]');
+    var commentCount = document.querySelector('[data-forum-comment-count]');
     var conversationId = Number(chatMessages ? chatMessages.dataset.conversationId : 0) || 0;
     var lastMessageId = Number(chatMessages ? chatMessages.dataset.lastMessageId : 0) || 0;
     var knownNotificationIds = {};
@@ -174,12 +178,108 @@
         });
     }
 
+    function escapeHtml(value) {
+        return String(value || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function isCommentDescendant(commentElement, ancestorId) {
+        var parentId = Number(commentElement.dataset.parentId || 0);
+        var remainingDepth = 20;
+        while (parentId > 0 && remainingDepth > 0) {
+            if (parentId === ancestorId) return true;
+            var parent = commentList.querySelector('[data-comment-id="' + parentId + '"]');
+            if (!parent) return false;
+            parentId = Number(parent.dataset.parentId || 0);
+            remainingDepth -= 1;
+        }
+        return false;
+    }
+
+    function appendForumComment(comment) {
+        if (!commentList || !comment || !comment.id) return false;
+        var commentId = Number(comment.id) || 0;
+        if (!commentId || commentList.querySelector('[data-comment-id="' + commentId + '"]')) return false;
+
+        var parentId = Number(comment.parent_id || 0);
+        var parent = parentId > 0 ? commentList.querySelector('[data-comment-id="' + parentId + '"]') : null;
+        var parentDepth = parent ? Number(parent.style.getPropertyValue('--comment-depth') || 0) : -1;
+        var depth = parent ? Math.min(3, parentDepth + 1) : 0;
+        var article = document.createElement('article');
+        article.className = 'forum-comment' + (depth > 0 ? ' is-reply' : '');
+        article.dataset.commentId = String(commentId);
+        article.dataset.parentId = String(parentId);
+        article.style.setProperty('--comment-depth', String(depth));
+
+        var avatar = '<img src="' + escapeHtml(comment.avatar_url) + '" alt="">';
+        if (comment.frame_url) {
+            avatar += '<img class="forum-avatar-frame" src="' + escapeHtml(comment.frame_url) + '" alt="" aria-hidden="true">';
+        }
+        var adminLabel = comment.level === 'admin' ? '<b class="forum-admin-label">Admin</b>' : '';
+        var content = '';
+        if (Number(comment.is_deleted) === 1) {
+            content = '<p class="forum-deleted-text">Bình luận này đã được xóa.</p>';
+        } else {
+            var deleteButton = comment.can_delete
+                ? '<button type="button" data-comment-delete="' + commentId + '"><i class="ri-delete-bin-line"></i> Xóa</button>'
+                : '';
+            content =
+                '<p>' + escapeHtml(comment.content).replace(/\n/g, '<br>') + '</p>' +
+                '<div class="forum-comment-actions">' +
+                    '<div class="forum-reaction-group" data-reaction-target="comment" data-reaction-id="' + commentId + '">' +
+                        '<button type="button" data-reaction="like" class="' + (comment.current_reaction === 'like' ? 'is-active' : '') + '"><i class="ri-thumb-up-line"></i><span data-count="like">' + Number(comment.like_count || 0) + '</span></button>' +
+                        '<button type="button" data-reaction="dislike" class="' + (comment.current_reaction === 'dislike' ? 'is-active' : '') + '"><i class="ri-thumb-down-line"></i><span data-count="dislike">' + Number(comment.dislike_count || 0) + '</span></button>' +
+                    '</div>' +
+                    '<button type="button" data-reply-toggle><i class="ri-reply-line"></i> Trả lời</button>' + deleteButton +
+                '</div>' +
+                '<form class="forum-reply-form" data-forum-reply-form hidden>' +
+                    '<input type="hidden" name="post_id" value="' + Number(comment.post_id || currentPostId) + '">' +
+                    '<input type="hidden" name="parent_id" value="' + commentId + '">' +
+                    '<textarea name="content" rows="2" maxlength="5000" required placeholder="Trả lời ' + escapeHtml(comment.author_display) + '..."></textarea>' +
+                    '<div><button type="button" class="forum-button" data-reply-cancel>Hủy</button><button type="submit" class="forum-button forum-button-primary">Gửi trả lời</button></div>' +
+                '</form>';
+        }
+
+        article.innerHTML =
+            '<span class="forum-avatar forum-avatar-sm">' + avatar + '</span>' +
+            '<div class="forum-comment-content">' +
+                '<div class="forum-comment-head"><span><strong>' + escapeHtml(comment.author_display) + '</strong>' + adminLabel + '</span>' +
+                '<time datetime="' + escapeHtml(comment.created_at) + '">' + escapeHtml(comment.time_label) + '</time></div>' +
+                content +
+            '</div>';
+
+        commentList.querySelector('.forum-empty-state')?.remove();
+        if (parent) {
+            var insertionPoint = parent;
+            var candidate = parent.nextElementSibling;
+            while (candidate && candidate.matches('.forum-comment') && isCommentDescendant(candidate, parentId)) {
+                insertionPoint = candidate;
+                candidate = candidate.nextElementSibling;
+            }
+            insertionPoint.insertAdjacentElement('afterend', article);
+        } else {
+            commentList.appendChild(article);
+        }
+
+        lastCommentId = Math.max(lastCommentId, commentId);
+        root.dataset.lastCommentId = String(lastCommentId);
+        var replyForm = article.querySelector('[data-forum-reply-form]');
+        if (replyForm) bindReplyForm(replyForm);
+        return true;
+    }
+
     function syncForum() {
         if (document.hidden || syncInFlight) return;
         syncInFlight = true;
         request('sync', {
             conversation_id: conversationId,
-            last_message_id: lastMessageId
+            last_message_id: lastMessageId,
+            post_id: currentPostId,
+            last_comment_id: lastCommentId
         }).then(function (data) {
             renderNotifications(data.notifications || []);
             renderConversations(data.conversations || []);
@@ -199,6 +299,18 @@
             if (incomingMessages > 0) {
                 if (liveStatus) liveStatus.textContent = 'Có ' + incomingMessages + ' tin nhắn hỗ trợ mới.';
                 playNotificationOnce(data.incoming_notification_id);
+            }
+
+            var incomingComments = 0;
+            (data.comments || []).forEach(function (comment) {
+                if (appendForumComment(comment) && !comment.is_mine) incomingComments += 1;
+            });
+            if (commentCount && data.comment_count !== null && data.comment_count !== undefined) {
+                commentCount.textContent = Number(data.comment_count) + ' bình luận';
+            }
+            if (incomingComments > 0) {
+                if (liveStatus) liveStatus.textContent = 'Có ' + incomingComments + ' phản hồi mới trong bài viết.';
+                playNotificationOnce(data.incoming_post_notification_id);
             }
         }).catch(function () {
             // Lỗi mạng tạm thời sẽ được thử lại ở chu kỳ kế tiếp.
@@ -356,7 +468,9 @@
             });
         });
     });
-    document.querySelectorAll('[data-forum-reply-form]').forEach(function (form) {
+    function bindReplyForm(form) {
+        if (!form || form.dataset.submitBound === '1') return;
+        form.dataset.submitBound = '1';
         form.addEventListener('submit', function (event) {
             event.preventDefault();
             if (!beginFormSubmit(form)) return;
@@ -367,6 +481,10 @@
                 endFormSubmit(form);
             });
         });
+    }
+
+    document.querySelectorAll('[data-forum-reply-form]').forEach(function (form) {
+        bindReplyForm(form);
     });
 
     document.querySelectorAll('[data-forum-chat-form]').forEach(function (form) {
@@ -405,7 +523,7 @@
     var messages = document.querySelector('[data-forum-chat-messages]');
     if (messages) messages.scrollTop = messages.scrollHeight;
 
-    syncTimer = window.setInterval(syncForum, 5000);
+    syncTimer = window.setInterval(syncForum, 1000);
     document.addEventListener('visibilitychange', function () {
         if (!document.hidden) syncForum();
     });

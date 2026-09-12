@@ -1,7 +1,7 @@
 <?php
 $commentDepth = isset($commentDepth) ? min(3, (int)$commentDepth) : 0;
 ?>
-<article class="forum-comment<?= $commentDepth > 0 ? ' is-reply' : '' ?>" data-comment-id="<?= (int)$comment['id'] ?>" style="--comment-depth: <?= $commentDepth ?>">
+<article class="forum-comment<?= $commentDepth > 0 ? ' is-reply' : '' ?>" data-comment-id="<?= (int)$comment['id'] ?>" data-parent-id="<?= (int)($comment['parent_id'] ?? 0) ?>" style="--comment-depth: <?= $commentDepth ?>">
     <span class="forum-avatar forum-avatar-sm">
         <img src="<?= htmlspecialchars($comment['avatar_url'], ENT_QUOTES, 'UTF-8') ?>" alt="">
         <?php if ($comment['frame_url'] !== '') : ?><img class="forum-avatar-frame" src="<?= htmlspecialchars($comment['frame_url'], ENT_QUOTES, 'UTF-8') ?>" alt="" aria-hidden="true"><?php endif; ?>
