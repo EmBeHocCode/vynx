@@ -429,10 +429,14 @@
                 if (window.VynxSounds && typeof window.VynxSounds.playSend === 'function') {
                     window.VynxSounds.playSend();
                 }
+                setNotice(result.msg || 'Tin nhắn đã được gửi.', 'success');
                 markConversationSeen();
                 updateTicketLink();
                 textarea.value = '';
                 textarea.style.height = '';
+                window.setTimeout(function () {
+                    if (notice && notice.dataset.type === 'success') setNotice('', 'info');
+                }, 1800);
             }).catch(function (error) {
                 setNotice(error.message || 'Không gửi được tin nhắn. Vui lòng thử lại.', 'error');
             }).finally(function () {

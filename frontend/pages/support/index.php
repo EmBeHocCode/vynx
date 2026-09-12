@@ -190,7 +190,6 @@ function createTicket() {
     ticketCreateInFlight = true;
     setTicketCreateSending(true);
     let ticketCreated = false;
-    Swal.fire({title: 'Đang gửi...', allowOutsideClick: false, didOpen: () => Swal.showLoading()});
     $.post('/model/ticket/action', {
         action: 'create',
         subject: subject,

@@ -64,11 +64,12 @@
         }
     }
 
-    function reloadAfterSend() {
+    function reloadAfterSend(message) {
+        showFeedback(message || 'Đã gửi thành công.', 'success');
         playSendSound();
         window.setTimeout(function () {
             window.location.reload();
-        }, 160);
+        }, 650);
     }
 
     function createNotificationItem(item) {
@@ -347,8 +348,8 @@
         form.addEventListener('submit', function (event) {
             event.preventDefault();
             if (!beginFormSubmit(form)) return;
-            request('comment', formValues(form)).then(function () {
-                reloadAfterSend();
+            request('comment', formValues(form)).then(function (data) {
+                reloadAfterSend(data.msg);
             }).catch(function (error) {
                 showFeedback(error.message, 'error');
                 endFormSubmit(form);
@@ -359,8 +360,8 @@
         form.addEventListener('submit', function (event) {
             event.preventDefault();
             if (!beginFormSubmit(form)) return;
-            request('reply', formValues(form)).then(function () {
-                reloadAfterSend();
+            request('reply', formValues(form)).then(function (data) {
+                reloadAfterSend(data.msg);
             }).catch(function (error) {
                 showFeedback(error.message, 'error');
                 endFormSubmit(form);
@@ -376,6 +377,7 @@
                 if (Number(data.conversation_id) > 0) conversationId = Number(data.conversation_id);
                 appendChatMessage(data.message);
                 playSendSound();
+                showFeedback(data.msg || 'Tin nhắn đã được gửi.', 'success');
                 form.reset();
                 var conversationInput = form.querySelector('input[name="conversation_id"]');
                 if (conversationInput) conversationInput.value = String(conversationId);

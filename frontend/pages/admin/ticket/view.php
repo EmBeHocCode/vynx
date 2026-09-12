@@ -367,6 +367,9 @@ function adminReplyTicket() {
             if (window.VynxSounds && typeof window.VynxSounds.playSend === 'function') {
                 window.VynxSounds.playSend();
             }
+            if (typeof showMessage === 'function') {
+                showMessage(res.msg || 'Đã gửi phản hồi.', 'success');
+            }
             updateTicketStatus(res.ticket_status);
         } else {
             Swal.fire('Thất bại', res.msg || 'Có lỗi xảy ra', 'error');
