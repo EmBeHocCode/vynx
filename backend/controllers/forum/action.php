@@ -135,10 +135,20 @@ if ($action === 'reaction') {
     } else {
         $emojiValue = null;
     }
-    $targetExists = $targetType === 'post'
-        ? $db->get_row_safe("SELECT id FROM forum_posts WHERE id = ? AND status IN ('published', 'solved')", [$targetId])
-        : $db->get_row_safe('SELECT id FROM forum_comments WHERE id = ? AND is_deleted = 0', [$targetId]);
-    if (!$targetExists) {
+    $target = $targetType === 'post'
+        ? $db->get_row_safe(
+            "SELECT id, user_id, title, id AS post_id FROM forum_posts WHERE id = ? AND status IN ('published', 'solved') LIMIT 1",
+            [$targetId]
+        )
+        : $db->get_row_safe(
+            "SELECT c.id, c.user_id, c.post_id, p.title
+             FROM forum_comments c
+             INNER JOIN forum_posts p ON p.id = c.post_id
+             WHERE c.id = ? AND c.is_deleted = 0 AND p.status IN ('published', 'solved')
+             LIMIT 1",
+            [$targetId]
+        );
+    if (!$target) {
         forum_json_response('error', 'Nội dung không còn tồn tại.');
     }
 
@@ -167,6 +177,31 @@ if ($action === 'reaction') {
             'updated_at' => $now,
         ]);
     }
+
+    if (!$removed && (int)$target['user_id'] !== $userId) {
+        $targetLabel = $targetType === 'post' ? 'bài viết' : 'bình luận';
+        if ($reactionType === 'like') {
+            $notificationTitle = 'Có lượt thích mới';
+            $reactionMessage = 'đã thích ' . $targetLabel;
+        } elseif ($reactionType === 'dislike') {
+            $notificationTitle = 'Có lượt không thích mới';
+            $reactionMessage = 'đã không thích ' . $targetLabel;
+        } else {
+            $notificationTitle = 'Có cảm xúc mới';
+            $reactionMessage = 'đã bày tỏ ' . $emojiValue . ' với ' . $targetLabel;
+        }
+
+        forum_create_notification(
+            $db,
+            (int)$target['user_id'],
+            'reaction',
+            $notificationTitle,
+            $actorName . ' ' . $reactionMessage . ' trong “' . forum_excerpt($target['title'], 90) . '”.',
+            'post',
+            (int)$target['post_id']
+        );
+    }
+
     $counts = $db->get_row_safe(
         "SELECT
             SUM(reaction_type = 'like') AS like_count,

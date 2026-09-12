@@ -15,6 +15,19 @@
         window.alert(message);
     }
 
+    function playSendSound() {
+        if (window.VynxSounds && typeof window.VynxSounds.playSend === 'function') {
+            window.VynxSounds.playSend();
+        }
+    }
+
+    function reloadAfterSend() {
+        playSendSound();
+        window.setTimeout(function () {
+            window.location.reload();
+        }, 160);
+    }
+
     function request(action, values) {
         var body = new URLSearchParams();
         body.set('action', action);
@@ -142,7 +155,7 @@
         form.addEventListener('submit', function (event) {
             event.preventDefault();
             request('comment', formValues(form)).then(function () {
-                window.location.reload();
+                reloadAfterSend();
             }).catch(function (error) { showFeedback(error.message, 'error'); });
         });
     });
@@ -150,7 +163,7 @@
         form.addEventListener('submit', function (event) {
             event.preventDefault();
             request('reply', formValues(form)).then(function () {
-                window.location.reload();
+                reloadAfterSend();
             }).catch(function (error) { showFeedback(error.message, 'error'); });
         });
     });
@@ -159,7 +172,7 @@
         form.addEventListener('submit', function (event) {
             event.preventDefault();
             request('chat', formValues(form)).then(function () {
-                window.location.reload();
+                reloadAfterSend();
             }).catch(function (error) { showFeedback(error.message, 'error'); });
         });
     });

@@ -1,11 +1,13 @@
 <?php
 $notificationButtonClass = $notificationButtonClass ?? 'btn btn-alt-secondary';
 $notificationContext = $notificationContext ?? 'console';
+$notificationUserId = (int)($data_user['id'] ?? 0);
 ?>
 <div class="dropdown vynx-notification-center"
      data-vynx-notifications
      data-notification-endpoint="/model/notifications"
      data-notification-csrf="<?= htmlspecialchars(generate_csrf_token(), ENT_QUOTES, 'UTF-8') ?>"
+     data-notification-user="<?= $notificationUserId ?>"
      data-notification-context="<?= htmlspecialchars($notificationContext, ENT_QUOTES, 'UTF-8') ?>">
     <button type="button" class="<?= htmlspecialchars($notificationButtonClass, ENT_QUOTES, 'UTF-8') ?> vynx-notification-trigger dropdown-toggle"
             data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"

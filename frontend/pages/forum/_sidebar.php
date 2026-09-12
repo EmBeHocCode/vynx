@@ -59,7 +59,7 @@ $currentUser = $forumData['current_user'];
                     }
                     ?>
                     <a class="forum-notification<?= (int)$notification['is_read'] === 0 ? ' is-unread' : '' ?>" href="<?= htmlspecialchars($notificationUrl, ENT_QUOTES, 'UTF-8') ?>">
-                        <i class="<?= ($notification['type'] ?? '') === 'chat' ? 'ri-chat-3-line' : 'ri-notification-3-line' ?>" aria-hidden="true"></i>
+                        <i class="<?= htmlspecialchars(notification_icon($notification['type'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" aria-hidden="true"></i>
                         <span>
                             <strong><?= htmlspecialchars($notification['title'], ENT_QUOTES, 'UTF-8') ?></strong>
                             <small><?= htmlspecialchars($notification['message'], ENT_QUOTES, 'UTF-8') ?></small>

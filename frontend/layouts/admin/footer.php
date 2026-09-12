@@ -27,6 +27,7 @@ if (!@$user || $data_user['level'] != 'admin') {
 <script src="/assets/back-end/js/simple-notify.min.js"></script>
 <script src="/assets/back-end/js/chart.js/chart.min.js"></script>
 <script src="/assets/js/custom-cursor.js?v=<?= time() ?>"></script>
+<script src="/assets/js/ui-sounds.js?v=<?= is_file(realpath($_SERVER['DOCUMENT_ROOT']) . '/frontend/public/assets/js/ui-sounds.js') ? filemtime(realpath($_SERVER['DOCUMENT_ROOT']) . '/frontend/public/assets/js/ui-sounds.js') : time() ?>"></script>
 <script src="/assets/js/notifications.js?v=<?= time() ?>"></script>
 <script>Dashmix.helpersOnLoad(['js-flatpickr', 'jq-datepicker', 'jq-maxlength', 'jq-select2', 'jq-rangeslider', 'jq-masked-inputs', 'jq-pw-strength']);</script>
 </body>

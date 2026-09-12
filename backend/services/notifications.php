@@ -81,6 +81,7 @@ function notification_icon($type)
         'chat' => 'ri-chat-3-line',
         'comment' => 'ri-message-2-line',
         'reply' => 'ri-reply-line',
+        'reaction' => 'ri-emotion-happy-line',
         'promotion' => 'ri-price-tag-3-line',
         'billing' => 'ri-bank-card-line',
     ];
@@ -94,7 +95,7 @@ function notification_counts($db, $userId)
         "SELECT
             COUNT(*) AS `total`,
             SUM(`type` IN ('ticket_message', 'ticket_reply')) AS `ticket`,
-            SUM(`type` IN ('chat', 'comment', 'reply')) AS `forum`
+            SUM(`type` IN ('chat', 'comment', 'reply', 'reaction')) AS `forum`
          FROM `forum_notifications`
          WHERE `user_id` = ? AND `is_read` = 0",
         [(int)$userId]

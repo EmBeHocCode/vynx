@@ -405,6 +405,9 @@
                     writeStorage(ticketKey, ticketId);
                 }
                 appendReply(result.reply);
+                if (window.VynxSounds && typeof window.VynxSounds.playSend === 'function') {
+                    window.VynxSounds.playSend();
+                }
                 markConversationSeen();
                 updateTicketLink();
                 textarea.value = '';

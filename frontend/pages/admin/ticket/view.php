@@ -348,6 +348,9 @@ function adminReplyTicket() {
         if(res.status == 'success') {
             $('#tk_reply').val('');
             appendTicketReply(res.reply);
+            if (window.VynxSounds && typeof window.VynxSounds.playSend === 'function') {
+                window.VynxSounds.playSend();
+            }
             updateTicketStatus(res.ticket_status);
         } else {
             Swal.fire('Thất bại', res.msg || 'Có lỗi xảy ra', 'error');

@@ -41,6 +41,7 @@
     <script src="/assets/js/icon/custom-font.js"></script>
     <script src="/assets/js/plugins/feather.min.js"></script>
     <script src="/assets/js/script.js?v=<?= time() ?>"></script>
+    <script src="/assets/js/ui-sounds.js?v=<?= is_file(realpath($_SERVER['DOCUMENT_ROOT']) . '/frontend/public/assets/js/ui-sounds.js') ? filemtime(realpath($_SERVER['DOCUMENT_ROOT']) . '/frontend/public/assets/js/ui-sounds.js') : time() ?>"></script>
     <script src="/assets/js/notifications.js?v=<?= time() ?>"></script>
 </body>
 </html>

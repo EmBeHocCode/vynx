@@ -182,6 +182,9 @@ function createTicket() {
         csrf_token: csrf_token
     }, function(res) {
         if(res.status == 'success') {
+            if (window.VynxSounds && typeof window.VynxSounds.playSend === 'function') {
+                window.VynxSounds.playSend();
+            }
             Swal.fire('Thành công', res.msg, 'success').then(() => location.reload());
         } else {
             Swal.fire('Thất bại', res.msg || 'Có lỗi xảy ra', 'error');
