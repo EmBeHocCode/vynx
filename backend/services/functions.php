@@ -259,13 +259,18 @@ function custom_round($number,$intnumbeintnumber) {
 }
 function check_img($img)
 {
-    $filename = $_FILES[$img]['name'];
-    $ext = explode(".", $filename);
-    $ext = end($ext);
-    $arr_type = ['jpg', 'jpeg', 'png', 'gif'];
-    if (in_array($ext, $arr_type)) {
-        return true;
+    $file = $_FILES[$img] ?? null;
+    if (
+        !is_array($file)
+        || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK
+        || empty($file['name'])
+    ) {
+        return false;
     }
+
+    $ext = strtolower(pathinfo((string)$file['name'], PATHINFO_EXTENSION));
+    $arr_type = ['jpg', 'jpeg', 'png', 'gif'];
+    return in_array($ext, $arr_type, true);
 }
 function parse_order_id($des, $memo)
 {
