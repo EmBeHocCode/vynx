@@ -50,7 +50,7 @@ if (isset($_GET['code'])) {
                     setcookie('remember_me', $token, time() + (30 * 24 * 60 * 60), '/', '', true, true);
                 }
                 $session->send(getRowRealtime('users',$user_id,'username'));
-                new Redirect('/policies/consent?next=/home');
+                new Redirect('/home');
             } else {
                 die(JsonMsg('error', 'Hệ thống lỗi rồi, inbox admin đi nào'));
             }
@@ -73,7 +73,7 @@ if (isset($_GET['code'])) {
                 setcookie('remember_me', $token, time() + (30 * 24 * 60 * 60), '/', '', true, true);
             }
             $session->send($user['username']);
-            new Redirect(legal_user_has_current_acceptances($db, (int)$user['id']) ? '/home' : '/policies/consent?next=/home');
+            new Redirect('/home');
         }
     } else {
         new Redirect($client->createAuthUrl());

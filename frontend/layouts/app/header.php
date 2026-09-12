@@ -1,8 +1,42 @@
 <?php
-if (!empty($user) && !empty($data_user) && !legal_user_has_current_acceptances($db, (int)$data_user['id'])) {
-    $requestedPath = (string)($_SERVER['REQUEST_URI'] ?? '/home');
-    header('Location: /policies/consent?next=' . rawurlencode(legal_safe_redirect($requestedPath)));
-    exit;
+$consolePolicyDocuments = [];
+$consolePolicyRequiresPersistence = false;
+$consolePolicySignature = '';
+$consolePolicySessionNonce = '';
+$consolePolicyChallenge = '';
+$consolePolicyNextPath = legal_safe_redirect((string)($_SERVER['REQUEST_URI'] ?? '/home'));
+
+if (!empty($user) && !empty($data_user)) {
+    $consolePolicyDocuments = legal_get_active_documents($db, ['terms', 'privacy']);
+    $consolePolicyRequiresPersistence = !legal_user_has_current_acceptances($db, (int)$data_user['id']);
+
+    if (empty($_SESSION['legal_console_session_nonce'])) {
+        $_SESSION['legal_console_session_nonce'] = bin2hex(random_bytes(16));
+    }
+    $consolePolicySessionNonce = (string)$_SESSION['legal_console_session_nonce'];
+
+    $consolePolicySignatureParts = [];
+    foreach ($consolePolicyDocuments as $consolePolicyDocument) {
+        $consolePolicySignatureParts[] = (string)$consolePolicyDocument['id']
+            . ':' . (string)$consolePolicyDocument['version']
+            . ':' . (string)$consolePolicyDocument['content_hash'];
+    }
+    $consolePolicySignature = hash('sha256', implode('|', $consolePolicySignatureParts));
+
+    $consolePolicyChallenge = bin2hex(random_bytes(16));
+    $consolePolicyChallenges = is_array($_SESSION['legal_console_challenges'] ?? null)
+        ? $_SESSION['legal_console_challenges']
+        : [];
+    $challengeCutoff = microtime(true) - 600;
+    $consolePolicyChallenges = array_filter(
+        $consolePolicyChallenges,
+        static fn($startedAt): bool => (float)$startedAt >= $challengeCutoff
+    );
+    if (count($consolePolicyChallenges) >= 20) {
+        $consolePolicyChallenges = array_slice($consolePolicyChallenges, -19, null, true);
+    }
+    $consolePolicyChallenges[$consolePolicyChallenge] = microtime(true);
+    $_SESSION['legal_console_challenges'] = $consolePolicyChallenges;
 }
 ?>
 <!DOCTYPE html>
@@ -1418,6 +1452,8 @@ if (!empty($user) && !empty($data_user) && !legal_user_has_current_acceptances($
 
 <!-- Vynx shadcn-compatible design foundation (preset b7948NP8ue) -->
 <link rel="stylesheet" href="/assets/css/vynx-shadcn.css?v=<?= time() ?>">
+<link rel="stylesheet" href="/assets/css/console-legal-consent.css?v=<?= time() ?>">
+<script src="/assets/js/console-legal-consent.js?v=<?= time() ?>" defer></script>
 
 <?php if (!empty($pageStyles) && is_array($pageStyles)) : ?>
     <?php foreach ($pageStyles as $pageStyle) : ?>
@@ -1433,6 +1469,78 @@ if (!empty($user) && !empty($data_user) && !legal_user_has_current_acceptances($
   </head>
   <body data-pc-preset="preset-1" data-pc-sidebar-theme="dark" data-pc-sidebar-caption="true" data-pc-direction="ltr" data-pc-theme="dark">
   <div id="fui-toast"></div>  
+  <?php if (!empty($user) && !empty($data_user) && count($consolePolicyDocuments) === 2) : ?>
+  <div
+      class="vynx-console-policy-gate"
+      data-console-policy-gate
+      data-session-nonce="<?= htmlspecialchars($consolePolicySessionNonce, ENT_QUOTES, 'UTF-8') ?>"
+      data-policy-signature="<?= htmlspecialchars($consolePolicySignature, ENT_QUOTES, 'UTF-8') ?>"
+      data-requires-persistence="<?= $consolePolicyRequiresPersistence ? 'true' : 'false' ?>"
+      aria-hidden="true"
+      hidden
+  >
+      <div class="vynx-console-policy-backdrop" aria-hidden="true"></div>
+      <section
+          class="vynx-console-policy-dialog"
+          data-policy-dialog
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="vynx-policy-title"
+          aria-describedby="vynx-policy-description"
+          tabindex="-1"
+      >
+          <header class="vynx-console-policy-header">
+              <span class="vynx-console-policy-icon" aria-hidden="true"><i class="ri-shield-check-line"></i></span>
+              <div>
+                  <span class="vynx-console-policy-kicker">Trước khi vào Console</span>
+                  <h1 class="vynx-console-policy-title" id="vynx-policy-title">Xác nhận chính sách Vynx</h1>
+              </div>
+          </header>
+
+          <div class="vynx-console-policy-body">
+              <p class="vynx-console-policy-intro" id="vynx-policy-description">
+                  Vynx dành 5 giây để bạn mở và xem nội dung. Đọc kỹ giúp bạn hiểu quyền lợi, thanh toán, thời hạn dữ liệu và phạm vi hỗ trợ trước khi sử dụng Console.
+              </p>
+
+              <div class="vynx-console-policy-documents">
+                  <?php foreach ($consolePolicyDocuments as $consolePolicyDocument) : ?>
+                  <a class="vynx-console-policy-document" href="/policies/<?= htmlspecialchars((string)$consolePolicyDocument['slug'], ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener">
+                      <span>
+                          <strong><?= htmlspecialchars((string)$consolePolicyDocument['title'], ENT_QUOTES, 'UTF-8') ?></strong>
+                          <small>Phiên bản <?= htmlspecialchars((string)$consolePolicyDocument['version'], ENT_QUOTES, 'UTF-8') ?></small>
+                      </span>
+                      <i class="ri-external-link-line" aria-hidden="true"></i>
+                  </a>
+                  <?php endforeach; ?>
+              </div>
+
+              <div class="vynx-console-policy-wait" data-policy-wait role="status" aria-live="polite">
+                  <i class="ri-time-line" aria-hidden="true"></i>
+                  <span data-policy-wait-text>Checkbox sẽ mở sau <strong><span data-policy-countdown>5</span> giây</strong>.</span>
+              </div>
+              <div class="vynx-console-policy-error" data-policy-error role="alert" tabindex="-1" hidden></div>
+          </div>
+
+          <form class="vynx-console-policy-footer" data-policy-form action="/model/legal/accept" method="post">
+              <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
+              <input type="hidden" name="next" value="<?= htmlspecialchars($consolePolicyNextPath, ENT_QUOTES, 'UTF-8') ?>">
+              <input type="hidden" name="context" value="console_entry">
+              <input type="hidden" name="response_mode" value="json">
+              <input type="hidden" name="challenge_token" value="<?= htmlspecialchars($consolePolicyChallenge, ENT_QUOTES, 'UTF-8') ?>">
+
+              <label class="vynx-console-policy-check" for="vynx-console-policy-checkbox">
+                  <input id="vynx-console-policy-checkbox" data-policy-checkbox type="checkbox" name="accept_policies" value="1" disabled required>
+                  <span>Tôi xác nhận đã có cơ hội đọc <a href="/policies/terms" target="_blank" rel="noopener">Điều khoản sử dụng</a> và <a href="/policies/privacy" target="_blank" rel="noopener">Chính sách bảo mật</a>.</span>
+              </label>
+
+              <button class="vynx-console-policy-submit" data-policy-submit type="submit" disabled>
+                  <span data-policy-submit-label>Chờ 5 giây</span>
+                  <i class="ri-arrow-right-line" aria-hidden="true"></i>
+              </button>
+          </form>
+      </section>
+  </div>
+  <?php endif; ?>
   <script>
   function showMessage(message, type = 'info') { 
       if (typeof FuiToast === 'undefined') { console.error('FuiToast chưa load'); return; } 

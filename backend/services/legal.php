@@ -291,6 +291,14 @@ function legal_record_acceptances(
                 'SELECT `id` FROM `legal_acceptances` WHERE `user_id` = ? AND `document_id` = ? LIMIT 1',
                 [$userId, (int)$document['id']]
             );
+        } elseif ($context === 'console_entry') {
+            $alreadyAccepted = (bool)$db->get_row_safe(
+                "SELECT `id` FROM `legal_acceptances`
+                 WHERE `user_id` = ? AND `document_id` = ? AND `context` = 'console_entry'
+                   AND `accepted_at` >= DATE_SUB(NOW(), INTERVAL 24 HOUR)
+                 LIMIT 1",
+                [$userId, (int)$document['id']]
+            );
         }
 
         if ($alreadyAccepted) {

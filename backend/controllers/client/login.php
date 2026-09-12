@@ -76,13 +76,10 @@ if (empty($username)) {
 
     }
     $session->send($username);
-    $redirect = legal_user_has_current_acceptances($db, (int)$users['id'])
-        ? '/home'
-        : '/policies/consent?next=/home';
     echo json_encode([
         'status' => 'success',
         'msg' => 'Đăng nhập thành công!',
-        'redirect' => $redirect,
+        'redirect' => '/home',
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     
 }
