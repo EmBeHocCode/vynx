@@ -65,8 +65,8 @@
     }
 
     function reloadAfterSend(message) {
-        showFeedback(message || 'Đã gửi thành công.', 'success');
         playSendSound();
+        showFeedback(message || 'Đã gửi thành công.', 'success');
         window.setTimeout(function () {
             window.location.reload();
         }, 650);
@@ -375,8 +375,8 @@
             if (!beginFormSubmit(form)) return;
             request('chat', formValues(form)).then(function (data) {
                 if (Number(data.conversation_id) > 0) conversationId = Number(data.conversation_id);
-                appendChatMessage(data.message);
                 playSendSound();
+                appendChatMessage(data.message);
                 showFeedback(data.msg || 'Tin nhắn đã được gửi.', 'success');
                 form.reset();
                 var conversationInput = form.querySelector('input[name="conversation_id"]');

@@ -421,14 +421,14 @@
                 guest_name: identity.name,
                 guest_email: identity.email
             }).then(function (result) {
+                if (window.VynxSounds && typeof window.VynxSounds.playSend === 'function') {
+                    window.VynxSounds.playSend();
+                }
                 if (result.ticket_id && result.ticket_id !== ticketId) {
                     ticketId = Number(result.ticket_id);
                     writeStorage(ticketKey, ticketId);
                 }
                 appendReply(result.reply);
-                if (window.VynxSounds && typeof window.VynxSounds.playSend === 'function') {
-                    window.VynxSounds.playSend();
-                }
                 setNotice(result.msg || 'Tin nhắn đã được gửi.', 'success');
                 markConversationSeen();
                 updateTicketLink();

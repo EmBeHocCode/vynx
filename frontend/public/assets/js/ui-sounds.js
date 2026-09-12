@@ -8,13 +8,18 @@
         notification: createAudio('/assets/sound/notification.mp3', 0.65)
     };
     var pending = { send: false, notification: false };
-    var unlocked = false;
 
     function createAudio(source, volume) {
         if (typeof window.Audio !== 'function') return null;
         var audio = new window.Audio(source);
         audio.preload = 'auto';
         audio.volume = volume;
+        audio.setAttribute('playsinline', '');
+        try {
+            audio.load();
+        } catch (error) {
+            // Trình duyệt sẽ tự tải khi play nếu preload chưa khả dụng.
+        }
         return audio;
     }
 
@@ -53,46 +58,9 @@
         }));
     }
 
-    function prime(audio) {
-        if (!audio) return Promise.resolve();
-        var previousMuted = audio.muted;
-        audio.muted = true;
-        audio.currentTime = 0;
-
-        try {
-            var result = audio.play();
-            if (!result || typeof result.then !== 'function') {
-                audio.pause();
-                audio.currentTime = 0;
-                audio.muted = previousMuted;
-                return Promise.resolve();
-            }
-
-            return result.catch(function () {
-                return null;
-            }).then(function () {
-                audio.pause();
-                audio.currentTime = 0;
-                audio.muted = previousMuted;
-            });
-        } catch (error) {
-            audio.muted = previousMuted;
-            return Promise.resolve();
-        }
-    }
-
     function unlockAndFlush() {
-        if (unlocked) {
-            if (pending.send) play('send');
-            if (pending.notification) play('notification');
-            return;
-        }
-
-        Promise.all([prime(sounds.send), prime(sounds.notification)]).then(function () {
-            unlocked = true;
-            if (pending.send) play('send');
-            if (pending.notification) play('notification');
-        });
+        if (pending.send) play('send');
+        if (pending.notification) play('notification');
     }
 
     document.addEventListener('pointerdown', unlockAndFlush, { passive: true });

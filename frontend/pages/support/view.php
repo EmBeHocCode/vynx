@@ -263,11 +263,11 @@ function replyTicket() {
         csrf_token: csrf_token
     }, function(res) {
         if(res.status == 'success') {
-            $('#tk_reply').val('');
-            appendTicketReply(res.reply);
             if (window.VynxSounds && typeof window.VynxSounds.playSend === 'function') {
                 window.VynxSounds.playSend();
             }
+            $('#tk_reply').val('');
+            appendTicketReply(res.reply);
             if (typeof showMessage === 'function') {
                 showMessage(res.msg || 'Đã gửi phản hồi.', 'success');
             }
