@@ -2,6 +2,7 @@
     'use strict';
 
     var root = document.documentElement;
+    var cursorDisplayScale = 0.75;
     var scriptUrl = document.currentScript && document.currentScript.src
         ? document.currentScript.src
         : window.location.href;
@@ -600,8 +601,8 @@
             }
 
             cursorImage.src = asset.url;
-            hotspotX = asset.hotspot[0];
-            hotspotY = asset.hotspot[1];
+            hotspotX = asset.hotspot[0] * cursorDisplayScale;
+            hotspotY = asset.hotspot[1] * cursorDisplayScale;
             queueRender();
         }
 

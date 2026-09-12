@@ -1,22 +1,22 @@
 (function () {
     'use strict';
 
-    var DEFAULT_STORAGE_KEY = 'vynx-console-policy-ack';
+    var STORAGE_KEY = 'vynx-console-policy-ack';
     var ACK_LIFETIME_MS = 24 * 60 * 60 * 1000;
     var WAIT_SECONDS = 5;
 
-    function readAcknowledgement(storageKey) {
+    function readAcknowledgement() {
         try {
-            var value = window.sessionStorage.getItem(storageKey);
+            var value = window.sessionStorage.getItem(STORAGE_KEY);
             return value ? JSON.parse(value) : null;
         } catch (error) {
             return null;
         }
     }
 
-    function saveAcknowledgement(gate, storageKey) {
+    function saveAcknowledgement(gate) {
         try {
-            window.sessionStorage.setItem(storageKey, JSON.stringify({
+            window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
                 nonce: gate.dataset.sessionNonce,
                 signature: gate.dataset.policySignature,
                 expiresAt: Date.now() + ACK_LIFETIME_MS
@@ -24,13 +24,6 @@
         } catch (error) {
             // The modal still protects the current navigation when storage is unavailable.
         }
-    }
-
-    function isReloadNavigation() {
-        var entries = typeof performance.getEntriesByType === 'function'
-            ? performance.getEntriesByType('navigation')
-            : [];
-        return entries.length > 0 && entries[0].type === 'reload';
     }
 
     function isAcknowledgementCurrent(gate, acknowledgement) {
@@ -62,9 +55,6 @@
         var waitBox = gate.querySelector('[data-policy-wait]');
         var form = gate.querySelector('[data-policy-form]');
         var errorBox = gate.querySelector('[data-policy-error]');
-        var mode = gate.dataset.policyMode || 'console';
-        var storageKey = gate.dataset.storageKey || DEFAULT_STORAGE_KEY;
-        var readyLabel = gate.dataset.readyLabel || 'Xác nhận và vào Console';
         var remaining = WAIT_SECONDS;
 
         gate.hidden = false;
@@ -75,7 +65,7 @@
 
         function renderCountdown() {
             countdown.textContent = String(remaining);
-            submitLabel.textContent = remaining > 0 ? 'Chờ ' + remaining + ' giây' : readyLabel;
+            submitLabel.textContent = remaining > 0 ? 'Chờ ' + remaining + ' giây' : 'Xác nhận và vào Console';
         }
 
         renderCountdown();
@@ -102,15 +92,6 @@
             event.preventDefault();
             if (checkbox.disabled || !checkbox.checked) return;
 
-            if (mode === 'guest') {
-                saveAcknowledgement(gate, storageKey);
-                setPageInert(gate, false);
-                document.body.classList.remove('vynx-policy-locked');
-                gate.setAttribute('aria-hidden', 'true');
-                gate.remove();
-                return;
-            }
-
             submit.disabled = true;
             submit.setAttribute('aria-busy', 'true');
             submitLabel.textContent = 'Đang lưu xác nhận...';
@@ -131,7 +112,7 @@
                     });
                 })
                 .then(function (data) {
-                    saveAcknowledgement(gate, storageKey);
+                    saveAcknowledgement(gate);
                     setPageInert(gate, false);
                     document.body.classList.remove('vynx-policy-locked');
                     gate.setAttribute('aria-hidden', 'true');
@@ -182,10 +163,9 @@
         var gate = document.querySelector('[data-console-policy-gate]');
         if (!gate) return;
 
-        var storageKey = gate.dataset.storageKey || DEFAULT_STORAGE_KEY;
-        var acknowledgement = readAcknowledgement(storageKey);
+        var acknowledgement = readAcknowledgement();
         var requiresPersistence = gate.dataset.requiresPersistence === 'true';
-        var shouldShow = requiresPersistence || isReloadNavigation() || !isAcknowledgementCurrent(gate, acknowledgement);
+        var shouldShow = requiresPersistence || !isAcknowledgementCurrent(gate, acknowledgement);
 
         if (!shouldShow) {
             gate.remove();

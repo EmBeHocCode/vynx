@@ -100,7 +100,6 @@ if (isset($_GET['registered']) && $_GET['registered'] === '1' && !empty($_SESSIO
     <script src="/assets/js/theme.js?v=<?= time() ?>"></script>
     <link rel="stylesheet" href="/assets/css/vynx-shadcn.css?v=<?= time() ?>" />
     <link rel="stylesheet" href="/assets/css/custom-cursor.css?v=<?= time() ?>" />
-    <link rel="stylesheet" href="/assets/css/console-legal-consent.css?v=<?= time() ?>" />
 </head>
 <body>
 
@@ -285,8 +284,6 @@ $(document).ready(function() {
 });
 </script>
 
-<?php require realpath($_SERVER['DOCUMENT_ROOT']) . '/frontend/layouts/legal/guest-policy-gate.php'; ?>
-<script src="/assets/js/console-legal-consent.js?v=<?= time() ?>"></script>
 <script src="/assets/js/custom-cursor.js?v=<?= time() ?>"></script>
 </body>
 </html>

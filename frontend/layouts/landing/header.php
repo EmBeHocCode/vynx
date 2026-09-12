@@ -44,7 +44,6 @@
     <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.css" rel="stylesheet">
     <link rel="stylesheet" href="<?= htmlspecialchars($landingUrl('/assets/css/landing.css'), ENT_QUOTES, 'UTF-8') ?>?v=<?= $landingCssVersion ?>">
-    <link rel="stylesheet" href="<?= htmlspecialchars($landingUrl('/assets/css/console-legal-consent.css'), ENT_QUOTES, 'UTF-8') ?>?v=<?= time() ?>">
     <?php foreach (($landingExtraStylesheets ?? []) as $stylesheet) : ?>
     <link rel="stylesheet" href="<?= htmlspecialchars($stylesheet['href'], ENT_QUOTES, 'UTF-8') ?>?v=<?= htmlspecialchars((string)$stylesheet['version'], ENT_QUOTES, 'UTF-8') ?>">
     <?php endforeach; ?>

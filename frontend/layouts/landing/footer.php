@@ -108,6 +108,5 @@
     </div>
 
     <script src="<?= htmlspecialchars($landingUrl('/assets/js/landing.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= $landingJsVersion ?>"></script>
-    <script src="<?= htmlspecialchars($landingUrl('/assets/js/console-legal-consent.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= time() ?>"></script>
 </body>
 </html>

@@ -1476,7 +1476,6 @@ if (!empty($user) && !empty($data_user)) {
       data-session-nonce="<?= htmlspecialchars($consolePolicySessionNonce, ENT_QUOTES, 'UTF-8') ?>"
       data-policy-signature="<?= htmlspecialchars($consolePolicySignature, ENT_QUOTES, 'UTF-8') ?>"
       data-requires-persistence="<?= $consolePolicyRequiresPersistence ? 'true' : 'false' ?>"
-      data-ready-label="Xác nhận và vào Console"
       aria-hidden="true"
       hidden
   >
