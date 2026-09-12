@@ -138,6 +138,15 @@ if (!$ticket) {
     }
 }
 
+if ($action === 'mark_read') {
+    if ($ticket && $isAuthenticated) {
+        notification_mark_related_read($db, $userId, 'ticket', (int)$ticket['id'], ['ticket_reply']);
+    }
+    support_chat_respond('success', 'Đã đánh dấu hội thoại là đã đọc.', [
+        'ticket_id' => $ticket ? (int)$ticket['id'] : null,
+    ]);
+}
+
 if ($action === 'bootstrap' || $action === 'fetch') {
     if (!$ticket) {
         support_chat_respond('success', 'Sẵn sàng hỗ trợ.', [
@@ -150,6 +159,9 @@ if ($action === 'bootstrap' || $action === 'fetch') {
     }
 
     $lastId = $action === 'fetch' ? max(0, (int)($_POST['last_id'] ?? 0)) : 0;
+    if ($isAuthenticated && !empty($_POST['mark_read'])) {
+        notification_mark_related_read($db, $userId, 'ticket', (int)$ticket['id'], ['ticket_reply']);
+    }
     support_chat_respond('success', 'Đã tải hội thoại.', [
         'ticket_id' => (int)$ticket['id'],
         'ticket_status' => (string)$ticket['status'],
@@ -226,6 +238,19 @@ $db->update_safe('tbl_tickets', [
     'status' => 'open',
     'updated_at' => date('Y-m-d H:i:s'),
 ], '`id` = ?', [(int)$ticket['id']]);
+
+$senderLabel = $isAuthenticated
+    ? trim((string)($data_user['name'] ?: $data_user['username']))
+    : ($guestName !== '' ? $guestName : 'Khách truy cập');
+notification_create_for_admins(
+    $db,
+    'ticket_message',
+    'Tin nhắn hỗ trợ mới #' . (int)$ticket['id'],
+    $senderLabel . ': ' . notification_excerpt($safeMessage, 120),
+    'ticket',
+    (int)$ticket['id'],
+    $isAuthenticated ? $userId : 0
+);
 
 $recentSends[] = time();
 $_SESSION['landing_support_chat_sends'] = $recentSends;

@@ -8,6 +8,10 @@ if (!$ticket) {
     die("Ticket không tồn tại.");
 }
 
+if (!empty($data_user['id']) && ($data_user['level'] ?? '') === 'admin') {
+    notification_mark_related_read($db, (int)$data_user['id'], 'ticket', $id, ['ticket_message']);
+}
+
 $title = "Chi tiết Ticket #" . $ticket['id'] . " - " . htmlspecialchars($ticket['subject']);
 $pageStyles = ['/assets/css/ticket-chat.css?v=' . time()];
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');

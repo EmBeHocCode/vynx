@@ -34,6 +34,8 @@ if (!$post) {
     exit;
 }
 
+notification_mark_related_read($db, (int)$data_user['id'], 'post', $postId, ['comment', 'reply']);
+
 $db->query_safe('UPDATE forum_posts SET view_count = view_count + 1 WHERE id = ?', [$postId]);
 $post['view_count'] = (int)$post['view_count'] + 1;
 $post['author_display'] = forum_display_name($post);

@@ -41,6 +41,7 @@ if (!@$user || $data_user['level'] != 'admin') {
     <script src="/assets/js/theme.js?v=<?= time() ?>"></script>
     <link rel="stylesheet" href="/assets/css/vynx-shadcn.css?v=<?= time() ?>">
     <link rel="stylesheet" href="/assets/css/admin-console.css?v=<?= time() ?>">
+    <link rel="stylesheet" href="/assets/css/notifications.css?v=<?= time() ?>">
     <link rel="stylesheet" href="/assets/css/custom-cursor.css?v=<?= time() ?>">
     <?php if (!empty($pageStyles) && is_array($pageStyles)) : ?>
         <?php foreach ($pageStyles as $pageStyle) : ?>
@@ -678,6 +679,13 @@ if (!@$user || $data_user['level'] != 'admin') {
                     <a href="/" type="button" class="btn btn-alt-secondary d-none d-sm-inline-block" target="_blank">
                         <i class="fa fa-globe me-1"></i> Trang chủ
                     </a>
+
+                    <?php
+                    $notificationButtonClass = 'btn btn-alt-secondary';
+                    $notificationContext = 'admin';
+                    require realpath($_SERVER['DOCUMENT_ROOT']) . '/frontend/components/notification-bell.php';
+                    unset($notificationButtonClass, $notificationContext);
+                    ?>
                     
                     <!-- User Dropdown -->
                     <div class="dropdown d-inline-block ms-2">

@@ -12,6 +12,8 @@ if (!$ticket) {
     die("Ticket không tồn tại hoặc bạn không có quyền xem.");
 }
 
+notification_mark_related_read($db, (int)$data_user['id'], 'ticket', $id, ['ticket_reply']);
+
 $title = "Hỗ trợ #" . $ticket['id'];
 $pageStyles = ['/assets/css/ticket-chat.css?v=' . time()];
 require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.php');

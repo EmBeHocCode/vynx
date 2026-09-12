@@ -90,6 +90,18 @@ if ($action == 'reply') {
         'updated_at' => date('Y-m-d H:i:s')
     ], " `id` = '$ticket_id' ");
 
+    if ((int)($ticket['user_id'] ?? 0) > 0 && (int)$ticket['user_id'] !== (int)$data_user['id']) {
+        notification_create(
+            $db,
+            (int)$ticket['user_id'],
+            'ticket_reply',
+            'Ticket #' . $ticket_id . ' đã được phản hồi',
+            ($data_user['name'] ?: $data_user['username']) . ': ' . notification_excerpt($message, 120),
+            'ticket',
+            $ticket_id
+        );
+    }
+
     // Send email notification to user
     if ($db->site('pass_email_smtp') != '' && $db->site('email_smtp') != '') {
         $tk_user = $db->get_row("SELECT * FROM `users` WHERE `id` = '{$ticket['user_id']}'");
@@ -125,6 +137,7 @@ if ($action == 'reply') {
     die(JsonMsg('success', 'Đã đóng ticket thành công!'));
 } elseif ($action == 'fetch') {
     $last_id = (int)($_POST['last_id'] ?? 0);
+    notification_mark_related_read($db, (int)$data_user['id'], 'ticket', $ticket_id, ['ticket_message']);
     $latest_ticket = $db->get_row("SELECT * FROM `tbl_tickets` WHERE `id` = '$ticket_id'");
     $replies = $db->get_list("SELECT r.*, u.username, u.name, u.avatar, u.level, t.guest_name FROM `tbl_ticket_replies` r INNER JOIN `tbl_tickets` t ON t.id = r.ticket_id LEFT JOIN `users` u ON u.id = r.user_id WHERE r.`ticket_id` = '$ticket_id' AND r.`id` > '$last_id' ORDER BY r.`id` ASC");
     $payload = [];

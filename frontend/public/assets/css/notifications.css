@@ -1,0 +1,300 @@
+.vynx-notification-center {
+    position: relative;
+    display: inline-flex;
+}
+
+.vynx-notification-trigger {
+    position: relative;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+}
+
+.vynx-notification-trigger::after {
+    display: none !important;
+}
+
+.vynx-notification-trigger > i {
+    font-size: 1.2rem;
+}
+
+.vynx-notification-badge {
+    position: absolute;
+    top: -4px;
+    right: -6px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border: 2px solid var(--card, var(--bs-body-bg, #fff));
+    border-radius: 999px;
+    background: var(--primary, #e11d48);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 14px;
+    text-align: center;
+    white-space: nowrap;
+    box-sizing: border-box;
+}
+
+.vynx-notification-menu {
+    width: min(390px, calc(100vw - 24px));
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--border, var(--bs-border-color, #e5e7eb));
+    border-radius: 12px;
+    background: var(--card, var(--bs-body-bg, #fff));
+    color: var(--foreground, var(--bs-body-color, #18181b));
+    box-shadow: 0 14px 36px rgb(15 23 42 / 14%);
+}
+
+.vynx-notification-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 66px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border, var(--bs-border-color, #e5e7eb));
+}
+
+.vynx-notification-header > span {
+    display: grid;
+    min-width: 0;
+}
+
+.vynx-notification-header strong {
+    color: inherit;
+    font-size: 0.93rem;
+}
+
+.vynx-notification-header small,
+.vynx-notification-empty span,
+.vynx-notification-time,
+.vynx-notification-message {
+    color: var(--muted-foreground, var(--bs-secondary-color, #71717a));
+}
+
+.vynx-notification-header small {
+    margin-top: 2px;
+    font-size: 0.72rem;
+}
+
+.vynx-notification-read-all,
+.vynx-notification-mark-read {
+    border: 0;
+    background: transparent;
+    color: var(--primary, #e11d48);
+    font: inherit;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.vynx-notification-read-all {
+    padding: 7px 8px;
+    border-radius: 7px;
+    font-size: 0.75rem;
+}
+
+.vynx-notification-read-all:hover,
+.vynx-notification-read-all:focus-visible,
+.vynx-notification-mark-read:hover,
+.vynx-notification-mark-read:focus-visible {
+    background: color-mix(in srgb, var(--primary, #e11d48) 11%, transparent);
+    outline: none;
+}
+
+.vynx-notification-list {
+    max-height: min(440px, calc(100vh - 120px));
+    overflow-y: auto;
+}
+
+.vynx-notification-item {
+    position: relative;
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 12px 12px 12px 14px;
+    border-bottom: 1px solid var(--border, var(--bs-border-color, #e5e7eb));
+}
+
+.vynx-notification-item:last-child {
+    border-bottom: 0;
+}
+
+.vynx-notification-item.is-unread {
+    background: color-mix(in srgb, var(--primary, #e11d48) 7%, transparent);
+}
+
+.vynx-notification-item.is-unread::before {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: 18px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--primary, #e11d48);
+}
+
+.vynx-notification-icon {
+    display: inline-flex;
+    width: 34px;
+    height: 34px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--primary, #e11d48) 12%, transparent);
+    color: var(--primary, #e11d48);
+    font-size: 1rem;
+}
+
+.vynx-notification-link {
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+}
+
+.vynx-notification-link strong,
+.vynx-notification-message,
+.vynx-notification-time {
+    display: block;
+}
+
+.vynx-notification-link strong {
+    overflow: hidden;
+    font-size: 0.82rem;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vynx-notification-message {
+    display: -webkit-box;
+    margin-top: 3px;
+    overflow: hidden;
+    font-size: 0.75rem;
+    line-height: 1.35;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.vynx-notification-time {
+    margin-top: 5px;
+    font-size: 0.68rem;
+}
+
+.vynx-notification-mark-read {
+    align-self: start;
+    padding: 4px 6px;
+    border-radius: 6px;
+    font-size: 0.67rem;
+}
+
+.vynx-notification-empty {
+    display: grid;
+    place-items: center;
+    gap: 4px;
+    padding: 34px 18px;
+    text-align: center;
+}
+
+.vynx-notification-empty > i {
+    margin-bottom: 4px;
+    color: var(--muted-foreground, #71717a);
+    font-size: 1.5rem;
+}
+
+.vynx-notification-empty strong {
+    font-size: 0.82rem;
+}
+
+.vynx-notification-empty span {
+    font-size: 0.74rem;
+}
+
+.vynx-notification-menu-dot,
+.landing-support-unread-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    flex: 0 0 8px;
+    margin-left: auto;
+    border-radius: 50%;
+    background: var(--primary, #e11d48);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary, #e11d48) 16%, transparent);
+    animation: vynx-unread-pulse 1.5s ease-in-out infinite;
+}
+
+.forum-conversation-list b {
+    animation: vynx-unread-pulse 1.5s ease-in-out infinite;
+}
+
+.vynx-notification-menu-count {
+    min-width: 18px;
+    height: 18px;
+    margin-left: 7px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--primary, #e11d48);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 18px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.vynx-visually-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
+@keyframes vynx-unread-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.42; transform: scale(0.78); }
+}
+
+html.dark .vynx-notification-menu,
+html.dark-mode .vynx-notification-menu,
+[data-theme="dark"] .vynx-notification-menu {
+    box-shadow: 0 18px 42px rgb(0 0 0 / 34%);
+}
+
+@media (max-width: 575.98px) {
+    .vynx-notification-menu {
+        position: fixed !important;
+        inset: 64px 12px auto 12px !important;
+        width: auto;
+        transform: none !important;
+    }
+
+    .vynx-notification-list {
+        max-height: calc(100dvh - 150px);
+    }
+
+    .vynx-notification-item {
+        grid-template-columns: 32px minmax(0, 1fr);
+    }
+
+    .vynx-notification-mark-read {
+        grid-column: 2;
+        justify-self: start;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vynx-notification-menu-dot,
+    .landing-support-unread-dot,
+    .forum-conversation-list b {
+        animation: none;
+    }
+}

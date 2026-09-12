@@ -7,6 +7,11 @@ if (!$user || empty($data_user)) {
     exit;
 }
 
+$requestedConversationId = max(0, (int)($_GET['conversation'] ?? 0));
+if ($requestedConversationId > 0) {
+    notification_mark_related_read($db, (int)$data_user['id'], 'conversation', $requestedConversationId, ['chat']);
+}
+
 $page = max(1, (int)($_GET['page'] ?? 1));
 $limit = 10;
 $offset = ($page - 1) * $limit;
@@ -79,7 +84,7 @@ $stats = $db->get_row_safe(
         (SELECT COUNT(*) FROM forum_posts WHERE status = 'solved') AS solved_posts,
         (SELECT COUNT(*) FROM users WHERE banned = 0 AND last_activity_at >= DATE_SUB(NOW(), INTERVAL 5 MINUTE)) AS online_users"
 );
-$sidebar = forum_load_sidebar_data($db, $data_user, (int)($_GET['conversation'] ?? 0));
+$sidebar = forum_load_sidebar_data($db, $data_user, $requestedConversationId);
 
 $forumData = [
     'posts' => $posts,

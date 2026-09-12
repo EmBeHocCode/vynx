@@ -78,6 +78,7 @@
                     <button class="landing-support-nav-trigger" type="button" data-support-chat-open aria-haspopup="dialog" aria-controls="landing-support-chat">
                         <i class="ri-customer-service-2-line" aria-hidden="true"></i>
                         Chat hỗ trợ
+                        <span class="landing-support-unread-dot" data-support-chat-unread hidden aria-hidden="true"></span>
                     </button>
                 </nav>
 

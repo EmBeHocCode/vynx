@@ -127,9 +127,10 @@
                 <li class="nav-main-heading">QUẢN LÝ</li>
 
                 <li class="nav-main-item">
-                    <a class="nav-main-link" href="/cpanel/ticket">
+                    <a class="nav-main-link" href="/cpanel/ticket" data-notification-menu="ticket">
                         <i class="nav-main-link-icon bx bx-headset fs-18"></i>
                         <span class="nav-main-link-name">Hỗ trợ (Ticket)</span>
+                        <span class="vynx-notification-menu-dot" data-notification-menu-dot hidden aria-hidden="true"></span>
                     </a>
                 </li>
 

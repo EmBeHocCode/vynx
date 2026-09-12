@@ -1452,6 +1452,7 @@ if (!empty($user) && !empty($data_user)) {
 
 <!-- Vynx shadcn-compatible design foundation (preset b7948NP8ue) -->
 <link rel="stylesheet" href="/assets/css/vynx-shadcn.css?v=<?= time() ?>">
+<link rel="stylesheet" href="/assets/css/notifications.css?v=<?= time() ?>">
 <link rel="stylesheet" href="/assets/css/console-legal-consent.css?v=<?= time() ?>">
 <script src="/assets/js/console-legal-consent.js?v=<?= time() ?>" defer></script>
 
@@ -1642,9 +1643,10 @@ if (!empty($user) && !empty($data_user)) {
                     </a>
                 </li>
                 <li class="pc-item">
-                    <a href="/forum" class="pc-link">
+                    <a href="/forum" class="pc-link" data-notification-menu="forum">
                         <span class="pc-micon"><i class="ri-discuss-line"></i></span>
                         <span class="pc-mtext">Diễn đàn</span>
+                        <span class="vynx-notification-menu-dot" data-notification-menu-dot hidden aria-hidden="true"></span>
                     </a>
                 </li>
 
@@ -1739,9 +1741,10 @@ if (!empty($user) && !empty($data_user)) {
 
                 <li class="pc-item pc-caption"><label>HỖ TRỢ</label></li>
                 <li class="pc-item">
-                    <a href="/customer/ticket" class="pc-link">
+                    <a href="/customer/ticket" class="pc-link" data-notification-menu="ticket">
                         <span class="pc-micon"><i class="ri-questionnaire-line"></i></span>
                         <span class="pc-mtext">Ticket hỗ trợ</span>
+                        <span class="vynx-notification-menu-dot" data-notification-menu-dot hidden aria-hidden="true"></span>
                     </a>
                 </li>
                 <li class="pc-item">
@@ -1813,18 +1816,16 @@ if (!empty($user) && !empty($data_user)) {
                         <i class="ri-moon-line theme-icon-dark" aria-hidden="true"></i>
                     </button>
                 </li>
-                <li class="dropdown pc-h-item notification-item">
-                    <a class="pc-head-link dropdown-toggle noti-link" data-bs-toggle="dropdown" href="javascript:void(0)" aria-label="Thông báo" title="Thông báo">
-                        <i class="ri-notification-3-line" aria-hidden="true"></i>
-                        <span class="noti-dot" style="display: none;"></span>
-                    </a>
-                    <div class="dropdown-menu dropdown-menu-end noti-card">
-                        <div class="noti-card-header"><span>Thông báo</span></div>
-                        <div class="noti-card-body">
-                            <span class="noti-empty-text">Chưa có thông báo nào</span>
-                        </div>
-                    </div>
+                <?php if ($user) : ?>
+                <li class="pc-h-item notification-item">
+                    <?php
+                    $notificationButtonClass = 'pc-head-link';
+                    $notificationContext = 'console';
+                    require realpath($_SERVER['DOCUMENT_ROOT']) . '/frontend/components/notification-bell.php';
+                    unset($notificationButtonClass, $notificationContext);
+                    ?>
                 </li>
+                <?php endif; ?>
 
                 <li class="dropdown pc-h-item">
                     <a class="pc-head-link dropdown-toggle arrow-none" data-bs-toggle="dropdown" data-bs-boundary="viewport" data-bs-offset="0,8" href="javascript:void(0)" aria-label="Mở menu tài khoản" title="Tài khoản">

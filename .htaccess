@@ -61,6 +61,7 @@ RewriteRule ^chinh-sach-bao-mat$ frontend/pages/legal/index.php?doc=privacy [L,Q
 RewriteRule ^customer/ticket$ frontend/pages/support/index.php [L]
 RewriteRule ^customer/ticket/view/(.*)$ frontend/pages/support/view.php?id=$1 [L]
 RewriteRule ^model/ticket/action$ backend/controllers/client/ticket.php [L]
+RewriteRule ^model/notifications$ backend/controllers/client/notifications.php [L]
 RewriteRule ^model/support-chat$ backend/controllers/public/support_chat.php [L]
 RewriteRule ^model/forum/action$ backend/controllers/forum/action.php [L]
 RewriteRule ^customer/profile$ frontend/pages/account/index.php [L]

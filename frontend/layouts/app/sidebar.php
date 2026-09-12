@@ -109,9 +109,10 @@
 
                 <li class="pc-item pc-caption"><label>HỖ TRỢ</label></li>
                 <li class="pc-item">
-                    <a href="/customer/ticket" class="pc-link">
+                    <a href="/customer/ticket" class="pc-link" data-notification-menu="ticket">
                         <span class="pc-micon"><i class="ri-questionnaire-line"></i></span>
                         <span class="pc-mtext">Ticket hỗ trợ</span>
+                        <span class="vynx-notification-menu-dot" data-notification-menu-dot hidden aria-hidden="true"></span>
                     </a>
                 </li>
                 <li class="pc-item">

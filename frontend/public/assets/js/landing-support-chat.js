@@ -6,6 +6,7 @@
     if (!widget || !config.endpoint || !config.csrfToken) return;
 
     var openButtons = document.querySelectorAll('[data-support-chat-open]');
+    var unreadIndicators = document.querySelectorAll('[data-support-chat-unread]');
     var closeButtons = widget.querySelectorAll('[data-support-chat-close]');
     var dialog = widget.querySelector('.landing-support-chat-dialog');
     var loading = widget.querySelector('[data-support-chat-loading]');
@@ -24,12 +25,17 @@
     var ticketKey = 'vynx-support-ticket-id';
     var identityKey = 'vynx-support-guest-identity';
     var guestToken = readStorage(guestTokenKey) || createGuestToken();
+    var seenReplyKey = 'vynx-support-last-seen-reply-id-' + (config.isAuthenticated
+        ? 'user-' + String(config.userId || 0)
+        : 'guest-' + guestToken.slice(0, 12));
     var ticketId = Number(readStorage(ticketKey) || 0);
     var lastReplyId = 0;
+    var seenReplyId = Number(readStorage(seenReplyKey) || 0);
     var initialized = false;
     var isOpen = false;
     var isSending = false;
     var pollTimer = null;
+    var unreadPollTimer = null;
     var lastFocusedElement = null;
     var renderedReplyIds = {};
 
@@ -117,6 +123,30 @@
             sendButton.innerHTML = sending
                 ? '<span class="landing-support-chat-spinner" aria-hidden="true"></span>'
                 : '<i class="ri-send-plane-2-fill" aria-hidden="true"></i>';
+        }
+    }
+
+    function setUnreadCount(count) {
+        count = Math.max(0, Number(count) || 0);
+        unreadIndicators.forEach(function (indicator) {
+            indicator.hidden = count === 0;
+            var trigger = indicator.closest('[data-support-chat-open]');
+            if (trigger) {
+                trigger.setAttribute('aria-label', count > 0
+                    ? 'Chat hỗ trợ, có ' + count + ' tin nhắn mới'
+                    : 'Chat hỗ trợ');
+            }
+        });
+    }
+
+    function markConversationSeen() {
+        seenReplyId = Math.max(seenReplyId, lastReplyId);
+        writeStorage(seenReplyKey, seenReplyId);
+        setUnreadCount(0);
+        if (config.isAuthenticated && ticketId) {
+            request('mark_read').catch(function () {
+                // The Console notification can retry on the next open/fetch.
+            });
         }
     }
 
@@ -227,6 +257,19 @@
         }
     }
 
+    function syncUnreadResult(result) {
+        if (result.ticket_id) {
+            ticketId = Number(result.ticket_id);
+            writeStorage(ticketKey, ticketId);
+            updateTicketLink();
+        }
+
+        var unreadCount = (result.replies || []).filter(function (reply) {
+            return !reply.is_own && Number(reply.id) > seenReplyId;
+        }).length;
+        setUnreadCount(unreadCount);
+    }
+
     function bootstrapChat() {
         setView('loading');
         return request('bootstrap').then(function (result) {
@@ -238,6 +281,7 @@
             } else if (textarea) {
                 textarea.focus();
             }
+            markConversationSeen();
             startPolling();
         }).catch(function (error) {
             initialized = false;
@@ -248,8 +292,9 @@
 
     function fetchReplies() {
         if (!isOpen || document.hidden || !ticketId) return;
-        request('fetch', { last_id: String(lastReplyId) }).then(function (result) {
+        request('fetch', { last_id: String(lastReplyId), mark_read: '1' }).then(function (result) {
             syncResult(result, false);
+            markConversationSeen();
         }).catch(function () {
             // Polling failures stay quiet; the next cycle retries automatically.
         });
@@ -265,6 +310,18 @@
             window.clearInterval(pollTimer);
             pollTimer = null;
         }
+    }
+
+    function fetchUnreadReplies() {
+        if (isOpen || document.hidden || (!config.isAuthenticated && !ticketId)) return;
+        request('fetch', { last_id: String(seenReplyId) }).then(syncUnreadResult).catch(function () {
+            // Keep the landing page quiet while the next polling cycle retries.
+        });
+    }
+
+    function startUnreadPolling() {
+        fetchUnreadReplies();
+        unreadPollTimer = window.setInterval(fetchUnreadReplies, 10000);
     }
 
     function closeMobileNavigation() {
@@ -288,6 +345,7 @@
         if (!initialized) {
             bootstrapChat();
         } else {
+            markConversationSeen();
             startPolling();
             window.setTimeout(function () {
                 if (textarea && !conversation.hidden) textarea.focus();
@@ -347,6 +405,7 @@
                     writeStorage(ticketKey, ticketId);
                 }
                 appendReply(result.reply);
+                markConversationSeen();
                 updateTicketLink();
                 textarea.value = '';
                 textarea.style.height = '';
@@ -389,4 +448,15 @@
             }
         }
     });
+
+    document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) fetchUnreadReplies();
+    });
+
+    window.addEventListener('pagehide', function () {
+        stopPolling();
+        if (unreadPollTimer) window.clearInterval(unreadPollTimer);
+    }, { once: true });
+
+    startUnreadPolling();
 }());

@@ -85,6 +85,16 @@ if ($action == 'create') {
         'created_at' => date('Y-m-d H:i:s')
     ]);
 
+    notification_create_for_admins(
+        $db,
+        'ticket_message',
+        'Ticket #' . $ticket_id . ' mới',
+        ($data_user['name'] ?: $data_user['username']) . ': ' . notification_excerpt($message, 120),
+        'ticket',
+        $ticket_id,
+        (int)$data_user['id']
+    );
+
     die(JsonMsg('success', 'Đã gửi yêu cầu hỗ trợ thành công!'));
 } elseif ($action == 'reply') {
     $ticket_id = (int)($_POST['ticket_id'] ?? 0);
@@ -117,6 +127,16 @@ if ($action == 'create') {
         'updated_at' => date('Y-m-d H:i:s')
     ], " `id` = '$ticket_id' ");
 
+    notification_create_for_admins(
+        $db,
+        'ticket_message',
+        'Tin nhắn mới tại Ticket #' . $ticket_id,
+        ($data_user['name'] ?: $data_user['username']) . ': ' . notification_excerpt($message, 120),
+        'ticket',
+        $ticket_id,
+        (int)$data_user['id']
+    );
+
     $reply = $db->get_row("SELECT r.*, u.username, u.name, u.avatar, u.level, t.guest_name FROM `tbl_ticket_replies` r INNER JOIN `tbl_tickets` t ON t.id = r.ticket_id LEFT JOIN `users` u ON u.id = r.user_id WHERE r.`id` = '$reply_id'");
 
     ticket_json_response('success', 'Đã gửi phản hồi thành công!', [
@@ -135,6 +155,8 @@ if ($action == 'create') {
     if (!$ticket) {
         die(JsonMsg('error', 'Ticket không tồn tại!'));
     }
+
+    notification_mark_related_read($db, (int)$data_user['id'], 'ticket', $ticket_id, ['ticket_reply']);
 
     $replies = $db->get_list("SELECT r.*, u.username, u.name, u.avatar, u.level, t.guest_name FROM `tbl_ticket_replies` r INNER JOIN `tbl_tickets` t ON t.id = r.ticket_id LEFT JOIN `users` u ON u.id = r.user_id WHERE r.`ticket_id` = '$ticket_id' AND r.`id` > '$last_id' ORDER BY r.`id` ASC");
     $payload = [];
