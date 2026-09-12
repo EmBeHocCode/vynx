@@ -5,6 +5,7 @@ require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/db.php'; /
 require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/session.php'; // Session
 require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/classdb.php'; // Session
 require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/functions.php';     // Function cơ bản
+require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/legal.php';
 require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/hosting.php';
 require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/vps_api.php';
 require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/agency_api.php';

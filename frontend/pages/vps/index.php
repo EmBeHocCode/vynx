@@ -445,7 +445,12 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                     </span>
                                 </div>
                             </div>
-                            
+
+                            <label for="acceptPolicies" class="flex items-start gap-2.5 mb-4 text-xs leading-5 text-slate-500 cursor-pointer">
+                                <input type="checkbox" id="acceptPolicies" class="mt-0.5 h-4 w-4 shrink-0 accent-rose-600">
+                                <span>Tôi đồng ý với <a href="/policies/service" target="_blank" rel="noopener" class="font-semibold text-slate-700 underline">Chính sách dịch vụ</a> và <a href="/policies/payment-refund" target="_blank" rel="noopener" class="font-semibold text-slate-700 underline">Thanh toán & hoàn tiền</a>.</span>
+                            </label>
+                             
                             <button onclick="confirmAction(<?= $package_id ?>)" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-xl shadow-md transition-all duration-200 flex items-center justify-center gap-2 border-0 cursor-pointer">
                                 <i class="bx bx-credit-card fs-5"></i> Thanh toán
                             </button>
@@ -590,6 +595,12 @@ function confirmAction(id) {
         showMessage('Vui lòng chọn hệ điều hành!', 'error');
         return;
     }
+    const policyCheckbox = document.getElementById('acceptPolicies');
+    if (!policyCheckbox.checked) {
+        showMessage('Vui lòng đồng ý chính sách dịch vụ và thanh toán trước khi tiếp tục.', 'warning');
+        policyCheckbox.focus();
+        return;
+    }
 
     Swal.fire({
         title: 'Xác Nhận Mua VPS!',
@@ -634,7 +645,8 @@ const createOrder = async (package_id, os_id) => {
             server_name: $('#server_name').val(),
             cpu: parseInt($('#cpu').val()) || 0,
             ram: parseInt($('#ram').val()) || 0,
-            disk: parseInt($('#disk').val()) || 0
+            disk: parseInt($('#disk').val()) || 0,
+            accept_policies: $('#acceptPolicies').is(':checked') ? 1 : 0
         },
         success: function(result) {
             Swal.close();

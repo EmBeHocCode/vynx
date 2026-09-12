@@ -13,6 +13,10 @@ if (!$user) {
     die(JsonMsg('error', 'Vui lòng đăng nhập để tiếp tục!'));
 }
 
+if ((string)($_POST['accept_policies'] ?? '') !== '1') {
+    die(JsonMsg('error', 'Vui lòng đồng ý Chính sách dịch vụ và Chính sách thanh toán trước khi đặt hàng.'));
+}
+
 $package_id = isset($_POST['package_id']) ? (int)$_POST['package_id'] : 0;
 $os_id = isset($_POST['os_id']) ? (int)$_POST['os_id'] : 0;
 $billing_cycle = isset($_POST['billing_cycle']) ? (int)$_POST['billing_cycle'] : 1;
@@ -104,6 +108,17 @@ $apiParams = [
     'ram' => $ram,
     'disk' => $disk_gb
 ];
+
+if (!legal_record_acceptances(
+    $db,
+    (int)$data_user['id'],
+    ['service', 'payment_refund'],
+    'checkout_vps',
+    'vps_package',
+    (string)$package_id
+)) {
+    die(JsonMsg('error', 'Không thể lưu xác nhận chính sách. Giao dịch chưa bị trừ tiền, vui lòng thử lại.'));
+}
 
 // Trừ tiền người dùng trước (để đảm bảo an toàn)
 $db->update_safe("users", [

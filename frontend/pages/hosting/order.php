@@ -197,6 +197,11 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                     </div>
                                 </div>
 
+                                <label for="acceptPolicies" class="d-flex align-items-start gap-2 mb-3 small text-muted" style="line-height: 1.55; cursor: pointer;">
+                                    <input type="checkbox" id="acceptPolicies" class="form-check-input mt-1 flex-shrink-0">
+                                    <span>Tôi đồng ý với <a href="/policies/service" target="_blank" rel="noopener" class="fw-semibold">Chính sách dịch vụ</a> và <a href="/policies/payment-refund" target="_blank" rel="noopener" class="fw-semibold">Thanh toán & hoàn tiền</a>.</span>
+                                </label>
+
                                 <button onclick="confirmAction(<?= $id ?>)" class="btn btn-primary w-100 py-3 mb-3 shadow-primary" style="border-radius: 12px; font-weight: 700; height: 48px;">
                                     <i class="ri-bank-card-line fs-18 me-2"></i> Xác nhận thanh toán
                                 </button>
@@ -510,6 +515,12 @@ function confirmAction(id) {
         showMessage('Vui lòng nhập tên miền!', 'error');
         return;
     }
+    const policyCheckbox = document.getElementById('acceptPolicies');
+    if (!policyCheckbox.checked) {
+        showMessage('Vui lòng đồng ý chính sách dịch vụ và thanh toán trước khi tiếp tục.', 'warning');
+        policyCheckbox.focus();
+        return;
+    }
 
     Swal.fire({
         title: 'Xác Nhận!',
@@ -551,7 +562,8 @@ const Item = async (id) => {
             csrf_token: csrf_token,
             domain: $('#domain').val(),
             selectedMonths: selectedMonths,
-            coupon: $('#coupon').val().trim()
+            coupon: $('#coupon').val().trim(),
+            accept_policies: $('#acceptPolicies').is(':checked') ? 1 : 0
         },
         success: function(result) {
             Swal.close();

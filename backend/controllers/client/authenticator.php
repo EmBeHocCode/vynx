@@ -64,6 +64,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             'login_attempts' => 0,
         ), " `id` = '" . $getUser['id'] . "' ");
         $session->send($getUser['username']);
-        die(JsonMsg('success', 'Đăng nhập thành công'));
+        $redirect = legal_user_has_current_acceptances($db, (int)$getUser['id'])
+            ? '/home'
+            : '/policies/consent?next=/home';
+        die(json_encode([
+            'status' => 'success',
+            'msg' => 'Đăng nhập thành công',
+            'redirect' => $redirect,
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
 }

@@ -7,6 +7,7 @@ if (!isset($_POST["csrf_token"]) || $_POST["csrf_token"] != $_SESSION["csrf_toke
 $username = Anti_xss($_POST['username']);
 $password = Anti_xss($_POST['password']);
 $email = Anti_xss($_POST['email']);
+$acceptPolicies = isset($_POST['accept_policies']) ? (string)$_POST['accept_policies'] : '';
 $Cuser = "/^[A-Za-z0-9_.]{3,32}$/";
 $ipRegister = myip();
 // checkAccountCreationLimit();
@@ -24,7 +25,9 @@ if ($db->site('status_captcha') == 1) {
         die(JsonMsg('error', 'Vui lòng xác thực captcha'));
     }
 }
-if (empty($email)) {
+if ($acceptPolicies !== '1') {
+    echo JsonMsg('error', 'Vui lòng đồng ý Điều khoản sử dụng và xác nhận đã đọc Chính sách bảo mật');
+} elseif (empty($email)) {
     echo JsonMsg('error', 'Vui lòng điền email');
 } elseif (check_email($email) != true) {
     echo JsonMsg('error', 'Email không đúng định dạng');
@@ -44,6 +47,11 @@ if (empty($email)) {
     echo JsonMsg('error', 'Mật khẩu có nhiều hơn 6 ký tự trở lên');
 } else {
    
+    $requiredPolicies = legal_get_active_documents($db, ['terms', 'privacy']);
+    if (count($requiredPolicies) !== 2) {
+        die(JsonMsg('error', 'Chưa thể tải phiên bản chính sách hiện hành, vui lòng thử lại sau'));
+    }
+
     $realPass = sha1($password);
     $google2fa = new Google2FA();
     $isInsert = $db->insert_safe("users", array(
@@ -59,6 +67,11 @@ if (empty($email)) {
     ));
     
     if ($isInsert) {
+        $newUserId = (int)$db->get_id_insert();
+        if (!legal_record_acceptances($db, $newUserId, ['terms', 'privacy'], 'register')) {
+            $db->query_safe('DELETE FROM `users` WHERE `id` = ?', [$newUserId]);
+            die(JsonMsg('error', 'Không thể lưu xác nhận chính sách, vui lòng liên hệ hỗ trợ'));
+        }
         $_SESSION['pending_login'] = [
             'username' => $username,
             'password' => $password

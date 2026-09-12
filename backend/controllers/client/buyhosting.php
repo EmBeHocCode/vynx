@@ -6,6 +6,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     }
     if ($user) {
         try {
+            if ((string)($_POST['accept_policies'] ?? '') !== '1') {
+                die(JsonMsg('error', 'Vui lòng đồng ý Chính sách dịch vụ và Chính sách thanh toán trước khi đặt hàng.'));
+            }
             
            
           
@@ -72,6 +75,17 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 die(JsonMsg('error', 'Số dư của bạn không đủ ' . format_cash($total) . ', vui lòng nạp thêm để thực hiện'));
             }
 
+
+            if (!legal_record_acceptances(
+                $db,
+                (int)$data_user['id'],
+                ['service', 'payment_refund'],
+                'checkout_hosting',
+                'hosting_package',
+                (string)$product['id']
+            )) {
+                die(JsonMsg('error', 'Không thể lưu xác nhận chính sách. Giao dịch chưa bị trừ tiền, vui lòng thử lại.'));
+            }
 
             $isMoney = RemoveCredits($data_user['id'], $total, "Thanh toán đơn hàng mua hosting" . " <b>" . $product["name"] . "</b> - #" . $trans_id, "ORDER_" . $trans_id);
             if ($isMoney) {

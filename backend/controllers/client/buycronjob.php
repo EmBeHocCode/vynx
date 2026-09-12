@@ -13,6 +13,10 @@ if (!$user) {
     die(JsonMsg('error', 'Vui lòng đăng nhập để tiếp tục!'));
 }
 
+if ((string)($_POST['accept_policies'] ?? '') !== '1') {
+    die(JsonMsg('error', 'Vui lòng đồng ý Chính sách dịch vụ và Chính sách thanh toán trước khi đặt hàng.'));
+}
+
 $url = isset($_POST['url']) ? Anti_xss($_POST['url']) : '';
 $cron_expression = isset($_POST['cron_expression']) ? Anti_xss($_POST['cron_expression']) : '';
 $method = isset($_POST['method']) ? Anti_xss($_POST['method']) : 'GET';
@@ -68,6 +72,17 @@ $total_price = $final_price * $months;
 
 if ($data_user['money'] < $total_price) {
     die(JsonMsg('error', 'Số dư không đủ. Cần ' . format_cash($total_price) . 'đ để thanh toán.'));
+}
+
+if (!legal_record_acceptances(
+    $db,
+    (int)$data_user['id'],
+    ['service', 'payment_refund'],
+    'checkout_cronjob',
+    'cronjob_server',
+    (string)$server_id
+)) {
+    die(JsonMsg('error', 'Không thể lưu xác nhận chính sách. Giao dịch chưa bị trừ tiền, vui lòng thử lại.'));
 }
 
 // Trừ tiền

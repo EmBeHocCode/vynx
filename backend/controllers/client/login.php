@@ -75,7 +75,14 @@ if (empty($username)) {
         setcookie('remember_me', $token, time() + (30 * 24 * 60 * 60), '/', '', true, true);
 
     }
-    echo JsonMsg('success', 'Đăng nhập thành công!');
     $session->send($username);
+    $redirect = legal_user_has_current_acceptances($db, (int)$users['id'])
+        ? '/home'
+        : '/policies/consent?next=/home';
+    echo json_encode([
+        'status' => 'success',
+        'msg' => 'Đăng nhập thành công!',
+        'redirect' => $redirect,
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     
 }

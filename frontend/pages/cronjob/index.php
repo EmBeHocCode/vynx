@@ -135,6 +135,11 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                             <span class="fw-bold fs-5">Tổng tiền:</span>
                             <span id="txt-total" class="fw-bold fs-4 text-danger"><?= !empty($servers) ? format_cash($servers[0]['price']) : 0 ?>đ</span>
                         </div>
+
+                        <label for="acceptPolicies" class="d-flex align-items-start gap-2 mb-3 small text-muted" style="line-height: 1.55; cursor: pointer;">
+                            <input type="checkbox" id="acceptPolicies" class="form-check-input mt-1 flex-shrink-0">
+                            <span>Tôi đồng ý với <a href="/policies/service" target="_blank" rel="noopener" class="fw-semibold">Chính sách dịch vụ</a> và <a href="/policies/payment-refund" target="_blank" rel="noopener" class="fw-semibold">Thanh toán & hoàn tiền</a>.</span>
+                        </label>
                         
                         <button type="button" class="btn btn-primary w-100 py-3 fw-bold fs-6" onclick="confirmOrder()">
                             <i class="ri-check-line me-1"></i> Thanh toán ngay
@@ -191,6 +196,12 @@ function confirmOrder() {
         Swal.fire('Lỗi', 'Vui lòng chọn máy chủ', 'error');
         return;
     }
+    const policyCheckbox = document.getElementById('acceptPolicies');
+    if (!policyCheckbox.checked) {
+        Swal.fire('Chưa xác nhận', 'Vui lòng đồng ý chính sách dịch vụ và thanh toán trước khi tiếp tục.', 'warning');
+        policyCheckbox.focus();
+        return;
+    }
     
     Swal.fire({
         title: 'Xác nhận thuê',
@@ -228,7 +239,8 @@ function submitOrder() {
             headers: $('#headers').val(),
             body: $('#body_data').val(),
             server_id: $('#server_id').val(),
-            months: $('#months').val()
+            months: $('#months').val(),
+            accept_policies: $('#acceptPolicies').is(':checked') ? 1 : 0
         },
         dataType: 'json',
         success: function(res) {

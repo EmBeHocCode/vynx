@@ -9,8 +9,8 @@
     <meta property="og:type" content="website">
     <meta property="og:title" content="<?= htmlspecialchars($landingTitle, ENT_QUOTES, 'UTF-8') ?>">
     <meta property="og:description" content="<?= htmlspecialchars($landingDescription, ENT_QUOTES, 'UTF-8') ?>">
-    <meta property="og:url" content="<?= htmlspecialchars(DOMAIN . $landingUrl('/'), ENT_QUOTES, 'UTF-8') ?>">
-    <link rel="canonical" href="<?= htmlspecialchars(DOMAIN . $landingUrl('/'), ENT_QUOTES, 'UTF-8') ?>">
+    <meta property="og:url" content="<?= htmlspecialchars(DOMAIN . $landingUrl($landingCanonicalPath ?? '/'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="canonical" href="<?= htmlspecialchars(DOMAIN . $landingUrl($landingCanonicalPath ?? '/'), ENT_QUOTES, 'UTF-8') ?>">
     <?php if ($landingFavicon !== '') : ?>
     <link rel="icon" href="<?= htmlspecialchars($landingFavicon, ENT_QUOTES, 'UTF-8') ?>" type="image/x-icon">
     <?php endif; ?>
@@ -44,6 +44,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.css" rel="stylesheet">
     <link rel="stylesheet" href="<?= htmlspecialchars($landingUrl('/assets/css/landing.css'), ENT_QUOTES, 'UTF-8') ?>?v=<?= $landingCssVersion ?>">
+    <?php foreach (($landingExtraStylesheets ?? []) as $stylesheet) : ?>
+    <link rel="stylesheet" href="<?= htmlspecialchars($stylesheet['href'], ENT_QUOTES, 'UTF-8') ?>?v=<?= htmlspecialchars((string)$stylesheet['version'], ENT_QUOTES, 'UTF-8') ?>">
+    <?php endforeach; ?>
 </head>
 <body class="vynx-landing-page">
     <a class="landing-skip-link" href="#landing-main">Chuyển tới nội dung chính</a>
@@ -67,10 +70,10 @@
 
             <div class="landing-navigation" id="landing-navigation" data-landing-navigation>
                 <nav class="landing-nav" aria-label="Điều hướng landing page">
-                    <a href="#loi-ich">Lợi ích</a>
-                    <a href="#san-pham">Sản phẩm</a>
-                    <a href="#use-case">Ứng dụng</a>
-                    <a href="#faq">FAQ</a>
+                    <a href="<?= htmlspecialchars($landingUrl(($landingMarketingAnchorPrefix ?? '') . '#loi-ich'), ENT_QUOTES, 'UTF-8') ?>">Lợi ích</a>
+                    <a href="<?= htmlspecialchars($landingUrl(($landingMarketingAnchorPrefix ?? '') . '#san-pham'), ENT_QUOTES, 'UTF-8') ?>">Sản phẩm</a>
+                    <a href="<?= htmlspecialchars($landingUrl(($landingMarketingAnchorPrefix ?? '') . '#use-case'), ENT_QUOTES, 'UTF-8') ?>">Ứng dụng</a>
+                    <a href="<?= htmlspecialchars($landingUrl(($landingMarketingAnchorPrefix ?? '') . '#faq'), ENT_QUOTES, 'UTF-8') ?>">FAQ</a>
                 </nav>
 
                 <div class="landing-header-actions<?= $landingIsAuthenticated ? ' is-authenticated' : '' ?>">

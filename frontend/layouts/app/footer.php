@@ -9,7 +9,19 @@
       <div class="col-12 col-md-6">
         <ul class="list-inline footer-link m-0 d-flex justify-content-center justify-content-md-end gap-3">
           <li class="list-inline-item m-0">
-            <a href="/chinh-sach-bao-mat" class="text-muted text-decoration-none">Chính sách bảo mật và điều khoản</a>
+            <a href="/policies/terms" class="text-muted text-decoration-none">Điều khoản</a>
+          </li>
+          <li class="list-inline-item m-0">
+            <a href="/policies/privacy" class="text-muted text-decoration-none">Bảo mật</a>
+          </li>
+          <li class="list-inline-item m-0">
+            <a href="/policies/service" class="text-muted text-decoration-none">Dịch vụ</a>
+          </li>
+          <li class="list-inline-item m-0">
+            <a href="/policies/payment-refund" class="text-muted text-decoration-none">Thanh toán</a>
+          </li>
+          <li class="list-inline-item m-0">
+            <a href="/policies/support" class="text-muted text-decoration-none">SLA & hỗ trợ</a>
           </li>
           <li class="list-inline-item m-0 text-muted">•</li>
           <li class="list-inline-item m-0">

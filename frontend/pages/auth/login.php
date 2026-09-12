@@ -81,6 +81,16 @@ if (isset($_GET['registered']) && $_GET['registered'] === '1' && !empty($_SESSIO
             background: url('https://www.google.com/favicon.ico') center/cover no-repeat;
             margin-right: 8px;
         }
+        .auth-legal-links {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px 12px;
+            margin-top: 14px;
+            font-size: 12px;
+        }
+        .auth-legal-links a { color: var(--muted-foreground, #64748b); text-decoration: none; }
+        .auth-legal-links a:hover { color: var(--primary, #e11d48); text-decoration: underline; }
         @media (max-width: 992px) {
             .login-wrapper { flex-direction: column; }
             .login-left { display: none; }
@@ -170,6 +180,11 @@ function showMessage(message, type = 'info') {
             <div class="register-link">
                 Chưa có tài khoản? <a href="/register">Đăng ký ngay</a>
             </div>
+            <nav class="auth-legal-links" aria-label="Chính sách Vynx">
+                <a href="/policies/terms">Điều khoản</a>
+                <a href="/policies/privacy">Bảo mật</a>
+                <a href="/policies/support">SLA & hỗ trợ</a>
+            </nav>
         </div>
     </div>
 </div>
@@ -228,7 +243,7 @@ $(document).ready(function() {
                 if (response.status === 'success') {
                     showMessage(response.msg || 'Đăng nhập thành công!', 'success');
                     setTimeout(() => {
-                        location.href = '/home';
+                        location.href = response.redirect || '/home';
                     }, 1200);
                 } 
                 else if (response.status === 'verify') {

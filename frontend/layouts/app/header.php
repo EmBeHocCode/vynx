@@ -1,3 +1,10 @@
+<?php
+if (!empty($user) && !empty($data_user) && !legal_user_has_current_acceptances($db, (int)$data_user['id'])) {
+    $requestedPath = (string)($_SERVER['REQUEST_URI'] ?? '/home');
+    header('Location: /policies/consent?next=' . rawurlencode(legal_safe_redirect($requestedPath)));
+    exit;
+}
+?>
 <!DOCTYPE html>
 <html lang="vi">
 <head>

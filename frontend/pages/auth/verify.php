@@ -260,7 +260,7 @@ $(document).ready(function() {
                 if (response.status === 'success') {
                     showMessage(response.msg || 'Xác thực thành công!', 'success');
                     setTimeout(() => {
-                        location.href = '/home';
+                        location.href = response.redirect || '/home';
                     }, 1500);
                 } else {
                     showMessage(response.msg || 'Mã xác thực không đúng hoặc đã hết hạn!', 'error');

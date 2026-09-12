@@ -64,6 +64,34 @@ $captchaEnabled = $db->site('status_captcha') == 1;
         }
         .input-group-text { cursor: pointer; background: #f8f9fa; border-left: none; }
         .input-group-text:hover { background: #e9ecef; }
+        .auth-policy-consent {
+            display: grid;
+            grid-template-columns: 18px 1fr;
+            gap: 10px;
+            align-items: start;
+            margin: 4px 0 18px;
+            color: var(--muted-foreground, #64748b);
+            font-size: 13px;
+            line-height: 1.55;
+        }
+        .auth-policy-consent input {
+            width: 17px;
+            height: 17px;
+            margin: 2px 0 0;
+            accent-color: var(--primary, #e11d48);
+        }
+        .auth-policy-consent a { color: var(--foreground, #171717); font-weight: 650; }
+        .auth-policy-consent input:focus-visible { outline: 3px solid rgba(225, 29, 72, .25); outline-offset: 3px; }
+        .auth-legal-links {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px 12px;
+            margin-top: 14px;
+            font-size: 12px;
+        }
+        .auth-legal-links a { color: var(--muted-foreground, #64748b); text-decoration: none; }
+        .auth-legal-links a:hover { color: var(--primary, #e11d48); text-decoration: underline; }
     </style>
     <script src="/assets/js/theme.js?v=<?= time() ?>"></script>
     <link rel="stylesheet" href="/assets/css/vynx-shadcn.css?v=<?= time() ?>" />
@@ -138,6 +166,11 @@ function showMessage(message, type = 'info') {
                 </div>
                 <?php endif; ?>
 
+                <label class="auth-policy-consent" for="accept_policies">
+                    <input type="checkbox" id="accept_policies" name="accept_policies" value="1" required>
+                    <span>Tôi đồng ý với <a href="/policies/terms" target="_blank" rel="noopener">Điều khoản sử dụng</a> và đã đọc <a href="/policies/privacy" target="_blank" rel="noopener">Chính sách bảo mật</a>.</span>
+                </label>
+
                 <button type="submit" id="btnRegister" class="btn-login">
                     Đăng ký tài khoản
                 </button>
@@ -153,6 +186,11 @@ function showMessage(message, type = 'info') {
             <div class="register-link mt-4 text-center">
                 Đã có tài khoản? <a href="/login">Đăng nhập ngay</a>
             </div>
+            <nav class="auth-legal-links" aria-label="Chính sách Vynx">
+                <a href="/policies/terms">Điều khoản</a>
+                <a href="/policies/privacy">Bảo mật</a>
+                <a href="/policies/support">SLA & hỗ trợ</a>
+            </nav>
         </div>
     </div>
 </div>
@@ -201,6 +239,7 @@ $(document).ready(function() {
                 email: $('#email').val().trim(),
                 username: $('#username').val().trim(),
                 password: $('#password').val(),
+                accept_policies: $('#accept_policies').is(':checked') ? 1 : 0,
                 captcha: getCaptchaResponse()
             },
             success: function(response) {

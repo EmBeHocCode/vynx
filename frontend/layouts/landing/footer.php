@@ -45,9 +45,13 @@
 
                 <div class="landing-footer-column">
                     <h2>Hỗ trợ</h2>
-                    <a href="<?= htmlspecialchars($landingUrl('/chinh-sach-bao-mat'), ENT_QUOTES, 'UTF-8') ?>">Chính sách & điều khoản</a>
+                    <a href="<?= htmlspecialchars($landingUrl('/policies/terms'), ENT_QUOTES, 'UTF-8') ?>">Điều khoản sử dụng</a>
+                    <a href="<?= htmlspecialchars($landingUrl('/policies/privacy'), ENT_QUOTES, 'UTF-8') ?>">Chính sách bảo mật</a>
+                    <a href="<?= htmlspecialchars($landingUrl('/policies/payment-refund'), ENT_QUOTES, 'UTF-8') ?>">Thanh toán & hoàn tiền</a>
+                    <a href="<?= htmlspecialchars($landingUrl('/policies/service'), ENT_QUOTES, 'UTF-8') ?>">Chính sách dịch vụ</a>
+                    <a href="<?= htmlspecialchars($landingUrl('/policies/support'), ENT_QUOTES, 'UTF-8') ?>">SLA & hỗ trợ</a>
                     <a href="<?= htmlspecialchars($landingContactUrl, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer">Hỗ trợ nhanh</a>
-                    <span>Phản hồi kỹ thuật 24/7</span>
+                    <span>Tiếp nhận yêu cầu 24/7</span>
                 </div>
 
                 <div class="landing-footer-contact">
