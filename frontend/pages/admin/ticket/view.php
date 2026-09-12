@@ -9,6 +9,10 @@ if (!$ticket) {
 }
 
 if (!empty($data_user['id']) && ($data_user['level'] ?? '') === 'admin') {
+    $initialTicketNotificationId = (int)($db->get_row_safe(
+        "SELECT MAX(id) AS id FROM forum_notifications WHERE user_id = ? AND type = 'ticket_message' AND related_type = 'ticket' AND related_id = ? AND is_read = 0",
+        [(int)$data_user['id'], $id]
+    )['id'] ?? 0);
     notification_mark_related_read($db, (int)$data_user['id'], 'ticket', $id, ['ticket_message']);
 }
 
@@ -305,7 +309,15 @@ function fetchTicketReplies() {
         csrf_token: csrf_token
     }, function(res) {
         if (res.status !== 'success') return;
+        const incomingReplies = (res.replies || []).filter(reply => Number(reply.is_admin) === 0);
         (res.replies || []).forEach(appendTicketReply);
+        if (incomingReplies.length > 0 && window.VynxSounds) {
+            if (typeof window.VynxSounds.playNotificationOnce === 'function') {
+                window.VynxSounds.playNotificationOnce(res.incoming_notification_id, <?= (int)$data_user['id'] ?>);
+            } else if (typeof window.VynxSounds.playNotification === 'function') {
+                window.VynxSounds.playNotification();
+            }
+        }
         updateTicketStatus(res.ticket_status);
     }, 'json');
 }
@@ -396,6 +408,12 @@ function adminCloseTicket() {
         }
     });
 }
+
+window.addEventListener('load', function() {
+    if (window.VynxSounds && typeof window.VynxSounds.playNotificationOnce === 'function') {
+        window.VynxSounds.playNotificationOnce(<?= (int)($initialTicketNotificationId ?? 0) ?>, <?= (int)$data_user['id'] ?>);
+    }
+}, { once: true });
 </script>
 
 <?php require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/footer.php'); ?>

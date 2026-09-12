@@ -8,7 +8,12 @@ if (!$user || empty($data_user)) {
 }
 
 $requestedConversationId = max(0, (int)($_GET['conversation'] ?? 0));
+$initialForumNotificationId = 0;
 if ($requestedConversationId > 0) {
+    $initialForumNotificationId = (int)($db->get_row_safe(
+        "SELECT MAX(id) AS id FROM forum_notifications WHERE user_id = ? AND type = 'chat' AND related_type = 'conversation' AND related_id = ? AND is_read = 0",
+        [(int)$data_user['id'], $requestedConversationId]
+    )['id'] ?? 0);
     notification_mark_related_read($db, (int)$data_user['id'], 'conversation', $requestedConversationId, ['chat']);
 }
 
@@ -109,6 +114,7 @@ $forumData = [
         'is_admin' => ($data_user['level'] ?? '') === 'admin',
     ],
     'csrf_token' => generate_csrf_token(),
+    'initial_notification_id' => $initialForumNotificationId,
 ];
 
 $title = 'Diễn đàn cộng đồng';

@@ -6,6 +6,23 @@
 
     var apiUrl = root.dataset.api;
     var csrfToken = root.dataset.csrf;
+    var currentUserId = String(root.dataset.userId || '0');
+    var initialNotificationId = Number(root.dataset.initialNotificationId || 0);
+    var notificationList = document.querySelector('[data-forum-notification-list]');
+    var liveStatus = document.querySelector('[data-forum-live-status]');
+    var chatMessages = document.querySelector('[data-forum-chat-messages]');
+    var conversationList = document.querySelector('[data-forum-conversation-list]');
+    var conversationId = Number(chatMessages ? chatMessages.dataset.conversationId : 0) || 0;
+    var lastMessageId = Number(chatMessages ? chatMessages.dataset.lastMessageId : 0) || 0;
+    var knownNotificationIds = {};
+    var syncTimer = null;
+    var syncInFlight = false;
+
+    if (notificationList) {
+        notificationList.querySelectorAll('[data-notification-id]').forEach(function (item) {
+            knownNotificationIds[Number(item.dataset.notificationId)] = true;
+        });
+    }
 
     function showFeedback(message, type) {
         if (typeof showMessage === 'function') {
@@ -21,11 +38,172 @@
         }
     }
 
+    function playNotificationOnce(notificationId) {
+        notificationId = Number(notificationId) || 0;
+        if (!notificationId) return;
+        if (window.VynxSounds && typeof window.VynxSounds.playNotificationOnce === 'function') {
+            window.VynxSounds.playNotificationOnce(notificationId, currentUserId);
+            return;
+        }
+        var storageKey = 'vynx-last-notification-sound-id-' + currentUserId;
+        var lastSoundedId = 0;
+        try {
+            lastSoundedId = Number(window.localStorage.getItem(storageKey)) || 0;
+        } catch (error) {
+            // Tiếp tục với bộ nhớ của trang nếu localStorage bị chặn.
+        }
+        if (notificationId <= lastSoundedId) return;
+
+        try {
+            window.localStorage.setItem(storageKey, String(notificationId));
+        } catch (error) {
+            // Âm thanh vẫn phát được dù trình duyệt chặn localStorage.
+        }
+        if (window.VynxSounds && typeof window.VynxSounds.playNotification === 'function') {
+            window.VynxSounds.playNotification();
+        }
+    }
+
     function reloadAfterSend() {
         playSendSound();
         window.setTimeout(function () {
             window.location.reload();
         }, 160);
+    }
+
+    function createNotificationItem(item) {
+        var link = document.createElement('a');
+        link.className = 'forum-notification' + (item.is_read ? '' : ' is-unread');
+        link.href = item.url || '#';
+        link.dataset.notificationId = String(item.id || 0);
+
+        var icon = document.createElement('i');
+        icon.className = item.icon || 'ri-notification-3-line';
+        icon.setAttribute('aria-hidden', 'true');
+
+        var body = document.createElement('span');
+        var title = document.createElement('strong');
+        title.textContent = item.title || 'Thông báo mới';
+        var message = document.createElement('small');
+        message.textContent = item.message || '';
+        var time = document.createElement('time');
+        time.dateTime = item.created_at || '';
+        time.textContent = item.created_label || '';
+
+        body.appendChild(title);
+        body.appendChild(message);
+        body.appendChild(time);
+        link.appendChild(icon);
+        link.appendChild(body);
+        return link;
+    }
+
+    function renderNotifications(items) {
+        if (!notificationList || !Array.isArray(items)) return;
+        var newUnread = 0;
+        items.forEach(function (item) {
+            var itemId = Number(item.id) || 0;
+            if (itemId && !item.is_read && !knownNotificationIds[itemId]) newUnread += 1;
+        });
+
+        notificationList.innerHTML = '';
+        if (!items.length) {
+            var empty = document.createElement('p');
+            empty.className = 'forum-empty-compact';
+            empty.textContent = 'Chưa có thông báo mới.';
+            notificationList.appendChild(empty);
+        } else {
+            items.forEach(function (item) {
+                notificationList.appendChild(createNotificationItem(item));
+                knownNotificationIds[Number(item.id) || 0] = true;
+            });
+        }
+
+        if (newUnread > 0 && liveStatus) {
+            liveStatus.textContent = 'Có ' + newUnread + ' thông báo mới.';
+        }
+    }
+
+    function appendChatMessage(message) {
+        if (!chatMessages || !message || !message.id) return false;
+        var messageId = Number(message.id) || 0;
+        if (!messageId || chatMessages.querySelector('[data-message-id="' + messageId + '"]')) return false;
+
+        var empty = chatMessages.querySelector('.forum-empty-compact');
+        if (empty) empty.remove();
+
+        var row = document.createElement('div');
+        row.className = 'forum-chat-message' + (message.is_mine ? ' is-mine' : '');
+        row.dataset.messageId = String(messageId);
+        var sender = document.createElement('strong');
+        sender.textContent = message.sender_name || 'Thành viên Vynx';
+        var content = document.createElement('p');
+        content.textContent = message.message || '';
+        var time = document.createElement('time');
+        time.dateTime = message.created_at || '';
+        time.textContent = message.created_label || '';
+        row.appendChild(sender);
+        row.appendChild(content);
+        row.appendChild(time);
+        chatMessages.appendChild(row);
+
+        lastMessageId = Math.max(lastMessageId, messageId);
+        chatMessages.dataset.lastMessageId = String(lastMessageId);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+        return true;
+    }
+
+    function renderConversations(items) {
+        if (!conversationList || !Array.isArray(items)) return;
+        conversationList.innerHTML = '';
+        items.forEach(function (item) {
+            var link = document.createElement('a');
+            link.href = '/forum?conversation=' + Number(item.id) + '#forum-chat';
+            link.dataset.conversationId = String(Number(item.id) || 0);
+            if (item.is_active) link.classList.add('is-active');
+            var name = document.createElement('span');
+            name.textContent = item.name || 'Thành viên Vynx';
+            link.appendChild(name);
+            if (Number(item.unread_count) > 0) {
+                var badge = document.createElement('b');
+                badge.textContent = String(item.unread_count);
+                link.appendChild(badge);
+            }
+            conversationList.appendChild(link);
+        });
+    }
+
+    function syncForum() {
+        if (document.hidden || syncInFlight) return;
+        syncInFlight = true;
+        request('sync', {
+            conversation_id: conversationId,
+            last_message_id: lastMessageId
+        }).then(function (data) {
+            renderNotifications(data.notifications || []);
+            renderConversations(data.conversations || []);
+
+            if (Number(data.conversation_id) > 0) {
+                conversationId = Number(data.conversation_id);
+                if (chatMessages) chatMessages.dataset.conversationId = String(conversationId);
+                document.querySelectorAll('[data-forum-chat-form] input[name="conversation_id"]').forEach(function (input) {
+                    input.value = String(conversationId);
+                });
+            }
+
+            var incomingMessages = 0;
+            (data.messages || []).forEach(function (message) {
+                if (appendChatMessage(message) && !message.is_mine) incomingMessages += 1;
+            });
+            if (incomingMessages > 0) {
+                if (liveStatus) liveStatus.textContent = 'Có ' + incomingMessages + ' tin nhắn hỗ trợ mới.';
+                playNotificationOnce(data.incoming_notification_id);
+            }
+        }).catch(function () {
+            // Lỗi mạng tạm thời sẽ được thử lại ở chu kỳ kế tiếp.
+        }).finally(function () {
+            syncInFlight = false;
+        });
     }
 
     function request(action, values) {
@@ -171,9 +349,23 @@
     document.querySelectorAll('[data-forum-chat-form]').forEach(function (form) {
         form.addEventListener('submit', function (event) {
             event.preventDefault();
-            request('chat', formValues(form)).then(function () {
-                reloadAfterSend();
-            }).catch(function (error) { showFeedback(error.message, 'error'); });
+            var submit = form.querySelector('[type="submit"]');
+            submit.disabled = true;
+            request('chat', formValues(form)).then(function (data) {
+                if (Number(data.conversation_id) > 0) conversationId = Number(data.conversation_id);
+                appendChatMessage(data.message);
+                playSendSound();
+                form.reset();
+                var conversationInput = form.querySelector('input[name="conversation_id"]');
+                if (conversationInput) conversationInput.value = String(conversationId);
+                var textarea = form.querySelector('textarea');
+                if (textarea) textarea.focus();
+                syncForum();
+            }).catch(function (error) {
+                showFeedback(error.message, 'error');
+            }).finally(function () {
+                submit.disabled = false;
+            });
         });
     });
 
@@ -182,10 +374,22 @@
             request('mark_notifications_read', {}).then(function () {
                 document.querySelectorAll('.forum-notification.is-unread').forEach(function (item) { item.classList.remove('is-unread'); });
                 showFeedback('Đã đánh dấu thông báo là đã đọc.', 'success');
+                syncForum();
             }).catch(function (error) { showFeedback(error.message, 'error'); });
         });
     });
 
     var messages = document.querySelector('[data-forum-chat-messages]');
     if (messages) messages.scrollTop = messages.scrollHeight;
+
+    syncTimer = window.setInterval(syncForum, 5000);
+    document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) syncForum();
+    });
+    window.addEventListener('pagehide', function () {
+        if (syncTimer) window.clearInterval(syncTimer);
+    }, { once: true });
+    window.addEventListener('load', function () {
+        playNotificationOnce(initialNotificationId);
+    }, { once: true });
 }());

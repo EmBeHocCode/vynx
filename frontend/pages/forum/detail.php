@@ -3,7 +3,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT']) . '/frontend/layouts/app/header
 $post = $forumData['post'];
 ?>
 <div class="pc-container">
-    <div class="pc-content forum-page" data-forum-root data-csrf="<?= htmlspecialchars($forumData['csrf_token'], ENT_QUOTES, 'UTF-8') ?>" data-api="/model/forum/action">
+    <div class="pc-content forum-page" data-forum-root data-user-id="<?= (int)$forumData['current_user']['id'] ?>" data-initial-notification-id="<?= (int)($forumData['initial_notification_id'] ?? 0) ?>" data-csrf="<?= htmlspecialchars($forumData['csrf_token'], ENT_QUOTES, 'UTF-8') ?>" data-api="/model/forum/action">
         <main class="forum-shell">
             <div class="forum-main-column">
                 <a class="forum-back-link" href="/forum"><i class="ri-arrow-left-line" aria-hidden="true"></i> Quay lại diễn đàn</a>

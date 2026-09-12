@@ -137,6 +137,10 @@ if ($action == 'reply') {
     die(JsonMsg('success', 'Đã đóng ticket thành công!'));
 } elseif ($action == 'fetch') {
     $last_id = (int)($_POST['last_id'] ?? 0);
+    $incoming_notification_id = (int)($db->get_row_safe(
+        "SELECT MAX(id) AS id FROM forum_notifications WHERE user_id = ? AND type = 'ticket_message' AND related_type = 'ticket' AND related_id = ? AND is_read = 0",
+        [(int)$data_user['id'], $ticket_id]
+    )['id'] ?? 0);
     notification_mark_related_read($db, (int)$data_user['id'], 'ticket', $ticket_id, ['ticket_message']);
     $latest_ticket = $db->get_row("SELECT * FROM `tbl_tickets` WHERE `id` = '$ticket_id'");
     $replies = $db->get_list("SELECT r.*, u.username, u.name, u.avatar, u.level, t.guest_name FROM `tbl_ticket_replies` r INNER JOIN `tbl_tickets` t ON t.id = r.ticket_id LEFT JOIN `users` u ON u.id = r.user_id WHERE r.`ticket_id` = '$ticket_id' AND r.`id` > '$last_id' ORDER BY r.`id` ASC");
@@ -147,6 +151,7 @@ if ($action == 'reply') {
 
     ticket_json_response('success', 'Đã lấy tin nhắn mới.', [
         'replies' => $payload,
+        'incoming_notification_id' => $incoming_notification_id,
         'ticket_status' => $latest_ticket['status'] ?? $ticket['status'],
         'updated_at' => $latest_ticket['updated_at'] ?? $ticket['updated_at']
     ]);

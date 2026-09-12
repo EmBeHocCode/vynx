@@ -28,9 +28,11 @@
     var seenReplyKey = 'vynx-support-last-seen-reply-id-' + (config.isAuthenticated
         ? 'user-' + String(config.userId || 0)
         : 'guest-' + guestToken.slice(0, 12));
+    var notifiedReplyKey = seenReplyKey.replace('last-seen', 'last-notified');
     var ticketId = Number(readStorage(ticketKey) || 0);
     var lastReplyId = 0;
     var seenReplyId = Number(readStorage(seenReplyKey) || 0);
+    var notifiedReplyId = Number(readStorage(notifiedReplyKey) || 0);
     var initialized = false;
     var isOpen = false;
     var isSending = false;
@@ -264,16 +266,34 @@
             updateTicketLink();
         }
 
+        notifyIncomingReplies(result.replies || []);
         var unreadCount = (result.replies || []).filter(function (reply) {
             return !reply.is_own && Number(reply.id) > seenReplyId;
         }).length;
         setUnreadCount(unreadCount);
     }
 
+    function notifyIncomingReplies(replies) {
+        var newestIncomingId = (replies || []).reduce(function (latest, reply) {
+            if (!reply.is_own && Number(reply.id) > Math.max(seenReplyId, notifiedReplyId)) {
+                return Math.max(latest, Number(reply.id));
+            }
+            return latest;
+        }, 0);
+        if (!newestIncomingId) return;
+
+        notifiedReplyId = newestIncomingId;
+        writeStorage(notifiedReplyKey, notifiedReplyId);
+        if (window.VynxSounds && typeof window.VynxSounds.playNotification === 'function') {
+            window.VynxSounds.playNotification();
+        }
+    }
+
     function bootstrapChat() {
         setView('loading');
         return request('bootstrap').then(function (result) {
             initialized = true;
+            notifyIncomingReplies(result.replies || []);
             syncResult(result, true);
             setView(result.requires_identity ? 'identity' : 'conversation');
             if (result.requires_identity && identityName) {
@@ -293,6 +313,7 @@
     function fetchReplies() {
         if (!isOpen || document.hidden || !ticketId) return;
         request('fetch', { last_id: String(lastReplyId), mark_read: '1' }).then(function (result) {
+            notifyIncomingReplies(result.replies || []);
             syncResult(result, false);
             markConversationSeen();
         }).catch(function () {

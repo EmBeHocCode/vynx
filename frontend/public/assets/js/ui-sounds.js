@@ -4,8 +4,8 @@
     if (window.VynxSounds) return;
 
     var sounds = {
-        send: createAudio('/assets/sound/texting.wav', 0.55),
-        notification: createAudio('/assets/sound/notification.wav', 0.65)
+        send: createAudio('/assets/sound/texting.mp3', 0.55),
+        notification: createAudio('/assets/sound/notification.mp3', 0.65)
     };
     var pending = { send: false, notification: false };
     var unlocked = false;
@@ -103,6 +103,24 @@
             return play('send');
         },
         playNotification: function () {
+            return play('notification');
+        },
+        playNotificationOnce: function (notificationId, userId) {
+            notificationId = Math.max(0, Number(notificationId) || 0);
+            if (!notificationId) return Promise.resolve(false);
+            var storageKey = 'vynx-last-notification-sound-id-' + String(userId || '0');
+            var lastSoundedId = 0;
+            try {
+                lastSoundedId = Math.max(0, Number(window.localStorage.getItem(storageKey)) || 0);
+            } catch (error) {
+                // Âm thanh vẫn hoạt động trong trang hiện tại khi storage bị chặn.
+            }
+            if (notificationId <= lastSoundedId) return Promise.resolve(false);
+            try {
+                window.localStorage.setItem(storageKey, String(notificationId));
+            } catch (error) {
+                // Không chặn âm thanh chỉ vì trình duyệt từ chối storage.
+            }
             return play('notification');
         }
     };

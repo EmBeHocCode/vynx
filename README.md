@@ -421,6 +421,7 @@ mysql -u root -p vynx < database/schema.sql
 mysql -u root -p vynx < backend/migrations/20260902_add_user_avatar.sql
 mysql -u root -p vynx < backend/migrations/20260903_create_forum.sql
 mysql -u root -p vynx < backend/migrations/20260913_add_landing_support_chat.sql
+mysql -u root -p vynx < backend/migrations/20260913_add_forum_post_views.sql
 mysql -u root -p vynx < backend/seeds/20260903_forum_categories.sql
 ```
 

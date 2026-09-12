@@ -1,6 +1,8 @@
 <?php
 $sidebar = $forumData['sidebar'];
 $currentUser = $forumData['current_user'];
+$lastSidebarMessage = !empty($sidebar['messages']) ? end($sidebar['messages']) : [];
+$lastSidebarMessageId = (int)($lastSidebarMessage['id'] ?? 0);
 ?>
 <aside class="forum-aside" aria-label="Thông tin cộng đồng">
     <section class="forum-panel">
@@ -45,7 +47,7 @@ $currentUser = $forumData['current_user'];
                 <i class="ri-check-double-line" aria-hidden="true"></i>
             </button>
         </div>
-        <div class="forum-notification-list">
+        <div class="forum-notification-list" data-forum-notification-list>
             <?php if (empty($sidebar['notifications'])) : ?>
                 <p class="forum-empty-compact">Chưa có thông báo mới.</p>
             <?php else : ?>
@@ -58,7 +60,7 @@ $currentUser = $forumData['current_user'];
                         $notificationUrl = '/forum?conversation=' . (int)$notification['related_id'] . '#forum-chat';
                     }
                     ?>
-                    <a class="forum-notification<?= (int)$notification['is_read'] === 0 ? ' is-unread' : '' ?>" href="<?= htmlspecialchars($notificationUrl, ENT_QUOTES, 'UTF-8') ?>">
+                    <a class="forum-notification<?= (int)$notification['is_read'] === 0 ? ' is-unread' : '' ?>" href="<?= htmlspecialchars($notificationUrl, ENT_QUOTES, 'UTF-8') ?>" data-notification-id="<?= (int)$notification['id'] ?>">
                         <i class="<?= htmlspecialchars(notification_icon($notification['type'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" aria-hidden="true"></i>
                         <span>
                             <strong><?= htmlspecialchars($notification['title'], ENT_QUOTES, 'UTF-8') ?></strong>
@@ -69,6 +71,7 @@ $currentUser = $forumData['current_user'];
                 <?php endforeach; ?>
             <?php endif; ?>
         </div>
+        <span class="vynx-visually-hidden" data-forum-live-status role="status" aria-live="polite" aria-atomic="true"></span>
     </section>
 
     <section class="forum-panel forum-chat-panel" id="forum-chat">
@@ -80,10 +83,10 @@ $currentUser = $forumData['current_user'];
             <span class="forum-live-label"><i></i> Trực tuyến</span>
         </div>
 
-        <?php if ($sidebar['is_admin'] && !empty($sidebar['conversations'])) : ?>
-            <div class="forum-conversation-list" aria-label="Danh sách cuộc trò chuyện">
+        <?php if ($sidebar['is_admin']) : ?>
+            <div class="forum-conversation-list" data-forum-conversation-list aria-label="Danh sách cuộc trò chuyện">
                 <?php foreach ($sidebar['conversations'] as $conversationItem) : ?>
-                    <a href="/forum?conversation=<?= (int)$conversationItem['id'] ?>#forum-chat" class="<?= (int)($sidebar['conversation']['id'] ?? 0) === (int)$conversationItem['id'] ? 'is-active' : '' ?>">
+                    <a href="/forum?conversation=<?= (int)$conversationItem['id'] ?>#forum-chat" data-conversation-id="<?= (int)$conversationItem['id'] ?>" class="<?= (int)($sidebar['conversation']['id'] ?? 0) === (int)$conversationItem['id'] ? 'is-active' : '' ?>">
                         <span><?= htmlspecialchars(forum_display_name($conversationItem), ENT_QUOTES, 'UTF-8') ?></span>
                         <?php if ((int)$conversationItem['unread_count'] > 0) : ?><b><?= (int)$conversationItem['unread_count'] ?></b><?php endif; ?>
                     </a>
@@ -91,12 +94,12 @@ $currentUser = $forumData['current_user'];
             </div>
         <?php endif; ?>
 
-        <div class="forum-chat-messages" data-forum-chat-messages>
+        <div class="forum-chat-messages" data-forum-chat-messages data-conversation-id="<?= (int)($sidebar['conversation']['id'] ?? 0) ?>" data-last-message-id="<?= $lastSidebarMessageId ?>">
             <?php if (empty($sidebar['messages'])) : ?>
                 <p class="forum-empty-compact">Chưa có tin nhắn trong cuộc trò chuyện này.</p>
             <?php else : ?>
                 <?php foreach ($sidebar['messages'] as $message) : ?>
-                    <div class="forum-chat-message<?= (int)$message['sender_id'] === (int)$currentUser['id'] ? ' is-mine' : '' ?>">
+                    <div class="forum-chat-message<?= (int)$message['sender_id'] === (int)$currentUser['id'] ? ' is-mine' : '' ?>" data-message-id="<?= (int)$message['id'] ?>">
                         <strong><?= htmlspecialchars(forum_display_name($message), ENT_QUOTES, 'UTF-8') ?></strong>
                         <p><?= nl2br(htmlspecialchars($message['message'], ENT_QUOTES, 'UTF-8')) ?></p>
                         <time datetime="<?= htmlspecialchars($message['created_at'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(forum_time_label($message['created_at']), ENT_QUOTES, 'UTF-8') ?></time>

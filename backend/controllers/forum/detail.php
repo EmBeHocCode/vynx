@@ -34,10 +34,16 @@ if (!$post) {
     exit;
 }
 
-notification_mark_related_read($db, (int)$data_user['id'], 'post', $postId, ['comment', 'reply']);
+$initialForumNotificationId = (int)($db->get_row_safe(
+    "SELECT MAX(id) AS id FROM forum_notifications WHERE user_id = ? AND related_type = 'post' AND related_id = ? AND type IN ('comment', 'reply', 'reaction') AND is_read = 0",
+    [(int)$data_user['id'], $postId]
+)['id'] ?? 0);
+notification_mark_related_read($db, (int)$data_user['id'], 'post', $postId, ['comment', 'reply', 'reaction']);
 
-$db->query_safe('UPDATE forum_posts SET view_count = view_count + 1 WHERE id = ?', [$postId]);
-$post['view_count'] = (int)$post['view_count'] + 1;
+$viewRecorded = forum_record_post_view($db, $postId, $data_user);
+if ($viewRecorded) {
+    $post['view_count'] = (int)$post['view_count'] + 1;
+}
 $post['author_display'] = forum_display_name($post);
 $post['avatar_url'] = user_avatar_url($post);
 $post['frame_url'] = user_avatar_frame_url($post);
@@ -77,6 +83,7 @@ $forumData = [
         'is_admin' => ($data_user['level'] ?? '') === 'admin',
     ],
     'csrf_token' => generate_csrf_token(),
+    'initial_notification_id' => $initialForumNotificationId,
 ];
 
 $title = $post['title'];

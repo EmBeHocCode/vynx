@@ -61,6 +61,57 @@ function forum_find_admin($db)
     );
 }
 
+function forum_guest_view_key()
+{
+    $cookieName = 'vynx_forum_viewer';
+    $token = trim((string)($_COOKIE[$cookieName] ?? ''));
+    if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
+        try {
+            $token = bin2hex(random_bytes(32));
+        } catch (Throwable $error) {
+            $token = hash('sha256', uniqid('', true) . microtime(true));
+        }
+
+        setcookie($cookieName, $token, [
+            'expires' => time() + 31536000,
+            'path' => '/',
+            'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+        $_COOKIE[$cookieName] = $token;
+    }
+
+    return hash('sha256', $token);
+}
+
+function forum_record_post_view($db, $postId, $currentUser = null)
+{
+    $postId = max(0, (int)$postId);
+    if ($postId <= 0) {
+        return false;
+    }
+
+    $userId = (int)($currentUser['id'] ?? 0);
+    if ($userId > 0) {
+        $inserted = $db->query_safe(
+            'INSERT IGNORE INTO forum_post_views (post_id, user_id, guest_key, created_at) VALUES (?, ?, NULL, ?)',
+            [$postId, $userId, date('Y-m-d H:i:s')]
+        );
+    } else {
+        $inserted = $db->query_safe(
+            'INSERT IGNORE INTO forum_post_views (post_id, user_id, guest_key, created_at) VALUES (?, NULL, ?, ?)',
+            [$postId, forum_guest_view_key(), date('Y-m-d H:i:s')]
+        );
+    }
+
+    if ($inserted) {
+        $db->query_safe('UPDATE forum_posts SET view_count = view_count + 1 WHERE id = ?', [$postId]);
+    }
+
+    return (bool)$inserted;
+}
+
 function forum_load_sidebar_data($db, $currentUser, $requestedConversationId = 0)
 {
     $userId = (int)$currentUser['id'];

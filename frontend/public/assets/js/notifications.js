@@ -58,6 +58,7 @@
         }
 
         function playNewNotificationSound(items) {
+            lastSoundedId = Math.max(lastSoundedId, readLastSoundedId());
             var highestUnreadId = items.reduce(function (highest, item) {
                 if (item && !item.is_read) return Math.max(highest, Number(item.id) || 0);
                 return highest;

@@ -30,6 +30,92 @@ $isAdmin = ($data_user['level'] ?? '') === 'admin';
 $now = date('Y-m-d H:i:s');
 $actorName = forum_display_name($data_user);
 
+if ($action === 'sync') {
+    $lastMessageId = max(0, (int)($_POST['last_message_id'] ?? 0));
+    $requestedConversationId = max(0, (int)($_POST['conversation_id'] ?? 0));
+    $conversation = false;
+
+    if ($isAdmin && $requestedConversationId > 0) {
+        $conversation = $db->get_row_safe(
+            'SELECT * FROM forum_conversations WHERE id = ? LIMIT 1',
+            [$requestedConversationId]
+        );
+    } elseif (!$isAdmin) {
+        $conversation = $db->get_row_safe(
+            'SELECT * FROM forum_conversations WHERE user_id = ? LIMIT 1',
+            [$userId]
+        );
+    }
+
+    $messages = [];
+    $incomingNotificationId = 0;
+    if ($conversation) {
+        $conversationId = (int)$conversation['id'];
+        $authorized = $isAdmin || (int)$conversation['user_id'] === $userId;
+        if ($authorized) {
+            $incomingNotificationId = (int)($db->get_row_safe(
+                "SELECT MAX(id) AS id FROM forum_notifications
+                 WHERE user_id = ? AND type = 'chat' AND related_type = 'conversation' AND related_id = ? AND is_read = 0",
+                [$userId, $conversationId]
+            )['id'] ?? 0);
+            $messageRows = $db->get_list_safe(
+                "SELECT m.*, u.username, u.name, u.level
+                 FROM forum_chat_messages m
+                 JOIN users u ON u.id = m.sender_id
+                 WHERE m.conversation_id = ? AND m.id > ?
+                 ORDER BY m.id ASC LIMIT 100",
+                [$conversationId, $lastMessageId]
+            );
+            foreach ($messageRows as $messageRow) {
+                $messages[] = [
+                    'id' => (int)$messageRow['id'],
+                    'sender_id' => (int)$messageRow['sender_id'],
+                    'sender_name' => forum_display_name($messageRow),
+                    'message' => (string)$messageRow['message'],
+                    'is_mine' => (int)$messageRow['sender_id'] === $userId,
+                    'created_at' => (string)$messageRow['created_at'],
+                    'created_label' => forum_time_label($messageRow['created_at']),
+                ];
+            }
+            $db->query_safe(
+                'UPDATE forum_chat_messages SET is_read = 1 WHERE conversation_id = ? AND receiver_id = ? AND is_read = 0',
+                [$conversationId, $userId]
+            );
+            notification_mark_related_read($db, $userId, 'conversation', $conversationId, ['chat']);
+        }
+    }
+
+    $conversations = [];
+    if ($isAdmin) {
+        $conversationRows = $db->get_list_safe(
+            "SELECT c.id, c.user_id, u.username, u.name,
+                    (SELECT COUNT(*) FROM forum_chat_messages m WHERE m.conversation_id = c.id AND m.receiver_id = ? AND m.is_read = 0) AS unread_count
+             FROM forum_conversations c
+             JOIN users u ON u.id = c.user_id
+             ORDER BY c.updated_at DESC LIMIT 12",
+            [$userId]
+        );
+        foreach ($conversationRows as $conversationRow) {
+            $conversations[] = [
+                'id' => (int)$conversationRow['id'],
+                'name' => forum_display_name($conversationRow),
+                'unread_count' => (int)$conversationRow['unread_count'],
+                'is_active' => (int)($conversation['id'] ?? 0) === (int)$conversationRow['id'],
+            ];
+        }
+    }
+
+    $inbox = notification_load_inbox($db, $userId, $isAdmin, 8);
+    forum_json_response('success', 'Đã đồng bộ diễn đàn.', [
+        'notifications' => $inbox['items'],
+        'notification_counts' => $inbox['counts'],
+        'conversation_id' => (int)($conversation['id'] ?? 0),
+        'incoming_notification_id' => $incomingNotificationId,
+        'messages' => $messages,
+        'conversations' => $conversations,
+    ]);
+}
+
 if ($action === 'create_post') {
     $title = forum_clean_text($_POST['title'] ?? '');
     $content = forum_clean_text($_POST['content'] ?? '');
@@ -315,7 +401,19 @@ if ($action === 'chat') {
         'conversation',
         $conversationId
     );
-    forum_json_response('success', 'Tin nhắn đã được gửi.', ['message_id' => $messageId, 'conversation_id' => $conversationId]);
+    forum_json_response('success', 'Tin nhắn đã được gửi.', [
+        'message_id' => $messageId,
+        'conversation_id' => $conversationId,
+        'message' => [
+            'id' => $messageId,
+            'sender_id' => $userId,
+            'sender_name' => $actorName,
+            'message' => $message,
+            'is_mine' => true,
+            'created_at' => $now,
+            'created_label' => forum_time_label($now),
+        ],
+    ]);
 }
 
 if ($action === 'mark_notifications_read') {
