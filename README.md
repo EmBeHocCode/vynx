@@ -32,7 +32,7 @@ Vynx is a layered PHP/MySQL web application for presenting, selling and managing
 | Hosting | Xem/mua gói, lịch sử, cPanel/WHM actions, renew và quản lý dịch vụ | Cần WHM/cPanel hợp lệ |
 | Cronjob | Chọn server, mua, sửa, bật/tắt, gia hạn, xóa, xem log | Cần Agency API token |
 | Billing | Nạp ngân hàng, nạp thẻ, callback, coupon, hóa đơn và lịch sử số dư | Cần cấu hình cổng thanh toán |
-| Support | Tạo ticket, reply, fetch realtime, đóng ticket | Customer + Admin |
+| Support | Ticket, reply/fetch realtime, chat Landing cho guest, đồng bộ Console, đóng ticket | Guest + Customer + Admin |
 | Forum | Search/filter/pagination, post, comment/reply, like/dislike/emoji, chat Admin, notification, online 5 phút | Chạy migration + seed |
 | Admin | Dashboard, user, nạp tiền, coupon, affiliate, VPS, Hosting, Cronjob, ticket, log, giao dịch, theme/settings | Chỉ `level = admin` |
 
@@ -420,6 +420,7 @@ mysql -u root -p -e "CREATE DATABASE vynx CHARACTER SET utf8mb4 COLLATE utf8mb4_
 mysql -u root -p vynx < database/schema.sql
 mysql -u root -p vynx < backend/migrations/20260902_add_user_avatar.sql
 mysql -u root -p vynx < backend/migrations/20260903_create_forum.sql
+mysql -u root -p vynx < backend/migrations/20260913_add_landing_support_chat.sql
 mysql -u root -p vynx < backend/seeds/20260903_forum_categories.sql
 ```
 

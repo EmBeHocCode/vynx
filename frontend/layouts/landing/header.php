@@ -44,6 +44,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.css" rel="stylesheet">
     <link rel="stylesheet" href="<?= htmlspecialchars($landingUrl('/assets/css/landing.css'), ENT_QUOTES, 'UTF-8') ?>?v=<?= $landingCssVersion ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars($landingUrl('/assets/css/landing-support-chat.css'), ENT_QUOTES, 'UTF-8') ?>?v=<?= is_file($projectRoot . '/frontend/public/assets/css/landing-support-chat.css') ? filemtime($projectRoot . '/frontend/public/assets/css/landing-support-chat.css') : time() ?>">
     <?php foreach (($landingExtraStylesheets ?? []) as $stylesheet) : ?>
     <link rel="stylesheet" href="<?= htmlspecialchars($stylesheet['href'], ENT_QUOTES, 'UTF-8') ?>?v=<?= htmlspecialchars((string)$stylesheet['version'], ENT_QUOTES, 'UTF-8') ?>">
     <?php endforeach; ?>
@@ -74,6 +75,10 @@
                     <a href="<?= htmlspecialchars($landingUrl(($landingMarketingAnchorPrefix ?? '') . '#san-pham'), ENT_QUOTES, 'UTF-8') ?>">Sản phẩm</a>
                     <a href="<?= htmlspecialchars($landingUrl(($landingMarketingAnchorPrefix ?? '') . '#use-case'), ENT_QUOTES, 'UTF-8') ?>">Ứng dụng</a>
                     <a href="<?= htmlspecialchars($landingUrl(($landingMarketingAnchorPrefix ?? '') . '#faq'), ENT_QUOTES, 'UTF-8') ?>">FAQ</a>
+                    <button class="landing-support-nav-trigger" type="button" data-support-chat-open aria-haspopup="dialog" aria-controls="landing-support-chat">
+                        <i class="ri-customer-service-2-line" aria-hidden="true"></i>
+                        Chat hỗ trợ
+                    </button>
                 </nav>
 
                 <div class="landing-header-actions<?= $landingIsAuthenticated ? ' is-authenticated' : '' ?>">

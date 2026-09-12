@@ -13,9 +13,10 @@ if (!$ticket) {
 }
 
 $title = "Hỗ trợ #" . $ticket['id'];
+$pageStyles = ['/assets/css/ticket-chat.css?v=' . time()];
 require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.php');
 
-$replies = $db->get_list("SELECT r.*, u.username, u.name, u.avatar, u.level FROM `tbl_ticket_replies` r LEFT JOIN `users` u ON u.id = r.user_id WHERE r.`ticket_id` = '$id' ORDER BY r.`created_at` ASC");
+$replies = $db->get_list("SELECT r.*, u.username, u.name, u.avatar, u.level, t.guest_name FROM `tbl_ticket_replies` r INNER JOIN `tbl_tickets` t ON t.id = r.ticket_id LEFT JOIN `users` u ON u.id = r.user_id WHERE r.`ticket_id` = '$id' ORDER BY r.`created_at` ASC");
 $last_reply_id = 0;
 foreach ($replies as $reply) {
     $last_reply_id = max($last_reply_id, (int)$reply['id']);
@@ -27,6 +28,9 @@ if (!function_exists('ticket_reply_sender_name')) {
         $name = trim((string)($reply['name'] ?? ''));
         if ($name === '') {
             $name = trim((string)($reply['username'] ?? ''));
+        }
+        if ($name === '') {
+            $name = trim((string)($reply['guest_name'] ?? ''));
         }
 
         return $name !== '' ? $name : $fallback;
@@ -53,11 +57,11 @@ if (!function_exists('ticket_reply_avatar_url')) {
                 <?php require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/account/menu.php'); ?>
                 
                 <div class="col-lg-8 col-md-8">
-                    <div class="card shadow-sm border-0 dashboard-card mb-4" style="border-radius: 16px;">
-                        <div class="card-header bg-white p-4" style="border-bottom: 1px solid #f1f5f9;">
+                    <div class="card dashboard-card mb-4 ticket-conversation-card">
+                        <div class="card-header p-4 ticket-conversation-header">
                             <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
                                 <div>
-                                    <h5 class="fw-bold mb-1 text-dark">[#TKT-<?= $ticket['id'] ?>] <?= htmlspecialchars($ticket['subject']) ?></h5>
+                                    <h5 class="fw-bold mb-1">[#TKT-<?= $ticket['id'] ?>] <?= htmlspecialchars($ticket['subject']) ?></h5>
                                     <small class="text-muted">Mở lúc: <?= htmlspecialchars($ticket['created_at']) ?></small>
                                 </div>
                                 <div>
@@ -99,19 +103,19 @@ if (!function_exists('ticket_reply_avatar_url')) {
                             <?php endforeach; ?>
                         </div>
                         <?php if($ticket['status'] != 'closed'): ?>
-                        <div id="ticketReplyBox" class="card-footer bg-white p-4 ticket-reply-footer">
+                        <div id="ticketReplyBox" class="card-footer p-4 ticket-reply-footer">
                             <div class="mb-3">
-                                <textarea id="tk_reply" class="form-control" rows="3" placeholder="Nhập câu trả lời của bạn..." style="border-radius: 10px; border-color: #cbd5e1; padding: 12px; font-size: 0.92rem;"></textarea>
+                                <textarea id="tk_reply" class="form-control ticket-reply-input" rows="3" placeholder="Nhập câu trả lời của bạn..."></textarea>
                             </div>
                             <div class="ticket-reply-actions">
                                 <span class="ticket-live-hint"><span class="ticket-live-dot"></span> Tin nhắn mới tự cập nhật, không cần tải lại trang.</span>
-                                <button id="ticketSendButton" type="button" class="btn btn-primary d-flex align-items-center gap-1 ticket-send-button" onclick="replyTicket()" style="background: linear-gradient(135deg, #04a9f5 0%, #028ac8 100%); border: none; font-weight: 600; border-radius: 8px; padding: 10px 20px;">
+                                <button id="ticketSendButton" type="button" class="btn btn-primary d-flex align-items-center gap-1 ticket-send-button" onclick="replyTicket()">
                                     <i class="ri-send-plane-2-line"></i><span>Gửi phản hồi</span>
                                 </button>
                             </div>
                         </div>
                         <?php else: ?>
-                        <div class="card-footer bg-light p-4 text-center text-muted" style="border-radius: 0 0 16px 16px; border-top: 1px solid #f1f5f9;">
+                        <div class="card-footer p-4 text-center text-muted ticket-closed-footer">
                             <i class="ri-lock-2-line fs-4 mb-1"></i> Yêu cầu này đã được đóng. Bạn không thể gửi phản hồi thêm.
                         </div>
                         <?php endif; ?>

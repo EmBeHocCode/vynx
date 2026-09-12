@@ -9,15 +9,22 @@ if (!$ticket) {
 }
 
 $title = "Chi tiết Ticket #" . $ticket['id'] . " - " . htmlspecialchars($ticket['subject']);
+$pageStyles = ['/assets/css/ticket-chat.css?v=' . time()];
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
 
-$replies = $db->get_list("SELECT r.*, u.username, u.name, u.avatar, u.level FROM `tbl_ticket_replies` r LEFT JOIN `users` u ON u.id = r.user_id WHERE r.`ticket_id` = '$id' ORDER BY r.`created_at` ASC");
+$replies = $db->get_list("SELECT r.*, u.username, u.name, u.avatar, u.level, t.guest_name FROM `tbl_ticket_replies` r INNER JOIN `tbl_tickets` t ON t.id = r.ticket_id LEFT JOIN `users` u ON u.id = r.user_id WHERE r.`ticket_id` = '$id' ORDER BY r.`created_at` ASC");
 $last_reply_id = 0;
 foreach ($replies as $reply) {
     $last_reply_id = max($last_reply_id, (int)$reply['id']);
 }
-$user_info = $db->get_row("SELECT * FROM `users` WHERE `id` = '{$ticket['user_id']}'");
+$user_info = !empty($ticket['user_id'])
+    ? $db->get_row_safe('SELECT * FROM `users` WHERE `id` = ?', [(int)$ticket['user_id']])
+    : false;
+$customerName = $user_info
+    ? (string)($user_info['username'] ?? 'Người dùng Vynx')
+    : (string)($ticket['guest_name'] ?? 'Khách truy cập');
+$customerEmail = !$user_info ? trim((string)($ticket['guest_email'] ?? '')) : '';
 
 if (!function_exists('ticket_reply_sender_name')) {
     function ticket_reply_sender_name($reply, $fallback = 'Người dùng Vynx')
@@ -25,6 +32,9 @@ if (!function_exists('ticket_reply_sender_name')) {
         $name = trim((string)($reply['name'] ?? ''));
         if ($name === '') {
             $name = trim((string)($reply['username'] ?? ''));
+        }
+        if ($name === '') {
+            $name = trim((string)($reply['guest_name'] ?? ''));
         }
 
         return $name !== '' ? $name : $fallback;
@@ -44,42 +54,7 @@ if (!function_exists('ticket_reply_avatar_url')) {
 }
 ?>
 
-<style>
-    .chat-container {
-        max-height: 550px;
-        overflow-y: auto;
-        padding: 20px;
-        background-color: #f8fafc;
-        border-radius: 12px;
-        border: 1px solid rgba(226, 232, 240, 0.8);
-    }
-    .badge-soft-primary {
-        background: rgba(4, 169, 245, 0.1) !important;
-        color: #04a9f5 !important;
-        border: 1px solid rgba(4, 169, 245, 0.15) !important;
-    }
-    .badge-soft-success {
-        background: rgba(40, 199, 111, 0.1) !important;
-        color: #28c76f !important;
-        border: 1px solid rgba(40, 199, 111, 0.15) !important;
-    }
-    .badge-soft-secondary {
-        background: rgba(130, 134, 139, 0.1) !important;
-        color: #82868b !important;
-        border: 1px solid rgba(130, 134, 139, 0.15) !important;
-    }
-    .ticket-info-item {
-        display: flex;
-        justify-content: space-between;
-        padding: 10px 0;
-        border-bottom: 1px dashed #e2e8f0;
-    }
-    .ticket-info-item:last-child {
-        border-bottom: none;
-    }
-</style>
-
-<div class="main-content app-content">
+<div class="main-content app-content admin-ticket-detail-page">
     <div class="container-fluid">
         <!-- Header -->
         <div class="d-md-flex d-block align-items-center justify-content-between my-4 page-header-breadcrumb">
@@ -105,22 +80,27 @@ if (!function_exists('ticket_reply_avatar_url')) {
         <div class="row">
             <!-- Chat Card Column -->
             <div class="col-xl-8 col-12">
-                <div class="card custom-card">
-                    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <div class="card custom-card ticket-conversation-card">
+                    <div class="card-header ticket-conversation-header d-flex justify-content-between align-items-center">
                         <div class="d-flex align-items-center">
-                            <?php $customerAvatar = ticket_reply_avatar_url($user_info ?? []); ?>
+                            <?php $customerAvatar = ticket_reply_avatar_url($user_info ?: []); ?>
                             <?php $customerFrame = $customerAvatar !== '' ? user_avatar_frame_url($user_info ?? []) : ''; ?>
                             <div class="ticket-profile-avatar me-2<?= $customerAvatar !== '' ? ' has-image' : '' ?>">
                                 <?php if ($customerAvatar !== ''): ?>
-                                    <img src="<?= htmlspecialchars($customerAvatar, ENT_QUOTES, 'UTF-8') ?>" alt="Ảnh đại diện <?= htmlspecialchars($user_info['username'] ?? 'khách hàng', ENT_QUOTES, 'UTF-8') ?>">
+                                    <img src="<?= htmlspecialchars($customerAvatar, ENT_QUOTES, 'UTF-8') ?>" alt="Ảnh đại diện <?= htmlspecialchars($customerName, ENT_QUOTES, 'UTF-8') ?>">
                                     <?php if ($customerFrame !== ''): ?><img class="ticket-avatar-frame" src="<?= htmlspecialchars($customerFrame, ENT_QUOTES, 'UTF-8') ?>" alt="" aria-hidden="true"><?php endif; ?>
                                 <?php else: ?>
                                     <i class="bx bx-user fs-16"></i>
                                 <?php endif; ?>
                             </div>
                             <div>
-                                <a class="fw-bold text-primary" href="/cpanel/user/edit/<?= $user_info['id'] ?>"><?= htmlspecialchars($user_info['username']) ?></a>
-                                <span class="text-muted small ms-1">(ID: <?= $user_info['id'] ?>)</span>
+                                <?php if ($user_info) : ?>
+                                    <a class="fw-bold text-primary" href="/cpanel/user/edit/<?= (int)$user_info['id'] ?>"><?= htmlspecialchars($customerName) ?></a>
+                                    <span class="text-muted small ms-1">(ID: <?= (int)$user_info['id'] ?>)</span>
+                                <?php else : ?>
+                                    <span class="fw-bold"><?= htmlspecialchars($customerName) ?></span>
+                                    <span class="badge badge-soft-secondary ms-1">Khách</span>
+                                <?php endif; ?>
                             </div>
                         </div>
                         <div>
@@ -170,18 +150,16 @@ if (!function_exists('ticket_reply_avatar_url')) {
                     </div>
                     
                     <!-- Chat Reply Box -->
-                    <div id="ticketReplyBox" class="card-footer bg-white p-4 ticket-reply-footer">
+                    <div id="ticketReplyBox" class="card-footer p-4 ticket-reply-footer">
                         <div class="mb-3">
-                            <textarea id="tk_reply" class="form-control" rows="4" placeholder="Nhập câu trả lời gửi đến khách hàng..." style="border-radius: 10px; border-color: #cbd5e1;"></textarea>
+                            <textarea id="tk_reply" class="form-control ticket-reply-input" rows="4" placeholder="Nhập câu trả lời gửi đến khách hàng..."></textarea>
                         </div>
                         <div class="ticket-reply-actions">
                             <span class="ticket-live-hint"><span class="ticket-live-dot"></span> Tin nhắn mới tự cập nhật, không cần tải lại trang.</span>
-                            <div>
+                            <div class="ticket-action-buttons">
                                 <button id="ticketSendButton" type="button" class="btn btn-primary d-inline-flex align-items-center gap-1 shadow-primary ticket-send-button" onclick="adminReplyTicket()">
                                     <i class="bx bx-send"></i><span>Gửi phản hồi</span>
                                 </button>
-                            </div>
-                            <div>
                                 <?php if($ticket['status'] != 'closed'): ?>
                                     <button class="btn btn-danger d-inline-flex align-items-center gap-1 shadow-danger" onclick="adminCloseTicket()">
                                         <i class="bx bx-x-circle"></i> Đóng Ticket
@@ -206,8 +184,18 @@ if (!function_exists('ticket_reply_avatar_url')) {
                         </div>
                         <div class="ticket-info-item">
                             <span class="text-muted small">Khách hàng gửi:</span>
-                            <a class="fw-semibold text-primary" href="/cpanel/user/edit/<?= $user_info['id'] ?>"><?= htmlspecialchars($user_info['username']) ?></a>
+                            <?php if ($user_info) : ?>
+                                <a class="fw-semibold text-primary" href="/cpanel/user/edit/<?= (int)$user_info['id'] ?>"><?= htmlspecialchars($customerName) ?></a>
+                            <?php else : ?>
+                                <span class="fw-semibold"><?= htmlspecialchars($customerName) ?></span>
+                            <?php endif; ?>
                         </div>
+                        <?php if ($customerEmail !== '') : ?>
+                        <div class="ticket-info-item">
+                            <span class="text-muted small">Email liên hệ:</span>
+                            <a class="small fw-semibold" href="mailto:<?= htmlspecialchars($customerEmail, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($customerEmail) ?></a>
+                        </div>
+                        <?php endif; ?>
                         <div class="ticket-info-item">
                             <span class="text-muted small">Cập nhật cuối:</span>
                             <span class="small fw-semibold"><?= $ticket['updated_at'] ?></span>

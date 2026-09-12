@@ -10,11 +10,11 @@ $from = ($page - 1) * $limit;
 $where = ' 1=1 ';
 $status = isset($_GET['status']) ? Anti_xss($_GET['status']) : '';
 if ($status !== '') {
-    $where .= " AND `status` = '$status' ";
+    $where .= " AND t.`status` = '$status' ";
 }
 
-$listTickets = $db->get_list("SELECT * FROM `tbl_tickets` WHERE $where ORDER BY `updated_at` DESC LIMIT $from,$limit ");
-$total = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE $where");
+$listTickets = $db->get_list("SELECT t.*, u.username FROM `tbl_tickets` t LEFT JOIN `users` u ON u.id = t.user_id WHERE $where ORDER BY t.`updated_at` DESC LIMIT $from,$limit ");
+$total = $db->num_rows("SELECT t.id FROM `tbl_tickets` t WHERE $where");
 
 $total_open = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `status` = 'open'");
 $total_answered = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `status` = 'answered'");
@@ -164,7 +164,11 @@ $total_closed = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `status` = 'cl
                                     <td colspan="6" class="text-center py-4 text-muted">Không tìm thấy yêu cầu hỗ trợ nào.</td>
                                 </tr>
                             <?php else: ?>
-                                <?php foreach ($listTickets as $row) : 
+                                <?php foreach ($listTickets as $row) :
+                                    $isGuestTicket = empty($row['user_id']);
+                                    $ticketCustomerName = $isGuestTicket
+                                        ? (string)($row['guest_name'] ?? 'Khách truy cập')
+                                        : (string)($row['username'] ?? 'Người dùng Vynx');
                                     $status_badge = '';
                                     if ($row['status'] == 'open') {
                                         $status_badge = '<span class="badge badge-soft-primary"><i class="bx bx-time-five me-1"></i>Chờ xử lý</span>';
@@ -184,8 +188,13 @@ $total_closed = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `status` = 'cl
                                                     <i class="bx bx-user fs-14"></i>
                                                 </div>
                                                 <div>
-                                                    <a class="fw-semibold text-primary" href="/cpanel/user/edit/<?= $row['user_id'] ?>"><?= htmlspecialchars(getRowRealtime('users', $row['user_id'], 'username')) ?></a>
-                                                    <div class="fs-11 text-muted">ID: <?= $row['user_id'] ?></div>
+                                                    <?php if ($isGuestTicket) : ?>
+                                                        <span class="fw-semibold"><?= htmlspecialchars($ticketCustomerName) ?></span>
+                                                        <div class="fs-11 text-muted">Khách từ Landing</div>
+                                                    <?php else : ?>
+                                                        <a class="fw-semibold text-primary" href="/cpanel/user/edit/<?= (int)$row['user_id'] ?>"><?= htmlspecialchars($ticketCustomerName) ?></a>
+                                                        <div class="fs-11 text-muted">ID: <?= (int)$row['user_id'] ?></div>
+                                                    <?php endif; ?>
                                                 </div>
                                             </div>
                                         </td>

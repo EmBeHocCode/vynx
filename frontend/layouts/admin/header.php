@@ -42,6 +42,11 @@ if (!@$user || $data_user['level'] != 'admin') {
     <link rel="stylesheet" href="/assets/css/vynx-shadcn.css?v=<?= time() ?>">
     <link rel="stylesheet" href="/assets/css/admin-console.css?v=<?= time() ?>">
     <link rel="stylesheet" href="/assets/css/custom-cursor.css?v=<?= time() ?>">
+    <?php if (!empty($pageStyles) && is_array($pageStyles)) : ?>
+        <?php foreach ($pageStyles as $pageStyle) : ?>
+            <link rel="stylesheet" href="<?= htmlspecialchars($pageStyle, ENT_QUOTES, 'UTF-8') ?>">
+        <?php endforeach; ?>
+    <?php endif; ?>
     <script src="/assets/back-end/ckeditor/ckeditor.js"></script>
     <script src="/assets/js/jquery.min.js"></script>
     <link rel="stylesheet" href="/assets/back-end/css/simple-notify.css" />

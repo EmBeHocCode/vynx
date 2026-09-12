@@ -21,7 +21,10 @@ if (!function_exists('ticket_reply_payload')) {
     {
         $senderName = trim((string)($reply['name'] ?? ''));
         if ($senderName === '') {
-            $senderName = trim((string)($reply['username'] ?? 'Người dùng Vynx'));
+            $senderName = trim((string)($reply['username'] ?? ''));
+        }
+        if ($senderName === '') {
+            $senderName = trim((string)($reply['guest_name'] ?? 'Người dùng Vynx'));
         }
 
         $hasAvatar = trim((string)($reply['avatar'] ?? '')) !== '';
@@ -108,7 +111,7 @@ if ($action == 'reply') {
         }
     }
 
-    $reply = $db->get_row("SELECT r.*, u.username, u.name, u.avatar, u.level FROM `tbl_ticket_replies` r LEFT JOIN `users` u ON u.id = r.user_id WHERE r.`id` = '$reply_id'");
+    $reply = $db->get_row("SELECT r.*, u.username, u.name, u.avatar, u.level, t.guest_name FROM `tbl_ticket_replies` r INNER JOIN `tbl_tickets` t ON t.id = r.ticket_id LEFT JOIN `users` u ON u.id = r.user_id WHERE r.`id` = '$reply_id'");
     ticket_json_response('success', 'Đã phản hồi thành công!', [
         'reply' => $reply ? ticket_reply_payload($reply) : null,
         'ticket_status' => 'answered'
@@ -123,7 +126,7 @@ if ($action == 'reply') {
 } elseif ($action == 'fetch') {
     $last_id = (int)($_POST['last_id'] ?? 0);
     $latest_ticket = $db->get_row("SELECT * FROM `tbl_tickets` WHERE `id` = '$ticket_id'");
-    $replies = $db->get_list("SELECT r.*, u.username, u.name, u.avatar, u.level FROM `tbl_ticket_replies` r LEFT JOIN `users` u ON u.id = r.user_id WHERE r.`ticket_id` = '$ticket_id' AND r.`id` > '$last_id' ORDER BY r.`id` ASC");
+    $replies = $db->get_list("SELECT r.*, u.username, u.name, u.avatar, u.level, t.guest_name FROM `tbl_ticket_replies` r INNER JOIN `tbl_tickets` t ON t.id = r.ticket_id LEFT JOIN `users` u ON u.id = r.user_id WHERE r.`ticket_id` = '$ticket_id' AND r.`id` > '$last_id' ORDER BY r.`id` ASC");
     $payload = [];
     foreach ($replies as $reply) {
         $payload[] = ticket_reply_payload($reply);

@@ -1,0 +1,84 @@
+<?php
+$supportChatConfig = [
+    'endpoint' => $landingUrl('/model/support-chat'),
+    'csrfToken' => generate_csrf_token(),
+    'isAuthenticated' => $landingIsAuthenticated,
+    'userId' => $landingIsAuthenticated ? (int)$data_user['id'] : null,
+    'accountLabel' => $landingIsAuthenticated ? $landingAccountLabel : '',
+    'ticketBaseUrl' => $landingUrl('/customer/ticket/view/'),
+];
+?>
+
+<div class="landing-support-chat" id="landing-support-chat" data-support-chat hidden>
+    <button class="landing-support-chat-backdrop" type="button" data-support-chat-close tabindex="-1" aria-label="Đóng chat hỗ trợ"></button>
+    <section class="landing-support-chat-dialog" role="dialog" aria-modal="true" aria-labelledby="landing-support-chat-title" aria-describedby="landing-support-chat-description">
+        <header class="landing-support-chat-header">
+            <span class="landing-support-chat-brand" aria-hidden="true">
+                <i class="ri-customer-service-2-line"></i>
+                <span class="landing-support-chat-presence"></span>
+            </span>
+            <span class="landing-support-chat-heading">
+                <strong id="landing-support-chat-title">Chat hỗ trợ Vynx</strong>
+                <small id="landing-support-chat-description">Tiếp nhận yêu cầu 24/7</small>
+            </span>
+            <button class="landing-support-chat-close" type="button" data-support-chat-close aria-label="Đóng chat hỗ trợ">
+                <i class="ri-close-line" aria-hidden="true"></i>
+            </button>
+        </header>
+
+        <div class="landing-support-chat-content">
+            <div class="landing-support-chat-loading" data-support-chat-loading>
+                <span class="landing-support-chat-spinner" aria-hidden="true"></span>
+                <span>Đang tải hội thoại…</span>
+            </div>
+
+            <form class="landing-support-chat-identity" data-support-chat-identity hidden>
+                <span class="landing-support-chat-welcome-icon" aria-hidden="true"><i class="ri-chat-smile-3-line"></i></span>
+                <h2>Chị có thể hỗ trợ gì cho bạn?</h2>
+                <p>Cho Vynx biết thông tin liên hệ để đội ngũ có thể tiếp tục hỗ trợ nếu bạn rời trang.</p>
+                <label>
+                    <span>Tên của bạn</span>
+                    <input type="text" name="guest_name" maxlength="100" autocomplete="name" placeholder="Ví dụ: Minh Anh" required>
+                </label>
+                <label>
+                    <span>Email nhận phản hồi</span>
+                    <input type="email" name="guest_email" maxlength="190" autocomplete="email" placeholder="ban@example.com" required>
+                </label>
+                <button type="submit">
+                    Bắt đầu trò chuyện <i class="ri-arrow-right-line" aria-hidden="true"></i>
+                </button>
+                <small>Thông tin chỉ được dùng để hỗ trợ yêu cầu này.</small>
+            </form>
+
+            <div class="landing-support-chat-conversation" data-support-chat-conversation hidden>
+                <div class="landing-support-chat-messages" data-support-chat-messages role="log" aria-live="polite" aria-relevant="additions">
+                    <div class="landing-support-chat-intro" data-support-chat-intro>
+                        <span aria-hidden="true"><i class="ri-sparkling-2-line"></i></span>
+                        <strong>Xin chào<?= $landingIsAuthenticated && $landingAccountLabel !== '' ? ', ' . htmlspecialchars($landingAccountLabel, ENT_QUOTES, 'UTF-8') : '' ?>!</strong>
+                        <p>Hãy gửi câu hỏi về Cloud VPS, Hosting, đơn hàng hoặc tài khoản. Đội ngũ Vynx sẽ phản hồi ngay trong cuộc trò chuyện này.</p>
+                    </div>
+                </div>
+
+                <div class="landing-support-chat-notice" data-support-chat-notice role="status" hidden></div>
+
+                <form class="landing-support-chat-composer" data-support-chat-composer>
+                    <textarea name="message" rows="1" maxlength="2000" placeholder="Nhập nội dung cần hỗ trợ…" aria-label="Nội dung cần hỗ trợ" required></textarea>
+                    <button type="submit" aria-label="Gửi tin nhắn">
+                        <i class="ri-send-plane-2-fill" aria-hidden="true"></i>
+                    </button>
+                </form>
+
+                <footer class="landing-support-chat-footer">
+                    <span><i class="ri-shield-check-line" aria-hidden="true"></i> Hội thoại được lưu an toàn</span>
+                    <?php if ($landingIsAuthenticated) : ?>
+                        <a href="#" data-support-ticket-link hidden>Mở trong Console</a>
+                    <?php endif; ?>
+                </footer>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script>
+window.vynxSupportChatConfig = <?= json_encode($supportChatConfig, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+</script>
