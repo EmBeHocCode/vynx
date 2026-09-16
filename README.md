@@ -1,156 +1,595 @@
-<div align="center">
-  <img src="upload/theme/vynx-logo.png" alt="Vynx logo" width="240">
-  <h1>Vynx</h1>
-  <p><strong>Cloud VPS, Hosting, Cronjob và nền tảng quản lý dịch vụ số.</strong></p>
-  <p><strong>Cloud VPS, Hosting, Cronjob and digital-service management platform.</strong></p>
-</div>
+# Vynx 1.1.0
 
-> [Tiếng Việt](#tiếng-việt) · [English](#english) · [System diagrams](#system-diagrams--sơ-đồ-hệ-thống) · [Setup](#cài-đặt-local--local-setup)
+<p align="center">
+  <img src="upload/theme/vynx-logo.png" alt="Vynx" width="128">
+</p>
 
-Vynx là ứng dụng web PHP/MySQL theo kiến trúc phân lớp, phục vụ việc giới thiệu, bán và quản lý Cloud VPS, Web Hosting và Cronjob. Hệ thống gồm landing page, console khách hàng, billing, forum, ticket hỗ trợ, tài khoản và dashboard quản trị.
+<p align="center">
+  Nền tảng thương mại điện tử bán, bàn giao và quản lý Cloud VPS, Hosting và Cronjob.<br>
+  Tài liệu này là báo cáo kỹ thuật thu gọn, đồng thời là hướng dẫn đọc source cho thành viên trong nhóm.
+</p>
 
-Vynx is a layered PHP/MySQL web application for presenting, selling and managing Cloud VPS, Web Hosting and Cronjob services. It includes a marketing landing page, customer console, billing, forum, support tickets, account management and an admin dashboard.
+> Trạng thái tài liệu: đối chiếu trực tiếp với source trên nhánh <code>main</code> ngày 16/09/2026.  
+> Phiên bản ứng dụng: <strong>1.1.0</strong>. Múi giờ: <strong>Asia/Ho_Chi_Minh</strong>.  
+> Ký hiệu: ✅ đã có trong source · ⚙️ cần cấu hình dịch vụ ngoài · 🧪 cần kiểm thử thêm · 🗺️ thuộc roadmap, chưa triển khai.
 
-## Tiếng Việt
+<a id="muc-luc"></a>
+## Mục lục
 
-### Điểm nổi bật
+1. [Tổng quan đề tài](#tong-quan)
+2. [Phạm vi và trạng thái thực tế](#pham-vi)
+3. [Vai trò và quyền hạn](#vai-tro)
+4. [Kiến trúc hệ thống](#kien-truc)
+5. [Tính năng chi tiết](#tinh-nang)
+6. [Luồng nghiệp vụ xuyên suốt](#luong-nghiep-vu)
+7. [Routing và API nội bộ](#routing)
+8. [Cơ sở dữ liệu](#co-so-du-lieu)
+9. [Tích hợp bên ngoài](#tich-hop)
+10. [Sơ đồ hệ thống](#so-do)
+11. [Cấu trúc source](#cau-truc-source)
+12. [Bảo mật và toàn vẹn dữ liệu](#bao-mat)
+13. [Cài đặt local](#cai-dat-local)
+14. [Triển khai production](#trien-khai)
+15. [Kiểm thử và nghiệm thu](#kiem-thu)
+16. [Lịch sử commit](#lich-su-commit)
+17. [Giới hạn và roadmap](#gioi-han)
+18. [Quy ước đóng góp và bản quyền](#dong-gop)
 
-- Landing page riêng, responsive, hỗ trợ light/dark mode và đồng bộ theme với console.
-- Console khách hàng cho Cloud VPS, Hosting, Cronjob, số dư, hóa đơn, lịch sử và ticket.
-- Đăng ký chuyển về đăng nhập, tự điền lại thông tin vừa đăng ký và chỉ đăng nhập khi người dùng xác nhận.
-- Avatar có crop/resize, khung ảnh động, lưu file WebP và xóa ảnh cũ khi thay mới.
-- Forum dùng dữ liệu database thật: bài viết, reply, reaction, chat Admin, thông báo và user online.
+<a id="tong-quan"></a>
+## 1. Tổng quan đề tài
 
-### Ma trận chức năng
+Vynx gom toàn bộ hành trình sử dụng dịch vụ hạ tầng vào một website:
 
-| Khu vực | Chức năng đã có trong source | Ghi chú vận hành |
-|---|---|---|
-| Public | Landing, bảng giá nổi bật, use case, FAQ, CTA, light/dark | `/` |
-| Auth | Đăng ký, đăng nhập, Google OAuth, quên/reset mật khẩu, reCAPTCHA, 2FA | Provider ngoài cần cấu hình |
-| Account | Hồ sơ, avatar/khung, đổi mật khẩu, bảo mật, số dư, hóa đơn, log, affiliate | Yêu cầu đăng nhập |
-| Cloud VPS | Chọn gói/OS, mua, lịch sử, start/stop/restart, reinstall, renew, upgrade | Cần VPS API token |
-| Hosting | Xem/mua gói, lịch sử, cPanel/WHM actions, renew và quản lý dịch vụ | Cần WHM/cPanel hợp lệ |
-| Cronjob | Chọn server, mua, sửa, bật/tắt, gia hạn, xóa, xem log | Cần Agency API token |
-| Billing | Nạp ngân hàng, nạp thẻ, callback, coupon, hóa đơn và lịch sử số dư | Cần cấu hình cổng thanh toán |
-| Support | Ticket, reply/fetch realtime, chat Landing cho guest, đồng bộ Console, đóng ticket | Guest + Customer + Admin |
-| Forum | Search/filter/pagination, post, comment/reply, like/dislike/emoji, chat Admin, notification, online 5 phút | Chạy migration + seed |
-| Admin | Dashboard, user, nạp tiền, coupon, affiliate, VPS, Hosting, Cronjob, ticket, log, giao dịch, theme/settings | Chỉ `level = admin` |
+<ol>
+  <li>Khách khám phá sản phẩm trên landing page.</li>
+  <li>Đăng ký, đăng nhập và bảo vệ tài khoản.</li>
+  <li>Nạp số dư, chọn cấu hình và đặt dịch vụ.</li>
+  <li>Nhận VPS/Hosting/Cronjob và quản lý trong Console.</li>
+  <li>Nhận hỗ trợ qua ticket, chat hoặc diễn đàn; theo dõi lịch sử và thông báo.</li>
+</ol>
 
-### Giao diện
+Hệ thống dùng PHP thuần theo hướng module tăng dần. Apache nhận URL thân thiện, <code>.htaccess</code> chuyển request tới page/controller, bootstrap khởi tạo session/database/service, controller kiểm tra request rồi thao tác MySQL hoặc API nhà cung cấp.
 
-- Visual foundation theo shadcn preset `b7948NP8ue`, triển khai bằng PHP/Bootstrap/CSS hiện có, không migrate sang React.
-- Font chữ chính: **Public Sans**.
-- Màu nhấn Rose; `#58CC02` dùng có kiểm soát cho trạng thái tích cực.
-- Dark mode là hướng hiển thị chính; token theme được dùng chung giữa landing, console và admin.
-- 15 trạng thái cursor động và dropdown DOM trên desktop; mobile giữ control native để bảo toàn trải nghiệm cảm ứng.
+### Giá trị theo đối tượng
+
+| Đối tượng | Giá trị nhận được |
+|---|---|
+| Guest | Xem sản phẩm/chính sách, chat hỗ trợ, đăng ký hoặc đăng nhập |
+| Customer | Quản lý ví, dịch vụ, tài khoản, ticket, forum và thông báo trong Console |
+| Admin | Quản lý tài khoản, tiền, sản phẩm, đơn hàng, máy chủ, ticket và cấu hình |
+| Nhóm phát triển | Frontend/backend tách thư mục, route rõ ràng, migration riêng, có audit |
 
 ### Công nghệ
 
 | Lớp | Công nghệ |
 |---|---|
-| Backend | PHP 8+, PHP thuần theo controller/service, Composer |
-| Database | MySQL hoặc MariaDB, MySQLi, prepared query helpers |
-| Frontend | PHP view, HTML5, Bootstrap, CSS, JavaScript, jQuery |
-| Web server | Apache, `mod_rewrite`, `.htaccess` |
-| Auth | Session, Google OAuth, Google2FA, reCAPTCHA |
-| Integration | VPS API, Agency API, WHM/cPanel, PHPMailer, Pusher, Telegram, card callback |
+| Frontend | HTML, CSS, JavaScript, jQuery, Bootstrap, Remix Icon, Public Sans |
+| Backend | PHP 8+, controller/service thuần PHP |
+| Database | MySQL 8 hoặc MariaDB 10.4+ |
+| Web server | Apache 2.4, <code>mod_rewrite</code>, <code>.htaccess</code> |
+| Package | PHPMailer, Google API Client, Google2FA, Bacon QR Code, Pusher PHP SDK |
+| Provider | VPS API, Agency/Cronjob API, WHM/cPanel, bank/card gateway |
 
-### Cấu trúc source
+[↑ Mục lục](#muc-luc)
 
-```text
-vynx/
-├── backend/
-│   ├── bootstrap/            # Khởi tạo config, session, database, service
-│   ├── controllers/          # Client, Admin, Forum và callback controllers
-│   ├── jobs/cron/            # Tác vụ ngân hàng, VPS và Hosting
-│   ├── migrations/           # Thay đổi schema có version
-│   ├── seeds/                # Dữ liệu khởi tạo không chứa user thật
-│   └── services/             # DB, session, API và domain helpers
-├── frontend/
-│   ├── layouts/              # Landing, App, Account và Admin layouts
-│   ├── pages/                # View theo từng module
-│   └── public/assets/        # CSS, JS, font, icon và image
-├── database/schema.sql       # Base schema đã loại dữ liệu thật
-├── scripts/                  # Audit source, export schema, cursor converter
-├── upload/                   # Theme assets và dữ liệu runtime
-├── .htaccess                 # Routing và bảo vệ đường dẫn
-├── config.example.php        # Mẫu cấu hình không chứa secret
-└── index.php                 # Landing entry point
-```
+<a id="pham-vi"></a>
+## 2. Phạm vi và trạng thái thực tế
 
-### Routing chính
+| Module | Trạng thái | Nguồn dữ liệu | Ghi chú |
+|---|---:|---|---|
+| Landing marketing | ✅ | Cấu hình site + PHP view | Tách khỏi Console; responsive; light/dark |
+| Auth | ✅ | <code>users</code>, <code>auth_tokens</code> | Register/login/Google/reset/2FA |
+| Hồ sơ và avatar | ✅ | <code>users</code> + <code>upload/avatars</code> | Crop, khung động, xóa avatar cũ |
+| Ví và nạp tiền | ✅⚙️ | Invoice/card/balance log | Cần cấu hình bank/card gateway |
+| Cloud VPS | ✅⚙️ | Database + VPS provider | Đặt, điều khiển, gia hạn, nâng cấp |
+| Hosting | ✅⚙️ | Database + WHM/cPanel | Đặt, quản lý, gia hạn, cron vòng đời |
+| Cronjob | ✅⚙️ | Database + Agency API | Tạo, bật/tắt, gia hạn, xóa, xem log |
+| Ticket + landing chat | ✅ | <code>tbl_tickets</code>, <code>tbl_ticket_replies</code> | Dùng chung lịch sử |
+| Forum | ✅ | Nhóm bảng <code>forum_*</code> | Bài, reply, reaction, chat, online, notification |
+| Chính sách | ✅ | <code>legal_documents</code>, <code>legal_acceptances</code> | Version hóa và audit đồng ý |
+| Admin dashboard | ✅ | Dữ liệu nghiệp vụ | Role là <code>level = admin</code> |
+| AI chatbot | 🗺️ | Chưa có code/table AI | Mới là thiết kế trong <code>ROADMAP.md</code> |
+| Automated tests | 🗺️ | Chưa có | Hiện có lint, route audit và smoke test |
 
-| URL | Vai trò |
+### Ngoài phạm vi hiện tại
+
+- Vynx không tự xây hypervisor/datacenter; cấp VPS phụ thuộc provider.
+- Vynx không phải ngân hàng/cổng thẻ; chỉ gửi request và nhận callback.
+- Chưa có chatbot AI, knowledge base AI hoặc AI tool gọi dữ liệu khách hàng.
+- Chưa có queue worker, CI/CD và integration/E2E suite hoàn chỉnh.
+- Chưa production-ready cho tới khi xử lý các rủi ro ở phần 12.
+
+[↑ Mục lục](#muc-luc)
+
+<a id="vai-tro"></a>
+## 3. Vai trò và quyền hạn
+
+| Vai trò | Xác định bằng | Có thể làm |
+|---|---|---|
+| Guest | Không có session user | Xem landing/chính sách, chat bằng guest token, auth/reset |
+| Customer | Session trỏ tới user hợp lệ | Quản lý tài khoản, ví, dịch vụ của mình, ticket, forum |
+| Admin | <code>users.level = admin</code> | Mở <code>/cpanel/*</code> và quản trị hệ thống |
+| Scheduler | Cron của server | Đối soát bank, hết hạn/gia hạn/xóa dịch vụ |
+| Provider | Credential server-side | Cấp/điều khiển dịch vụ, trả callback |
+
+Ranh giới chính:
+
+- Customer query dịch vụ/ticket theo <code>user_id</code> của chính mình.
+- Layout/controller admin kiểm tra <code>level = admin</code>.
+- Guest chat giữ raw token trong browser; database chỉ lưu SHA-256 hash.
+- Reaction có unique user + target type + target ID.
+- Chỉ có customer/admin, chưa phải RBAC nhiều quyền chi tiết.
+
+[↑ Mục lục](#muc-luc)
+
+<a id="kien-truc"></a>
+## 4. Kiến trúc hệ thống
+
+~~~text
+Browser
+  → Apache + .htaccess
+  → PHP page hoặc controller
+  → backend/bootstrap/init.php
+  → Session + CSRF + Database + Service
+  → MySQL và/hoặc API nhà cung cấp
+  → JSON response hoặc HTML view
+~~~
+
+| Thành phần | Trách nhiệm | Ví dụ |
+|---|---|---|
+| Page/View | Render giao diện | <code>frontend/pages/vps/index.php</code> |
+| Layout | Header/sidebar/footer theo khu vực | <code>frontend/layouts/app/*</code> |
+| Controller | Validate request, gọi service, trả JSON | <code>backend/controllers/client/buyvps.php</code> |
+| Service | DB, provider, legal, notification, idempotency | <code>backend/services/*</code> |
+| Job | Tác vụ định kỳ | <code>backend/jobs/cron/*</code> |
+| Migration/Seed | Schema evolution và dữ liệu mẫu | <code>backend/migrations/*</code> |
+
+Vynx chưa phải framework MVC hoàn chỉnh: một số page/controller legacy vẫn có truy vấn và nghiệp vụ. Việc tách tiếp phải tăng dần, không đổi route/API contract đang chạy.
+
+[↑ Mục lục](#muc-luc)
+
+<a id="tinh-nang"></a>
+## 5. Tính năng chi tiết
+
+### 5.1 Landing page và theme
+
+**Hiển thị**
+
+- Marketing header riêng, hero, lợi ích, gói nổi bật, use case, quy trình thuê, FAQ, CTA và footer.
+- CTA sản phẩm dẫn tới <code>/vps</code>; đăng nhập Console dẫn tới <code>/login</code>.
+- Header nhận biết session; user đã đăng nhập thấy avatar, khung và lối vào Console.
+- Chat hỗ trợ hoạt động trên desktop/mobile.
+- Light/dark ưu tiên dark, lưu bằng key <code>vynx-theme</code>.
+
+**Cơ chế**
+
+1. <code>index.php</code> nạp <code>frontend/pages/landing/index.php</code>.
+2. Landing dùng layout/CSS/JS riêng, không kéo sidebar dashboard vào marketing.
+3. Landing, Console và Admin đọc chung key theme, đồng bộ giữa các tab.
+4. Font Public Sans dùng thống nhất; logo lấy từ <code>upload/theme/vynx-logo.png</code>.
+5. Landing không ép policy popup; chính sách bắt buộc tại đăng ký/checkout/Console.
+
+### 5.2 Đăng ký, đăng nhập và khôi phục
+
+#### Đăng ký
+
+**Đầu vào:** username, password, họ tên, email, phone, CCCD, mã giới thiệu và checkbox chính sách.
+
+1. Controller kiểm tra CSRF, captcha nếu bật, dữ liệu bắt buộc và định dạng.
+2. Kiểm tra trùng username/email/phone/CCCD.
+3. Tạo user, token, 2FA secret và quan hệ giới thiệu.
+4. Ghi acceptance Điều khoản + Bảo mật.
+5. Lưu username/password vào session <code>pending_login</code>.
+6. Frontend chuyển tới <code>/login?registered=1</code>.
+
+Kết quả: form login tự điền thông tin vừa đăng ký nhưng không tự đăng nhập; user phải bấm Đăng nhập.
+
+#### Đăng nhập
+
+1. <code>POST /model/login</code> kiểm tra CSRF, captcha và credential.
+2. Sai password tăng <code>login_attempts</code>; vượt ngưỡng có thể khóa tài khoản.
+3. User bị <code>banned</code> bị từ chối.
+4. Nếu bật 2FA, response chuyển tới <code>/verify/{token}</code>.
+5. Thành công reset số lần sai, cập nhật thiết bị/thời gian, ghi log, tạo session.
+6. Redirect tới <code>/home</code> bên trong Console, không quay về landing.
+
+| Tính năng | Cách hoạt động |
 |---|---|
-| `/` | Landing page |
-| `/home?tab=vps` | Console/sản phẩm bên trong |
-| `/login`, `/register` | Authentication |
-| `/vps`, `/hosting`, `/cronjob` | Đặt mua dịch vụ |
-| `/customer/history/*` | Dịch vụ đã mua |
-| `/deposit`, `/card` | Nạp số dư |
-| `/customer/profile`, `/customer/security` | Tài khoản và bảo mật |
-| `/customer/ticket` | Ticket hỗ trợ |
-| `/forum` | Forum cộng đồng |
-| `/cpanel/home` | Admin dashboard |
+| Google OAuth | Tạo/tìm user theo provider/provider_id rồi tạo session |
+| Quên mật khẩu | Gửi token qua SMTP, reset tại <code>/reset-password/{token}</code> |
+| Remember me | Backend có token 30 ngày; checkbox UI hiện đang tắt |
+| Logout | Hủy session |
 
-## System diagrams / Sơ đồ hệ thống
+### 5.3 Hồ sơ, avatar và bảo mật
 
-### 1. Architecture diagram / Sơ đồ kiến trúc
+| Nhóm | Hành vi |
+|---|---|
+| Hồ sơ | Cập nhật tên, email, phone, CCCD |
+| Mật khẩu | Kiểm tra password hiện tại, confirm mới, rate delay và log |
+| 2FA | Tạo QR/secret, verify mã Google Authenticator, bật/tắt |
+| Avatar | Icon camera → Đổi avatar/Đổi khung → crop/zoom/preview → lưu |
+| Khung | Asset trong <code>assets/images/frame</code>, nằm trên avatar, giữ ảnh động ở UI |
 
-```mermaid
+**Lưu avatar**
+
+1. Browser nhận JPG/PNG/WebP tối đa 8 MB, crop vuông và nén WebP/JPEG.
+2. Backend dùng <code>finfo</code> kiểm tra MIME, nhận output tối đa 1 MB.
+3. File ngẫu nhiên gắn user ID + frame ID, lưu ở <code>upload/avatars</code>.
+4. Database chỉ lưu đường dẫn tương đối trong <code>users.avatar</code>; frame ID nằm trong tên file.
+5. Sau update thành công, backend chỉ xóa avatar cũ đúng pattern và đúng thư mục.
+6. Avatar runtime bị loại khỏi Git để không làm nặng source.
+
+### 5.4 Ví, nạp tiền và hóa đơn
+
+#### Nạp ngân hàng
+
+1. User chọn bank/số tiền; frontend tạo QR với nội dung <code>prefix_autobank + user_id</code>.
+2. Cron gọi API lịch sử giao dịch.
+3. Tìm user từ nội dung, kiểm tra <code>trans_id</code> chưa xử lý.
+4. <code>operation_locks</code> chặn cộng hai lần.
+5. Ghi invoice, cộng số dư, cập nhật tổng nạp, log và hoa hồng nếu bật.
+
+#### Nạp thẻ
+
+1. Kiểm tra telco, amount, serial, pin, rate và thẻ trùng.
+2. Gửi gateway, lưu <code>pending</code>.
+3. Callback kiểm tra chữ ký và chỉ nhận record pending.
+4. Thành công cộng tiền rồi chuyển <code>completed</code>; sai chuyển <code>error</code>.
+
+| Bảng/field | Vai trò |
+|---|---|
+| <code>users.money</code> | Số dư mua dịch vụ |
+| <code>log_balance</code> | Tiền trước/thay đổi/sau + lý do |
+| <code>invoices</code> | Giao dịch nạp legacy |
+| <code>tbl_invoices</code> | Hóa đơn dịch vụ |
+| <code>cards</code> | Yêu cầu nạp thẻ |
+
+### 5.5 Cloud VPS
+
+#### Mua VPS
+
+**Đầu vào:** package, OS, chu kỳ 1/2/3/6/12/24/36 tháng, server name, password, addon CPU/RAM/SSD.
+
+1. Kiểm tra POST, CSRF, session và checkbox chính sách.
+2. Tải catalog provider, không tin giá frontend.
+3. Lấy giá chu kỳ, cộng margin và addon có hệ số giảm.
+4. Kiểm tra số dư, ghi acceptance service/payment.
+5. Tạo operation key 15 phút chống mua trùng.
+6. Trừ tiền, ghi balance log và invoice.
+7. Gọi provider tạo VPS.
+8. Thành công: lưu <code>tbl_cloudvps</code>, mã hóa AES password, ghi log, gửi email nếu SMTP bật.
+9. Thất bại: hoàn số dư, ghi log hoàn tiền, operation failed.
+
+#### Quản lý VPS
+
+| Chức năng | Xử lý |
+|---|---|
+| Danh sách/chi tiết | History/dashboard theo user và provider |
+| Start/stop/reboot | <code>actionvps.php</code> → provider |
+| Reinstall OS | Action rebuild/reinstall kèm OS ID |
+| Gia hạn | Tính giá/chu kỳ, ownership, provider renew |
+| Nâng cấp | CPU/RAM/SSD, tính phí, provider upgrade |
+| Hết hạn/xóa | Cron VPS theo rule hiện có |
+
+### 5.6 Hosting/cPanel
+
+#### Mua Hosting
+
+1. Kiểm tra login, CSRF, package active, WHM active, domain và số tháng.
+2. Gọi WHM lấy domain để tránh tạo trùng.
+3. Tính package × tháng, chiết khấu user và coupon.
+4. Ghi acceptance và operation lock.
+5. Trừ số dư rồi tạo account qua WHM/cPanel.
+6. Thành công lưu <code>purchased_hosting</code> cùng domain, username, server, package snapshot, hạn dùng.
+7. Provider lỗi thì hoàn tiền và đóng operation failed.
+
+#### Sau khi mua
+
+- Customer xem history/dashboard và gia hạn.
+- Admin quản lý WHM server, package/order; suspend/unsuspend, đổi package/password, chuyển quyền, xóa.
+- Cron Hosting đánh dấu hết hạn, gia hạn tự động nếu đủ điều kiện và xóa quá hạn.
+
+### 5.7 Cronjob
+
+1. User nhập URL, cron expression, HTTP method, header/body, server và số tháng.
+2. Backend lấy server/giá từ Agency API.
+3. Áp markup và chiết khấu cộng tác viên.
+4. Ghi acceptance, trừ tiền, gọi API tạo job.
+5. Thành công lưu <code>tbl_cronjobs</code>; thất bại hoàn tiền.
+6. Dashboard hiển thị thông tin/log; action active/stop/delete.
+7. Gia hạn tải lại giá server, trừ tiền, gọi API; API lỗi được hoàn tiền.
+8. Mua/gia hạn có thể phát sinh commission giới thiệu.
+
+### 5.8 Ticket và landing support chat
+
+#### Ticket Console
+
+- Customer tạo ticket với subject + message đầu.
+- Reply chỉ khi ticket thuộc customer và chưa đóng.
+- Admin reply → <code>answered</code>; customer reply → <code>open</code>.
+- Admin có thể đóng; ticket đóng từ chối reply customer.
+- Hai phía polling mỗi 5 giây, thấy message không cần reload.
+- Submission guard chặn cùng nội dung gửi liên tiếp.
+
+#### Chat landing
+
+| Đối tượng | Cơ chế |
+|---|---|
+| Guest | Nhập tên/email; raw token ở browser, DB giữ hash |
+| User đã login | Chat gắn vào <code>user_id</code> |
+| Guest login sau | Ticket guest đang mở được liên kết sang account |
+| Admin | Xem/trả lời trong Ticket admin |
+
+Landing chat dùng chung <code>tbl_tickets</code> và <code>tbl_ticket_replies</code>, nên lịch sử đồng bộ với ticket Console.
+
+### 5.9 Forum, chat Admin và online
+
+#### Bài viết
+
+- Query database, phân trang, search, filter category/newest/popular/pinned.
+- Title 5–180 ký tự, content 10–10.000 ký tự, category active.
+- Chủ bài/admin đổi published/solved; chỉ admin ghim.
+- View tăng một lần cho mỗi user hoặc guest key trên một bài.
+
+#### Bình luận và reaction
+
+- Comment/reply nằm trong <code>forum_comments</code>; reply dùng <code>parent_id</code>.
+- Dựng cây reply; soft-delete dùng <code>is_deleted</code>.
+- Like/dislike/emoji nằm trong <code>forum_reactions</code>.
+- Bấm lại đúng reaction sẽ gỡ; đổi reaction sẽ update.
+- Chủ bài/comment nhận notification khi người khác tương tác.
+
+#### Chat và realtime
+
+- Mỗi user có tối đa một conversation với admin.
+- Message có sender, receiver, read state và timestamp.
+- Admin xem list conversation kèm unread count.
+- Forum sync mỗi 1 giây khi tab hiển thị; người nhận thấy tin mới không reload.
+- Bootstrap cập nhật <code>last_activity_at</code>; online là user hoạt động trong 5 phút.
+- Chuông dùng <code>forum_notifications</code>, badge tối đa <code>99+</code>, đọc từng mục/tất cả, click deep-link.
+
+### 5.10 Sound và chống gửi trùng
+
+| Sự kiện | Hành vi |
+|---|---|
+| Gửi message thành công | Phát <code>assets/sound/texting.mp3</code> sau success |
+| Notification mới | Phát <code>assets/sound/notification.mp3</code> một lần |
+| Reload/quay lại | Chỉ phát nếu notification ID mới hơn ID trong localStorage |
+| Bấm gửi nhanh | Disable nút frontend + submission guard backend |
+
+Chu kỳ polling: Forum 1 giây; ticket 5 giây; landing chat mở 5 giây; landing unread 10 giây; chuông 12 giây.
+
+### 5.11 Chính sách
+
+Vynx có 5 tài liệu: Điều khoản, Bảo mật, Thanh toán/hoàn tiền, Dịch vụ và Hỗ trợ.
+
+1. Nội dung có version trong <code>legal.php</code>.
+2. Mỗi version có SHA-256 hash trong <code>legal_documents</code>.
+3. Register ghi terms + privacy.
+4. Checkout ghi service + payment/refund với loại/ID sản phẩm.
+5. Console policy gate: checkbox chỉ mở sau 5 giây ở frontend lẫn backend.
+6. UI acknowledgement tối đa 24 giờ trong sessionStorage; đóng tab/browser, logout hoặc hết hạn sẽ hỏi lại khi vào Console.
+7. Database lưu user, document/version/hash, context, reference, IP, user-agent và thời gian.
+
+### 5.12 Admin dashboard
+
+| Nhóm | Khả năng |
+|---|---|
+| Tổng quan/lịch sử | Dashboard, logs, giao dịch |
+| User | Thêm/sửa, cộng/trừ tiền, khóa/mở, level, discount |
+| Recharge | Bank, auto bank, card, promotion, coupon |
+| VPS/Cronjob | Plan sync, addon/markup, history, provider config |
+| Hosting/Ticket/System | WHM, package/order, chat, theme/logo/settings |
+
+Admin UI dùng Public Sans, theme, notification center, avatar/frame và sound giống Console.
+
+### 5.13 Affiliate
+
+- Link giới thiệu gắn <code>ref_id</code> khi đăng ký.
+- Theo dõi click, tổng/số dư hoa hồng và log.
+- Nạp tiền/mua/gia hạn một số dịch vụ có thể cộng commission theo cấu hình.
+- Customer có affiliate/withdraw; admin có history/config.
+- Controller xử lý admin withdraw hiện thiếu, xem phần giới hạn.
+
+[↑ Mục lục](#muc-luc)
+
+<a id="luong-nghiep-vu"></a>
+## 6. Luồng nghiệp vụ xuyên suốt
+
+### 6.1 Guest thành customer
+
+~~~text
+Landing
+  → xem sản phẩm/chính sách
+  → register + đồng ý terms/privacy
+  → tạo user + pending_login
+  → /login?registered=1 tự điền
+  → user bấm Login
+  → 2FA nếu bật
+  → session
+  → /home Console
+~~~
+
+### 6.2 Mua dịch vụ
+
+| Bước | VPS | Hosting | Cronjob |
+|---:|---|---|---|
+| 1 | Package/OS/cycle/addon | Package/domain/tháng/coupon | URL/expression/server/tháng |
+| 2 | Tải giá provider | Package + WHM | Server/giá Agency |
+| 3 | Margin/addon | Discount/coupon | Markup/discount |
+| 4 | Ví/chính sách | Ví/chính sách | Ví/chính sách |
+| 5 | Lock + trừ tiền | Lock + trừ tiền | Trừ tiền |
+| 6 | Provider cấp VPS | WHM tạo account | Agency tạo job |
+| 7 | Lưu service | Lưu service | Lưu job |
+| 8 | Lỗi: hoàn tiền | Lỗi: hoàn tiền | Lỗi: hoàn tiền |
+
+### 6.3 Message và notification
+
+~~~text
+Customer/Guest gửi message
+  → validate CSRF/identity/ownership
+  → submission guard
+  → INSERT message
+  → update ticket/conversation
+  → INSERT notification
+  → response success + send sound
+  → polling người nhận
+  → badge/chấm nháy + notification sound
+  → mở tin → mark read
+~~~
+
+### 6.4 Vòng đời dịch vụ
+
+Các module có status/hạn dùng và cron riêng. Grace period, paid retention và state machine đầy đủ đã có thiết kế trong roadmap nhưng chưa được chuẩn hóa thành service lifecycle engine chung.
+
+[↑ Mục lục](#muc-luc)
+
+<a id="routing"></a>
+## 7. Routing và API nội bộ
+
+### Route giao diện
+
+| URL | Chức năng | File đích |
+|---|---|---|
+| <code>/</code> | Landing | <code>frontend/pages/landing/index.php</code> |
+| <code>/home</code> | Console | <code>frontend/pages/home/index.php</code> |
+| <code>/login</code>, <code>/register</code> | Auth | <code>frontend/pages/auth/*</code> |
+| <code>/vps</code>, <code>/hosting</code>, <code>/cronjob</code> | Catalog/order | Pages service |
+| <code>/customer/history/*</code> | Service đã mua | History/dashboard |
+| <code>/deposit</code>, <code>/card</code> | Nạp tiền | Billing pages |
+| <code>/customer/profile</code>, <code>/customer/security</code> | Account | Account pages |
+| <code>/customer/ticket</code> | Support | Support pages |
+| <code>/forum</code>, <code>/forum/post/{id}</code> | Forum | Forum controllers |
+| <code>/policies/*</code> | Chính sách | Legal pages |
+| <code>/cpanel/*</code> | Admin | Admin pages |
+
+### Endpoint mutation
+
+| Endpoint | Mục đích |
+|---|---|
+| <code>/model/register</code>, <code>/model/login</code> | Auth |
+| <code>/model/update/*</code> | Profile/avatar/password |
+| <code>/model/authenticator</code> | 2FA |
+| <code>/model/order/{vps,hosting,cronjob}</code> | Đặt dịch vụ |
+| <code>/model/action/{vps,hosting,cronjob}</code> | Điều khiển |
+| <code>/model/renew/{vps,cronjob}</code> | Gia hạn |
+| <code>/model/upgrade/vps</code> | Nâng cấp |
+| <code>/model/ticket/action</code> | Ticket create/reply/fetch |
+| <code>/model/support-chat</code> | Landing chat |
+| <code>/model/forum/action</code> | Forum action/sync |
+| <code>/model/notifications</code> | Load/mark read |
+| <code>/model/legal/accept</code> | Acceptance |
+| <code>/api/deposit/card</code> | Card callback |
+
+URL không lộ đuôi PHP; direct access tới implementation bị chặn; <code>/assets/*</code> rewrite tới public assets.
+
+[↑ Mục lục](#muc-luc)
+
+<a id="co-so-du-lieu"></a>
+## 8. Cơ sở dữ liệu
+
+| Nhóm | Bảng | Dữ liệu |
+|---|---|---|
+| Identity | <code>users</code>, <code>auth_tokens</code>, <code>logs</code> | User, role, remember token, activity |
+| Wallet | <code>invoices</code>, <code>tbl_invoices</code>, <code>log_balance</code>, <code>cards</code> | Nạp, hóa đơn, số dư |
+| Catalog | <code>options</code>, <code>promotions</code>, <code>tbl_coupons</code>, <code>tbl_coupon_used</code> | Config/promo/coupon |
+| VPS | <code>tbl_cloudvps</code>, <code>tbl_cloudvps_packages</code> | VPS và plan |
+| Hosting | <code>hosting_packages</code>, <code>purchased_hosting</code>, <code>whm_info</code> | Package/account/WHM |
+| Cronjob | <code>tbl_cronjobs</code> | Request, provider ID, hạn |
+| Support | <code>tbl_tickets</code>, <code>tbl_ticket_replies</code> | Ticket/chat |
+| Forum | <code>forum_categories</code>, <code>forum_posts</code>, <code>forum_comments</code>, <code>forum_reactions</code> | Community |
+| Realtime | <code>forum_conversations</code>, <code>forum_chat_messages</code>, <code>forum_notifications</code>, <code>forum_post_views</code> | Chat/unread/view |
+| Legal | <code>legal_documents</code>, <code>legal_acceptances</code> | Version/acceptance |
+| Integrity | <code>operation_locks</code> | Idempotency |
+| Affiliate | <code>log_ref</code> + user ref fields | Commission |
+
+### Migration
+
+| File | Mục đích |
+|---|---|
+| <code>20260902_add_user_avatar.sql</code> | Avatar |
+| <code>20260903_create_forum.sql</code> | Forum/chat/notification/online |
+| <code>20260912_create_legal_policies.sql</code> | Policy/acceptance |
+| <code>20260912_create_operation_locks.sql</code> | Idempotency |
+| <code>20260913_add_landing_support_chat.sql</code> | Guest ticket/channel |
+| <code>20260913_add_forum_post_views.sql</code> | Unique view |
+| <code>20260913_add_user_identity_fields.sql</code> | Phone/CCCD |
+
+Forum category seed ở <code>backend/seeds/20260903_forum_categories.sql</code>. View không hard-code post/comment/reaction/chat/online/notification.
+
+[↑ Mục lục](#muc-luc)
+
+<a id="tich-hop"></a>
+## 9. Tích hợp bên ngoài
+
+| Tích hợp | File | Dữ liệu | Khi lỗi |
+|---|---|---|---|
+| VPS provider | <code>vps_api.php</code> | Catalog/OS/order/action/renew/upgrade | Flow mua hoàn tiền |
+| Agency | <code>agency_api.php</code> | Cron server/create/log/action | Mua/gia hạn hoàn tiền |
+| WHM/cPanel | <code>hosting.php</code> | Domain/account/package/action | Trả reason, mua hoàn tiền |
+| SMTP | Mail helper | Reset/bàn giao/ticket | Bỏ qua nếu chưa config |
+| Google OAuth | <code>google.php</code> | Profile | Không tạo session nếu lỗi |
+| reCAPTCHA | Auth | Captcha token/IP | Từ chối |
+| Bank API | Cron bank | Transactions | Retry kỳ sau |
+| Card gateway | Controller/callback | Card/status/signature | Pending/error |
+
+Credential thật chỉ ở config server-side hoặc option bảo vệ; không đưa lên Git.
+
+[↑ Mục lục](#muc-luc)
+
+<a id="so-do"></a>
+## 10. Sơ đồ hệ thống
+
+### 10.1 Architecture
+
+~~~mermaid
 flowchart LR
-    U[Browser / Trình duyệt] --> A[Apache + .htaccess]
-    A --> L[Landing & PHP Views]
-    A --> C[Client Controllers]
-    A --> AD[Admin Controllers]
-    A --> F[Forum Controllers]
-    A --> CB[Payment Callbacks]
-    L --> B[bootstrap/init.php]
+    U[Browser] --> AP[Apache + .htaccess]
+    AP --> V[Views]
+    AP --> C[Client Controllers]
+    AP --> A[Admin Controllers]
+    AP --> F[Forum Controllers]
+    AP --> CB[Callbacks]
+    V --> B[bootstrap/init.php]
     C --> B
-    AD --> B
+    A --> B
     F --> B
     CB --> B
-    B --> S[Session & Security]
-    B --> D[DB Service]
-    B --> V[VPS / Agency / WHM Services]
-    D --> M[(MySQL / MariaDB)]
-    V --> X[External Providers]
-    J[Server Cron] --> CJ[backend/jobs/cron]
-    CJ --> D
-    CJ --> X
-```
+    B --> S[Session · CSRF · Legal · Notification]
+    B --> D[Database Service]
+    B --> P[VPS · Agency · WHM Services]
+    D --> M[(MySQL/MariaDB)]
+    P --> X[External Providers]
+    CR[Server Cron] --> J[backend/jobs/cron]
+    J --> D
+    J --> X
+~~~
 
-### 2. Use Case diagram / Sơ đồ Use Case
+### 10.2 Use Case
 
-```mermaid
+~~~mermaid
 flowchart LR
-    G([Guest / Khách]) --> UC1[View landing & products]
-    G --> UC2[Register / Login]
-    G --> UC3[Reset password]
+    G([Guest]) --> G1[Landing · Products · Policies]
+    G --> G2[Register · Login · Reset]
+    G --> G3[Support Chat]
+    C([Customer]) --> C1[Profile · Avatar · 2FA]
+    C --> C2[Wallet · Invoice]
+    C --> C3[Buy/Manage Services]
+    C --> C4[Ticket · Forum · Notification]
+    C --> C5[Affiliate]
+    A([Admin]) --> A1[Dashboard · Users · Billing]
+    A --> A2[Catalog · Provider · Orders]
+    A --> A3[Ticket · Moderation]
+    A --> A4[Theme · Settings]
+    S([Scheduler]) --> S1[Bank Reconciliation]
+    S --> S2[Expire · Renew · Remove]
+~~~
 
-    C([Customer / Khách hàng]) --> UC4[Manage profile, avatar & 2FA]
-    C --> UC5[Deposit & view invoices]
-    C --> UC6[Order VPS, Hosting, Cronjob]
-    C --> UC7[Operate purchased services]
-    C --> UC8[Create & reply to tickets]
-    C --> UC9[Post, comment, react & chat]
+### 10.3 ERD rút gọn
 
-    A([Admin]) --> UC10[View business dashboard]
-    A --> UC11[Manage users & billing]
-    A --> UC12[Manage service catalog & orders]
-    A --> UC13[Handle tickets & forum moderation]
-    A --> UC14[Configure providers & site theme]
-
-    S([Scheduler / Cron]) --> UC15[Reconcile deposits]
-    S --> UC16[Expire, extend or remove services]
-```
-
-### 3. ERD / Sơ đồ quan hệ dữ liệu
-
-> Các bảng forum dùng foreign key thật trong migration. Một số bảng legacy liên kết bằng `*_id` ở tầng ứng dụng; sơ đồ dưới thể hiện quan hệ logic của hệ thống.
-
-```mermaid
+~~~mermaid
 erDiagram
+    USERS ||--o{ AUTH_TOKENS : owns
     USERS ||--o{ CLOUD_VPS : owns
     USERS ||--o{ PURCHASED_HOSTING : owns
     USERS ||--o{ CRONJOBS : owns
@@ -158,185 +597,75 @@ erDiagram
     USERS ||--o{ TICKETS : creates
     TICKETS ||--o{ TICKET_REPLIES : contains
     USERS ||--o{ TICKET_REPLIES : writes
-    VPS_PACKAGES ||--o{ CLOUD_VPS : provisions
-    HOSTING_PACKAGES ||--o{ PURCHASED_HOSTING : provisions
-
     USERS ||--o{ FORUM_POSTS : authors
     FORUM_CATEGORIES ||--o{ FORUM_POSTS : classifies
     FORUM_POSTS ||--o{ FORUM_COMMENTS : contains
-    USERS ||--o{ FORUM_COMMENTS : writes
-    FORUM_COMMENTS ||--o{ FORUM_COMMENTS : replies
+    FORUM_COMMENTS ||--o{ FORUM_COMMENTS : parent
     USERS ||--o{ FORUM_REACTIONS : reacts
+    FORUM_POSTS ||--o{ FORUM_POST_VIEWS : tracks
     USERS ||--o{ FORUM_NOTIFICATIONS : receives
-    USERS ||--o{ FORUM_CONVERSATIONS : opens
+    USERS ||--|| FORUM_CONVERSATIONS : opens
     FORUM_CONVERSATIONS ||--o{ FORUM_CHAT_MESSAGES : contains
+    USERS ||--o{ LEGAL_ACCEPTANCES : accepts
+    LEGAL_DOCUMENTS ||--o{ LEGAL_ACCEPTANCES : versioned_by
+    USERS ||--o{ OPERATION_LOCKS : starts
+~~~
 
-    USERS {
-        int id PK
-        string username
-        string email
-        string level
-        int money
-        datetime last_activity_at
-    }
-    VPS_PACKAGES {
-        int id PK
-        string name
-        string cpu
-        string ram
-        string disk
-        decimal price_1_month
-    }
-    CLOUD_VPS {
-        int id PK
-        int user_id FK
-        int package_id FK
-        int vps_id
-        string status
-        int end_date
-    }
-    HOSTING_PACKAGES {
-        int id PK
-        string name
-        decimal price
-    }
-    PURCHASED_HOSTING {
-        int id PK
-        int user_id FK
-        int package_id FK
-        string domain_name
-        string status
-        int end_date
-    }
-    CRONJOBS {
-        int id PK
-        int user_id FK
-        string trans_id
-        string cron_expression
-        string status
-    }
-    INVOICES {
-        int id PK
-        int user_id FK
-        decimal amount
-        string status
-        datetime created_at
-    }
-    TICKETS {
-        int id PK
-        int user_id FK
-        string subject
-        string status
-    }
-    TICKET_REPLIES {
-        int id PK
-        int ticket_id FK
-        int user_id FK
-        boolean is_admin
-    }
-    FORUM_CATEGORIES {
-        int id PK
-        string name
-        string slug UK
-    }
-    FORUM_POSTS {
-        bigint id PK
-        int category_id FK
-        int user_id FK
-        string status
-        boolean is_pinned
-    }
-    FORUM_COMMENTS {
-        bigint id PK
-        bigint post_id FK
-        int user_id FK
-        bigint parent_id FK
-    }
-    FORUM_REACTIONS {
-        bigint id PK
-        int user_id FK
-        string target_type
-        bigint target_id
-        string reaction_type
-    }
-    FORUM_NOTIFICATIONS {
-        bigint id PK
-        int user_id FK
-        string type
-        boolean is_read
-    }
-    FORUM_CONVERSATIONS {
-        bigint id PK
-        int user_id FK
-        int admin_id FK
-    }
-    FORUM_CHAT_MESSAGES {
-        bigint id PK
-        bigint conversation_id FK
-        int sender_id FK
-        int receiver_id FK
-    }
-```
+### 10.4 Activity — mua VPS
 
-### 4. Activity diagram / Sơ đồ hoạt động mua VPS
-
-```mermaid
+~~~mermaid
 flowchart TD
-    A([Start]) --> B[Open VPS catalog]
-    B --> C[Choose package, OS and billing cycle]
-    C --> D{Authenticated?}
-    D -- No --> E[Login]
-    E --> C
-    D -- Yes --> F[Validate CSRF and input]
-    F --> G{Balance sufficient?}
-    G -- No --> H[Open deposit flow]
-    H --> C
-    G -- Yes --> I[Call VPS provider API]
-    I --> J{Provider accepted?}
-    J -- No --> K[Return error without completing order]
-    J -- Yes --> L[Save service and invoice]
-    L --> M[Deduct balance and write log]
-    M --> N[Show VPS in customer dashboard]
-    K --> O([End])
-    N --> O
-```
+    A([Bắt đầu]) --> B[Chọn package · OS · cycle · addon]
+    B --> C{Đã login?}
+    C -- Không --> D[Login]
+    D --> B
+    C -- Có --> E[CSRF + input]
+    E --> F[Tải catalog + tính giá server-side]
+    F --> G{Đủ tiền + policy?}
+    G -- Không --> H[Nạp tiền / xác nhận]
+    H --> B
+    G -- Có --> I[Operation lock]
+    I --> J[Trừ tiền + log + invoice]
+    J --> K[Provider create]
+    K --> L{Thành công?}
+    L -- Có --> M[Lưu VPS + mã hóa password + email]
+    L -- Không --> N[Hoàn tiền + failed]
+    M --> O([My VPS])
+    N --> P([Error])
+~~~
 
-### 5. Sequence diagram / Sơ đồ tuần tự đặt VPS
+### 10.5 Sequence — đặt VPS
 
-```mermaid
+~~~mermaid
 sequenceDiagram
     actor User
-    participant UI as VPS order page
-    participant Controller as buyvps.php
-    participant DB as DB service
-    participant API as VPS provider
-
-    User->>UI: Select package, OS, cycle
-    UI->>Controller: POST /model/order/vps + CSRF
-    Controller->>DB: Load user, package and balance
-    DB-->>Controller: Current records
-    Controller->>Controller: Validate ownership, input and funds
-    Controller->>API: Create VPS order
-    API-->>Controller: Provision result
+    participant UI as VPS Order UI
+    participant CT as buyvps.php
+    participant DB as MySQL
+    participant API as VPS Provider
+    User->>UI: Chọn cấu hình + policy
+    UI->>CT: POST /model/order/vps + CSRF
+    CT->>API: Lấy catalog/giá
+    API-->>CT: Product + pricing
+    CT->>DB: Check user/balance + acceptance + lock
+    CT->>DB: Trừ ví + log + invoice
+    CT->>API: createOrder
     alt Success
-        Controller->>DB: Insert VPS + invoice + log
-        Controller->>DB: Deduct wallet balance
-        Controller-->>UI: Success response
-        UI-->>User: Open purchased VPS dashboard
+        API-->>CT: VPS ID/IP/password
+        CT->>DB: INSERT tbl_cloudvps
+        CT-->>UI: success
     else Failure
-        Controller-->>UI: Safe error response
-        UI-->>User: Keep form and show message
+        API-->>CT: error
+        CT->>DB: Hoàn tiền + failed
+        CT-->>UI: error
     end
-```
+~~~
 
-### 6. Class diagram / Sơ đồ lớp dịch vụ
+### 10.6 Class Diagram
 
-```mermaid
+~~~mermaid
 classDiagram
     class DB {
-        -connect
-        +connect()
-        +query(sql)
         +query_safe(sql, params)
         +get_row_safe(sql, params)
         +get_list_safe(sql, params)
@@ -344,18 +673,11 @@ classDiagram
         +update_safe(table, data, where, params)
     }
     class Session {
-        +start()
         +send(user)
         +get()
         +destroy()
     }
-    class Redirect {
-        +__construct(url)
-    }
     class TdhostAPI {
-        -apiUrl
-        -apiToken
-        -request(endpoint, method, data)
         +getProducts(type)
         +getOsList(serverId)
         +createOrder(params)
@@ -364,169 +686,326 @@ classDiagram
         +upgradeVps(vpsId, cpu, ram, disk)
     }
     class AgencyAPI {
-        -apiUrl
-        -apiToken
-        -request(endpoint, method, data)
         +getCronServers()
         +createCronjob(params)
-        +getCronjobLogs(transactionId)
-        +actionCronjob(transactionId, action, data)
+        +getCronjobLogs(transId)
+        +actionCronjob(transId, action, data)
     }
-    DB <.. TdhostAPI : reads provider config
-    DB <.. AgencyAPI : reads provider config
-    Session --> DB : resolves current user
-    Redirect ..> Session : navigation after auth
-```
+    class LegalService {
+        +getActiveDocuments(types)
+        +recordAcceptances(user, context, reference)
+    }
+    class NotificationService {
+        +create(user, type, related)
+        +loadInbox(user)
+        +markRead(user, id)
+    }
+    DB <.. TdhostAPI
+    DB <.. AgencyAPI
+    DB <.. LegalService
+    DB <.. NotificationService
+    Session --> DB
+~~~
 
-## Cài đặt local / Local setup
+### 10.7 Deployment
 
-### Yêu cầu / Requirements
+~~~mermaid
+flowchart TB
+    BR[Desktop/Mobile Browser] -->|HTTPS| WEB[Apache 2.4]
+    WEB --> PHP[PHP 8]
+    PHP --> APP[Vynx]
+    APP --> DB[(MySQL/MariaDB)]
+    APP --> FS[(upload/cache/log)]
+    APP --> VPS[VPS API]
+    APP --> WHM[WHM/cPanel]
+    APP --> AG[Agency API]
+    APP --> PAY[Bank/Card APIs]
+    APP --> MAIL[SMTP/OAuth/reCAPTCHA]
+    CRON[OS Scheduler] --> APP
+~~~
 
-- PHP **8.0+** với `curl`, `fileinfo`, `gd` hoặc image support tương đương, `mbstring`, `mysqli`, `openssl`, `session`, `xml`, `zip`.
-- Apache 2.4 với `mod_rewrite` và `AllowOverride All`.
+### 10.8 Service Lifecycle mục tiêu
+
+> Đây là roadmap. Source có active/expired/suspended và cron riêng, chưa có paid retention đầy đủ.
+
+~~~mermaid
+stateDiagram-v2
+    [*] --> provisioning
+    provisioning --> active: Provider thành công
+    provisioning --> failed: Provider lỗi
+    active --> expiring: Sắp hết hạn
+    expiring --> active: Gia hạn
+    expiring --> suspended: Hết hạn
+    suspended --> active: Grace payment
+    suspended --> retained: Paid retention
+    retained --> active: Restore
+    retained --> deleted: Hết thời gian
+    suspended --> deleted: Quá hạn/xóa
+    deleted --> [*]
+~~~
+
+[↑ Mục lục](#muc-luc)
+
+<a id="cau-truc-source"></a>
+## 11. Cấu trúc source
+
+~~~text
+vynx_v1.1.0/
+├── index.php
+├── .htaccess
+├── config.example.php
+├── backend/
+│   ├── bootstrap/init.php
+│   ├── controllers/{client,admin,forum,public,callbacks}/
+│   ├── services/
+│   ├── jobs/cron/
+│   ├── migrations/
+│   └── seeds/
+├── frontend/
+│   ├── layouts/{landing,app,account,admin}/
+│   ├── pages/
+│   └── public/assets/
+├── database/schema.sql
+├── scripts/audit_project.php
+├── ROADMAP.md
+└── API_Documentation.md
+~~~
+
+| Muốn hiểu | Đọc theo thứ tự |
+|---|---|
+| Request | <code>.htaccess</code> → route target → bootstrap |
+| Auth | Auth page → login/register controller → session |
+| VPS | VPS page → <code>buyvps.php</code> → <code>vps_api.php</code> → DB |
+| Support | Ticket/landing JS → controller → notification service |
+| Forum | Forum controller → service → JS → migration |
+
+Xem thêm [README_SOURCE_STRUCTURE.md](README_SOURCE_STRUCTURE.md) và [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md).
+
+[↑ Mục lục](#muc-luc)
+
+<a id="bao-mat"></a>
+## 12. Bảo mật và toàn vẹn dữ liệu
+
+### Đã có
+
+| Cơ chế | Phạm vi |
+|---|---|
+| CSRF | Luồng ghi dữ liệu chính |
+| Session + admin gate | Customer/Admin |
+| Ownership | Service/ticket/forum chat |
+| Login attempt lock | Auth |
+| reCAPTCHA + 2FA | Tùy cấu hình |
+| Prepared helper | Code mới và nhiều controller |
+| AES | VPS password trước khi ghi DB |
+| MIME/path validation | Avatar |
+| Idempotency | VPS/Hosting/card/bank |
+| Policy hash | Acceptance audit |
+
+### Phải làm trước production
+
+1. Password account còn SHA-1; migrate sang <code>password_hash</code>/<code>password_verify</code>.
+2. VPS/Agency client đang tắt TLS peer verification; phải bật.
+3. Audit và chuyển query legacy sang prepared statements.
+4. Rate limit bền vững cho auth/support/forum/provider actions.
+5. Mã hóa/che log/rotate credential dịch vụ chặt hơn.
+
+Không commit <code>config.php</code>, <code>.env</code>, dump production, token, API key, password, upload hoặc dữ liệu khách hàng.
+
+[↑ Mục lục](#muc-luc)
+
+<a id="cai-dat-local"></a>
+## 13. Cài đặt local
+
+### Yêu cầu
+
+- PHP 8.0+ với curl, fileinfo, gd, mbstring, mysqli, openssl, session, xml, zip.
+- Apache 2.4 có <code>mod_rewrite</code> và <code>AllowOverride All</code>.
 - MySQL 8 hoặc MariaDB 10.4+.
 - Composer 2.
 
-### 1. Clone và cài dependency / Clone and install dependencies
+### Bước 1 — Clone
 
-```bash
+~~~bash
 git clone https://github.com/EmBeHocCode/vynx.git
 cd vynx
-composer install --no-dev
-```
+composer install
+~~~
 
-### 2. Tạo cấu hình riêng / Create local configuration
+### Bước 2 — Config
 
-Windows:
-
-```powershell
+~~~powershell
 Copy-Item config.example.php config.php
-```
+~~~
 
-Linux/macOS:
+Điền DB, AES key/IV và provider credentials. Không commit <code>config.php</code>.
 
-```bash
-cp config.example.php config.php
-```
+### Bước 3 — Database
 
-Sửa `config.php` với database, AES key/IV và token provider của môi trường. Không commit file này.
-
-Edit `config.php` with environment-specific database credentials, AES key/IV and provider tokens. Never commit this file.
-
-### 3. Khởi tạo database / Initialize the database
-
-```bash
+~~~bash
 mysql -u root -p -e "CREATE DATABASE vynx CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 mysql -u root -p vynx < database/schema.sql
 mysql -u root -p vynx < backend/migrations/20260902_add_user_avatar.sql
 mysql -u root -p vynx < backend/migrations/20260903_create_forum.sql
+mysql -u root -p vynx < backend/migrations/20260912_create_legal_policies.sql
+mysql -u root -p vynx < backend/migrations/20260912_create_operation_locks.sql
 mysql -u root -p vynx < backend/migrations/20260913_add_landing_support_chat.sql
 mysql -u root -p vynx < backend/migrations/20260913_add_forum_post_views.sql
+mysql -u root -p vynx < backend/migrations/20260913_add_user_identity_fields.sql
 mysql -u root -p vynx < backend/seeds/20260903_forum_categories.sql
-```
+~~~
 
-`database/schema.sql` chỉ chứa cấu trúc. Product, provider, payment và admin account phải được cấu hình bằng dữ liệu của môi trường triển khai.
+Backup trước khi chạy migration trên DB có dữ liệu.
 
-`database/schema.sql` contains structure only. Products, providers, payment settings and the admin account must be configured for the target environment.
+### Bước 4 — VirtualHost
 
-### 4. Apache VirtualHost
-
-```apache
+~~~apache
 <VirtualHost *:80>
     ServerName vynx.local
-    DocumentRoot "C:/xampp/htdocs/vynx"
-
-    <Directory "C:/xampp/htdocs/vynx">
+    DocumentRoot "C:/xampp/htdocs/vynx_v1.1.0"
+    <Directory "C:/xampp/htdocs/vynx_v1.1.0">
         AllowOverride All
         Require all granted
     </Directory>
 </VirtualHost>
-```
+~~~
 
-Thêm `127.0.0.1 vynx.local` vào file hosts, restart Apache rồi mở `http://vynx.local/`.
+Thêm <code>127.0.0.1 vynx.local</code> vào hosts, restart Apache:
 
-Add `127.0.0.1 vynx.local` to the hosts file, restart Apache, then open `http://vynx.local/`.
+- <code>http://vynx.local/</code> — Landing.
+- <code>http://vynx.local/home</code> — Console.
+- <code>http://vynx.local/cpanel/home</code> — Admin.
 
-## Production deployment / Triển khai production
+### Bước 5 — Dữ liệu môi trường
 
-1. Clone source vào document root, chạy `composer install --no-dev --optimize-autoloader`.
-2. Tạo `config.php` riêng trên server, import schema/migration và không upload dump dữ liệu thật.
-3. Bật HTTPS, tắt `display_errors`, giới hạn quyền ghi cho `upload/` và cấu hình backup database.
-4. Cấu hình VPS/Agency/WHM/payment/mail/OAuth/reCAPTCHA bằng credential production.
-5. Gắn scheduler cho các job trong `backend/jobs/cron/`, đồng thời bảo vệ endpoint cron bằng network rule hoặc secret ở reverse proxy.
+- Tạo admin local và đặt <code>level = admin</code>.
+- Cấu hình site/bank/payment/SMTP/Google/captcha/provider bằng dữ liệu test.
+- Không import dump production hoặc token thật vào máy demo.
 
-Recommended production flow: clone, install optimized Composer dependencies, create a server-only config, import the schema, enable HTTPS, configure provider credentials, restrict writable directories, protect cron endpoints and schedule database backups.
+[↑ Mục lục](#muc-luc)
 
-### Cron jobs hiện có / Available scheduled jobs
+<a id="trien-khai"></a>
+## 14. Triển khai production
 
-```text
+1. Chuẩn bị VPS/hosting có Apache, PHP, MySQL, HTTPS và scheduler.
+2. Clone; chạy <code>composer install --no-dev --optimize-autoloader</code>.
+3. Tạo config server-only; import schema/migration; cấp quyền upload/cache/log.
+4. Cấu hình domain, SSL, provider/payment/mail/OAuth/captcha và backup/restore.
+5. Gắn cron, smoke test route, kiểm tra log rồi mở traffic.
+
+~~~text
 backend/jobs/cron/bank.php
 backend/jobs/cron/hosting/expired.php
 backend/jobs/cron/hosting/extend.php
 backend/jobs/cron/hosting/remove.php
 backend/jobs/cron/vps/expired.php
 backend/jobs/cron/vps/remove.php
-```
+~~~
 
-## Security notes / Ghi chú bảo mật
+Endpoint cron phải được bảo vệ bằng CLI scheduler, network allowlist hoặc reverse-proxy secret.
 
-Đã có / Present:
+[↑ Mục lục](#muc-luc)
 
-- CSRF token trên các luồng ghi dữ liệu chính.
-- Session-based authentication, admin gate theo role, login-attempt lock, reCAPTCHA và Google 2FA.
-- Prepared query helpers cho code mới, upload avatar kiểm tra định dạng/path và secret nằm ngoài Git.
+<a id="kiem-thu"></a>
+## 15. Kiểm thử và nghiệm thu
 
-Cần hoàn thiện trước production / Must be completed before production:
-
-- Password legacy hiện băm bằng SHA-1; cần migration sang `password_hash()`/`password_verify()` có cơ chế nâng cấp dần.
-- Một số API client legacy đang tắt TLS peer verification; cần bật xác minh chứng chỉ hợp lệ.
-- Chuẩn hóa toàn bộ query cũ sang prepared statements và bổ sung rate limit cho auth/API nhạy cảm.
-- Xoay vòng các token từng xuất hiện trong source/dump cũ, kể cả khi repo đang private.
-
-## Kiểm tra dự án / Project verification
-
-```bash
+~~~bash
 php scripts/audit_project.php
 composer validate --no-check-publish
-```
+~~~
 
-Kết quả audit gần nhất / Latest audit result:
+Audit script lint PHP ngoài vendor và kiểm tra target tĩnh trong <code>.htaccess</code>. Chế độ <code>--strict</code> fail nếu còn route thiếu.
 
-- **146/146** PHP source files: không có lỗi cú pháp.
-- Landing, login, register, Hosting, VPS, Cronjob, Forum và Admin: HTTP 200 trên `vynx.local`.
-- Schema commit lên Git: **22** bảng base, không có `INSERT` hay dữ liệu người dùng.
-- External purchase/payment actions chưa được chạy end-to-end vì có tác động tiền và provider thật.
+Kết quả kiểm tra ngày 16/09/2026: <strong>158 file PHP, 0 lỗi cú pháp, 2 target route còn thiếu</strong> (<code>/features</code> và controller admin withdraw). Composer validate chưa được chạy trên máy audit vì Composer CLI không có trong PATH.
 
-Known limitations / Giới hạn đã biết:
+| Luồng | Kết quả cần thấy |
+|---|---|
+| Auth | Register → login prefill → click login → <code>/home</code>; 2FA đúng/sai |
+| Money | Bank/card không cộng trùng; balance log/invoice khớp |
+| Commerce | Service còn sau refresh; provider lỗi hoàn tiền |
+| Support | Hai browser thấy reply không reload; sound một lần |
+| Forum | Post/comment/reaction/chat còn sau refresh; view unique |
+| UI | Mobile không overflow; light/dark đồng bộ; dialog đúng contrast |
 
-- Route `/features` đang trỏ tới `frontend/pages/features/index.php` chưa tồn tại.
-- Route `/model/admin/withdraw` đang trỏ tới `backend/controllers/admin/withdraw.php` chưa tồn tại.
-- Chưa có automated integration/E2E test suite; audit hiện gồm syntax, route target và HTTP smoke check.
+Không chạy provider/payment thật trong audit mặc định vì có thể phát sinh tiền/tài nguyên.
 
-## English
+[↑ Mục lục](#muc-luc)
 
-### Feature overview
+<a id="lich-su-commit"></a>
+## 16. Lịch sử commit
 
-Vynx separates the marketing landing page, customer console and admin dashboard while preserving the original PHP workflows and URLs. Customers can register and authenticate, manage profiles and 2FA, fund a wallet, order and operate VPS/Hosting/Cronjob services, open tickets and participate in a database-backed forum. Administrators can manage users, billing, providers, service catalogs, orders, tickets, affiliate records and global settings.
+> Nguồn: <code>git log --date=iso</code> nhánh main. Thời gian UTC+07:00.
 
-Forum content is not hard-coded: posts, nested comments, reactions, admin conversations, notifications and five-minute online presence are persisted in MySQL. UI preferences are shared between landing and console, and responsive behavior keeps native mobile controls where appropriate.
+| Commit | Thời gian | Nội dung |
+|---|---|---|
+| <code>346c17e</code> | 20/08/2026 18:50 | Mobile avatar editor |
+| <code>2f124a6</code> | 12/09/2026 10:17 | Đưa source Vynx lên repo |
+| <code>eaa5ca1</code> | 12/09/2026 10:21 | Đúng logo Vynx |
+| <code>8d6338a</code> | 12/09/2026 11:01 | Implementation roadmap |
+| <code>b26a144</code> | 12/09/2026 11:35 | Policy version + acceptance |
+| <code>025c634</code> | 12/09/2026 11:58 | Console policy gate |
+| <code>9bb49f6</code> | 12/09/2026 12:10 | Guest policy experiment |
+| <code>b66607e</code> | 12/09/2026 12:17 | Widen landing |
+| <code>21f9933</code> | 12/09/2026 12:29 | Simplify policy/cursor |
+| <code>ad0515b</code> | 12/09/2026 23:39 | Theme upload fallback |
+| <code>84c57e2</code> | 13/09/2026 02:54 | Landing chat ↔ ticket |
+| <code>1fee4a9</code> | 13/09/2026 03:29 | Unified notifications |
+| <code>1864973</code> | 13/09/2026 03:54 | Forum reaction notification/sound |
+| <code>bdbb1ea</code> | 13/09/2026 04:09 | Forum/ticket realtime sound |
+| <code>b5db0db</code> | 13/09/2026 04:19 | Duplicate submission guard |
+| <code>428eef1</code> | 13/09/2026 04:24 | Confirm only after saved |
+| <code>4c0c4f3</code> | 13/09/2026 04:31 | Reduce sound latency |
+| <code>fa3e392</code> | 13/09/2026 04:38 | Sync replies for recipients |
+| <code>e65d1de</code> | 13/09/2026 04:43 | Console/account polish |
 
-### Development approach
+| Giai đoạn | Mốc | Kết quả |
+|---|---|---|
+| Nền tảng | 20/08–12/09 | Source 1.1.0, avatar, cấu trúc |
+| Policy/UX | 12/09 | Policy, consent, landing |
+| Realtime | 13/09 02:54–04:38 | Chat/ticket/forum/notification/sound |
+| Ổn định UI | 13/09 04:43 | Account/Console polish |
 
-The current codebase is best described as **Incremental + Prototype-driven development**: working modules were added and refined in small functional slices while the interface evolved through repeated previews. It is not presented as a formal Scrum implementation because the repository contains no sprint roles, backlog or ceremony records.
+[↑ Mục lục](#muc-luc)
 
-### Contributor workflow
+<a id="gioi-han"></a>
+## 17. Giới hạn và roadmap
 
-1. Create a short-lived branch from `main`.
-2. Keep changes inside the relevant module; do not refactor unrelated business logic.
-3. Run `php scripts/audit_project.php` and manually verify the affected desktop/mobile route.
-4. Never commit `config.php`, production SQL dumps, API tokens, user uploads or Composer `vendor/`.
-5. Document migrations and deployment-impacting changes in the pull request.
+| Mức | Hạng mục | Hiện trạng |
+|---:|---|---|
+| P0 | Password | SHA-1 legacy |
+| P0 | TLS provider | VPS/Agency tắt verify peer |
+| P1 | <code>/features</code> | Target page chưa tồn tại |
+| P1 | Admin withdraw controller | Target file chưa tồn tại |
+| P1 | Automated tests | Chưa có integration/E2E |
+| P2 | RBAC | Chỉ customer/admin |
+| P2 | Service lifecycle | Chưa có grace/retention chung |
 
-## API documentation
+Ưu tiên:
 
-Agency API examples are documented in [API_Documentation.md](API_Documentation.md). All examples use placeholders; provide credentials only through local configuration or protected database settings.
+1. Security: password, TLS, session/cookie, prepared query, rate limit.
+2. Money/order: transaction, row lock, callback idempotency, reconciliation.
+3. Stability: route thiếu, regression tests, CI, UI QA.
+4. Operations: config, structured log, cron health, backup và staging.
+5. AI Support MVP: knowledge + read-only context + human handoff, sau các gate trên.
 
-## License / Quyền sử dụng
+Chi tiết ở [ROADMAP.md](ROADMAP.md). AI trong roadmap là kế hoạch, không phải tính năng đang chạy.
 
-No open-source license is currently granted. This is a private project. Third-party packages, fonts, icons, cursor skins and image assets remain subject to their respective licenses.
+[↑ Mục lục](#muc-luc)
+
+<a id="dong-gop"></a>
+## 18. Quy ước đóng góp và bản quyền
+
+1. Branch ngắn từ <code>main</code>, một branch một phạm vi.
+2. Không refactor ngoài yêu cầu, không tự đổi route/API contract.
+3. Migration có backup/rollback note; demo data nằm trong seed.
+4. Chạy audit + validate + test desktop/mobile/light/dark.
+5. Không commit secret, config thật, dump production, upload hoặc credential.
+
+### English summary
+
+Vynx is a PHP/MySQL commerce and customer-console platform for Cloud VPS, Hosting and Cronjob services. It includes a marketing landing page, authentication and 2FA, wallet top-ups, provider-backed ordering, service operations, tickets, synchronized guest support chat, a database-backed forum, unified notifications, legal-consent audit trails and an administrator console. AI support is a roadmap item and is not currently implemented.
+
+### License
+
+Repository là dự án private, chưa cấp open-source license. Không mặc định được phép sao chép, phân phối hoặc sử dụng thương mại. Package/font/icon/cursor/image bên thứ ba theo giấy phép riêng.
+
+[↑ Mục lục](#muc-luc)
