@@ -1,32 +1,170 @@
 <?php
-// Require các thư viện PHP
-require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/config.php';
-require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/db.php'; // Database
-require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/session.php'; // Session
-require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/classdb.php'; // Session
-require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/functions.php';     // Function cơ bản
-require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/notifications.php';
-require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/idempotency.php';
-require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/legal.php';
-require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/hosting.php';
-require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/vps_api.php';
-require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/agency_api.php';
-require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/version.php'; 
+$projectRoot = realpath(dirname(__DIR__, 2));
+if ($projectRoot === false) {
+    http_response_code(500);
+    exit('Cannot resolve project root.');
+}
+
+$_SERVER['DOCUMENT_ROOT'] = $projectRoot;
+
+$projectFolder = basename($projectRoot);
+$requestPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) ?: '');
+$scriptName = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+$basePath = '';
+
+if ($projectFolder !== '') {
+    $folderPath = '/' . $projectFolder;
+    if ($requestPath === $folderPath || str_starts_with($requestPath, $folderPath . '/')) {
+        $basePath = $folderPath;
+    } elseif (str_contains($scriptName, $folderPath . '/')) {
+        $basePath = $folderPath;
+    }
+}
+
+if (!defined('VYNX_BASE_PATH')) {
+    define('VYNX_BASE_PATH', $basePath);
+}
+
+if (!function_exists('vynx_url')) {
+    function vynx_url(?string $path): string
+    {
+        $path = (string) $path;
+        if ($path === '') {
+            return VYNX_BASE_PATH !== '' ? VYNX_BASE_PATH : '/';
+        }
+
+        if (preg_match('~^(?:[a-z][a-z0-9+.-]*:)?//|^(?:mailto|tel|javascript):|^#~i', $path)) {
+            return $path;
+        }
+
+        if ($path[0] !== '/') {
+            return $path;
+        }
+
+        if (VYNX_BASE_PATH !== '' && ($path === VYNX_BASE_PATH || str_starts_with($path, VYNX_BASE_PATH . '/'))) {
+            return $path;
+        }
+
+        if ($path === '/') {
+            return VYNX_BASE_PATH !== '' ? VYNX_BASE_PATH . '/' : '/';
+        }
+
+        return VYNX_BASE_PATH . $path;
+    }
+}
+
+if (!function_exists('vynx_rewrite_root_urls')) {
+    function vynx_rewrite_root_urls(string $html): string
+    {
+        if (VYNX_BASE_PATH === '' || $html === '') {
+            return $html;
+        }
+
+        $routes = 'assets|upload|model|login|register|forgot-password|reset-password|logout|home|forum|customer|cpanel|hosting|vps|deposit|card|policies|features|cronjob|api|cron|libs|reffer|verify|chinh-sach-bao-mat';
+        $html = preg_replace_callback(
+            '~\b(href|src|action)=([\'"])/(?!/)(?:(' . $routes . ')([^\'"]*)?)\2~i',
+            static function (array $match): string {
+                $attr = $match[1];
+                $quote = $match[2];
+                $path = '/' . ($match[3] ?? '') . ($match[4] ?? '');
+                return $attr . '=' . $quote . htmlspecialchars(vynx_url($path), ENT_QUOTES, 'UTF-8') . $quote;
+            },
+            $html
+        );
+
+        return preg_replace_callback(
+            '~\b(href|action)=([\'"])/(?:\2)~i',
+            static function (array $match): string {
+                return $match[1] . '=' . $match[2] . htmlspecialchars(vynx_url('/'), ENT_QUOTES, 'UTF-8') . $match[2];
+            },
+            $html
+        );
+    }
+}
+
+if (PHP_SAPI !== 'cli' && VYNX_BASE_PATH !== '' && empty($GLOBALS['vynx_url_rewriter_started'])) {
+    $GLOBALS['vynx_url_rewriter_started'] = true;
+    ob_start('vynx_rewrite_root_urls');
+}
+
+// Require core PHP libraries.
+require_once $projectRoot . '/config.php';
+require_once $projectRoot . '/backend/services/db.php'; // Database
+require_once $projectRoot . '/backend/services/session.php'; // Session
+require_once $projectRoot . '/backend/services/classdb.php'; // Session
+require_once $projectRoot . '/backend/services/functions.php'; // Base functions
+require_once $projectRoot . '/backend/services/notifications.php';
+require_once $projectRoot . '/backend/services/idempotency.php';
+require_once $projectRoot . '/backend/services/legal.php';
+require_once $projectRoot . '/backend/services/hosting.php';
+require_once $projectRoot . '/backend/services/vps_api.php';
+require_once $projectRoot . '/backend/services/agency_api.php';
+require_once $projectRoot . '/version.php';
 
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 $db = new DB();
+
+if (!function_exists('vynx_column_exists')) {
+    function vynx_column_exists(DB $db, string $table, string $column): bool
+    {
+        if (!preg_match('/^[A-Za-z0-9_]+$/', $table) || !preg_match('/^[A-Za-z0-9_]+$/', $column)) {
+            return false;
+        }
+        $row = $db->get_row("SHOW COLUMNS FROM `{$table}` LIKE '{$column}'");
+        return !empty($row);
+    }
+}
+
+if (!function_exists('vynx_index_exists')) {
+    function vynx_index_exists(DB $db, string $table, string $index): bool
+    {
+        if (!preg_match('/^[A-Za-z0-9_]+$/', $table) || !preg_match('/^[A-Za-z0-9_]+$/', $index)) {
+            return false;
+        }
+        $row = $db->get_row("SHOW INDEX FROM `{$table}` WHERE Key_name = '{$index}'");
+        return !empty($row);
+    }
+}
+
+if (!function_exists('vynx_ensure_runtime_schema')) {
+    function vynx_ensure_runtime_schema(DB $db): void
+    {
+        try {
+            if (!vynx_column_exists($db, 'users', 'avatar')) {
+                $db->query("ALTER TABLE `users` ADD COLUMN `avatar` VARCHAR(255) NULL DEFAULT NULL AFTER `email`");
+            }
+            if (!vynx_column_exists($db, 'users', 'phone')) {
+                $db->query("ALTER TABLE `users` ADD COLUMN `phone` VARCHAR(20) DEFAULT NULL AFTER `email`");
+            }
+            if (!vynx_column_exists($db, 'users', 'cccd')) {
+                $db->query("ALTER TABLE `users` ADD COLUMN `cccd` VARCHAR(20) DEFAULT NULL AFTER `phone`");
+            }
+            if (!vynx_column_exists($db, 'users', 'last_activity_at')) {
+                $db->query("ALTER TABLE `users` ADD COLUMN `last_activity_at` DATETIME NULL AFTER `noti_extend`");
+            }
+            if (vynx_column_exists($db, 'users', 'last_activity_at') && !vynx_index_exists($db, 'users', 'idx_users_last_activity')) {
+                $db->query("ALTER TABLE `users` ADD INDEX `idx_users_last_activity` (`last_activity_at`)");
+            }
+        } catch (Throwable $e) {
+            // Keep bootstrap resilient on restricted database users; the original page
+            // query will still show the concrete database error if the schema is absent.
+        }
+    }
+}
+
+vynx_ensure_runtime_schema($db);
 $is_https = (
     (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
     || (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https')
     || (!empty($_SERVER['HTTP_X_FORWARDED_SSL']) && $_SERVER['HTTP_X_FORWARDED_SSL'] === 'on')
 );
 $host = $_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'];
-$base_url = ($is_https ? "https" : "http") . "://" . $host;
+$base_url = ($is_https ? "https" : "http") . "://" . $host . VYNX_BASE_PATH;
 define('DOMAIN', $base_url);
 define('GOOGLE_APP_ID',$db->site('google_app_id'));
 define('GOOGLE_APP_SECRET',$db->site('google_app_secret'));
-define('GOOGLE_APP_CALLBACK_URL', DOMAIN . '/models/client/google.php');
+define('GOOGLE_APP_CALLBACK_URL', DOMAIN . '/login/google');
 
 
 $date = date('Y/m/d H:i:s', time());

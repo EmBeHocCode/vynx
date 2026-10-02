@@ -4,7 +4,12 @@ if ($projectRoot !== false) {
     $_SERVER['DOCUMENT_ROOT'] = $projectRoot;
 }
 
-require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/bootstrap/init.php');
+$__vynxRoot = __DIR__;
+while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
+    $__vynxRoot = dirname($__vynxRoot);
+}
+$_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
+require_once $__vynxRoot . '/backend/bootstrap/init.php';
 
 $package_id = isset($_GET["package"]) ? (int)$_GET["package"] : 0;
 if (!$package_id) {

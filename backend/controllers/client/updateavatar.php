@@ -1,5 +1,10 @@
 <?php
-require_once realpath($_SERVER['DOCUMENT_ROOT']) . '/backend/bootstrap/init.php';
+$__vynxRoot = __DIR__;
+while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
+    $__vynxRoot = dirname($__vynxRoot);
+}
+$_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
+require_once $__vynxRoot . '/backend/bootstrap/init.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, max-age=0');

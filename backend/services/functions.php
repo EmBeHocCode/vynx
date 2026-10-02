@@ -4,6 +4,9 @@ class Redirect
     public function __construct($url = null)
     {
         if ($url) {
+            if (function_exists('vynx_url')) {
+                $url = vynx_url($url);
+            }
             echo '<script>location.href="' . $url . '";</script>';
         }
     }

@@ -1,5 +1,10 @@
 <?php
-require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/bootstrap/init.php';
+$__vynxRoot = __DIR__;
+while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
+    $__vynxRoot = dirname($__vynxRoot);
+}
+$_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
+require_once $__vynxRoot . '/backend/bootstrap/init.php';
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if ($user) {
         if (!isset($_POST["csrf_token"]) || $_POST["csrf_token"] != $_SESSION["csrf_token"]) {

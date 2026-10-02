@@ -1,5 +1,10 @@
 <?php
-require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/bootstrap/init.php';
+$__vynxRoot = __DIR__;
+while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
+    $__vynxRoot = dirname($__vynxRoot);
+}
+$_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
+require_once $__vynxRoot . '/backend/bootstrap/init.php';
 $db->remove("history_captcha", "".time()." - '3600' > `create_time`");
 if (isset($_GET['type']) || !empty($_GET['type'])) {
     $type = Anti_xss($_GET['type']);
