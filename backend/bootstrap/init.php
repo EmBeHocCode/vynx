@@ -335,16 +335,17 @@ if ($session->get() != '') {
     }
 }
 $onlineUsers = [];
+$data_user = [];
 if ($user) {
     // Lấy dữ liệu tài khoản
     $sql_get_data_user = "SELECT * FROM `users` WHERE `username` = '{$user}'";
     if ($db->num_rows($sql_get_data_user)) {
         $data_user = $db->get_row($sql_get_data_user);
-        if (empty($data_user)) {
-            $data_user = "";
+        if (empty($data_user) || !is_array($data_user)) {
+            $data_user = [];
+            $user = '';
+            unset($_SESSION['user']);
         } else {
-            $data_user = $data_user;
-
             // Presence is stored in the database; throttle writes while keeping
             // the five-minute online window accurate.
             $lastActivitySync = (int)($_SESSION['last_activity_sync'] ?? 0);
@@ -356,5 +357,8 @@ if ($user) {
                 $data_user['last_activity_at'] = date('Y-m-d H:i:s');
             }
         }
+    } else {
+        $user = '';
+        unset($_SESSION['user']);
     }
 }

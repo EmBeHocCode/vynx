@@ -5,8 +5,9 @@ $consolePolicySignature = '';
 $consolePolicySessionNonce = '';
 $consolePolicyChallenge = '';
 $consolePolicyNextPath = legal_safe_redirect((string)($_SERVER['REQUEST_URI'] ?? '/home'));
+$isConsoleAuthenticated = !empty($user) && is_array($data_user ?? null) && !empty($data_user['id']);
 
-if (!empty($user) && !empty($data_user)) {
+if ($isConsoleAuthenticated) {
     $consolePolicyDocuments = legal_get_active_documents($db, ['terms', 'privacy']);
     $consolePolicyRequiresPersistence = !legal_user_has_current_acceptances($db, (int)$data_user['id']);
 
@@ -1470,7 +1471,7 @@ if (!empty($user) && !empty($data_user)) {
   </head>
   <body data-pc-preset="preset-1" data-pc-sidebar-theme="dark" data-pc-sidebar-caption="true" data-pc-direction="ltr" data-pc-theme="dark">
   <div id="fui-toast"></div>  
-  <?php if (!empty($user) && !empty($data_user) && count($consolePolicyDocuments) === 2) : ?>
+  <?php if ($isConsoleAuthenticated && count($consolePolicyDocuments) === 2) : ?>
   <div
       class="vynx-console-policy-gate"
       data-console-policy-gate
@@ -1718,7 +1719,7 @@ if (!empty($user) && !empty($data_user)) {
                     </a>
                 </li>
 
-                <?php if ($user) : ?>
+                <?php if ($isConsoleAuthenticated) : ?>
                 <li class="pc-item pc-caption"><label>TÀI KHOẢN</label></li>
                 <li class="pc-item pc-hasmenu">
                     <a href="javascript:void(0)" class="pc-link">
@@ -1731,7 +1732,7 @@ if (!empty($user) && !empty($data_user)) {
                         <li class="pc-item"><a class="pc-link" href="/customer/balance">Biến động số dư</a></li>
                         <li class="pc-item"><a class="pc-link" href="/customer/log">Nhật ký hoạt động</a></li>
                         <li class="pc-item"><a class="pc-link" href="/customer/security">Thiết lập bảo mật</a></li>
-                        <?php if ($data_user['level'] === 'admin') : ?>
+                        <?php if (($data_user['level'] ?? '') === 'admin') : ?>
                         <li class="pc-item"><a class="pc-link" href="/cpanel/home" target="_blank">Admin Panel</a></li>
                         <?php endif; ?>
                     </ul>
@@ -1776,7 +1777,7 @@ if (!empty($user) && !empty($data_user)) {
             </ul>
         </div>
 
-        <?php if ($user) : 
+        <?php if ($isConsoleAuthenticated) :
             $cnt_vps = $db->num_rows("SELECT id FROM `tbl_cloudvps` WHERE `user_id` = '{$data_user['id']}' AND `status` = 'active'");
             $cnt_host = $db->num_rows("SELECT id FROM `purchased_hosting` WHERE `user_id` = '{$data_user['id']}' AND `status` = 1");
         ?>
@@ -1816,7 +1817,7 @@ if (!empty($user) && !empty($data_user)) {
                         <i class="ri-moon-line theme-icon-dark" aria-hidden="true"></i>
                     </button>
                 </li>
-                <?php if ($user) : ?>
+                <?php if ($isConsoleAuthenticated) : ?>
                 <li class="pc-h-item notification-item">
                     <?php
                     $notificationButtonClass = 'pc-head-link';
@@ -1835,7 +1836,7 @@ if (!empty($user) && !empty($data_user)) {
                         </span>
                     </a>
                     <div class="dropdown-menu dropdown-menu-end account-profile-dropdown p-2 border-0 shadow-lg" style="border-radius: 16px;">
-                        <?php if ($user) : ?>
+                        <?php if ($isConsoleAuthenticated) : ?>
                         <!-- User Card -->
                         <div class="header-profile-card d-flex align-items-center gap-3 p-3 mb-2">
                             <span class="header-profile-avatar avatar-frame-host<?= user_avatar_has_frame($data_user ?? []) ? ' has-avatar-frame' : '' ?>">
@@ -1846,8 +1847,8 @@ if (!empty($user) && !empty($data_user)) {
                                 <h6 class="mb-0 fw-bold text-dark text-truncate" style="font-size: 0.92rem;">
                                     <?= $data_user['provider'] == 'google' ? htmlspecialchars($data_user['name']) : htmlspecialchars($data_user['username']) ?>
                                 </h6>
-                                <span class="badge <?= $data_user['level'] === 'admin' ? 'bg-light-danger text-danger' : 'bg-light-primary text-primary' ?> py-0.5 px-2 rounded-pill fs-11 mt-1" style="font-size: 10px; display: inline-block;">
-                                    <?= $data_user['level'] === 'admin' ? 'Quản trị viên' : 'Thành viên' ?>
+                                <span class="badge <?= ($data_user['level'] ?? '') === 'admin' ? 'bg-light-danger text-danger' : 'bg-light-primary text-primary' ?> py-0.5 px-2 rounded-pill fs-11 mt-1" style="font-size: 10px; display: inline-block;">
+                                    <?= ($data_user['level'] ?? '') === 'admin' ? 'Quản trị viên' : 'Thành viên' ?>
                                 </span>
                             </div>
                         </div>
@@ -1880,7 +1881,7 @@ if (!empty($user) && !empty($data_user)) {
                                 <span class="account-menu-action-label">Bảo mật</span>
                             </a>
                             
-                            <?php if ($data_user['level'] === 'admin') : ?>
+                            <?php if (($data_user['level'] ?? '') === 'admin') : ?>
                             <a class="dropdown-item account-menu-action account-menu-action--admin d-flex align-items-center rounded-3" href="/cpanel/home" target="_blank">
                                 <i class="ri-settings-3-line account-menu-action-glyph" aria-hidden="true"></i>
                                 <span class="account-menu-action-label">Admin Panel</span>
