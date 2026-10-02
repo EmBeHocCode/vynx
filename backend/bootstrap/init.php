@@ -54,6 +54,24 @@ if (!function_exists('vynx_url')) {
 }
 
 if (!function_exists('vynx_rewrite_root_urls')) {
+    function vynx_client_config_script(): string
+    {
+        $basePath = json_encode(VYNX_BASE_PATH, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+        return '<script>' .
+            'window.VYNX_BASE_PATH=' . $basePath . ';' .
+            'window.vynxUrl=window.vynxUrl||function(path){' .
+                'path=String(path||"");' .
+                'var base=window.VYNX_BASE_PATH||"";' .
+                'if(!path){return base||"/";}' .
+                'if(/^(?:[a-z][a-z0-9+.-]*:)?\\/\\//i.test(path)||/^(?:mailto|tel|javascript):/i.test(path)||path.charAt(0)==="#"){return path;}' .
+                'if(path.charAt(0)!=="/"){return path;}' .
+                'if(base&&(path===base||path.indexOf(base+"/")===0)){return path;}' .
+                'return path==="/"?(base?base+"/":"/"):base+path;' .
+            '};' .
+        '</script>';
+    }
+
     function vynx_rewrite_root_urls(string $html): string
     {
         if (VYNX_BASE_PATH === '' || $html === '') {
@@ -62,7 +80,7 @@ if (!function_exists('vynx_rewrite_root_urls')) {
 
         $routes = 'assets|upload|model|login|register|forgot-password|reset-password|logout|home|forum|customer|cpanel|hosting|vps|deposit|card|policies|features|cronjob|api|cron|libs|reffer|verify|chinh-sach-bao-mat';
         $html = preg_replace_callback(
-            '~\b(href|src|action)=([\'"])/(?!/)(?:(' . $routes . ')([^\'"]*)?)\2~i',
+            '~\b([a-z0-9_-]+)=([\'"])/(?!/)(?:(' . $routes . ')([^\'"]*)?)\2~i',
             static function (array $match): string {
                 $attr = $match[1];
                 $quote = $match[2];
@@ -72,13 +90,35 @@ if (!function_exists('vynx_rewrite_root_urls')) {
             $html
         );
 
-        return preg_replace_callback(
+        $html = preg_replace_callback(
             '~\b(href|action)=([\'"])/(?:\2)~i',
             static function (array $match): string {
                 return $match[1] . '=' . $match[2] . htmlspecialchars(vynx_url('/'), ENT_QUOTES, 'UTF-8') . $match[2];
             },
             $html
         );
+
+        $html = preg_replace_callback(
+            '~((?:[(:=,\[\?]|\|\|)\s*)([\'"])/(?!/)((' . $routes . ')(?:[^\'"\r\n<)]*)?)\2~i',
+            static function (array $match): string {
+                return $match[1] . $match[2] . vynx_url('/' . $match[3]) . $match[2];
+            },
+            $html
+        );
+
+        $html = preg_replace_callback(
+            '~((?:window\.)?location\.href\s*=\s*)([\'"])/(?:\2)~i',
+            static function (array $match): string {
+                return $match[1] . $match[2] . vynx_url('/') . $match[2];
+            },
+            $html
+        );
+
+        if (!str_contains($html, 'window.VYNX_BASE_PATH')) {
+            $html = preg_replace('~</head>~i', vynx_client_config_script() . "\n</head>", $html, 1) ?? $html;
+        }
+
+        return $html;
     }
 }
 

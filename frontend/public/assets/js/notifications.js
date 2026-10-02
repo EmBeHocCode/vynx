@@ -23,8 +23,15 @@
         });
     }
 
+    function resolveUrl(path) {
+        if (typeof window.vynxUrl === 'function') {
+            return window.vynxUrl(path);
+        }
+        return path;
+    }
+
     centers.forEach(function (center) {
-        var endpoint = center.dataset.notificationEndpoint;
+        var endpoint = resolveUrl(center.dataset.notificationEndpoint || '');
         var csrfToken = center.dataset.notificationCsrf;
         var badge = center.querySelector('[data-notification-badge]');
         var list = center.querySelector('[data-notification-list]');
@@ -117,7 +124,7 @@
 
             var link = document.createElement('a');
             link.className = 'vynx-notification-link';
-            link.href = item.url || '/home';
+            link.href = resolveUrl(item.url || '/home');
             var title = document.createElement('strong');
             title.textContent = item.title || 'Thông báo mới';
             var message = document.createElement('span');

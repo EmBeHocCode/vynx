@@ -4,7 +4,7 @@
     var root = document.querySelector('[data-forum-root]');
     if (!root) return;
 
-    var apiUrl = root.dataset.api;
+    var apiUrl = resolveUrl(root.dataset.api || '');
     var csrfToken = root.dataset.csrf;
     var currentUserId = String(root.dataset.userId || '0');
     var currentPostId = Number(root.dataset.postId || 0);
@@ -66,6 +66,13 @@
         if (window.VynxSounds && typeof window.VynxSounds.playNotification === 'function') {
             window.VynxSounds.playNotification();
         }
+    }
+
+    function resolveUrl(path) {
+        if (typeof window.vynxUrl === 'function') {
+            return window.vynxUrl(path);
+        }
+        return path;
     }
 
     function reloadAfterSend(message) {
@@ -163,7 +170,7 @@
         conversationList.innerHTML = '';
         items.forEach(function (item) {
             var link = document.createElement('a');
-            link.href = '/forum?conversation=' + Number(item.id) + '#forum-chat';
+            link.href = resolveUrl('/forum?conversation=' + Number(item.id) + '#forum-chat');
             link.dataset.conversationId = String(Number(item.id) || 0);
             if (item.is_active) link.classList.add('is-active');
             var name = document.createElement('span');

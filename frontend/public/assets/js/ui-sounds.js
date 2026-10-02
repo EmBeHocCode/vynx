@@ -4,10 +4,17 @@
     if (window.VynxSounds) return;
 
     var sounds = {
-        send: createAudio('/assets/sound/texting.mp3', 0.55),
-        notification: createAudio('/assets/sound/notification.mp3', 0.65)
+        send: createAudio(resolveUrl('/assets/sound/texting.mp3'), 0.55),
+        notification: createAudio(resolveUrl('/assets/sound/notification.mp3'), 0.65)
     };
     var pending = { send: false, notification: false };
+
+    function resolveUrl(path) {
+        if (typeof window.vynxUrl === 'function') {
+            return window.vynxUrl(path);
+        }
+        return path;
+    }
 
     function createAudio(source, volume) {
         if (typeof window.Audio !== 'function') return null;

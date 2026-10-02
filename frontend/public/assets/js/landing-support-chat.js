@@ -2,6 +2,8 @@
     'use strict';
 
     var config = window.vynxSupportChatConfig || {};
+    config.endpoint = resolveUrl(config.endpoint || '');
+    config.ticketBaseUrl = resolveUrl(config.ticketBaseUrl || '/customer/ticket/view/');
     var widget = document.querySelector('[data-support-chat]');
     if (!widget || !config.endpoint || !config.csrfToken) return;
 
@@ -43,6 +45,13 @@
 
     writeStorage(guestTokenKey, guestToken);
     prefillIdentity();
+
+    function resolveUrl(path) {
+        if (typeof window.vynxUrl === 'function') {
+            return window.vynxUrl(path);
+        }
+        return path;
+    }
 
     function readStorage(key) {
         try {
