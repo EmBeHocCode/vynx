@@ -203,7 +203,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
 
 
 <?php if ($db->site('popup_home')): ?>
-<div class="modal fade" id="homePopupModal" tabindex="-1" aria-labelledby="homePopupLabel" aria-hidden="true" data-bs-backdrop="static">
+<div class="modal fade" id="homePopupModal" tabindex="-1" aria-labelledby="homePopupLabel" aria-hidden="true" data-bs-backdrop="static" data-vynx-feedback="info">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
             <div class="modal-header border-0">

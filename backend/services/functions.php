@@ -34,7 +34,7 @@ function Anti_xss($data)
 
     // Remove namespaced elements (we do not need them)
     $data = preg_replace('#</*\w+:\w[^>]*+>#i', '', $data);
-    $query_string = $_SERVER['QUERY_STRING'];
+    $query_string = (string)($_SERVER['QUERY_STRING'] ?? '');
     $sql_injection = array(
         "union select", "concat(", "information_schema", "outfile", "load_file", "**/", "/**", "DR/**/OP/", "or 1=1", "'1'='1", "sleep(", "benchmark(", "<?php", "../", "etc/passwd", "boot.ini", "=%27$"
     );
@@ -74,7 +74,12 @@ function qr_bank($type, $stk, $accountname, $amount, $comment)
     if ($type == 'MOMO') {
         $result = 'data:image/png;base64,' . base64_encode(file_get_contents("https://chart.googleapis.com/chart?chs=500x500&cht=qr&chl=2|99|$stk|||0|0|$amount|$comment|transfer_myqr"));
     } else {
-        $result = "https://api.vietqr.io/$type/$stk/$amount/$comment/qronly2.jpg?accountName=$accountname";
+        $result = 'https://img.vietqr.io/image/' . rawurlencode($type) . '-' . rawurlencode($stk) . '-qronly.png?' .
+            http_build_query([
+                'amount' => (int)$amount,
+                'addInfo' => $comment,
+                'accountName' => $accountname,
+            ], '', '&', PHP_QUERY_RFC3986);
     }
     return $result;
 }

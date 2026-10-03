@@ -133,6 +133,7 @@ require_once $projectRoot . '/backend/services/db.php'; // Database
 require_once $projectRoot . '/backend/services/session.php'; // Session
 require_once $projectRoot . '/backend/services/classdb.php'; // Session
 require_once $projectRoot . '/backend/services/functions.php'; // Base functions
+require_once $projectRoot . '/backend/services/card_topup.php';
 require_once $projectRoot . '/backend/services/notifications.php';
 require_once $projectRoot . '/backend/services/idempotency.php';
 require_once $projectRoot . '/backend/services/legal.php';
@@ -167,10 +168,36 @@ if (!function_exists('vynx_index_exists')) {
     }
 }
 
+if (!function_exists('vynx_option_exists')) {
+    function vynx_option_exists(DB $db, string $key): bool
+    {
+        $row = $db->get_row_safe("SELECT `id` FROM `options` WHERE `key` = ? LIMIT 1", [$key]);
+        return !empty($row);
+    }
+}
+
+if (!function_exists('vynx_ensure_option_secret')) {
+    function vynx_ensure_option_secret(DB $db, string $key): void
+    {
+        $row = $db->get_row_safe("SELECT `id`, `value` FROM `options` WHERE `key` = ? LIMIT 1", [$key]);
+        $secret = bin2hex(random_bytes(24));
+        if (!$row) {
+            $db->query_safe("INSERT INTO `options` (`key`, `value`) VALUES (?, ?)", [$key, $secret]);
+            return;
+        }
+
+        if (trim((string)($row['value'] ?? '')) === '') {
+            $db->update_safe('options', ['value' => $secret], '`key` = ?', [$key]);
+        }
+    }
+}
+
 if (!function_exists('vynx_ensure_runtime_schema')) {
     function vynx_ensure_runtime_schema(DB $db): void
     {
         try {
+            vynx_ensure_option_secret($db, 'sepay_webhook_api_key');
+
             if (!vynx_column_exists($db, 'users', 'avatar')) {
                 $db->query("ALTER TABLE `users` ADD COLUMN `avatar` VARCHAR(255) NULL DEFAULT NULL AFTER `email`");
             }

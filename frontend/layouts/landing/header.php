@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="vi" data-vynx-custom-cursor="<?= ((string)($db->site('custom_cursor_status') ?? '1') === '0') ? 'off' : 'on' ?>">
 <head>
+    <?php require $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/ui-sounds.php'; ?>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= htmlspecialchars($landingTitle, ENT_QUOTES, 'UTF-8') ?></title>

@@ -41,52 +41,19 @@
         var pollTimer = null;
         var lastUnreadCount = null;
         var userId = String(center.dataset.notificationUser || '0');
-        var soundStorageKey = 'vynx-last-notification-sound-id-' + userId;
-        var lastSoundedId = readLastSoundedId();
-        var pendingSoundId = 0;
 
         if (!endpoint || !csrfToken || !list) return;
 
-        function readLastSoundedId() {
-            try {
-                return Math.max(0, Number(window.localStorage.getItem(soundStorageKey)) || 0);
-            } catch (error) {
-                return 0;
-            }
-        }
-
-        function rememberSoundedId(notificationId) {
-            lastSoundedId = Math.max(lastSoundedId, Number(notificationId) || 0);
-            try {
-                window.localStorage.setItem(soundStorageKey, String(lastSoundedId));
-            } catch (error) {
-                // In-memory deduplication still prevents repeated sounds on this page.
-            }
-        }
-
         function playNewNotificationSound(items) {
-            lastSoundedId = Math.max(lastSoundedId, readLastSoundedId());
             var highestUnreadId = items.reduce(function (highest, item) {
                 if (item && !item.is_read) return Math.max(highest, Number(item.id) || 0);
                 return highest;
             }, 0);
 
-            if (!highestUnreadId || highestUnreadId <= Math.max(lastSoundedId, pendingSoundId)) return;
-            if (window.VynxSounds && typeof window.VynxSounds.playNotification === 'function') {
-                pendingSoundId = highestUnreadId;
-                window.VynxSounds.playNotification().then(function (played) {
-                    if (!played) return;
-                    rememberSoundedId(pendingSoundId);
-                    pendingSoundId = 0;
-                });
+            if (highestUnreadId && window.VynxSounds) {
+                window.VynxSounds.playNotificationOnce(highestUnreadId, userId);
             }
         }
-
-        document.addEventListener('vynx:sound-played', function (event) {
-            if (!event.detail || event.detail.type !== 'notification' || !pendingSoundId) return;
-            rememberSoundedId(pendingSoundId);
-            pendingSoundId = 0;
-        });
 
         function request(action, notificationId) {
             var body = new URLSearchParams();

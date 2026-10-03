@@ -1,0 +1,15 @@
+{
+    log {
+        output file C:/Caddy/logs/caddy.log
+        format console
+    }
+}
+
+vynxcloud.me, www.vynxcloud.me {
+    encode zstd gzip
+    log {
+        output file C:/Caddy/logs/access.log
+        format console
+    }
+    reverse_proxy 127.0.0.1:8080
+}

@@ -43,6 +43,7 @@ if ($isConsoleAuthenticated) {
 <!DOCTYPE html>
 <html lang="vi" data-vynx-custom-cursor="<?= ((string)($db->site('custom_cursor_status') ?? '1') === '0') ? 'off' : 'on' ?>">
 <head>
+    <?php require $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/ui-sounds.php'; ?>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title><?= htmlspecialchars($title ?? $db->site('title')) ?></title>
@@ -1705,9 +1706,9 @@ if ($isConsoleAuthenticated) {
                     </a>
                 </li>
                 <li class="pc-item">
-                    <a href="/card" class="pc-link">
+                    <a href="/card" class="pc-link" <?= !VYNX_CARD_TOPUP_ENABLED ? 'data-card-topup-paused' : '' ?>>
                         <span class="pc-micon"><i class="ri-bank-card-line"></i></span>
-                        <span class="pc-mtext">Nạp thẻ cào</span>
+                        <span class="pc-mtext" style="white-space: normal;"><?= card_topup_label() ?></span>
                     </a>
                 </li>
 
@@ -1795,7 +1796,7 @@ if ($isConsoleAuthenticated) {
             <div class="header-wallet-pill">
                 <i class="ri-wallet-3-line wallet-icon" aria-hidden="true"></i>
                 <span class="wallet-label">Số dư:</span>
-                <span class="wallet-amount"><?= format_cash($data_user['money']) ?> đ</span>
+                <span class="wallet-amount" data-vynx-balance><?= format_cash($data_user['money']) ?> đ</span>
                 <a href="/deposit" class="deposit-btn">
                     <i class="ri-add-line" aria-hidden="true"></i> Nạp tiền
                 </a>
@@ -1861,7 +1862,7 @@ if ($isConsoleAuthenticated) {
                                 </div>
                                 <div>
                                     <div class="text-muted" style="font-size: 10px;">Số dư khả dụng</div>
-                                    <strong class="text-dark" style="font-size: 0.88rem;"><?= format_cash($data_user['money']) ?> đ</strong>
+                                    <strong class="text-dark" data-vynx-balance style="font-size: 0.88rem;"><?= format_cash($data_user['money']) ?> đ</strong>
                                 </div>
                             </div>
                             <a href="/deposit" class="btn btn-primary btn-sm py-1 px-2.5 d-flex align-items-center gap-1" style="font-size: 0.76rem; border-radius: 8px !important;">

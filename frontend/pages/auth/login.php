@@ -33,6 +33,7 @@ if (isset($_GET['registered']) && $_GET['registered'] === '1' && !empty($_SESSIO
 <html lang="en">
 
 <head>
+    <?php require $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/ui-sounds.php'; ?>
     <title>Đăng Nhập<?= $title ?></title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="title" content="<?= $db->site('title') ?>">

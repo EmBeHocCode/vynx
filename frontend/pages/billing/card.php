@@ -11,7 +11,7 @@ if (!@$user) {
     exit;
 }
 
-$title = "Nạp Thẻ Cào Tự Động - " . $db->site('title');
+$title = card_topup_label() . ' - ' . $db->site('title');
 require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.php');
 
 $sotin1trang = 10;
@@ -59,13 +59,13 @@ $listLogs = $db->get_list("SELECT * FROM `cards` WHERE $where ORDER BY `id` DESC
         <div class="mb-4">
             <div class="d-flex justify-content-between align-items-center">
                 <div>
-                    <h3 class="fw-bold mb-1 text-dark">Nạp thẻ cào</h3>
+                    <h3 class="fw-bold mb-1 text-dark"><?= card_topup_label() ?></h3>
                     <ul class="breadcrumb mb-0" style="background: transparent; padding: 0;">
                         <li class="breadcrumb-item"><a href="/" class="text-muted text-decoration-none">Trang Chủ</a></li>
                         <li class="breadcrumb-item text-primary" aria-current="page">Nạp thẻ cào</li>
                     </ul>
                 </div>
-                <a href="/deposit-bank" class="btn btn-outline-primary btn-wave d-inline-flex align-items-center gap-2">
+                <a href="/deposit" class="btn btn-outline-primary btn-wave d-inline-flex align-items-center gap-2">
                     <i class="ti ti-building-bank fs-18"></i>
                     <span>Nạp ngân hàng</span>
                 </a>
@@ -76,6 +76,7 @@ $listLogs = $db->get_list("SELECT * FROM `cards` WHERE $where ORDER BY `id` DESC
             <div class="row g-4 mb-5">
 
                 <!-- Left Column: Form Section -->
+                <?php if (VYNX_CARD_TOPUP_ENABLED): ?>
                 <div class="col-lg-7 col-md-12">
                     <div class="card shadow-sm border-0 h-100">
                         <div class="card-header d-flex align-items-center gap-2 py-3">
@@ -178,6 +179,15 @@ $listLogs = $db->get_list("SELECT * FROM `cards` WHERE $where ORDER BY `id` DESC
                     </div>
                 </div>
 
+                <?php else: ?>
+                <div class="col-12" data-card-topup-paused-page>
+                    <div class="alert alert-warning mb-0" role="status">
+                        <i class="ri-information-line me-2" aria-hidden="true"></i>
+                        <?= VYNX_CARD_TOPUP_PAUSED_MESSAGE ?>
+                    </div>
+                </div>
+                <?php endif; ?>
+
                 <!-- Bottom Column: History Section -->
                 <div class="col-12">
                     <div class="card shadow-sm border-0 mt-2">
@@ -203,7 +213,7 @@ $listLogs = $db->get_list("SELECT * FROM `cards` WHERE $where ORDER BY `id` DESC
                                     <button type="submit" class="btn btn-primary px-3 w-100" style="border-radius: 10px; height: 42px;">
                                         <i class="ri-filter-3-line"></i> Lọc lịch sử
                                     </button>
-                                    <a href="/deposit-card" class="btn btn-outline-secondary px-3 w-100" style="border-radius: 10px; height: 42px;">
+                                    <a href="/card" class="btn btn-outline-secondary px-3 w-100" style="border-radius: 10px; height: 42px;">
                                         <i class="ri-refresh-line"></i> Reset
                                     </a>
                                 </div>

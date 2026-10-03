@@ -41,8 +41,10 @@
     <script src="/assets/js/icon/custom-font.js"></script>
     <script src="/assets/js/plugins/feather.min.js"></script>
     <script src="/assets/js/script.js?v=<?= time() ?>"></script>
-    <script src="/assets/js/ui-sounds.js?v=<?= is_file(realpath($_SERVER['DOCUMENT_ROOT']) . '/frontend/public/assets/js/ui-sounds.js') ? filemtime(realpath($_SERVER['DOCUMENT_ROOT']) . '/frontend/public/assets/js/ui-sounds.js') : time() ?>"></script>
     <script src="/assets/js/notifications.js?v=<?= time() ?>"></script>
+    <?php if (!VYNX_CARD_TOPUP_ENABLED): ?>
+    <script src="<?= htmlspecialchars(vynx_url('/assets/js/card-topup-paused.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/js/card-topup-paused.js') ?>" data-paused-message="<?= htmlspecialchars(VYNX_CARD_TOPUP_PAUSED_MESSAGE, ENT_QUOTES, 'UTF-8') ?>"></script>
+    <?php endif; ?>
 </body>
 </html>
 

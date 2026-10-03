@@ -11,6 +11,7 @@ $captchaEnabled = $db->site('status_captcha') == 1;
 <!DOCTYPE html>
 <html lang="vi">
 <head>
+    <?php require $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/ui-sounds.php'; ?>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title><?= htmlspecialchars($title) ?></title>

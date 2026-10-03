@@ -66,9 +66,9 @@
                     </a>
                 </li>
                 <li class="pc-item">
-                    <a href="/card" class="pc-link">
+                    <a href="/card" class="pc-link" <?= !VYNX_CARD_TOPUP_ENABLED ? 'data-card-topup-paused' : '' ?>>
                         <span class="pc-micon"><i class="ri-bank-card-line"></i></span>
-                        <span class="pc-mtext">Nạp thẻ cào</span>
+                        <span class="pc-mtext" style="white-space: normal;"><?= card_topup_label() ?></span>
                     </a>
                 </li>
 

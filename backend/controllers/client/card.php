@@ -6,6 +6,16 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    if (!VYNX_CARD_TOPUP_ENABLED) {
+        http_response_code(503);
+        header('Content-Type: application/json; charset=UTF-8');
+        header('Cache-Control: no-store');
+        exit(json_encode([
+            'status' => 'error',
+            'code' => 'card_topup_paused',
+            'msg' => VYNX_CARD_TOPUP_PAUSED_MESSAGE,
+        ], JSON_UNESCAPED_UNICODE));
+    }
     if (!$user) {
         die(JsonMsg('error', 'Vui lòng đăng nhập để thực hiện'));
     }

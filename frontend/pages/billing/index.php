@@ -65,9 +65,9 @@ $listLogs = $db->get_list("SELECT * FROM `invoices` WHERE $where ORDER BY `id` D
                         <li class="breadcrumb-item text-primary" aria-current="page">Nạp ngân hàng</li>
                     </ul>
                 </div>
-                <a href="/deposit-card" class="btn btn-outline-primary btn-wave d-inline-flex align-items-center gap-2">
+                <a href="/card" class="btn btn-outline-primary btn-wave d-inline-flex align-items-center gap-2" <?= !VYNX_CARD_TOPUP_ENABLED ? 'data-card-topup-paused' : '' ?>>
                     <i class="ri-bank-card-line fs-18"></i>
-                    <span>Nạp thẻ cào</span>
+                    <span><?= card_topup_label() ?></span>
                 </a>
             </div>
         </div>
@@ -89,10 +89,10 @@ $listLogs = $db->get_list("SELECT * FROM `invoices` WHERE $where ORDER BY `id` D
                                 <label class="form-label fw-bold text-secondary">Chọn ngân hàng</label>
                                 <select class="form-select border shadow-none" id="bankSelect" data-vynx-native-select style="height: 48px; border-radius: 12px; font-weight: 500;">
                                     <option value="">-- Chọn ngân hàng thanh toán --</option>
-                                    <?php foreach ($db->get_list("SELECT * FROM `bank`") as $bank) : ?>
+                                    <?php foreach ($db->get_list("SELECT * FROM `bank` WHERE `status` = 1") as $bank) : ?>
                                         <option
                                             value="<?= $bank['id'] ?>"
-                                            data-qr="<?= qr_bank($bank['short_name'], $bank['accountNumber'], $bank['accountName'], 0, $db->site('prefix_autobank') . $data_user['id']) ?>"
+                                            data-qr="<?= htmlspecialchars(qr_bank($bank['short_name'], $bank['accountNumber'], $bank['accountName'], 0, $db->site('prefix_autobank') . $data_user['id']), ENT_QUOTES, 'UTF-8') ?>"
                                             data-bank-name="<?= $bank['short_name'] ?>"
                                             data-account-number="<?= $bank['accountNumber'] ?>"
                                             data-account-name="<?= $bank['accountName'] ?>"
@@ -113,7 +113,7 @@ $listLogs = $db->get_list("SELECT * FROM `invoices` WHERE $where ORDER BY `id` D
                             </div>
 
                             <!-- Payment Form & Info -->
-                            <div id="bankForm" class="d-none">
+                            <div id="bankForm" class="d-none" data-deposit-endpoint="<?= htmlspecialchars(vynx_url('/api/deposit/status'), ENT_QUOTES, 'UTF-8') ?>">
                                 <div class="mb-4">
                                     <label class="form-label fw-bold text-secondary">Số tiền muốn nạp (VNĐ)</label>
                                     <div class="input-group">
@@ -126,15 +126,39 @@ $listLogs = $db->get_list("SELECT * FROM `invoices` WHERE $where ORDER BY `id` D
                                 <i class="ri-qr-code-line me-2"></i> Tạo mã QR thanh toán
                                 </button>
 
+                                <div id="paymentSuccess" class="d-none alert alert-success" role="status" aria-live="polite">
+                                    <div class="d-flex align-items-start gap-2">
+                                        <i class="ri-checkbox-circle-line fs-24" aria-hidden="true"></i>
+                                        <div class="flex-grow-1">
+                                            <h6 class="fw-bold mb-2">Thanh toán thành công</h6>
+                                            <p id="paymentSuccessMessage" class="mb-2"></p>
+                                            <p class="small mb-2">Ghi nhận lúc: <strong id="paymentSuccessTime"></strong> (giờ Việt Nam)</p>
+                                            <p class="mb-3">Số dư hiện tại: <strong id="paymentSuccessBalance"></strong></p>
+                                            <button type="button" id="depositAgainBtn" class="btn btn-outline-success btn-sm">Nạp tiếp</button>
+                                        </div>
+                                    </div>
+                                </div>
+
                                 <div id="paymentInfo" class="d-none">
                                     <hr class="my-4 opacity-50">
                                     <h6 class="fw-bold text-dark text-center mb-3">Quét mã QR để thanh toán nhanh</h6>
                                     
                                     <!-- QR Code container with scanner animation -->
-                                    <div class="qr-container position-relative overflow-hidden mb-4 mx-auto" style="max-width: 250px; border-radius: 16px; border: 2px dashed rgba(4, 169, 245, 0.4); padding: 12px; background: #ffffff;">
-                                        <img id="qrImage" class="img-fluid w-100" style="border-radius: 8px;">
+                                    <p id="qrStatus" class="small text-center text-muted" role="status" aria-live="polite"></p>
+                                    <p id="qrLoadProgress" class="d-none small text-center text-muted" aria-live="off"><span id="qrLoadElapsed">0</span> giây</p>
+                                    <div id="qrContainer" class="d-none qr-container position-relative overflow-hidden mb-3 mx-auto" style="max-width: 250px; border-radius: 16px; border: 2px dashed rgba(4, 169, 245, 0.4); padding: 12px; background: #ffffff;">
+                                        <img id="qrImage" class="img-fluid w-100" width="222" height="222" alt="Mã QR chuyển khoản với số tiền và nội dung đã điền sẵn" style="border-radius: 8px;">
                                         <div class="qr-scanner"></div>
                                     </div>
+
+                                    <div id="qrTiming" class="d-none small mb-3">
+                                        <div class="d-flex justify-content-between gap-2 mb-2">
+                                            <span class="text-muted">Thời gian còn lại</span>
+                                            <strong id="qrCountdown" class="text-primary" aria-live="off">15:00</strong>
+                                        </div>
+                                    </div>
+
+                                    <p id="paymentWaiting" class="text-muted small text-center" role="status" aria-live="polite">Đang chờ thanh toán…</p>
 
                                     <!-- Premium Invoice details -->
                                     <div class="payment-details-card bg-light rounded-4 p-3 mb-4 border" style="border-radius: 16px;">
@@ -175,7 +199,7 @@ $listLogs = $db->get_list("SELECT * FROM `invoices` WHERE $where ORDER BY `id` D
                                     <i class="ri-error-warning-line text-warning fs-18 mt-0.5"></i>
                                             <div class="small">
                                                 <strong class="text-warning">Lưu ý quan trọng:</strong><br>
-                                                Vui lòng chuyển khoản đúng số tiền và nội dung chuyển khoản để hệ thống tự động cộng tiền trong 1-3 phút.
+                                                QR đã điền sẵn số tiền và nội dung. Kiểm tra thông tin trong app ngân hàng trước khi xác nhận chuyển khoản. Tiền được cộng khi giao dịch được ghi nhận.
                                             </div>
                                         </div>
                                     </div>
@@ -225,10 +249,10 @@ $listLogs = $db->get_list("SELECT * FROM `invoices` WHERE $where ORDER BY `id` D
                                             <th class="py-3">Phương thức</th>
                                             <th class="py-3">Mô tả</th>
                                             <th class="py-3">Số tiền</th>
-                                            <th class="py-3">Thời gian</th>
+                                            <th class="py-3">Ghi nhận (giờ VN)</th>
                                         </tr>
                                     </thead>
-                                    <tbody class="fs-14">
+                                    <tbody class="fs-14" id="depositHistory">
                                         <?php if (empty($listLogs)): ?>
                                             <tr>
                                                 <td colspan="5" class="text-center text-muted py-5">
@@ -245,7 +269,7 @@ $listLogs = $db->get_list("SELECT * FROM `invoices` WHERE $where ORDER BY `id` D
                                                     <td><span class="badge bg-primary-light text-primary rounded-pill py-1 px-2.5"><?= $bank["payment_method"] ?></span></td>
                                                     <td class="text-start max-width-200 text-truncate"><?= $bank["description"] ?></td>
                                                     <td class="fw-bold text-success">+<?= format_cash($bank["amount"]) ?>đ</td>
-                                                    <td class="text-muted"><?= date('H:i d-m-Y', $bank["create_time"]) ?></td>
+                                                    <td class="text-muted"><?= (new DateTimeImmutable('@' . (int)$bank["create_time"]))->setTimezone(new DateTimeZone('Asia/Ho_Chi_Minh'))->format('H:i:s d-m-Y') ?></td>
                                                 </tr>
                                             <?php endforeach; ?>
                                         <?php endif; ?>
@@ -329,72 +353,11 @@ function showBillingPopup(options) {
     });
 }
 
-document.addEventListener('DOMContentLoaded', function () {
-    const bankSelect = document.getElementById('bankSelect');
-    const placeholder = document.getElementById('paymentPlaceholder');
-    const bankForm = document.getElementById('bankForm');
-    const amountInput = document.getElementById('amountInput');
-    const generateBtn = document.getElementById('generateQrBtn');
-    const qrImage = document.getElementById('qrImage');
-    const paymentInfo = document.getElementById('paymentInfo');
-    const infoBank = document.getElementById('infoBank');
-    const infoAccount = document.getElementById('infoAccount');
-    const infoName = document.getElementById('infoName');
-    const infoAmount = document.getElementById('infoAmount');
-    const infoAmountRaw = document.getElementById('infoAmountRaw');
-    const infoTransfer = document.getElementById('infoTransfer');
-
-    let current = {};
-
-    bankSelect.addEventListener('change', function () {
-        const opt = this.options[this.selectedIndex];
-        if (!this.value) {
-            placeholder.style.display = 'block';
-            bankForm.classList.add('d-none');
-            return;
-        }
-        current = {
-            qr: opt.dataset.qr,
-            bank: opt.dataset.bankName,
-            account: opt.dataset.accountNumber,
-            name: opt.dataset.accountName,
-            transfer: opt.dataset.transfer
-        };
-        placeholder.style.display = 'none';
-        bankForm.classList.remove('d-none');
-        paymentInfo.classList.add('d-none');
-        amountInput.value = '';
-    });
-
-    generateBtn.addEventListener('click', function (event) {
-        event.preventDefault();
-        closeBillingSelectMenus();
-
-        const amount = parseInt(amountInput.value.replace(/\D/g, ''));
-        if (!amount || amount < 1000) {
-            showBillingPopup({
-                icon: 'error',
-                title: 'Lỗi',
-                text: 'Vui lòng nhập số tiền lớn hơn 1.000 VNĐ.'
-            });
-            return;
-        }
-        let qrBase = current.qr.replace(/&?amount=\d+/g, '');
-        qrImage.src = qrBase + '&amount=' + amount + '&_=' + Date.now();
-        infoBank.innerText = current.bank;
-        infoAccount.innerText = current.account;
-        infoName.innerText = current.name;
-        infoAmount.innerText = formatMoney(amount);
-        infoAmountRaw.innerText = amount;
-        infoTransfer.innerText = current.transfer;
-        paymentInfo.classList.remove('d-none');
-    });
-});
-
 function formatMoney(amount) {
     return amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 </script>
+<script src="<?= htmlspecialchars(vynx_url('/assets/js/deposit-status.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime(__DIR__ . '/../../public/assets/js/deposit-status.js') ?>"></script>
 
 <style>
 /* CSS scanning line animation */

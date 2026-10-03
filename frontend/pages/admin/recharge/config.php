@@ -128,6 +128,30 @@ if (isset($_POST['ThemNganHang']) && $data_user['level'] == 'admin') {
 
                                         </div>
                                     </div>
+                                    <div class="row mb-4">
+                                        <label class="col-sm-4 col-form-label">SePay Webhook URL</label>
+                                        <div class="col-sm-8">
+                                            <input type="text" class="form-control form-control-sm" value="<?=DOMAIN?>/api/sepay/webhook" readonly>
+                                            <small class="text-muted">Dán URL này vào mục URL nhận webhook trên SePay.</small>
+                                        </div>
+                                    </div>
+                                    <?php if (trim((string)getenv('SEPAY_WEBHOOK_SECRET')) !== ''): ?>
+                                    <div class="row mb-4">
+                                        <label class="col-sm-4 col-form-label">SePay Authentication</label>
+                                        <div class="col-sm-8">
+                                            <input type="text" class="form-control form-control-sm" value="HMAC-SHA256" readonly>
+                                            <small class="text-muted">SEPAY_WEBHOOK_SECRET is configured on the server.</small>
+                                        </div>
+                                    </div>
+                                    <?php else: ?>
+                                    <div class="row mb-4">
+                                        <label class="col-sm-4 col-form-label">SePay API Key</label>
+                                        <div class="col-sm-8">
+                                            <input type="password" class="form-control form-control-sm" value="<?=htmlspecialchars((string)$db->site('sepay_webhook_api_key'), ENT_QUOTES, 'UTF-8')?>" name="sepay_webhook_api_key" autocomplete="off">
+                                            <small class="text-muted">Dùng ở bước Bảo mật của SePay: Authorization: Apikey API_KEY.</small>
+                                        </div>
+                                    </div>
+                                    <?php endif; ?>
                                 </div>
                                 <div class="col-lg-12 col-xl-6">
                                     <div class="row mb-4">
