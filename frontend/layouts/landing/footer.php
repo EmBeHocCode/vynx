@@ -21,7 +21,7 @@
                             <span class="landing-brand-name">Vynx</span>
                         <?php endif; ?>
                     </a>
-                    <p>Cloud VPS dễ triển khai, rõ chi phí và đủ linh hoạt để đi cùng workload của bạn.</p>
+                    <p>Khám phá dịch vụ cloud, xem cấu hình và quản lý tài khoản trong VynxCloud Console.</p>
                 </div>
 
                 <div class="landing-footer-column">
@@ -51,7 +51,7 @@
                     <a href="<?= htmlspecialchars($landingUrl('/policies/service'), ENT_QUOTES, 'UTF-8') ?>">Chính sách dịch vụ</a>
                     <a href="<?= htmlspecialchars($landingUrl('/policies/support'), ENT_QUOTES, 'UTF-8') ?>">SLA & hỗ trợ</a>
                     <a href="<?= htmlspecialchars($landingContactUrl, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer">Hỗ trợ nhanh</a>
-                    <span>Tiếp nhận yêu cầu 24/7</span>
+                    <span>Trao đổi qua chat hoặc ticket</span>
                 </div>
 
                 <div class="landing-footer-contact">
@@ -73,9 +73,9 @@
                             <i class="ri-telegram-fill" aria-hidden="true"></i>
                             <span>Telegram</span>
                         </a>
-                        <a href="<?= htmlspecialchars($landingDiscordUrl, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" aria-label="Discord embi_dev">
+                        <a href="https://discord.com/app" target="_blank" rel="noopener noreferrer" aria-label="Mở Discord, tìm tài khoản embi_dev">
                             <i class="ri-discord-fill" aria-hidden="true"></i>
-                            <span>Discord</span>
+                            <span>Discord: embi_dev</span>
                         </a>
                         <a href="<?= htmlspecialchars($landingGithubUrl, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" aria-label="GitHub EmBeHocCode">
                             <i class="ri-github-fill" aria-hidden="true"></i>
@@ -87,7 +87,7 @@
 
             <div class="landing-footer-bottom">
                 <p>© <?= date('Y') ?> Vynx. All rights reserved.</p>
-                <p>Hạ tầng cloud cho sản phẩm cần vận hành ổn định.</p>
+                <p>Cấu hình rõ ràng. Quản lý tập trung.</p>
             </div>
         </div>
     </footer>

@@ -89,15 +89,56 @@
         });
 
         document.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape') {
+            if (event.key === 'Escape' && navigation.classList.contains('is-open')) {
+                setMenuOpen(false);
+                menuToggle.focus();
+            }
+        });
+
+        document.addEventListener('click', function (event) {
+            var path = event.composedPath ? event.composedPath() : [];
+            if (!navigation.contains(event.target) && !menuToggle.contains(event.target) && path.indexOf(menuToggle) === -1) {
                 setMenuOpen(false);
             }
+        });
+
+        navigation.querySelectorAll('[data-support-chat-open]').forEach(function (button) {
+            button.addEventListener('click', function () { setMenuOpen(false); });
+        });
+
+        navigation.addEventListener('focusout', function (event) {
+            if (!event.relatedTarget) return;
+            window.setTimeout(function () {
+                if (!navigation.contains(document.activeElement) && document.activeElement !== menuToggle) {
+                    setMenuOpen(false);
+                }
+            }, 0);
         });
 
         window.addEventListener('resize', function () {
             if (window.innerWidth > 900) {
                 setMenuOpen(false);
             }
+        });
+    }
+
+    if (document.querySelector('.landing-v2') && 'IntersectionObserver' in window) {
+        var sectionLinks = document.querySelectorAll('.landing-nav a[href^="#"]');
+        var sectionObserver = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                if (!entry.isIntersecting) return;
+                sectionLinks.forEach(function (link) {
+                    if (link.hash === '#' + entry.target.id) {
+                        link.setAttribute('aria-current', 'location');
+                    } else {
+                        link.removeAttribute('aria-current');
+                    }
+                });
+            });
+        }, { rootMargin: '-15% 0px -55% 0px' });
+        sectionLinks.forEach(function (link) {
+            var section = document.getElementById(link.hash.slice(1));
+            if (section) sectionObserver.observe(section);
         });
     }
 

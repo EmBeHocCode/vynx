@@ -1,5 +1,13 @@
 # Progress Log
 
+## 2026-10-10 21:24 (Asia/Saigon): Landing V2 local, giữ hero theo yêu cầu
+
+- Nâng cấp trình bày các phần dưới hero: tính năng, ba dịch vụ hiện có, bảng giá, Console, ứng dụng, quy trình, chính sách, FAQ, liên hệ/bản đồ, CTA và footer; chỉnh menu mobile và trạng thái nav. CSS V2 tách riêng, giữ nguyên toàn bộ token màu global, logo và theme.
+- Theo hai điều chỉnh mới: khôi phục đúng hero/thông báo phía trên; bỏ screenshot Console demo, tạo năm minh họa mới riêng cho VPS, Hosting, Cronjob, Console và ứng dụng. Mười WebP responsive, không dùng ảnh landing cũ, không mô tả ảnh là hạ tầng thật.
+- Giữ ID/tên gói/công thức giá/routes checkout; chỉ hiện thông số có dữ liệu. Gói demo có badge và cảnh báo không cấp máy chủ thật nhưng vẫn dùng số dư ví. API trống/lỗi không tạo gói giả. Không thay backend, database đang dùng, ví, thanh toán hay cấu hình server.
+- PHP presentation tests 17/17; Playwright Edge 19 nhóm đạt ở bảy kích thước, hai theme, 16 link nội bộ, menu/chat, keyboard FAQ và reduced motion; không lỗi JS/tràn ngang. Lint PHP/JS, diff check và bộ vps-checkout hiện có đạt. CLS local 0; LCP local vẫn dao động, chưa xác nhận Core Web Vitals production.
+- Báo cáo tiếng Việt: notes/LANDING_V2.md. Ảnh/JSON kiểm thử ngoài Git trong thư mục private. Chỉ commit thay đổi thuộc Landing V2, phần footer/progress được stage chọn lọc; không gom thay đổi cũ hoặc secret. Không push/deploy production.
+
 ## 2026-10-03: GitHub Source Sync
 
 - Prepared the complete outstanding source update: Azure Windows routing/startup scripts, SePay verification and payment handling, deposit polling/QR timing, paused card top-ups, shared feedback sounds and regression tests.
