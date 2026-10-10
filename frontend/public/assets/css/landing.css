@@ -1284,16 +1284,254 @@ body.vynx-landing-page svg {
     color: var(--landing-primary);
 }
 
-.landing-benefit-grid {
+.landing-infra-feature-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 14px;
 }
 
+.landing-infra-feature-grid article {
+    padding: 22px;
+}
+
+.landing-infra-feature-grid article > i,
+.landing-compare-label {
+    display: inline-grid;
+    place-items: center;
+}
+
+.landing-infra-feature-grid article > i {
+    width: 42px;
+    height: 42px;
+    color: var(--landing-primary);
+    background: var(--landing-primary-subtle);
+    border-radius: var(--landing-radius);
+    font-size: 20px;
+    transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.landing-infra-feature-grid h3 {
+    margin: 18px 0 0;
+    color: var(--landing-foreground);
+    font-family: "Public Sans", system-ui, sans-serif;
+    font-size: 1rem;
+    line-height: 1.3;
+}
+
+.landing-infra-feature-grid p {
+    margin: 9px 0 0;
+    color: var(--landing-muted-foreground);
+    font-size: 0.88rem;
+    line-height: 1.55;
+}
+
+.landing-visual-showcase {
+    padding-top: 0;
+}
+
+.landing-showcase-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.32fr) minmax(320px, 0.68fr);
+    gap: 18px;
+    align-items: stretch;
+}
+
+.landing-showcase-main,
+.landing-showcase-card {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    color: var(--landing-card-foreground);
+    background: var(--landing-card);
+    border: 1px solid var(--landing-border);
+    border-radius: calc(var(--landing-radius-lg) + 4px);
+    box-shadow: var(--landing-shadow);
+}
+
+.landing-showcase-main {
+    display: grid;
+    grid-template-columns: minmax(360px, 0.95fr) minmax(0, 1.05fr);
+    min-height: 380px;
+}
+
+.landing-showcase-media {
+    position: relative;
+    min-height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--landing-primary) 22%, transparent), transparent 34%),
+        var(--landing-muted);
+}
+
+.landing-showcase-media img {
+    width: 100%;
+    height: 100%;
+    min-height: 380px;
+    object-fit: cover;
+    transform: scale(1.02);
+    transition: transform 450ms ease;
+}
+
+.landing-showcase-media::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(180deg, transparent 48%, rgba(0, 0, 0, 0.58));
+}
+
+.landing-showcase-media figcaption {
+    position: absolute;
+    right: 18px;
+    bottom: 18px;
+    left: 18px;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    max-width: calc(100% - 36px);
+    padding: 8px 11px;
+    color: #fff;
+    background: rgba(9, 9, 11, 0.66);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
+    backdrop-filter: blur(12px);
+    font-size: 0.78rem;
+    font-weight: 800;
+}
+
+.landing-showcase-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: clamp(26px, 4vw, 42px);
+}
+
+.landing-showcase-copy h2 {
+    margin: 13px 0 0;
+    color: var(--landing-foreground);
+    font-family: "Public Sans", system-ui, sans-serif;
+    font-size: clamp(1.9rem, 3.2vw, 3rem);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1.08;
+}
+
+.landing-showcase-copy p {
+    margin: 18px 0 0;
+    color: var(--landing-muted-foreground);
+    font-size: 1rem;
+}
+
+.landing-showcase-side {
+    display: grid;
+    gap: 12px;
+}
+
+.landing-showcase-card {
+    display: grid;
+    grid-template-columns: 116px minmax(0, 1fr);
+    gap: 14px;
+    align-items: center;
+    min-height: 116px;
+    padding: 14px;
+    box-shadow: none;
+    transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.landing-showcase-thumb {
+    position: relative;
+    display: grid;
+    min-height: 88px;
+    place-items: center;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 24% 18%, color-mix(in srgb, var(--landing-primary) 18%, transparent), transparent 32%),
+        color-mix(in srgb, var(--landing-muted) 72%, var(--landing-card));
+    border: 1px solid var(--landing-border);
+    border-radius: var(--landing-radius);
+}
+
+.landing-showcase-thumb img {
+    width: min(62px, 70%);
+    height: min(62px, 70%);
+    object-fit: contain;
+}
+
+.landing-showcase-thumb.is-photo img {
+    width: 100%;
+    height: 100%;
+    min-height: 88px;
+    object-fit: cover;
+}
+
+.landing-showcase-thumb.is-os {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    padding: 11px;
+}
+
+.landing-showcase-thumb.is-os img {
+    width: 32px;
+    height: 32px;
+    padding: 6px;
+    background: var(--landing-card);
+    border: 1px solid var(--landing-border);
+    border-radius: 10px;
+}
+
+.landing-showcase-thumb.is-console {
+    align-content: center;
+    gap: 8px;
+    padding: 14px;
+}
+
+.landing-showcase-thumb.is-console span {
+    display: block;
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--landing-primary) 22%, var(--landing-border));
+}
+
+.landing-showcase-thumb.is-console span:nth-child(2) {
+    width: 78%;
+    background: color-mix(in srgb, var(--landing-positive) 24%, var(--landing-border));
+}
+
+.landing-showcase-thumb.is-console span:nth-child(3) {
+    width: 58%;
+}
+
+.landing-showcase-card h3 {
+    margin: 0;
+    color: var(--landing-foreground);
+    font-family: "Public Sans", system-ui, sans-serif;
+    font-size: 1rem;
+    line-height: 1.28;
+}
+
+.landing-showcase-card p {
+    margin: 7px 0 0;
+    color: var(--landing-muted-foreground);
+    font-size: 0.86rem;
+    line-height: 1.45;
+}
+
+.landing-benefit-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.landing-infra-feature-grid article,
 .landing-benefit-card,
 .landing-plan-card,
 .landing-use-grid article,
 .landing-process-grid li,
+.landing-compare-card,
 .landing-faq-list details {
     position: relative;
     isolation: isolate;
@@ -1305,10 +1543,12 @@ body.vynx-landing-page svg {
     transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
 }
 
+.landing-infra-feature-grid article::before,
 .landing-benefit-card::before,
 .landing-plan-card::before,
 .landing-use-grid article::before,
 .landing-process-grid li::before,
+.landing-compare-card::before,
 .landing-faq-list details::before {
     content: "";
     position: absolute;
@@ -1321,10 +1561,12 @@ body.vynx-landing-page svg {
     transition: opacity 160ms ease;
 }
 
+.landing-infra-feature-grid article > *,
 .landing-benefit-card > *,
 .landing-plan-card > *,
 .landing-use-grid article > *,
 .landing-process-grid li > *,
+.landing-compare-card > *,
 .landing-faq-list details > * {
     position: relative;
     z-index: 1;
@@ -1371,6 +1613,7 @@ body.vynx-landing-page svg {
 }
 
 .landing-products,
+.landing-compare,
 .landing-process,
 .landing-final-cta {
     background: color-mix(in srgb, var(--landing-muted) 72%, var(--landing-background));
@@ -1553,6 +1796,76 @@ body.vynx-landing-page svg {
     border-radius: var(--landing-radius);
     font-size: 20px;
     transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.landing-compare-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.landing-compare-card {
+    padding: 30px;
+}
+
+.landing-compare-card.is-vynx {
+    border-color: color-mix(in srgb, var(--landing-primary) 46%, var(--landing-border));
+    box-shadow: 0 18px 42px color-mix(in srgb, var(--landing-primary) 10%, transparent);
+}
+
+.landing-compare-label {
+    min-height: 32px;
+    padding: 6px 10px;
+    color: var(--landing-muted-foreground);
+    background: var(--landing-muted);
+    border: 1px solid var(--landing-border);
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.landing-compare-card.is-vynx .landing-compare-label {
+    color: var(--landing-primary);
+    background: var(--landing-primary-subtle);
+    border-color: color-mix(in srgb, var(--landing-primary) 28%, var(--landing-border));
+}
+
+.landing-compare-card h3 {
+    margin: 18px 0 0;
+    color: var(--landing-foreground);
+    font-family: "Public Sans", system-ui, sans-serif;
+    font-size: clamp(1.25rem, 2vw, 1.7rem);
+    line-height: 1.2;
+}
+
+.landing-compare-card ul {
+    display: grid;
+    gap: 12px;
+    padding: 0;
+    margin: 24px 0 0;
+    list-style: none;
+}
+
+.landing-compare-card li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    color: var(--landing-muted-foreground);
+    font-size: 0.94rem;
+    line-height: 1.45;
+}
+
+.landing-compare-card li i {
+    flex: 0 0 auto;
+    margin-top: 2px;
+    color: #ef4444;
+    font-size: 18px;
+}
+
+.landing-compare-card.is-vynx li i {
+    color: var(--landing-positive);
 }
 
 .landing-faq-layout {
@@ -2065,25 +2378,40 @@ body.vynx-landing-page svg {
         transform: translateX(2px);
     }
 
+    .landing-showcase-card:hover {
+        transform: translateY(-3px);
+        border-color: color-mix(in srgb, var(--landing-primary) 26%, var(--landing-border));
+        box-shadow: 0 16px 34px rgba(23, 23, 23, 0.07);
+    }
+
+    .landing-showcase-main:hover .landing-showcase-media img {
+        transform: scale(1.055);
+    }
+
+    .landing-infra-feature-grid article:hover,
     .landing-benefit-card:hover,
     .landing-plan-card:hover,
     .landing-use-grid article:hover,
     .landing-process-grid li:hover,
+    .landing-compare-card:hover,
     .landing-faq-list details:hover {
         transform: translateY(-4px);
         border-color: color-mix(in srgb, var(--landing-primary) 26%, var(--landing-border));
         box-shadow: 0 18px 42px rgba(23, 23, 23, 0.075);
     }
 
+    .landing-infra-feature-grid article:hover::before,
     .landing-benefit-card:hover::before,
     .landing-plan-card:hover::before,
     .landing-use-grid article:hover::before,
     .landing-process-grid li:hover::before,
+    .landing-compare-card:hover::before,
     .landing-faq-list details:hover::before {
         opacity: 1;
         animation: landingCardShine 860ms ease forwards;
     }
 
+    .landing-infra-feature-grid article:hover > i,
     .landing-benefit-card:hover > i,
     .landing-process-grid li:hover > i {
         transform: translateY(-2px) scale(1.03);
@@ -2171,6 +2499,7 @@ body.vynx-landing-page svg {
         font-size: clamp(3rem, 6vw, 4.5rem);
     }
 
+    .landing-infra-feature-grid,
     .landing-benefit-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -2201,7 +2530,8 @@ body.vynx-landing-page svg {
 
     .landing-plan-grid,
     .landing-use-grid,
-    .landing-process-grid {
+    .landing-process-grid,
+    .landing-compare-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
@@ -2486,17 +2816,57 @@ body.vynx-landing-page svg {
         font-size: clamp(2rem, 10vw, 2.75rem);
     }
 
+    .landing-infra-feature-grid,
     .landing-benefit-grid,
     .landing-plan-grid,
     .landing-use-grid,
     .landing-process-grid,
+    .landing-compare-grid,
     .landing-footer-grid {
         grid-template-columns: 1fr;
     }
 
+    .landing-infra-feature-grid {
+        gap: 8px;
+    }
+
+    .landing-infra-feature-grid article {
+        display: grid;
+        grid-template-columns: 34px minmax(0, 1fr);
+        gap: 4px 11px;
+        align-items: start;
+        padding: 12px;
+        border-radius: 14px;
+    }
+
+    .landing-infra-feature-grid article > i {
+        grid-row: 1 / span 2;
+        width: 34px;
+        height: 34px;
+        font-size: 17px;
+        border-radius: 11px;
+    }
+
+    .landing-infra-feature-grid h3 {
+        margin: 0;
+        font-size: 0.98rem;
+        line-height: 1.25;
+    }
+
+    .landing-infra-feature-grid p {
+        margin: 0;
+        display: -webkit-box;
+        overflow: hidden;
+        font-size: 0.84rem;
+        line-height: 1.45;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+    }
+
     .landing-benefit-card,
     .landing-plan-card,
-    .landing-process-grid li {
+    .landing-process-grid li,
+    .landing-compare-card {
         padding: 22px;
     }
 
@@ -2698,6 +3068,28 @@ body.vynx-landing-page svg {
         line-height: 1.45;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
+    }
+
+    .landing-compare-grid {
+        gap: 10px;
+    }
+
+    .landing-compare-card {
+        border-radius: 14px;
+    }
+
+    .landing-compare-card h3 {
+        margin-top: 12px;
+        font-size: 1.12rem;
+    }
+
+    .landing-compare-card ul {
+        gap: 8px;
+        margin-top: 14px;
+    }
+
+    .landing-compare-card li {
+        font-size: 0.84rem;
     }
 
     .landing-use-grid article {

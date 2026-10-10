@@ -35,7 +35,7 @@ $landingUrl = static function (string $path) use ($landingBasePath): string {
 };
 
 $landingProductPath = '/home?tab=vps';
-$landingContactUrl = 'https://t.me/meowdevsz';
+$landingContactUrl = trim((string)$db->site('telegram')) ?: $landingUrl('/customer/ticket');
 $landingOfficeMapUrl = 'https://maps.app.goo.gl/rsovxwU89SuX1MKKA';
 $landingOfficeMapEmbedUrl = 'https://www.google.com/maps?q=10.9575655,106.7118247&z=16&output=embed';
 
@@ -55,8 +55,8 @@ if ($landingAvatarHasFrame) {
     $landingAvatarFrameUrl = $landingUrl($landingAvatarFrameUrl);
 }
 
-$landingTitle = 'Vynx | Cloud VPS triển khai nhanh, vận hành dễ dàng';
-$landingDescription = 'Thuê Cloud VPS Vynx với cấu hình rõ ràng, NVMe hiệu năng ổn định, triển khai nhanh và hỗ trợ kỹ thuật khi bạn cần.';
+$landingTitle = (string)$db->site('title');
+$landingDescription = (string)$db->site('description');
 $landingFavicon = (string)($db->site('favicon') ?? '');
 if ($landingFavicon !== '' && !preg_match('~^(?:https?:)?//~i', $landingFavicon)) {
     $landingFavicon = $landingUrl($landingFavicon);
@@ -108,6 +108,9 @@ if ($landingPlans === []) {
 require $projectRoot . '/frontend/layouts/landing/header.php';
 ?>
 
+<?php if ((string)$db->site('notice_home') !== ''): ?>
+<div class="landing-container"><div class="vynx-admin-content" data-admin-content="notice_home"><?= $db->site('notice_home') ?></div></div>
+<?php endif; ?>
 <section class="landing-hero landing-section" aria-labelledby="landing-hero-title">
     <div class="landing-container landing-hero-grid">
         <div class="landing-hero-copy">
@@ -149,6 +152,78 @@ require $projectRoot . '/frontend/layouts/landing/header.php';
     </div>
 </section>
 
+<section class="landing-section landing-shared-infra" id="ha-tang" aria-labelledby="shared-infra-title">
+    <div class="landing-container">
+        <div class="landing-section-heading landing-section-heading-split">
+            <div>
+                <span class="landing-section-kicker">HẠ TẦNG CHUNG</span>
+                <h2 id="shared-infra-title">Mọi gói VPS đều dùng chung nền tảng ổn định</h2>
+                <p>Dù bắt đầu từ gói nhỏ hay nâng cấp lên cấu hình cao hơn, bạn vẫn có các thành phần cốt lõi để triển khai website, bot, API và môi trường học tập một cách rõ ràng.</p>
+            </div>
+            <a class="landing-text-link" href="<?= htmlspecialchars($landingUrl($landingProductPath), ENT_QUOTES, 'UTF-8') ?>">Xem gói Cloud VPS <i class="ri-arrow-right-line" aria-hidden="true"></i></a>
+        </div>
+
+        <div class="landing-infra-feature-grid">
+            <article><i class="ri-cpu-line" aria-hidden="true"></i><h3>CPU hiệu năng cao</h3><p>Tài nguyên xử lý riêng, phù hợp chạy website, API, bot và tác vụ nền.</p></article>
+            <article><i class="ri-hard-drive-3-line" aria-hidden="true"></i><h3>SSD/NVMe</h3><p>Lưu trữ tốc độ cao giúp hệ điều hành và ứng dụng phản hồi nhanh hơn.</p></article>
+            <article><i class="ri-global-line" aria-hidden="true"></i><h3>IPv4 riêng</h3><p>Dễ cấu hình domain, website, panel quản trị và dịch vụ kết nối từ xa.</p></article>
+            <article><i class="ri-terminal-box-line" aria-hidden="true"></i><h3>Linux / Windows</h3><p>Lựa chọn hệ điều hành theo nhu cầu SSH, RDP, web server hoặc học DevOps.</p></article>
+            <article><i class="ri-dashboard-3-line" aria-hidden="true"></i><h3>Console quản lý</h3><p>Theo dõi dịch vụ, lịch sử đơn hàng, gia hạn và thao tác VPS trong một nơi.</p></article>
+            <article><i class="ri-customer-service-2-line" aria-hidden="true"></i><h3>Hỗ trợ kỹ thuật</h3><p>Ticket và kênh liên hệ giúp bạn xử lý nhanh các vấn đề khi vận hành.</p></article>
+        </div>
+    </div>
+</section>
+
+<section class="landing-section landing-visual-showcase" aria-labelledby="visual-showcase-title">
+    <div class="landing-container landing-showcase-grid">
+        <article class="landing-showcase-main">
+            <figure class="landing-showcase-media">
+                <img src="<?= htmlspecialchars($landingUrl('/assets/images/landing/vynx-operations-showcase.webp'), ENT_QUOTES, 'UTF-8') ?>" alt="Không gian vận hành Cloud VPS Vynx" loading="lazy">
+                <figcaption><i class="ri-shield-star-line" aria-hidden="true"></i> Cloud, bảo mật và vận hành tập trung</figcaption>
+            </figure>
+            <div class="landing-showcase-copy">
+                <span class="landing-section-kicker">TRẢI NGHIỆM DỊCH VỤ</span>
+                <h2 id="visual-showcase-title">Không chỉ bán cấu hình, Vynx giúp khách dễ hình dung cách VPS được vận hành</h2>
+                <p>Landing page cần có hình ảnh để khách cảm nhận được sản phẩm: từ lựa chọn hệ điều hành, thanh toán, nhận thông tin kết nối đến quản lý dịch vụ trên Console.</p>
+            </div>
+        </article>
+
+        <div class="landing-showcase-side">
+            <article class="landing-showcase-card">
+                <div class="landing-showcase-thumb is-photo">
+                    <img src="<?= htmlspecialchars($landingUrl('/assets/images/landing/vynx-datacenter-card.webp'), ENT_QUOTES, 'UTF-8') ?>" alt="Hạ tầng data center cho Cloud VPS" loading="lazy">
+                </div>
+                <div>
+                    <h3>Hạ tầng vận hành</h3>
+                    <p>Hình dung rõ hơn nền tảng server, lưu trữ và kết nối phía sau mỗi gói VPS.</p>
+                </div>
+            </article>
+
+            <article class="landing-showcase-card">
+                <div class="landing-showcase-thumb is-photo">
+                    <img src="<?= htmlspecialchars($landingUrl('/assets/images/landing/vynx-support-console-card.webp'), ENT_QUOTES, 'UTF-8') ?>" alt="Console và hỗ trợ khách hàng Vynx" loading="lazy">
+                </div>
+                <div>
+                    <h3>Console & hỗ trợ</h3>
+                    <p>Khách có nền tảng quản lý dịch vụ, ticket và hướng dẫn kết nối dễ nhìn.</p>
+                </div>
+            </article>
+
+            <article class="landing-showcase-card">
+                <div class="landing-showcase-thumb is-os">
+                    <img src="<?= htmlspecialchars($landingUrl('/assets/images/ubuntu.png'), ENT_QUOTES, 'UTF-8') ?>" alt="Ubuntu" loading="lazy">
+                    <img src="<?= htmlspecialchars($landingUrl('/assets/images/windows.png'), ENT_QUOTES, 'UTF-8') ?>" alt="Windows" loading="lazy">
+                    <img src="<?= htmlspecialchars($landingUrl('/assets/images/debian.png'), ENT_QUOTES, 'UTF-8') ?>" alt="Debian" loading="lazy">
+                </div>
+                <div>
+                    <h3>Hệ điều hành sẵn sàng</h3>
+                    <p>Gợi ý Linux/Windows theo nhu cầu SSH, RDP, website hoặc môi trường học tập.</p>
+                </div>
+            </article>
+        </div>
+    </div>
+</section>
+
 <section class="landing-section landing-benefits" id="loi-ich" aria-labelledby="benefits-title">
     <div class="landing-container">
         <div class="landing-section-heading">
@@ -177,6 +252,16 @@ require $projectRoot . '/frontend/layouts/landing/header.php';
                 <i class="ri-customer-service-2-line" aria-hidden="true"></i>
                 <h3>Có người hỗ trợ</h3>
                 <p>Khi gặp vấn đề về dịch vụ, đội ngũ kỹ thuật sẵn sàng đồng hành qua hệ thống ticket.</p>
+            </article>
+            <article class="landing-benefit-card">
+                <i class="ri-bank-card-line" aria-hidden="true"></i>
+                <h3>Thanh toán tự động</h3>
+                <p>Luồng nạp tiền và thanh toán giúp quá trình mua dịch vụ rõ ràng, dễ theo dõi hơn.</p>
+            </article>
+            <article class="landing-benefit-card">
+                <i class="ri-file-list-3-line" aria-hidden="true"></i>
+                <h3>Lịch sử minh bạch</h3>
+                <p>Đơn hàng, biến động số dư và trạng thái dịch vụ được gom lại để bạn kiểm tra khi cần.</p>
             </article>
         </div>
     </div>
@@ -259,6 +344,40 @@ require $projectRoot . '/frontend/layouts/landing/header.php';
     </div>
 </section>
 
+<section class="landing-section landing-compare" id="so-sanh" aria-labelledby="compare-title">
+    <div class="landing-container">
+        <div class="landing-section-heading">
+            <span class="landing-section-kicker">SO SÁNH NHANH</span>
+            <h2 id="compare-title">Khác biệt giữa VPS thường và Vynx Cloud VPS</h2>
+            <p>Một bảng gọn để bạn hiểu vì sao nên chọn dịch vụ có console, lịch sử, hỗ trợ và luồng quản lý rõ ràng thay vì chỉ nhận một máy chủ rời rạc.</p>
+        </div>
+
+        <div class="landing-compare-grid">
+            <article class="landing-compare-card">
+                <span class="landing-compare-label">VPS thường</span>
+                <h3>Phù hợp khi chỉ cần một máy chủ cơ bản</h3>
+                <ul>
+                    <li><i class="ri-close-circle-line" aria-hidden="true"></i> Thao tác thủ công nhiều hơn</li>
+                    <li><i class="ri-close-circle-line" aria-hidden="true"></i> Khó theo dõi lịch sử đơn hàng và gia hạn</li>
+                    <li><i class="ri-close-circle-line" aria-hidden="true"></i> Hỗ trợ thường tách rời khỏi trang quản lý</li>
+                    <li><i class="ri-close-circle-line" aria-hidden="true"></i> Người mới dễ thiếu hướng dẫn kết nối</li>
+                </ul>
+            </article>
+
+            <article class="landing-compare-card is-vynx">
+                <span class="landing-compare-label">Vynx Cloud VPS</span>
+                <h3>Gọn hơn cho khách cần mua, dùng và quản lý lâu dài</h3>
+                <ul>
+                    <li><i class="ri-check-line" aria-hidden="true"></i> Console quản lý VPS, đơn hàng và số dư</li>
+                    <li><i class="ri-check-line" aria-hidden="true"></i> Gia hạn, nâng cấp và theo dõi trạng thái rõ ràng</li>
+                    <li><i class="ri-check-line" aria-hidden="true"></i> Ticket/chat kỹ thuật trong cùng hệ thống</li>
+                    <li><i class="ri-check-line" aria-hidden="true"></i> AI hỗ trợ tư vấn gói và hướng dẫn thao tác cơ bản</li>
+                </ul>
+            </article>
+        </div>
+    </div>
+</section>
+
 <section class="landing-section landing-faq" id="faq" aria-labelledby="faq-title">
     <div class="landing-container landing-faq-layout">
         <div class="landing-section-heading landing-faq-heading">
@@ -284,6 +403,22 @@ require $projectRoot . '/frontend/layouts/landing/header.php';
             <details>
                 <summary>Vynx có hỗ trợ cài đặt phần mềm không?<i class="ri-add-line" aria-hidden="true"></i></summary>
                 <p>Đội ngũ hỗ trợ có thể hướng dẫn các vấn đề liên quan tới dịch vụ. Phạm vi cài đặt chuyên sâu sẽ được trao đổi theo yêu cầu cụ thể.</p>
+            </details>
+            <details>
+                <summary>VPS dùng để làm gì?<i class="ri-add-line" aria-hidden="true"></i></summary>
+                <p>VPS có thể dùng để chạy website, API, bot, game server nhỏ, môi trường học Linux/DevOps hoặc server thử nghiệm cho dự án cá nhân và nhóm.</p>
+            </details>
+            <details>
+                <summary>Sau khi thanh toán tôi nhận VPS thế nào?<i class="ri-add-line" aria-hidden="true"></i></summary>
+                <p>Sau khi đơn hàng được xác nhận, bạn theo dõi trạng thái trong Console. Khi VPS sẵn sàng, thông tin kết nối như IP, user, port và hướng dẫn SSH/RDP sẽ hiển thị trong khu quản lý dịch vụ.</p>
+            </details>
+            <details>
+                <summary>Hết hạn VPS thì sao?<i class="ri-add-line" aria-hidden="true"></i></summary>
+                <p>Bạn nên gia hạn trước ngày hết hạn để tránh gián đoạn. Nếu dịch vụ hết hạn, quyền sử dụng có thể bị tạm dừng theo chính sách hiển thị trong Console và thông báo hỗ trợ.</p>
+            </details>
+            <details>
+                <summary>Có hỗ trợ SSH/RDP không?<i class="ri-add-line" aria-hidden="true"></i></summary>
+                <p>Có. Linux thường dùng SSH, Windows thường dùng RDP. Vynx ưu tiên hiển thị hướng dẫn kết nối ngắn gọn để người mới có thể đăng nhập và bắt đầu nhanh hơn.</p>
             </details>
         </div>
     </div>
