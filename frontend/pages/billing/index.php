@@ -14,46 +14,27 @@ if (!@$user) {
 $title = "Nạp Ngân Hàng Tự Động - " . $db->site('title');
 require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.php');
 
-$sotin1trang = 10;
-if (isset($_GET['page'])) {
-    $page = Anti_xss(intval($_GET['page']));
-} else {
-    $page = 1;
-}
-$from = ($page - 1) * $sotin1trang;
-
-$where = ' `id` > 0 AND `user_id` = "' . $data_user['id'] . '"';
-$order_by = 'ORDER BY id DESC';
-
-$tid = '';
-$content = '';
-$createdate = '';
-
-if (!empty($_GET['content'])) {
-    $content = Anti_xss($_GET['content']);
-    $where .= ' AND `description` LIKE "%' . $content . '%" ';
-}
-if (!empty($_GET['tid'])) {
-    $tid = Anti_xss($_GET['tid']);
-    $where .= ' AND `trans_id` LIKE "%' . $tid . '%" ';
-}
-if (!empty($_GET['purchase_date'])) {
-    $createdate = Anti_xss($_GET['purchase_date']);
-    $create_date_1 = explode(' to ', $createdate);
-    if ($create_date_1[0] != $create_date_1[1]) {
-        $start_date = strtotime($create_date_1[0] . ' 00:00:00');
-        $end_date = strtotime($create_date_1[1] . ' 23:59:59');
-        $where .= " AND `create_time` >= " . $start_date . " AND `create_time` <= " . $end_date;
-    }
-}
-
-$listLogs = $db->get_list("SELECT * FROM `invoices` WHERE $where ORDER BY `id` DESC LIMIT $from,$sotin1trang ");
+require_once $__vynxRoot . '/backend/services/recharge_history.php';
+$history = recharge_history_load($db, (int)$data_user['id'], 'bank', $_GET);
+$sotin1trang = $history['limit'];
+$page = $history['page'];
+$from = $history['offset'];
+$listLogs = $history['rows'];
+$total = $history['total'];
+$createdate = $history['filters']['purchase_date'];
+$tid = $history['filters']['tid'];
+$content = $history['filters']['content'];
+$historyEscape = static fn($value) => htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8');
+$bankFormConfig = vynx_bank_form_config($db);
 ?>
 
 <body data-pc-preset="preset-1" data-pc-sidebar-theme="dark" data-pc-sidebar-caption="true" data-pc-direction="ltr" data-pc-theme="dark">
 
 <div class="pc-container">
     <div class="pc-content vynx-page billing-page deposit-page">
+        <?php if ((string)$db->site('bank_notice') !== ''): ?>
+        <div class="vynx-admin-content mb-4" data-admin-content="bank_notice"><?= $db->site('bank_notice') ?></div>
+        <?php endif; ?>
 
         <!-- Page Header -->
         <div class="mb-4">
@@ -87,7 +68,7 @@ $listLogs = $db->get_list("SELECT * FROM `invoices` WHERE $where ORDER BY `id` D
                         <div class="card-body p-4">
                             <div class="mb-4">
                                 <label class="form-label fw-bold text-secondary">Chọn ngân hàng</label>
-                                <select class="form-select border shadow-none" id="bankSelect" data-vynx-native-select style="height: 48px; border-radius: 12px; font-weight: 500;">
+                                <select class="form-select border shadow-none" id="bankSelect" data-vynx-native-select <?= !$bankFormConfig['enabled'] ? 'disabled' : '' ?> style="height: 48px; border-radius: 12px; font-weight: 500;">
                                     <option value="">-- Chọn ngân hàng thanh toán --</option>
                                     <?php foreach ($db->get_list("SELECT * FROM `bank` WHERE `status` = 1") as $bank) : ?>
                                         <option
@@ -101,6 +82,9 @@ $listLogs = $db->get_list("SELECT * FROM `invoices` WHERE $where ORDER BY `id` D
                                         </option>
                                     <?php endforeach; ?>
                                 </select>
+                                <?php if (!$bankFormConfig['enabled']): ?>
+                                <p class="text-warning mt-2 mb-0" role="status">Nạp ngân hàng tạm ngưng hoạt động.</p>
+                                <?php endif; ?>
                             </div>
 
                             <!-- Placeholder -->
@@ -117,7 +101,7 @@ $listLogs = $db->get_list("SELECT * FROM `invoices` WHERE $where ORDER BY `id` D
                                 <div class="mb-4">
                                     <label class="form-label fw-bold text-secondary">Số tiền muốn nạp (VNĐ)</label>
                                     <div class="input-group">
-                                        <input type="number" id="amountInput" class="form-control border shadow-none" placeholder="Nhập số tiền tối thiểu 1,000đ" min="1000" style="height: 48px; border-radius: 12px 0 0 12px;">
+                                        <input type="number" id="amountInput" class="form-control border shadow-none" placeholder="Nhập số tiền tối thiểu <?= format_cash($bankFormConfig['min']) ?>đ" min="<?= $bankFormConfig['min'] ?>" <?= $bankFormConfig['max'] > 0 ? 'max="' . $bankFormConfig['max'] . '"' : '' ?> style="height: 48px; border-radius: 12px 0 0 12px;">
                                         <span class="input-group-text bg-light text-muted fw-bold border-start-0" style="border-radius: 0 12px 12px 0; border: 1px solid rgba(226, 232, 240, 1);">VNĐ</span>
                                     </div>
                                 </div>
@@ -224,24 +208,24 @@ $listLogs = $db->get_list("SELECT * FROM `invoices` WHERE $where ORDER BY `id` D
                                 <div class="col-md-5 col-12">
                                     <div class="input-group">
                                         <span class="input-group-text bg-white border-end-0" style="border-radius: 10px 0 0 10px; border-color: rgba(226, 232, 240, 1);"><i class="bx bx-search text-muted"></i></span>
-                                        <input class="form-control border-start-0 shadow-none ps-0" name="trans_id" type="text" value="<?= $tid ?>" placeholder="Tìm mã giao dịch..." style="border-radius: 0 10px 10px 0; height: 42px;">
+                                        <input class="form-control border-start-0 shadow-none ps-0" name="tid" type="text" value="<?= $historyEscape($tid) ?>" aria-label="Mã giao dịch" placeholder="Tìm mã giao dịch..." style="border-radius: 0 10px 10px 0; height: 42px;">
                                     </div>
                                 </div>
                                 <div class="col-md-4 col-12">
-                                    <input class="form-control shadow-none" name="payment_method" value="" type="text" placeholder="Phương thức nạp..." style="border-radius: 10px; height: 42px;">
+                                    <input class="form-control shadow-none" name="payment_method" value="<?= $historyEscape($history['filters']['payment_method']) ?>" type="text" aria-label="Phương thức nạp" placeholder="Phương thức nạp..." style="border-radius: 10px; height: 42px;">
                                 </div>
                                 <div class="col-md-3 col-12 d-flex gap-2">
                                     <button type="submit" class="btn btn-primary px-3 w-100" style="border-radius: 10px; height: 42px;">
                                 <i class="ri-filter-3-line"></i> Lọc
                                     </button>
-                                    <a href="/deposit-bank" class="btn btn-outline-secondary px-3 w-100" style="border-radius: 10px; height: 42px;">
+                                    <a href="/deposit" class="btn btn-outline-secondary px-3 w-100" style="border-radius: 10px; height: 42px;">
                                 <i class="ri-refresh-line"></i> Reset
                                     </a>
                                 </div>
                             </form>
 
                             <!-- Table -->
-                            <div class="table-responsive rounded-4 border overflow-hidden">
+                            <div class="table-responsive rounded-4 border">
                                 <table class="table align-middle text-center mb-0">
                                     <thead class="table-light text-uppercase fs-12 fw-bold text-secondary">
                                         <tr>
@@ -265,17 +249,18 @@ $listLogs = $db->get_list("SELECT * FROM `invoices` WHERE $where ORDER BY `id` D
                                         <?php else: ?>
                                             <?php foreach ($listLogs as $bank) : ?>
                                                 <tr class="hover-bg-light">
-                                                    <td class="fw-bold"><span class="badge bg-secondary-light text-secondary rounded-pill font-monospace py-1 px-2.5">#<?= $bank["trans_id"] ?></span></td>
-                                                    <td><span class="badge bg-primary-light text-primary rounded-pill py-1 px-2.5"><?= $bank["payment_method"] ?></span></td>
-                                                    <td class="text-start max-width-200 text-truncate"><?= $bank["description"] ?></td>
+                                                    <td class="fw-bold"><span class="badge bg-secondary-light text-secondary rounded-pill font-monospace py-1 px-2.5">#<?= $historyEscape($bank["trans_id"]) ?></span></td>
+                                                    <td><span class="badge bg-primary-light text-primary rounded-pill py-1 px-2.5"><?= $historyEscape($bank["payment_method"]) ?></span></td>
+                                                    <td class="text-start max-width-200 text-truncate"><?= $historyEscape($bank["description"]) ?></td>
                                                     <td class="fw-bold text-success">+<?= format_cash($bank["amount"]) ?>đ</td>
-                                                    <td class="text-muted"><?= (new DateTimeImmutable('@' . (int)$bank["create_time"]))->setTimezone(new DateTimeZone('Asia/Ho_Chi_Minh'))->format('H:i:s d-m-Y') ?></td>
+                                                    <td class="text-muted"><?= recharge_history_time($bank["create_time"], true) ?></td>
                                                 </tr>
                                             <?php endforeach; ?>
                                         <?php endif; ?>
                                     </tbody>
                                 </table>
                             </div>
+                            <?= pagination_client('/deposit?' . http_build_query($history['filters']), $from, $total, $sotin1trang) ?>
                         </div>
                     </div>
                 </div>

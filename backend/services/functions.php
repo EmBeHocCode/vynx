@@ -112,31 +112,45 @@ function status_order_hosting($status)
 }
 function pagination_client($url, $start, $total, $kmess)
 {
-    $out[] = '<ul class="el-pager">';
-    $neighbors = 2;
-    if ($start >= $total) $start = max(0, $total - (($total % $kmess) == 0 ? $kmess : ($total % $kmess)));
-    else $start = max(0, (int)$start - ((int)$start % (int)$kmess));
-    $base_link = '<li class="number" onclick="location.href=\'' . strtr($url, array('%' => '%%')) . 'page=%d' . '\';">%s</li>';
-    $out[] = $start == 0 ? '' : sprintf($base_link, $start / $kmess, '<button type="button" class="btn-prev is-first" disabled="" aria-label="Go to previous page" aria-disabled="true"><i class="el-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><path fill="currentColor" d="M609.408 149.376 277.76 489.6a32 32 0 0 0 0 44.672l331.648 340.352a29.12 29.12 0 0 0 41.728 0 30.592 30.592 0 0 0 0-42.752L339.264 511.936l311.872-319.872a30.592 30.592 0 0 0 0-42.688 29.12 29.12 0 0 0-41.728 0z"></path></svg></i></button>');
-    if ($start > $kmess * $neighbors) $out[] = sprintf($base_link, 1, '1');
-    if ($start > $kmess * ($neighbors + 1)) $out[] = '<li class="more btn-quicknext el-icon">..</li>';
-    for ($nCont = $neighbors; $nCont >= 1; $nCont--) if ($start >= $kmess * $nCont) {
-        $tmpStart = $start - $kmess * $nCont;
-        $out[] = sprintf($base_link, $tmpStart / $kmess + 1, $tmpStart / $kmess + 1);
+    $kmess = max(1, (int)$kmess);
+    $pages = (int)ceil(max(0, (int)$total) / $kmess);
+    if ($pages <= 1) {
+        return '';
     }
-    $out[] = '<li class="number is-active">' . ($start / $kmess + 1) . '</li>';
-    $tmpMaxPages = (int)(($total - 1) / $kmess) * $kmess;
-    for ($nCont = 1; $nCont <= $neighbors; $nCont++) if ($start + $kmess * $nCont <= $tmpMaxPages) {
-        $tmpStart = $start + $kmess * $nCont;
-        $out[] = sprintf($base_link, $tmpStart / $kmess + 1, $tmpStart / $kmess + 1);
+    $current = min($pages, max(1, (int)floor(max(0, (int)$start) / $kmess) + 1));
+    $parts = parse_url($url);
+    $path = $parts['path'] ?? '/';
+    parse_str($parts['query'] ?? '', $query);
+    $query['limit'] = $kmess;
+    $link = static function ($page, $label, $content, $disabled = false, $active = false) use ($path, $query) {
+        $escape = static fn($value) => htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+        $class = 'page-item' . ($active ? ' active' : '') . ($disabled ? ' disabled' : '');
+        if ($disabled || $active) {
+            return '<li class="' . $class . '"><span class="page-link" aria-label="' . $escape($label) . '"'
+                . ($active ? ' aria-current="page"' : ' aria-disabled="true"') . '>' . $content . '</span></li>';
+        }
+        $query['page'] = $page;
+        $href = $path . '?' . http_build_query($query);
+        if (function_exists('vynx_url')) {
+            $href = vynx_url($href);
+        }
+        return '<li class="' . $class . '"><a class="page-link" href="' . $escape($href)
+            . '" aria-label="' . $escape($label) . '">' . $content . '</a></li>';
+    };
+    $out = ['<nav aria-label="Phân trang"><ul class="pagination vynx-pagination">'];
+    $out[] = $link($current - 1, 'Trang trước', '<i class="ri-arrow-left-s-line" aria-hidden="true"></i>', $current === 1);
+    $visible = array_unique(array_merge([1, $pages], range(max(1, $current - 2), min($pages, $current + 2))));
+    sort($visible);
+    $previous = 0;
+    foreach ($visible as $page) {
+        if ($previous && $page > $previous + 1) {
+            $out[] = '<li class="page-item disabled"><span class="page-link" aria-label="Các trang khác">...</span></li>';
+        }
+        $out[] = $link($page, 'Trang ' . $page, (string)$page, false, $page === $current);
+        $previous = $page;
     }
-    if ($start + $kmess * ($neighbors + 1) < $tmpMaxPages) $out[] = '<li class="more btn-quicknext el-icon">..</li>';
-    if ($start + $kmess * $neighbors < $tmpMaxPages) $out[] = sprintf($base_link, $tmpMaxPages / $kmess + 1, $tmpMaxPages / $kmess + 1);
-    if ($start + $kmess < $total) {
-        $display_page = ($start + $kmess) > $total ? $total : ($start / $kmess + 2);
-        $out[] = sprintf($base_link, $display_page, '<button type="button" class="btn-next is-last" aria-label="Go to next page" aria-disabled="false" fdprocessedid="o0omj"><i class="el-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><path fill="currentColor" d="M340.864 149.312a30.592 30.592 0 0 0 0 42.752L652.736 512 340.864 831.872a30.592 30.592 0 0 0 0 42.752 29.12 29.12 0 0 0 41.728 0L714.24 534.336a32 32 0 0 0 0-44.672L382.592 149.376a29.12 29.12 0 0 0-41.728 0z"></path></svg></i></button>');
-    }
-    $out[] = '</ul>';
+    $out[] = $link($current + 1, 'Trang sau', '<i class="ri-arrow-right-s-line" aria-hidden="true"></i>', $current === $pages);
+    $out[] = '</ul></nav>';
     return implode('', $out);
 }
 function pagination($url, $start, $total, $kmess)

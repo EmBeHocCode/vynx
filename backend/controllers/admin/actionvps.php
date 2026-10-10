@@ -15,6 +15,9 @@ if (!@$user || $data_user['level'] != 'admin') {
 }
 
 $id = isset($_POST['id']) ? (int)$_POST['id'] : 0;
+if (!is_string($_POST['csrf_token'] ?? null) || !hash_equals((string)($_SESSION['csrf_token'] ?? ''), $_POST['csrf_token']) || empty($_SESSION['csrf_token'])) {
+    die(JsonMsg('error', 'Lỗi xác thực CSRF!'));
+}
 $action = isset($_POST['action']) ? Anti_xss($_POST['action']) : '';
 
 if (!$id || !in_array($action, ['suspend', 'unsuspend', 'delete'])) {
@@ -26,7 +29,8 @@ if (!$vps) {
     die(JsonMsg('error', 'VPS không tồn tại!'));
 }
 
-$vpsApi = new TdhostAPI();
+if ($vps['status'] === 'terminated') die(JsonMsg('error', 'Dịch vụ đã được hủy.'));
+$vpsApi = new TdhostAPI($vps['provider'] ?? 'live');
 $api_vps_id = $vps['vps_id'];
 
 $res = $vpsApi->post("vps/action", [
@@ -37,7 +41,7 @@ $res = $vpsApi->post("vps/action", [
 if (isset($res['status']) && $res['status'] == 'success') {
     // Update local database
     if ($action === 'delete') {
-        $db->remove("tbl_cloudvps", " `id` = '{$id}' ");
+        $db->update_safe('tbl_cloudvps', ['status' => 'terminated'], '`id` = ?', [$id]);
         insert_log($data_user['id'], "Xóa (Terminate) VPS #" . $id);
     } else {
         $new_status = ($action === 'suspend') ? 'suspended' : 'active';
@@ -53,7 +57,7 @@ if (isset($res['status']) && $res['status'] == 'success') {
             $body .= 'Chúng tôi xin thông báo về sự thay đổi trạng thái dịch vụ Cloud VPS của bạn (IP: <b>' . $vps['ip_address'] . '</b>).<br>';
             if ($action === 'delete') {
                 $body .= 'Trạng thái hiện tại: <b>ĐÃ BỊ HỦY (TERMINATED)</b><br>';
-                $body .= 'Lý do: Admin đã hủy dịch vụ này khỏi hệ thống. Mọi dữ liệu đã bị xóa vĩnh viễn.<br><br>';
+                $body .= 'Lý do: Admin đã hủy dịch vụ. Lịch sử giao dịch vẫn được giữ lại.<br><br>';
             } elseif ($action === 'suspend') {
                 $body .= 'Trạng thái hiện tại: <b>TẠM KHÓA (SUSPENDED)</b><br>';
                 $body .= 'Lý do: Admin đã tạm khóa dịch vụ. Vui lòng liên hệ với chúng tôi để biết thêm chi tiết.<br><br>';
@@ -62,6 +66,7 @@ if (isset($res['status']) && $res['status'] == 'success') {
                 $body .= 'Lý do: Admin đã mở khóa dịch vụ. Bạn có thể sử dụng lại bình thường.<br><br>';
             }
             $body .= 'Trân trọng!';
+            if ($vpsApi->isDemo()) $body .= '<br><b>Đây là VPS mô phỏng, không có máy chủ thật.</b>';
 
             $chu_de = 'Thông báo thay đổi trạng thái Cloud VPS - ' . $db->site('title');
             

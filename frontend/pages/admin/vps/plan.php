@@ -39,9 +39,9 @@ if (isset($_POST['SyncAPI']) && $data_user['level'] == 'admin') {
                 ]);
             }
         }
-        die('<script type="text/javascript">if(!alert("Đồng bộ dữ liệu từ API thành công!")){window.history.back().location.reload();}</script>');
+        vynx_admin_feedback_redirect('Đồng bộ dữ liệu từ API thành công!', 'success');
     } else {
-        die('<script type="text/javascript">if(!alert("Lỗi khi kết nối API! Vui lòng kiểm tra lại cấu hình API.")){window.history.back().location.reload();}</script>');
+        vynx_admin_feedback_redirect('Lỗi khi kết nối API! Vui lòng kiểm tra lại cấu hình API.', 'error');
     }
 }
 
@@ -96,7 +96,7 @@ $margin = $db->site('vps_profit_margin_percent');
                                                 </select>
                                             </td>
                                             <td>
-                                                <button type="button" class="btn btn-primary btn-sm" onclick="alert('Tính năng chỉnh sửa thủ công chưa hỗ trợ!')"><i class="fa fa-edit"></i></button>
+                                                <button type="button" class="btn btn-primary btn-sm" onclick="VynxAdminFeedback.show('Tính năng chỉnh sửa thủ công chưa hỗ trợ!', 'info')"><i class="fa fa-edit"></i></button>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>

@@ -6,6 +6,13 @@ if ($projectRoot === false) {
 }
 
 $_SERVER['DOCUMENT_ROOT'] = $projectRoot;
+if (is_file($projectRoot . '/storage/maintenance.flag')) {
+    if (PHP_SAPI !== 'cli') {
+        http_response_code(503);
+        header('Retry-After: 60');
+    }
+    exit('Hệ thống đang bảo trì, vui lòng thử lại sau 60 giây.');
+}
 
 $projectFolder = basename($projectRoot);
 $requestPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) ?: '');
@@ -133,10 +140,12 @@ require_once $projectRoot . '/backend/services/db.php'; // Database
 require_once $projectRoot . '/backend/services/session.php'; // Session
 require_once $projectRoot . '/backend/services/classdb.php'; // Session
 require_once $projectRoot . '/backend/services/functions.php'; // Base functions
+require_once $projectRoot . '/backend/services/auth_security.php';
 require_once $projectRoot . '/backend/services/card_topup.php';
 require_once $projectRoot . '/backend/services/notifications.php';
 require_once $projectRoot . '/backend/services/idempotency.php';
 require_once $projectRoot . '/backend/services/legal.php';
+require_once $projectRoot . '/backend/services/site_settings.php';
 require_once $projectRoot . '/backend/services/hosting.php';
 require_once $projectRoot . '/backend/services/vps_api.php';
 require_once $projectRoot . '/backend/services/agency_api.php';
@@ -145,6 +154,11 @@ require_once $projectRoot . '/version.php';
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 $db = new DB();
+$configuredTimezone = (string)$db->site('timezone');
+if (in_array($configuredTimezone, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
+    date_default_timezone_set($configuredTimezone);
+    $db->query("SET time_zone = '" . date('P') . "'");
+}
 
 if (!function_exists('vynx_column_exists')) {
     function vynx_column_exists(DB $db, string $table, string $column): bool
@@ -221,12 +235,8 @@ if (!function_exists('vynx_ensure_runtime_schema')) {
 }
 
 vynx_ensure_runtime_schema($db);
-$is_https = (
-    (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-    || (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https')
-    || (!empty($_SERVER['HTTP_X_FORWARDED_SSL']) && $_SERVER['HTTP_X_FORWARDED_SSL'] === 'on')
-);
-$host = $_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'];
+$is_https = vynx_request_is_https();
+$host = $_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? 'localhost';
 $base_url = ($is_https ? "https" : "http") . "://" . $host . VYNX_BASE_PATH;
 define('DOMAIN', $base_url);
 define('GOOGLE_APP_ID',$db->site('google_app_id'));
@@ -334,49 +344,38 @@ $arrContextOptions=array(
 ); 
 //tạo session
 $session = new Session();
+vynx_prepare_session_cookie();
 $session->start();
 // Kiểm tra session
 // Check session
-if ($session->get() != '') {
-    $user = $session->get();
-} else {
-    $user = '';
-    // Check for 'remember me' cookie
-    if (isset($_COOKIE['remember_me'])) {
-        $token = Anti_xss($_COOKIE['remember_me']);
-        $auth_token = $db->get_row("SELECT user_id, expires_at FROM auth_tokens WHERE token = '{$token}'");
-
-        if ($auth_token && strtotime($auth_token['expires_at']) > time()) {
-            $user_id = $auth_token['user_id'];
-            $user_row = $db->get_row("SELECT username FROM users WHERE id = '{$user_id}'");
-            if ($user_row) {
-                $user = $user_row['username'];
-                $session->send($user);
-            }
-        } else {
-            // Token is invalid or expired
-            $db->query("DELETE FROM auth_tokens WHERE token = '{$token }'");
-            setcookie('remember_me', '', time() - 3600, '/');
-            
-        }
+$user = (string)$session->get();
+if ($user === '' && isset($_COOKIE['remember_me'])) {
+    $rememberedUser = vynx_redeem_remember_token($db, (string)$_COOKIE['remember_me']);
+    if ($rememberedUser) {
+        $user = (string)$rememberedUser['username'];
     }
 }
 $onlineUsers = [];
 $data_user = [];
 if ($user) {
     // Lấy dữ liệu tài khoản
-    $sql_get_data_user = "SELECT * FROM `users` WHERE `username` = '{$user}'";
-    if ($db->num_rows($sql_get_data_user)) {
-        $data_user = $db->get_row($sql_get_data_user);
+    $data_user = $db->get_row_safe('SELECT * FROM `users` WHERE `username` = ? LIMIT 1', [$user]);
+    if ($data_user) {
         if (empty($data_user) || !is_array($data_user)) {
             $data_user = [];
             $user = '';
             unset($_SESSION['user']);
         } else {
+            if (!vynx_validate_auth_session($db, (int)$data_user['id'])) {
+                vynx_revoke_remember_cookie($db);
+                vynx_restart_anonymous_session();
+                $data_user = [];
+                $user = '';
+            }
             // Presence is stored in the database; throttle writes while keeping
             // the five-minute online window accurate.
             $lastActivitySync = (int)($_SESSION['last_activity_sync'] ?? 0);
-            if (time() - $lastActivitySync >= 60) {
+            if ($user !== '' && time() - $lastActivitySync >= 60) {
                 $db->update_safe('users', [
                     'last_activity_at' => date('Y-m-d H:i:s'),
                 ], '`id` = ?', [(int)$data_user['id']]);

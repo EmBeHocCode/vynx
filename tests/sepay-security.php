@@ -17,6 +17,12 @@ $checks = [
     'unconfigured prefix rejected' => sepay_payment_user_id(['content' => '0888941220'], '') === 0,
     'partial prefix rejected' => sepay_payment_user_id(['content' => 'OTHERDH333'], 'DH') === 0,
 ];
+$checks['transaction reference and leading zero are preserved'] = sepay_transaction_identity(['referenceCode' => '00123', 'id' => 99]) === 'SEPAY-00123';
+$checks['ID fallback is stable across retries'] = sepay_transaction_identity(['id' => 86596248]) === sepay_transaction_identity(['id' => 86596248]);
+foreach ([[], ['referenceCode' => '///'], ['referenceCode' => 'a/b'], ['referenceCode' => str_repeat('x', 250)], ['referenceCode' => ['bad']], ['id' => true]] as $payload) {
+    try { sepay_transaction_identity($payload); $checks['invalid identity rejected ' . count($checks)] = false; }
+    catch (InvalidArgumentException $exception) { $checks['invalid identity rejected ' . count($checks)] = true; }
+}
 foreach ($checks as $name => $passed) {
     echo ($passed ? 'PASS: ' : 'FAIL: ') . $name . PHP_EOL;
 }

@@ -13,7 +13,7 @@ require_once $__vynxRoot . '/backend/bootstrap/init.php';
 
 $package_id = isset($_GET["package"]) ? (int)$_GET["package"] : 0;
 if (!$package_id) {
-    new Redirect('/');
+    new Redirect('/home?tab=vps');
     exit;
 }
 
@@ -32,7 +32,7 @@ if (isset($products['error']) && $products['error'] == 0 && !empty($products['da
 }
 
 if (!$current_product) {
-    new Redirect('/');
+    new Redirect('/home?tab=vps');
     exit;
 }
 
@@ -144,6 +144,24 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
         position: sticky;
         top: 90px;
     }
+    .vps-summary-divider {
+        height: 0;
+        margin: 12px 0;
+        border: 0;
+        border-top: 1px solid var(--border, #cbd5e1);
+        opacity: 1;
+    }
+    [data-pc-theme="dark"] .vps-order-page [class*="text-slate-"] {
+        color: #d8dce5 !important;
+    }
+    [data-pc-theme="dark"] .vps-order-page .bg-slate-50,
+    [data-pc-theme="dark"] .vps-order-page .bg-slate-100 {
+        background-color: #202329 !important;
+    }
+    [data-pc-theme="dark"] .vps-order-page .item.active-select,
+    [data-pc-theme="dark"] .vps-order-page .os.active-select {
+        background-color: #252027 !important;
+    }
 </style>
 
 <body data-pc-preset="preset-1" data-pc-sidebar-theme="dark" data-pc-sidebar-caption="true" data-pc-direction="ltr" data-pc-theme="dark">
@@ -157,8 +175,8 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                 <div>
                     <h4 class="fw-bold mb-1">Đăng ký dịch vụ VPS: <?= htmlspecialchars($current_product['name']) ?></h4>
                     <ul class="breadcrumb mb-0">
-                        <li class="breadcrumb-item"><a href="/">Trang Chủ</a></li>
-                        <li class="breadcrumb-item"><a href="/?tab=vps">Cloud VPS</a></li>
+                        <li class="breadcrumb-item"><a href="/home">Trang Chủ</a></li>
+                        <li class="breadcrumb-item"><a href="/home?tab=vps">Cloud VPS</a></li>
                         <li class="breadcrumb-item active"><?= htmlspecialchars($current_product['name']) ?></li>
                     </ul>
                 </div>
@@ -426,7 +444,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                     <span id="summaryCycle" class="font-semibold text-blue-600 text-right">1 Tháng</span>
                                 </div>
                                 
-                                <div class="border-t border-dashed border-slate-200 pt-3 mt-3"></div>
+                                <hr class="vps-summary-divider">
                                 
                                 <div class="flex justify-between text-sm">
                                     <span class="text-slate-500">Cấu hình gốc:</span>
@@ -455,13 +473,19 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                 <input type="checkbox" id="acceptPolicies" class="mt-0.5 h-4 w-4 shrink-0 accent-rose-600">
                                 <span>Tôi đồng ý với <a href="/policies/service" target="_blank" rel="noopener" class="font-semibold text-slate-700 underline">Chính sách dịch vụ</a> và <a href="/policies/payment-refund" target="_blank" rel="noopener" class="font-semibold text-slate-700 underline">Thanh toán & hoàn tiền</a>.</span>
                             </label>
+                            <?php if ($vpsApi->isDemo()): ?>
+                            <label for="acceptDemo" class="flex items-start gap-2.5 mb-4 text-sm leading-5 cursor-pointer">
+                                <input type="checkbox" id="acceptDemo" class="mt-0.5 shrink-0">
+                                <span>Tôi xác nhận mua VPS mô phỏng, không có máy chủ thật. Thanh toán vẫn trừ số dư ví.</span>
+                            </label>
+                            <?php endif; ?>
                              
                             <button onclick="confirmAction(<?= $package_id ?>)" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-xl shadow-md transition-all duration-200 flex items-center justify-center gap-2 border-0 cursor-pointer">
                                 <i class="bx bx-credit-card fs-5"></i> Thanh toán
                             </button>
                             
                             <div class="text-center mt-4">
-                                <a href="/?tab=vps" class="text-sm font-semibold text-slate-500 hover:text-blue-600 transition-colors no-underline">
+                                <a href="/home?tab=vps" class="text-sm font-semibold text-slate-500 hover:text-blue-600 transition-colors no-underline">
                                     ← Chọn gói cấu hình khác
                                 </a>
                             </div>
@@ -612,6 +636,12 @@ function confirmAction(id) {
         policyCheckbox.focus();
         return;
     }
+    const demoCheckbox = document.getElementById('acceptDemo');
+    if (demoCheckbox && !demoCheckbox.checked) {
+        showMessage('Vui lòng xác nhận đây là VPS mô phỏng và thanh toán vẫn trừ số dư ví.', 'warning');
+        demoCheckbox.focus();
+        return;
+    }
 
     Swal.fire({
         title: 'Xác Nhận Mua VPS!',
@@ -662,6 +692,7 @@ const createOrder = async (package_id, os_id) => {
             ram: parseInt($('#ram').val()) || 0,
             disk: parseInt($('#disk').val()) || 0,
             accept_policies: $('#acceptPolicies').is(':checked') ? 1 : 0,
+            accept_demo: $('#acceptDemo').is(':checked') ? 1 : 0,
             idempotency_key: pendingVpsOrderKey
         },
         success: function(result) {

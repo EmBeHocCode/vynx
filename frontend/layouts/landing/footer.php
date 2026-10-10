@@ -1,7 +1,11 @@
     <?php
-    $landingContactUrl = $landingContactUrl ?? 'https://t.me/meowdevsz';
+    $landingContactUrl = trim((string)$db->site('telegram')) ?: $landingUrl('/customer/ticket');
     $landingProductPath = $landingProductPath ?? '/home?tab=vps';
-    $landingZaloUrl = 'https://zalo.me/0888941220';
+    $landingZaloUrl = trim((string)$db->site('zalo'));
+    if ($landingZaloUrl !== '' && !preg_match('~^https?://~i', $landingZaloUrl)) {
+        $landingZaloUrl = 'https://zalo.me/' . rawurlencode($landingZaloUrl);
+    }
+    $landingHotline = (string)$db->site('hotline');
     $landingFacebookUrl = 'https://www.facebook.com/profile.php?id=61592777133895';
     $landingDiscordUrl = 'https://discord.com/users/embi_dev';
     $landingGithubUrl = 'https://github.com/EmBeHocCode';
@@ -56,20 +60,27 @@
 
                 <div class="landing-footer-contact">
                     <h2>Liên hệ</h2>
-                    <a class="landing-footer-phone" href="tel:0888941220">
+                    <?php if ($landingHotline !== ''): ?>
+                    <a class="landing-footer-phone" href="tel:<?= htmlspecialchars(preg_replace('/[^+0-9]/', '', $landingHotline), ENT_QUOTES, 'UTF-8') ?>">
                         <i class="ri-phone-line" aria-hidden="true"></i>
-                        0888941220
+                        <?= htmlspecialchars($landingHotline, ENT_QUOTES, 'UTF-8') ?>
                     </a>
+                    <?php endif; ?>
+                    <?php if ((string)$db->site('email') !== ''): ?>
+                    <a href="mailto:<?= htmlspecialchars((string)$db->site('email'), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars((string)$db->site('email'), ENT_QUOTES, 'UTF-8') ?></a>
+                    <?php endif; ?>
                     <div class="landing-footer-contact-row" aria-label="Kênh liên hệ Vynx">
-                        <button class="landing-footer-contact-link" type="button" data-zalo-open aria-haspopup="dialog" aria-controls="landing-zalo-modal">
+                        <?php if ($landingZaloUrl !== ''): ?>
+                        <a class="landing-footer-contact-link" href="<?= htmlspecialchars($landingZaloUrl, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer">
                             <img class="landing-footer-platform-icon" src="<?= htmlspecialchars($landingUrl('/assets/images/zalo.png'), ENT_QUOTES, 'UTF-8') ?>" alt="" loading="lazy">
                             <span>Zalo</span>
-                        </button>
+                        </a>
+                        <?php endif; ?>
                         <a href="<?= htmlspecialchars($landingFacebookUrl, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" aria-label="Facebook Em Hùng Commerce">
                             <i class="ri-facebook-circle-fill" aria-hidden="true"></i>
                             <span>Facebook</span>
                         </a>
-                        <a href="<?= htmlspecialchars($landingContactUrl, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" aria-label="Telegram meowdevsz">
+                        <a href="<?= htmlspecialchars($landingContactUrl, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" aria-label="Liên hệ hỗ trợ">
                             <i class="ri-telegram-fill" aria-hidden="true"></i>
                             <span>Telegram</span>
                         </a>
@@ -91,21 +102,6 @@
             </div>
         </div>
     </footer>
-
-    <div class="landing-zalo-modal" id="landing-zalo-modal" data-zalo-modal hidden>
-        <button class="landing-zalo-modal-backdrop" type="button" data-zalo-close aria-label="Đóng QR Zalo"></button>
-        <div class="landing-zalo-dialog" role="dialog" aria-modal="true" aria-labelledby="landing-zalo-title">
-            <button class="landing-zalo-close" type="button" data-zalo-close aria-label="Đóng">
-                <i class="ri-close-line" aria-hidden="true"></i>
-            </button>
-            <span class="landing-zalo-kicker">Quét QR để nhắn Zalo</span>
-            <h2 id="landing-zalo-title">Liên hệ Vynx qua Zalo</h2>
-            <img src="<?= htmlspecialchars($landingUrl('/assets/images/contact/zalo-qr.png'), ENT_QUOTES, 'UTF-8') ?>" alt="QR Zalo Vynx" loading="lazy">
-            <a href="<?= htmlspecialchars($landingZaloUrl, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer">
-                Mở Zalo bằng số 0888941220
-            </a>
-        </div>
-    </div>
 
     <?php require __DIR__ . '/support-chat.php'; ?>
     <script src="<?= htmlspecialchars($landingUrl('/assets/js/landing.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= $landingJsVersion ?>"></script>

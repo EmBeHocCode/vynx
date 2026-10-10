@@ -1,0 +1,66 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const args = Object.fromEntries(process.argv.slice(2).map(a => { const i=a.indexOf('='); return [a.slice(0,i),a.slice(i+1)]; }));
+const base = args['--url'];
+if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(base || '')) throw new Error('Only isolated fixture URL allowed');
+const { chromium } = require(args['--module'] || 'playwright');
+const output = path.resolve(args['--out'] || path.join(require('node:os').tmpdir(), 'vynx-reconciliation-browser'));
+fs.mkdirSync(output, {recursive:true});
+(async () => {
+  const browser = await chromium.launch({headless:true,channel:args['--channel'] || 'msedge'});
+  try {
+    const context = await browser.newContext({viewport:{width:1440,height:1000}});
+    const page = await context.newPage();
+    page.setDefaultTimeout(20000);
+    const errors=[];
+    page.on('pageerror', e=>errors.push(e.message));
+    await context.request.post(base+'/__control', {headers:{'X-Vynx-Test-Control':'fixture'},form:{action:'seed-reconciliation'}});
+    await page.goto(base+'/login');
+    await page.locator('#username').fill('checkout-demo-8');
+    await page.locator('#password').fill('Test-only-login-123!');
+    await page.locator('#btnLoginPage').click();
+    await page.waitForURL('**/vps?package=900001');
+    await page.goto(base+'/cpanel/vps/reconciliation');
+    assert.equal(await page.locator('[data-resolution-open]').count(),1);
+    await page.screenshot({path:path.join(output,'admin-desktop.png'),fullPage:true});
+    await page.locator('[data-resolution-open]').click();
+    await page.locator('#resolution-modal').waitFor({state:'visible'});
+    assert.equal(await page.locator('#resolution-cancel-label').isVisible(),true);
+    await page.locator('#resolution-decision').selectOption('paid');
+    assert.equal(await page.locator('#resolution-cancel-label').isVisible(),false);
+    assert.equal(await page.locator('#resolution-live-fields').isVisible(),false);
+    await page.screenshot({path:path.join(output,'modal-desktop.png')});
+    console.log('PASS: Admin modal opens; decision toggles cancellation and live credentials correctly');
+    await page.setViewportSize({width:390,height:844});
+    await page.screenshot({path:path.join(output,'modal-mobile.png')});
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+    console.log('PASS: Mobile modal and table do not overflow viewport');
+    await page.locator('#resolution-decision').selectOption('refunded');
+    await page.locator('#resolution-evidence').fill('Đã kiểm tra; yêu cầu thử nghiệm được hủy.');
+    await page.locator('[name=provider_cancelled]').check();
+    await page.locator('[name=confirmed]').check();
+    await page.locator('#resolution-submit').click();
+    await page.locator('.swal2-title').filter({hasText:'Đã đối soát'}).waitFor({state:'visible'});
+    await page.screenshot({path:path.join(output,'refund-success-mobile.png')});
+    await page.locator('.swal2-confirm').click();
+    await page.locator('[data-resolution-open]').waitFor({state:'detached'});
+    await page.goto(base+'/cpanel/vps/reconciliation?status=refunded');
+    await page.getByText('Đã kiểm tra; yêu cầu thử nghiệm được hủy.',{exact:true}).first().waitFor();
+    console.log('PASS: Refund UI submits, shows success and persisted audit history');
+    await page.goto(base+'/vps?package=900001');
+    const policy = page.locator('[data-policy-checkbox]');
+    if (await policy.isVisible()) {
+      await page.waitForFunction(()=>!document.querySelector('[data-policy-checkbox]')?.disabled);
+      await policy.check();
+      await page.locator('[data-policy-submit]').click();
+      await page.locator('[data-console-policy-gate]').waitFor({state:'hidden'});
+    }
+    const divider=page.locator('.vps-summary-divider');
+    await divider.waitFor({state:'attached'});
+    assert.equal(await divider.evaluate(el=>getComputedStyle(el).borderTopStyle),'solid');
+    await page.screenshot({path:path.join(output,'cycle-mobile.png'),fullPage:true});
+    assert.deepEqual(errors,[]);
+    console.log('PASS: Cycle divider is a thin solid line; no unhandled JavaScript errors');
+  } finally {await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -620,6 +620,73 @@ a:hover {
     border-color: var(--primary);
 }
 
+.vynx-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 0;
+    margin: 16px 0 0;
+    list-style: none;
+}
+
+.vynx-pagination .page-item .page-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 36px;
+    margin: 0;
+    padding: 0 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--foreground);
+    background: var(--card);
+    text-decoration: none;
+    transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.vynx-pagination a.page-link:hover {
+    background: var(--accent);
+    color: var(--accent-foreground);
+    border-color: var(--ring);
+}
+
+.vynx-pagination a.page-link:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+.vynx-pagination .active .page-link {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-color: var(--primary);
+}
+
+.vynx-pagination .disabled .page-link {
+    color: var(--muted-foreground);
+    opacity: .65;
+    cursor: default;
+}
+
+.recharge-history-page .row > *,
+.recharge-history-page .card-body {
+    min-width: 0;
+}
+
+.recharge-history-page .table-responsive {
+    overflow-x: auto;
+}
+
+.recharge-history-page th,
+.recharge-history-page time {
+    white-space: nowrap;
+}
+
+.recharge-history-page td {
+    overflow-wrap: anywhere;
+}
+
 .breadcrumb {
     color: var(--muted-foreground);
     font-size: 0.8125rem;
@@ -702,6 +769,70 @@ a:hover {
 
 .modal-body {
     padding: 1rem !important;
+}
+
+#homePopupModal .modal-dialog {
+    width: calc(100% - 32px);
+    max-width: 640px;
+    margin: 16px auto;
+    min-height: calc(100% - 32px);
+}
+
+#homePopupModal .modal-content {
+    max-height: calc(100dvh - 32px);
+    border-radius: 8px !important;
+    color: var(--popover-foreground);
+    background: var(--popover) !important;
+}
+
+#homePopupModal .modal-header,
+#homePopupModal .modal-footer {
+    flex-shrink: 0;
+    padding: 14px 20px !important;
+}
+
+#homePopupModal .modal-header {
+    gap: 12px;
+}
+
+#homePopupModal .modal-header .btn-icon {
+    width: 36px;
+    height: 36px;
+    padding: 0 !important;
+    flex-shrink: 0;
+    margin-left: auto;
+}
+
+#homePopupModal .modal-body {
+    padding: 20px !important;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+}
+
+#homePopupModal .popup-content {
+    padding: 0;
+}
+
+@media (max-width: 575.98px) {
+    #homePopupModal .modal-header .btn-icon {
+        width: 44px;
+        height: 44px;
+    }
+    #homePopupModal .modal-dialog {
+        width: calc(100% - 24px);
+        margin: 12px auto;
+        min-height: calc(100% - 24px);
+    }
+    #homePopupModal .modal-content {
+        max-height: calc(100dvh - 24px);
+    }
+    #homePopupModal .modal-header,
+    #homePopupModal .modal-body,
+    #homePopupModal .modal-footer {
+        padding: 16px !important;
+    }
 }
 
 .modal-backdrop.show,

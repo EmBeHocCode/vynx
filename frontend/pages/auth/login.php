@@ -34,25 +34,26 @@ if (isset($_GET['registered']) && $_GET['registered'] === '1' && !empty($_SESSIO
 
 <head>
     <?php require $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/ui-sounds.php'; ?>
-    <title>Đăng Nhập<?= $title ?></title>
+    <?php require $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/site-analytics.php'; ?>
+    <title>Đăng Nhập - <?= htmlspecialchars((string)$title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="title" content="<?= $db->site('title') ?>">
-    <meta name="keywords" content="<?= $db->site('keywords') ?>">
-    <meta name="description" content="<?= $db->site('description') ?>">
+    <meta name="title" content="<?= htmlspecialchars((string)$db->site('title'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+    <meta name="keywords" content="<?= htmlspecialchars((string)$db->site('keywords'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+    <meta name="description" content="<?= htmlspecialchars((string)$db->site('description'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
 
     <meta property="og:type" content="website">
     <meta property="og:url" content="<?= DOMAIN ?>">
-    <meta property="og:title" content="<?= $db->site('title') ?>">
-    <meta property="og:description" content="<?= $db->site('description') ?>">
+    <meta property="og:title" content="<?= htmlspecialchars((string)$db->site('title'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+    <meta property="og:description" content="<?= htmlspecialchars((string)$db->site('description'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <meta property="og:image" content="<?= DOMAIN . $db->site('anhbia') ?>">
 
     <meta property="twitter:card" content="summary_large_image">
     <meta property="twitter:url" content="<?= DOMAIN ?>">
-    <meta property="twitter:title" content="<?= $db->site('title') ?>">
-    <meta property="twitter:description" content="<?= $db->site('description') ?>">
+    <meta property="twitter:title" content="<?= htmlspecialchars((string)$db->site('title'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+    <meta property="twitter:description" content="<?= htmlspecialchars((string)$db->site('description'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <meta property="twitter:image" content="<?= DOMAIN . $db->site('anhbia') ?>">
 
-    <meta name="author" content="<?= $db->site('author') ?>">
+    <meta name="author" content="<?= htmlspecialchars((string)$db->site('author'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <link rel="icon" href="<?= DOMAIN . $db->site('favicon') ?>" type="image/x-icon" />
     <script>
         var csrf_token = "<?= generate_csrf_token() ?>"

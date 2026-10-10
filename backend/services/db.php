@@ -4,8 +4,13 @@ date_default_timezone_set('Asia/Ho_Chi_Minh');
 class DB
 {
     private $connect;
+    private $transactionActive = false;
     function connect()
     {
+        // Never reconnect halfway through a transaction and lose its locks.
+        if ($this->transactionActive && $this->connect) {
+            return;
+        }
         if ($this->connect) {
             try {
                 if (@mysqli_ping($this->connect)) {
@@ -31,6 +36,36 @@ class DB
     {
         $this->connect();
         return mysqli_affected_rows($this->connect);
+    }
+    public function transaction(callable $callback)
+    {
+        if ($this->transactionActive) {
+            throw new RuntimeException('Nested database transactions are not supported');
+        }
+        $this->connect();
+        if (!mysqli_begin_transaction($this->connect)) {
+            throw new RuntimeException('Cannot begin database transaction');
+        }
+        $this->transactionActive = true;
+        try {
+            $result = $callback($this);
+            if (!mysqli_commit($this->connect)) {
+                throw new RuntimeException('Cannot commit database transaction');
+            }
+            return $result;
+        } catch (Throwable $exception) {
+            mysqli_rollback($this->connect);
+            throw $exception;
+        } finally {
+            $this->transactionActive = false;
+        }
+    }
+    private function safe_query_error()
+    {
+        if ($this->transactionActive) {
+            throw new RuntimeException('Database statement failed');
+        }
+        die('Database statement failed');
     }
     public function dis_connect()
     {
@@ -166,7 +201,7 @@ class DB
             $query = $this->build_safe_query($sql, $params);
             $result = mysqli_query($this->connect, $query);
             if ($result === false) {
-                die('Lỗi truy vấn: ' . mysqli_error($this->connect));
+                $this->safe_query_error();
             }
             if ($result === true) {
                 return mysqli_affected_rows($this->connect) > 0;
@@ -176,7 +211,7 @@ class DB
 
         $stmt = $this->connect->prepare($sql);
         if (!$stmt) {
-            die('Lỗi truy vấn: ' . $this->connect->error);
+            $this->safe_query_error();
         }
         if (!empty($params)) {
             $types = '';
@@ -192,7 +227,7 @@ class DB
             $stmt->bind_param($types, ...$params);
         }
         if (!$stmt->execute()) {
-            die('Lỗi thực thi truy vấn: ' . $stmt->error);
+            $this->safe_query_error();
         }
 
         $result = $stmt->get_result();

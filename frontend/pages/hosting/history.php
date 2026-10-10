@@ -14,8 +14,8 @@ if (!@$user) {
 $title = "Lịch sử Hosting - " . $db->site('title');
 require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.php');
 
-$limit = isset($_GET['limit']) ? (int)Anti_xss($_GET['limit']) : 15;
-$page = isset($_GET['page']) ? (int)Anti_xss($_GET['page']) : 1;
+$limit = isset($_GET['limit']) && in_array((int)$_GET['limit'], [10, 15, 20, 50, 100], true) ? (int)$_GET['limit'] : 15;
+$page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
 $from = ($page - 1) * $limit;
 
 $status = isset($_GET['status']) ? Anti_xss($_GET['status']) : '';

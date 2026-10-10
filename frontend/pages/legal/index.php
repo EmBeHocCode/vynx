@@ -59,6 +59,9 @@ require $projectRoot . '/frontend/layouts/landing/header.php';
                 </div>
             </div>
 
+            <?php if (array_key_exists('html', $document['sections'])): ?>
+                <div class="vynx-admin-content" data-admin-content="page_policy"><?= (string)$document['sections']['html'] ?></div>
+            <?php else: ?>
             <?php foreach ($document['sections'] as $section) : ?>
                 <section class="legal-document-section">
                     <h2><?= htmlspecialchars((string)($section['title'] ?? ''), ENT_QUOTES, 'UTF-8') ?></h2>
@@ -74,6 +77,8 @@ require $projectRoot . '/frontend/layouts/landing/header.php';
                     <?php endif; ?>
                 </section>
             <?php endforeach; ?>
+
+            <?php endif; ?>
 
             <div class="legal-contact-card">
                 <div>

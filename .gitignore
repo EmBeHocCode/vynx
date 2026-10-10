@@ -10,6 +10,8 @@
 # Private database dump; use database/schema.sql and migrations instead
 /dichvulight.com.sql
 *.sql.gz
+vynx-full-*.sql
+/database/tvpslitecom_123.sql
 
 # Runtime/cache/log files
 **/error_log

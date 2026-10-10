@@ -6,6 +6,7 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
 require_once $__vynxRoot . '/backend/services/sepay_security.php';
+require_once $__vynxRoot . '/backend/services/sepay_payment.php';
 
 ini_set('display_errors', '0');
 
@@ -41,12 +42,6 @@ function sepay_header_value(string $name): string
     }
 
     return '';
-}
-
-function sepay_clean_transaction_id(string $transactionId): string
-{
-    $transactionId = preg_replace('/[^A-Za-z0-9_.:-]/', '', $transactionId) ?? '';
-    return substr('SEPAY-' . ($transactionId !== '' ? $transactionId : bin2hex(random_bytes(8))), 0, 255);
 }
 
 function sepay_extract_user_id(array $payload, string $memoPrefix): int
@@ -155,84 +150,23 @@ if (!$user) {
     sepay_json_response(true, 'User not found or banned');
 }
 
-$reference = trim((string)($payload['referenceCode'] ?? ''));
-if ($reference === '') {
-    $reference = trim((string)($payload['id'] ?? ''));
+try {
+    $transactionId = sepay_transaction_identity($payload);
+} catch (InvalidArgumentException $exception) {
+    sepay_json_response(false, 'Invalid or missing transaction identifier', 400);
 }
-if ($reference === '') {
-    sepay_json_response(false, 'Missing transaction identifier', 400);
-}
-$transactionId = sepay_clean_transaction_id($reference);
 $method = trim((string)($payload['gateway'] ?? 'SePay')) ?: 'SePay';
 $description = trim((string)($payload['content'] ?? $payload['description'] ?? 'SePay webhook'));
 
-// Serialize retries, then commit the invoice and balance together.
-$lockName = 'sepay:' . substr(hash('sha256', $transactionId), 0, 58);
-$lock = $db->get_row_safe('SELECT GET_LOCK(?, 5) AS acquired', [$lockName]);
-if ((int)($lock['acquired'] ?? 0) !== 1) {
-    sepay_json_response(false, 'Transaction is being processed; retry later', 503);
-}
-
-$received = 0;
-$invoiceId = 0;
-$notify = false;
-$error = false;
-$message = 'Transaction already handled';
 try {
-    if (!$db->query('START TRANSACTION')) {
-        throw new RuntimeException('Cannot begin payment transaction');
-    }
-    if (!$db->get_row_safe('SELECT `id` FROM `invoices` WHERE `trans_id` = ? LIMIT 1', [$transactionId])) {
-        $user = $db->get_row_safe('SELECT * FROM `users` WHERE `id` = ? AND `banned` = 0 FOR UPDATE', [$userId]);
-        if (!$user) {
-            throw new RuntimeException('Customer is no longer available');
-        }
-        $receivedInvoiceAmount = checkPromotion($amount);
-        if (!$db->insert_safe('invoices', [
-            'trans_id' => $transactionId,
-            'payment_method' => $method,
-            'description' => $description,
-            'amount' => $receivedInvoiceAmount,
-            'create_time' => time(),
-            'user_id' => $userId,
-        ])) {
-            throw new RuntimeException('Cannot create invoice');
-        }
-        $invoiceId = (int)$db->get_id_insert();
-
-        $debtPaid = min($amount, max(0, (float)($user['wallet'] ?? 0)));
-        if ($debtPaid > 0 && !$db->query_safe('UPDATE `users` SET `wallet` = `wallet` - ? WHERE `id` = ?', [$debtPaid, $userId])) {
-            throw new RuntimeException('Cannot settle wallet debt');
-        }
-        $message = 'Wallet debt paid';
-        if ($amount > $debtPaid) {
-            $received = checkPromotion($amount - $debtPaid);
-            if (!PlusCredits($userId, $received, 'Nap tien tu dong SePay (' . $method . ' | ' . $transactionId . ')')) {
-                throw new RuntimeException('Cannot credit balance');
-            }
-            $totalReceived = $debtPaid > 0 ? $receivedInvoiceAmount : $received;
-            if (!$db->query_safe('UPDATE `users` SET `total_money` = `total_money` + ? WHERE `id` = ?', [$totalReceived, $userId])) {
-                throw new RuntimeException('Cannot update total balance');
-            }
-            $message = 'Payment credited';
-            $notify = true;
-        }
-    }
-    if (!$db->query('COMMIT')) {
-        throw new RuntimeException('Cannot commit payment');
-    }
+    $payment = sepay_apply_payment($db, $transactionId, $userId, $amount, $method, $description, 'checkPromotion');
+} catch (SePayPaymentBusy $exception) {
+    sepay_json_response(false, 'Transaction is being processed; retry later', 503);
 } catch (Throwable $exception) {
-    $db->query('ROLLBACK');
-    error_log('SePay payment failed: ' . $exception->getMessage());
-    $error = true;
-} finally {
-    $db->get_row_safe('SELECT RELEASE_LOCK(?) AS released', [$lockName]);
-}
-
-if ($error) {
+    error_log('SePay payment failed (' . get_class($exception) . ')');
     sepay_json_response(false, 'Payment could not be processed; retry later', 500);
 }
-if ($notify) {
-    sepay_notify_success($user, $method, $amount, $received, $invoiceId);
+if ($payment['notify']) {
+    sepay_notify_success($payment['user'], $method, $amount, $payment['received'], $payment['invoice_id']);
 }
-sepay_json_response(true, $message);
+sepay_json_response(true, $payment['message']);

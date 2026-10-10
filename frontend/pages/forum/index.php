@@ -108,12 +108,7 @@ $pagination = $forumData['pagination'];
                 </section>
 
                 <?php if ($pagination['total_pages'] > 1) : ?>
-                    <nav class="forum-pagination" aria-label="Phân trang">
-                        <?php for ($pageNumber = 1; $pageNumber <= $pagination['total_pages']; $pageNumber++) : ?>
-                            <?php $pageQuery = http_build_query(array_merge($filters, ['page' => $pageNumber])); ?>
-                            <a href="/forum?<?= htmlspecialchars($pageQuery, ENT_QUOTES, 'UTF-8') ?>" class="<?= $pageNumber === (int)$pagination['page'] ? 'is-active' : '' ?>"><?= $pageNumber ?></a>
-                        <?php endfor; ?>
-                    </nav>
+                    <?= pagination_client('/forum?' . http_build_query($filters), ($pagination['page'] - 1) * $pagination['limit'], $pagination['total'], $pagination['limit']) ?>
                 <?php endif; ?>
             </div>
 

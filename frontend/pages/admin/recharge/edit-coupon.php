@@ -26,9 +26,9 @@ if (isset($_POST['SaveCoupon']) && $data_user['level'] == 'admin') {
     
     if ($isInsert) {
         insert_log($data_user['id'],"Chỉnh sửa mã giảm giá (".$row['code']." ID ".$row['id'].").");
-        die('<script type="text/javascript">if(!alert("Lưu thành công!")){window.location.href = "/cpanel/coupons";}</script>');
+        vynx_admin_feedback_redirect('Lưu thành công!', 'success', '/cpanel/coupons');
     } else {
-        die('<script type="text/javascript">if(!alert("Lưu thất bại!")){window.history.back().location.reload();}</script>');
+        vynx_admin_feedback_redirect('Lưu thất bại!', 'error');
     }
 }
 ?>

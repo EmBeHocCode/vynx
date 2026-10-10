@@ -2,9 +2,12 @@
 $title = "Chỉnh sửa thành viên";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
+require_once(realpath($_SERVER['DOCUMENT_ROOT']) . '/backend/services/admin_user_security.php');
 
 if (isset($_GET['id']) && $data_user['level'] == 'admin') {
-    $user = $db->get_row(" SELECT * FROM `users` WHERE `id` = '" . Anti_xss($_GET['id']) . "'  ");
+    $targetId = is_scalar($_GET['id']) ? (string)$_GET['id'] : '';
+    $targetId = ctype_digit($targetId) && strlen($targetId) <= 10 && (float)$targetId <= 2147483647 ? (int)$targetId : 0;
+    $user = $db->get_row_safe('SELECT * FROM `users` WHERE `id` = ?', [$targetId]);
     if (!$user) {
         new Redirect('/cpanel/users/list');
         exit;
@@ -14,12 +17,16 @@ if (isset($_GET['id']) && $data_user['level'] == 'admin') {
     exit;
 }
 
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !admin_user_csrf_valid($_POST['csrf_token'] ?? null)) {
+    vynx_admin_feedback_redirect('Phiên xác thực không hợp lệ. Vui lòng tải lại trang.', 'error');
+}
+
 if (isset($_POST['btnCongTien']) && $data_user['level'] == 'admin') {
     $value = Anti_xss($_POST['amount']);
     $ghichu = Anti_xss($_POST['reason']);
     $wallet = Anti_xss($_POST['wallet']);
     if ($value <= 0) {
-        die('<script type="text/javascript">if(!alert("Số tiền nhập không hợp lệ!")){window.history.back().location.reload();}</script>');
+        vynx_admin_feedback_redirect('Số tiền nhập không hợp lệ!', 'error');
     }
     if($wallet == 2){
         $db->cong("users", "wallet", $value, " `username` = '" . $user['username'] . "' ");
@@ -27,21 +34,23 @@ if (isset($_POST['btnCongTien']) && $data_user['level'] == 'admin') {
     }else{
         PlusCredits($user['id'],$value,$ghichu);
     }
-    die('<script type="text/javascript">if(!alert("Cộng tiền thành công!")){window.history.back().location.reload();}</script>');
+    vynx_admin_feedback_redirect('Cộng tiền thành công!', 'success');
 }
 
 if (isset($_POST['btnTruTien']) && $data_user['level'] == 'admin') {
     $value = Anti_xss($_POST['amount']);
     $ghichu = Anti_xss($_POST['reason']);
     if ($value <= 0) {
-        die('<script type="text/javascript">if(!alert("Số tiền nhập không hợp lệ!")){window.history.back().location.reload();}</script>');
+        vynx_admin_feedback_redirect('Số tiền nhập không hợp lệ!', 'error');
     }
     RemoveCredits($user['id'],$value,$ghichu);
-    die('<script type="text/javascript">if(!alert("Trừ tiền thành công!")){window.history.back().location.reload();}</script>');
+    vynx_admin_feedback_redirect('Trừ tiền thành công!', 'success');
 }
 
 if (isset($_POST['btnSaveUser']) && $data_user['level'] == 'admin') {
-    $isUpdate = $db->update("users", array(
+    try {
+    $newPassword = admin_user_password($_POST['password'] ?? '');
+    admin_user_save($db, (int)$user['id'], array(
         'username' => Anti_xss($_POST['username']),
         'level' => Anti_xss($_POST['level']),
         'banned' => Anti_xss($_POST['banned']),
@@ -50,19 +59,11 @@ if (isset($_POST['btnSaveUser']) && $data_user['level'] == 'admin') {
         'status_2fa' => Anti_xss($_POST['status_2fa']),
         'chietkhau' => Anti_xss($_POST['chietkhau']),
         'login_attempts' => 0
-    ), " `id` = '" . $user['id'] . "' ");
-    
-    if ($isUpdate) {
-        if (!empty($_POST['password'])) {
-            $password = Anti_xss($_POST['password']);
-            $db->update("users", array(
-                'password' => sha1($password),
-            ), " `id` = '" . $user['id'] . "' ");
-        }
-        die('<script type="text/javascript">if(!alert("Cập nhật thông tin thành công")){window.history.back().location.reload();}</script>');
-    } else {
-        die('<script type="text/javascript">if(!alert("Cập nhật thông tin thất bại")){window.history.back().location.reload();}</script>');
+    ), $newPassword);
+    } catch (Throwable $exception) {
+        vynx_admin_feedback_redirect('Cập nhật thông tin thất bại', 'error');
     }
+    vynx_admin_feedback_redirect('Cập nhật thông tin thành công', 'success');
 }
 ?>
 
@@ -176,6 +177,7 @@ if (isset($_POST['btnSaveUser']) && $data_user['level'] == 'admin') {
         </div>
 
         <form action="" method="POST">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
             <div class="row">
                 <!-- Left Column: Main Information & Advanced Settings -->
                 <div class="col-xl-8 col-12">
@@ -356,6 +358,7 @@ if (isset($_POST['btnSaveUser']) && $data_user['level'] == 'admin') {
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form action="" method="POST">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
                 <div class="modal-header">
                     <h6 class="modal-title"><i class="bx bx-plus-circle text-success me-1"></i> CỘNG SỐ DƯ THÀNH VIÊN</h6>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -413,6 +416,7 @@ if (isset($_POST['btnSaveUser']) && $data_user['level'] == 'admin') {
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form action="" method="POST">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
                 <div class="modal-header">
                     <h6 class="modal-title"><i class="bx bx-minus-circle text-danger me-1"></i> TRỪ SỐ DƯ THÀNH VIÊN</h6>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>

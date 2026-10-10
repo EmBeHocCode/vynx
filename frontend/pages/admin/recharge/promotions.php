@@ -11,9 +11,9 @@ if (isset($_POST['AddPromotion']) && $data_user['level'] == 'admin') {
     ]);
     if ($isInsert) {
         insert_log($data_user['id'], "Thêm mốc khuyến mãi (" . format_cash(Anti_xss($_POST['amount'])) . " - " . Anti_xss($_POST['discount']) . "%) vào hệ thống.");
-        die('<script type="text/javascript">if(!alert("Thêm thành công !")){window.history.back().location.reload();}</script>');
+        vynx_admin_feedback_redirect('Thêm thành công !', 'success');
     } else {
-        die('<script type="text/javascript">if(!alert("Thêm thất bại !")){window.history.back().location.reload();}</script>');
+        vynx_admin_feedback_redirect('Thêm thất bại !', 'error');
     }
 }
 $sotin1trang = 10;
@@ -280,7 +280,7 @@ $promotions = $db->get_list("SELECT * FROM `promotions` WHERE $where $order_by L
             }
         }
         if (!isAnyCheckboxChecked) {
-            alert('Lỗi: Vui lòng chọn ít nhất một bản ghi.');
+            VynxAdminFeedback.show('Lỗi: Vui lòng chọn ít nhất một bản ghi.', 'warning');
             return;
         }
         var result = confirm('Bạn có đồng ý xóa các bản ghi đã chọn không?');

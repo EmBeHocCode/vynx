@@ -189,6 +189,58 @@
     display: none !important;
 }
 
+.landing-support-chat-completion[hidden],
+.landing-support-chat-composer[hidden] {
+    display: none !important;
+}
+
+.landing-support-chat-completion {
+    flex: 0 0 auto;
+    padding: 14px;
+    border-top: 1px solid var(--landing-border);
+    background: var(--landing-card);
+}
+
+.landing-support-chat-completion strong {
+    font-size: 0.87rem;
+    line-height: 1.5;
+}
+
+.landing-support-chat-completion p {
+    margin: 6px 0 12px;
+    color: var(--landing-muted-foreground);
+    font-size: 0.76rem;
+    line-height: 1.5;
+}
+
+.landing-support-chat-completion > div {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.landing-support-chat-completion button {
+    min-height: 42px;
+    border: 1px solid var(--landing-border-strong);
+    border-radius: 8px;
+    color: var(--landing-foreground);
+    background: var(--landing-background);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.82rem;
+}
+
+.landing-support-chat-completion button:first-child {
+    color: var(--landing-primary-foreground);
+    background: var(--landing-primary);
+    border-color: var(--landing-primary);
+}
+
+.landing-support-chat-completion button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
 .landing-support-chat-spinner {
     width: 23px;
     height: 23px;
@@ -562,7 +614,8 @@
 
 @media (max-width: 370px) {
     .landing-support-chat-footer span {
-        display: none;
+        display: inline-flex;
+        overflow-wrap: anywhere;
     }
 
     .landing-support-chat-footer {

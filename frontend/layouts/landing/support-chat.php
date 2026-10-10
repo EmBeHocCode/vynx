@@ -32,10 +32,12 @@ $supportChatConfig = [
                 <span>Đang tải hội thoại…</span>
             </div>
 
+            <div class="landing-support-chat-notice" data-support-chat-notice role="status" hidden></div>
+
             <form class="landing-support-chat-identity" data-support-chat-identity hidden>
                 <span class="landing-support-chat-welcome-icon" aria-hidden="true"><i class="ri-chat-smile-3-line"></i></span>
                 <h2>Chị có thể hỗ trợ gì cho bạn?</h2>
-                <p>Cho Vynx biết thông tin liên hệ để đội ngũ có thể tiếp tục hỗ trợ nếu bạn rời trang.</p>
+                <p>Cho Vynx biết tên và email liên hệ cho yêu cầu hỗ trợ này. Hội thoại sẽ bị xóa khi bạn tải lại hoặc rời trang.</p>
                 <label>
                     <span>Tên của bạn</span>
                     <input type="text" name="guest_name" maxlength="100" autocomplete="name" placeholder="Ví dụ: Minh Anh" required>
@@ -59,7 +61,14 @@ $supportChatConfig = [
                     </div>
                 </div>
 
-                <div class="landing-support-chat-notice" data-support-chat-notice role="status" hidden></div>
+                <section class="landing-support-chat-completion" data-support-chat-completion aria-labelledby="support-chat-completion-title" hidden>
+                    <strong id="support-chat-completion-title">Anh/chị cần hỗ trợ gì thêm không ạ?</strong>
+                    <p>Chọn Không sẽ xóa hội thoại ở cả bạn và đội ngũ hỗ trợ.</p>
+                    <div>
+                        <button type="button" data-support-chat-continue><i class="ri-chat-3-line" aria-hidden="true"></i> Tiếp tục</button>
+                        <button type="button" data-support-chat-end><i class="ri-close-line" aria-hidden="true"></i> Không</button>
+                    </div>
+                </section>
 
                 <form class="landing-support-chat-composer" data-support-chat-composer>
                     <textarea name="message" rows="1" maxlength="2000" placeholder="Nhập nội dung cần hỗ trợ…" aria-label="Nội dung cần hỗ trợ" required></textarea>
@@ -69,10 +78,7 @@ $supportChatConfig = [
                 </form>
 
                 <footer class="landing-support-chat-footer">
-                    <span><i class="ri-shield-check-line" aria-hidden="true"></i> Hội thoại được lưu an toàn</span>
-                    <?php if ($landingIsAuthenticated) : ?>
-                        <a href="#" data-support-ticket-link hidden>Mở trong Console</a>
-                    <?php endif; ?>
+                    <span><i class="ri-delete-bin-line" aria-hidden="true"></i> Tải lại hoặc rời trang sẽ xóa hội thoại.</span>
                 </footer>
             </div>
         </div>

@@ -16,9 +16,9 @@ if (isset($_POST['AddCoupon']) && $data_user['level'] == 'admin') {
     ]);
     if ($isInsert) {
         insert_log($data_user['id'],"Thêm mã giảm giá (".Anti_xss($_POST['code']).") vào hệ thống.");
-        die('<script type="text/javascript">if(!alert("Thêm thành công !")){window.history.back().location.reload();}</script>');
+        vynx_admin_feedback_redirect('Thêm thành công !', 'success');
     } else {
-        die('<script type="text/javascript">if(!alert("Thêm thất bại !")){window.history.back().location.reload();}</script>');
+        vynx_admin_feedback_redirect('Thêm thất bại !', 'error');
     }
 }
 

@@ -175,7 +175,7 @@ if (!function_exists('ticket_reply_avatar_url')) {
                                 </button>
                                 <?php if($ticket['status'] != 'closed'): ?>
                                     <button class="btn btn-danger d-inline-flex align-items-center gap-1 shadow-danger" onclick="adminCloseTicket()">
-                                        <i class="bx bx-x-circle"></i> Đóng Ticket
+                                        <i class="bx bx-x-circle"></i> <?= ($ticket['channel'] ?? '') === 'landing_chat' ? 'Kết thúc hỗ trợ' : 'Đóng Ticket' ?>
                                     </button>
                                 <?php endif; ?>
                             </div>
@@ -246,6 +246,18 @@ const ticketEndpoint = '/model/admin/ticket/action';
 const ticketThread = document.getElementById('ticketThread');
 let lastReplyId = Number(ticketThread?.dataset.lastReplyId || 0);
 let ticketSendInFlight = false;
+let ticketDeleted = false;
+let ticketPolling = null;
+
+function clearDeletedTicket() {
+    ticketDeleted = true;
+    clearInterval(ticketPolling);
+    ticketThread.replaceChildren();
+    ticketThread.textContent = 'Khách đã kết thúc. Nội dung hội thoại đã được xóa.';
+    document.querySelectorAll('#tk_reply, #ticketSendButton, button[onclick="adminCloseTicket()"]').forEach(element => { element.disabled = true; });
+    const badge = document.getElementById('ticketStatusBadge');
+    if (badge) badge.textContent = 'Đã xóa';
+}
 
 function escapeTicketHtml(value) {
     return String(value || '')
@@ -282,7 +294,7 @@ function ticketReplyHtml(reply) {
 }
 
 function appendTicketReply(reply) {
-    if (!ticketThread || !reply || !reply.id || document.querySelector(`[data-reply-id="${Number(reply.id)}"]`)) {
+    if (ticketDeleted || !ticketThread || !reply || !reply.id || document.querySelector(`[data-reply-id="${Number(reply.id)}"]`)) {
         return;
     }
     document.getElementById('ticketEmptyState')?.remove();
@@ -307,13 +319,14 @@ function updateTicketStatus(status) {
 }
 
 function fetchTicketReplies() {
-    if (document.hidden || !ticketThread) return;
+    if (ticketDeleted || document.hidden || !ticketThread) return;
     $.post(ticketEndpoint, {
         action: 'fetch',
         ticket_id: ticketId,
         last_id: lastReplyId,
         csrf_token: csrf_token
     }, function(res) {
+        if (res.deleted) { clearDeletedTicket(); return; }
         if (res.status !== 'success') return;
         const incomingReplies = (res.replies || []).filter(reply => Number(reply.is_admin) === 0);
         (res.replies || []).forEach(appendTicketReply);
@@ -330,7 +343,7 @@ function fetchTicketReplies() {
 
 if (ticketThread) {
     ticketThread.scrollTop = ticketThread.scrollHeight;
-    setInterval(fetchTicketReplies, 5000);
+    ticketPolling = setInterval(fetchTicketReplies, 5000);
 }
 
 function setTicketSending(isSending) {
@@ -338,19 +351,19 @@ function setTicketSending(isSending) {
     const textarea = document.getElementById('tk_reply');
     if (!button) return;
 
-    button.disabled = isSending;
+    button.disabled = isSending || ticketDeleted;
     button.classList.toggle('is-sending', isSending);
     button.innerHTML = isSending
         ? '<span class="ticket-button-spinner" aria-hidden="true"></span><span>Đang gửi...</span>'
         : '<i class="bx bx-send"></i><span>Gửi phản hồi</span>';
 
     if (textarea) {
-        textarea.disabled = isSending;
+        textarea.disabled = isSending || ticketDeleted;
     }
 }
 
 function adminReplyTicket() {
-    if (ticketSendInFlight) return;
+    if (ticketSendInFlight || ticketDeleted) return;
 
     let message = $('#tk_reply').val();
     if(!message) {
@@ -389,8 +402,8 @@ function adminReplyTicket() {
 
 function adminCloseTicket() {
     Swal.fire({
-        title: 'Đóng Ticket hỗ trợ?',
-        text: 'Bạn chắc chắn muốn đóng cuộc hội thoại này?',
+        title: <?= json_encode(($ticket['channel'] ?? '') === 'landing_chat' ? 'Kết thúc hỗ trợ?' : 'Đóng Ticket hỗ trợ?', JSON_UNESCAPED_UNICODE) ?>,
+        text: <?= json_encode(($ticket['channel'] ?? '') === 'landing_chat' ? 'Khách sẽ chọn Tiếp tục hoặc Không. Chọn Không sẽ xóa nội dung ở cả hai phía.' : 'Bạn chắc chắn muốn đóng cuộc hội thoại này?', JSON_UNESCAPED_UNICODE) ?>,
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#3085d6',

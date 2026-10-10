@@ -293,6 +293,62 @@ body.vynx-landing-page svg {
     animation: landingHeaderLineSweep 8s ease-in-out infinite;
 }
 
+.landing-utility-bar {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    color: var(--landing-muted-foreground);
+    background: color-mix(in srgb, var(--landing-muted) 72%, var(--landing-background));
+    border-bottom: 1px solid var(--landing-border);
+}
+
+.landing-utility-inner {
+    display: flex;
+    min-height: 32px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    font-size: 0.72rem;
+    line-height: 1.3;
+}
+
+.landing-live-clock,
+.landing-utility-location {
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+    gap: 6px;
+    color: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.landing-live-clock i,
+.landing-utility-location i {
+    flex: 0 0 auto;
+    color: var(--landing-primary);
+    font-size: 0.82rem;
+}
+
+.landing-utility-location {
+    transition: color 160ms ease;
+}
+
+.landing-utility-location span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.landing-utility-location:hover,
+.landing-utility-location:focus-visible {
+    color: var(--landing-foreground);
+}
+
+.landing-utility-location:focus-visible {
+    outline: 2px solid var(--landing-primary);
+    outline-offset: 3px;
+}
+
 .landing-header-inner {
     position: relative;
     z-index: 1;
@@ -2566,6 +2622,14 @@ body.vynx-landing-page svg {
 }
 
 @media (max-width: 900px) {
+    .landing-utility-inner {
+        gap: 12px;
+    }
+
+    .landing-utility-location {
+        max-width: 48%;
+    }
+
     .landing-header-inner {
         min-height: 64px;
     }
@@ -3287,6 +3351,20 @@ body.vynx-landing-page svg {
 }
 
 @media (max-width: 430px) {
+    .landing-utility-inner {
+        min-height: 30px;
+        font-size: 0.68rem;
+    }
+
+    .landing-live-clock [data-landing-date],
+    .landing-clock-separator {
+        display: none;
+    }
+
+    .landing-utility-location {
+        max-width: 62%;
+    }
+
     .landing-header-actions:not(.is-authenticated) .landing-header-login {
         display: none;
     }

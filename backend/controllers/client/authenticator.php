@@ -52,8 +52,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             die(JsonMsg('error', 'Vui lòng đăng nhập !'));
         }
         $token = Anti_xss(($_POST['token']));
-        if (!$getUser = $db->get_row(" SELECT * FROM `users` WHERE `token` = '" . $token . "' AND `banned` = '0' ")) {
+        if (!$getUser = $db->get_row_safe('SELECT * FROM `users` WHERE `token` = ? AND `banned` = 0 LIMIT 1', [$token])) {
             die(JsonMsg('error', 'Vui lòng đăng nhập!'));
+        }
+        $pending = $_SESSION['pending_2fa'] ?? null;
+        if (!is_array($pending) || (int)($pending['user_id'] ?? 0) !== (int)$getUser['id'] || time() - (int)($pending['created_at'] ?? 0) > 300) {
+            unset($_SESSION['pending_2fa']);
+            die(JsonMsg('error', 'Phiên xác minh đã hết hạn, vui lòng đăng nhập lại'));
         }
         if (empty($_POST['secret'])) {
             die(JsonMsg('error', 'Vui lòng nhập mã xác minh!'));
@@ -68,7 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $db->update("users", array(
             'login_attempts' => 0,
         ), " `id` = '" . $getUser['id'] . "' ");
-        $session->send($getUser['username']);
+        vynx_establish_authenticated_session($db, $getUser, 'password-2fa', !empty($pending['remember']));
         die(json_encode([
             'status' => 'success',
             'msg' => 'Đăng nhập thành công',

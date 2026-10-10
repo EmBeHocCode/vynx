@@ -9,7 +9,7 @@ if (isset($_POST['SaveSettings']) && $data_user['level'] == 'admin') {
             'value' => Anti_xss($value)
         ), " `key` = '$key' ");
     }
-    die('<script type="text/javascript">if(!alert("Lưu thành công !")){window.history.back().location.reload();}</script>');
+    vynx_admin_feedback_redirect('Lưu thành công !', 'success');
 }
 ?>
 <div class="main-content app-content">

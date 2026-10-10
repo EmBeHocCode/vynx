@@ -221,20 +221,22 @@ function insetLog($user_id, $reason)
 function sendCSM($mail_nhan, $ten_nhan, $chu_de, $noi_dung, $bcc = '', $path = '')
 {
     global $db;
-    if ($db->site('pass_email_smtp') != '') {
+    $smtp = vynx_smtp_config($db);
+    if ($smtp['enabled'] && $smtp['username'] !== '' && $smtp['password'] !== '') {
         $mail = new PHPMailer();
         $mail->SMTPDebug = 0;
         $mail->Debugoutput = "html";
         $mail->isSMTP();
-        $mail->Host = 'smtp.gmail.com';
+        $mail->Host = $smtp['host'];
         $mail->SMTPAuth = true;
-        $mail->Username = $db->site('email_smtp');
-        $mail->Password = $db->site('pass_email_smtp');
-        $mail->SMTPSecure = 'tls';
-        $mail->Port = 587;
+        $mail->Username = $smtp['username'];
+        $mail->Password = $smtp['password'];
+        $mail->SMTPSecure = $smtp['encryption'];
+        $mail->SMTPAutoTLS = $smtp['encryption'] !== '';
+        $mail->Port = $smtp['port'];
         $mail->setFrom($db->site('email_smtp'), $bcc);
         $mail->addAddress($mail_nhan, $ten_nhan);
-        $mail->addAttachment($path);
+        if ($path !== '') $mail->addAttachment($path);
         $mail->addReplyTo($db->site('email_smtp'), $bcc);
         $mail->isHTML(true);
         $mail->Subject = $chu_de;
@@ -243,7 +245,7 @@ function sendCSM($mail_nhan, $ten_nhan, $chu_de, $noi_dung, $bcc = '', $path = '
         $send = $mail->send();
         return $send;
     }
-    return 'Chưa cấu hình SMTP';
+    return false;
 }
 function uploadAndSaveOption($inputName, $optionKey) {
     global $db;

@@ -14,8 +14,8 @@ if (!@$user) {
 $title = "Lịch sử Cloud VPS - " . $db->site('title');
 require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.php');
 
-$limit = isset($_GET['limit']) ? (int)Anti_xss($_GET['limit']) : 15;
-$page = isset($_GET['page']) ? (int)Anti_xss($_GET['page']) : 1;
+$limit = isset($_GET['limit']) && in_array((int)$_GET['limit'], [10, 15, 20, 50, 100], true) ? (int)$_GET['limit'] : 15;
+$page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
 $from = ($page - 1) * $limit;
 
 $status = isset($_GET['status']) ? Anti_xss($_GET['status']) : '';
@@ -224,6 +224,7 @@ if (isset($pkg_data['error']) && $pkg_data['error'] == 0 && isset($pkg_data['dat
                                             <div class="d-flex align-items-center">
                                                 <div class="service-icon-box"><i class="bx bx-cloud"></i></div>
                                                 <div class="fw-bold text-dark"><?= htmlspecialchars($pkg_name) ?></div>
+                                                <?php if (($vps['provider'] ?? 'live') === 'demo'): ?><small class="text-warning ms-2">VPS mô phỏng · Không có máy chủ thật</small><?php endif; ?>
                                             </div>
                                         </td>
                                         <td><div class="badge bg-light text-dark border"><i class="bx bx-layer me-1"></i><?= htmlspecialchars($os_name) ?></div></td>

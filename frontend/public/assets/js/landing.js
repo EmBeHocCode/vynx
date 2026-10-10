@@ -9,11 +9,46 @@
     var accountMenu = document.querySelector('[data-landing-account-menu]');
     var accountToggle = document.querySelector('[data-landing-account-toggle]');
     var accountDropdown = document.querySelector('[data-landing-account-dropdown]');
+    var liveClock = document.querySelector('[data-landing-clock]');
+    var liveClockDate = liveClock ? liveClock.querySelector('[data-landing-date]') : null;
+    var liveClockTime = liveClock ? liveClock.querySelector('[data-landing-time]') : null;
     var zaloOpenButtons = document.querySelectorAll('[data-zalo-open]');
     var zaloModal = document.querySelector('[data-zalo-modal]');
     var zaloCloseButtons = document.querySelectorAll('[data-zalo-close]');
     var storageKey = 'vynx-theme';
     var storedTheme = null;
+
+    function initLiveClock() {
+        if (!liveClock || !liveClockDate || !liveClockTime || !window.Intl) return;
+
+        var dateFormatter = new Intl.DateTimeFormat('vi-VN', {
+            weekday: 'long',
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            timeZone: 'Asia/Ho_Chi_Minh'
+        });
+        var timeFormatter = new Intl.DateTimeFormat('vi-VN', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hourCycle: 'h23',
+            timeZone: 'Asia/Ho_Chi_Minh'
+        });
+
+        function updateClock() {
+            var now = new Date();
+            var formattedDate = dateFormatter.format(now);
+            liveClockDate.textContent = formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1);
+            liveClockTime.textContent = timeFormatter.format(now);
+            liveClock.dateTime = now.toISOString();
+        }
+
+        updateClock();
+        window.setInterval(updateClock, 1000);
+    }
+
+    initLiveClock();
 
     try {
         storedTheme = localStorage.getItem(storageKey) || localStorage.getItem('vynx-landing-theme');

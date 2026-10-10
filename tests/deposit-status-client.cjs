@@ -189,4 +189,18 @@ function setup() {
     assert.equal(slowImage.element('qrImage').src, undefined);
     assert.equal([...slowImage.timers.values()].some(task => task.delay === 5000), true);
     console.log('PASS: broken/slow QR never starts a countdown or displays an empty code; polling remains active');
+
+    for (const [name, configure] of [
+        ['configured minimum', s => { s.element('amountInput').min = '20000'; }],
+        ['configured maximum', s => { s.element('amountInput').max = '5000'; }],
+        ['disabled bank deposits', s => { s.select.disabled = true; }]
+    ]) {
+        const blocked = setup();
+        configure(blocked);
+        await blocked.generate();
+        assert.equal(blocked.requests.length, 0);
+        assert.equal(blocked.popups[0].icon, 'error');
+        assert.equal(blocked.element('qrImage').src, undefined);
+        console.log('PASS: ' + name + ' blocks new QR without a request');
+    }
 })().catch(error => { console.error(error); process.exitCode = 1; });

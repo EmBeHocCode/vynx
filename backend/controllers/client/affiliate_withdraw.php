@@ -45,6 +45,18 @@ if ($isPlus) {
     
     // Ghi log người dùng
     insert_log($data_user['id'], "Rút " . format_cash($ref_money) . "đ hoa hồng về ví chính");
+    try {
+        sendMessAdmin(vynx_telegram_template($db, 'noti_affiliate_withdraw', [
+            'domain' => DOMAIN,
+            'username' => $data_user['username'],
+            'action' => 'Chuyển hoa hồng về ví chính',
+            'amount' => format_cash($ref_money),
+            'ip' => $_SERVER['REMOTE_ADDR'] ?? '',
+            'time' => gettime(),
+        ]));
+    } catch (Throwable $error) {
+        error_log('Affiliate notification failed: ' . get_class($error));
+    }
     
     die(JsonMsg('success', 'Bạn đã rút thành công ' . format_cash($ref_money) . 'đ hoa hồng vào Số dư chính!'));
 } else {

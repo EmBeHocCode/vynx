@@ -6,6 +6,7 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
 require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/submission_guard.php';
+require_once $__vynxRoot . '/backend/services/support_chat_lifecycle.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     die(JsonMsg('error', 'Invalid request method'));
@@ -122,6 +123,28 @@ if ($action == 'create') {
         die(JsonMsg('error', 'Ticket không tồn tại!'));
     }
 
+    if (($ticket['channel'] ?? '') === 'landing_chat') {
+        try {
+            $result = support_chat_ticket_write($db, $ticket_id, function ($db, $locked) use ($ticket_id, $data_user, $message) {
+                if ((int)$locked['user_id'] !== (int)$data_user['id'] || $locked['status'] === 'closed') throw new DomainException('Hội thoại đã đóng hoặc bạn không có quyền phản hồi.');
+                if (mb_strlen($message) > 2000) throw new DomainException('Tin nhắn tối đa 2.000 ký tự.');
+                if (submission_guard_is_duplicate('ticket:reply:' . (int)$data_user['id'] . ':' . $ticket_id, ['message' => $message])) throw new DomainException('Tin nhắn này vừa được gửi.');
+                $db->insert_safe('tbl_ticket_replies', ['ticket_id' => $ticket_id, 'user_id' => (int)$data_user['id'], 'message' => $message, 'is_admin' => 0, 'created_at' => date('Y-m-d H:i:s')]);
+                $replyId = (int)$db->get_id_insert();
+                $db->update_safe('tbl_tickets', ['status' => 'open', 'updated_at' => date('Y-m-d H:i:s')], '`id` = ?', [$ticket_id]);
+                notification_create_for_admins($db, 'ticket_message', 'Tin nhắn hỗ trợ #' . $ticket_id, ($data_user['name'] ?: $data_user['username']) . ': ' . notification_excerpt($message, 120), 'ticket', $ticket_id, (int)$data_user['id']);
+                $reply = $db->get_row_safe('SELECT r.*, u.username, u.name, u.avatar, u.level, t.guest_name FROM `tbl_ticket_replies` r INNER JOIN `tbl_tickets` t ON t.id = r.ticket_id LEFT JOIN `users` u ON u.id = r.user_id WHERE r.id = ?', [$replyId]);
+                return ['reply' => $reply ? ticket_reply_payload($reply) : null, 'ticket_status' => 'open'];
+            });
+            ticket_json_response('success', 'Đã gửi phản hồi.', $result);
+        } catch (DomainException $exception) {
+            ticket_json_response('error', $exception->getMessage());
+        } catch (Throwable $exception) {
+            error_log('Support client write failed: ' . get_class($exception));
+            ticket_json_response('error', 'Không thể cập nhật hội thoại.');
+        }
+    }
+
     if ($ticket['status'] == 'closed') {
         die(JsonMsg('error', 'Ticket này đã bị đóng!'));
     }
@@ -172,7 +195,7 @@ if ($action == 'create') {
 
     $ticket = $db->get_row("SELECT * FROM `tbl_tickets` WHERE `id` = '$ticket_id' AND `user_id` = '{$data_user['id']}'");
     if (!$ticket) {
-        die(JsonMsg('error', 'Ticket không tồn tại!'));
+        ticket_json_response('success', 'Hội thoại không còn khả dụng.', ['deleted' => true, 'replies' => []]);
     }
 
     $incoming_notification_id = (int)($db->get_row_safe(

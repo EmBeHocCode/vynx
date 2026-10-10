@@ -20,6 +20,10 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
     <div class="pc-content">
         <main class="vynx-home">
 
+        <?php if ((string)$db->site('notice_home') !== ''): ?>
+        <div class="vynx-admin-content mb-4" data-admin-content="notice_home"><?= $db->site('notice_home') ?></div>
+        <?php endif; ?>
+
         <section class="card welcome-banner vynx-hero" aria-labelledby="vynx-hero-title">
             <div class="card-body">
                 <div class="row align-items-center g-0">
@@ -43,7 +47,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                 <a href="#service-packages" class="btn btn-primary">
                                     Xem bảng giá <i class="ri-arrow-down-line" aria-hidden="true"></i>
                                 </a>
-                                <a href="https://dichvudark.com" class="btn btn-outline-light" target="_blank">
+                                <a href="<?= htmlspecialchars(trim((string)$db->site('telegram')) ?: vynx_url('/customer/ticket'), ENT_QUOTES, 'UTF-8') ?>" class="btn btn-outline-light" target="_blank" rel="noopener noreferrer">
                                     <i class="ri-customer-service-line" aria-hidden="true"></i> Tư vấn ngay
                                 </a>
                             </div>
@@ -160,6 +164,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                 </div>
                                 <div class="plan-info">
                                     <div class="vps-name"><?= htmlspecialchars(strtoupper($vps['name'])) ?></div>
+                                    <?php if (($vps['provider'] ?? 'live') === 'demo'): ?><small class="text-warning">VPS mô phỏng · Thanh toán bằng số dư ví</small><?php endif; ?>
                                     <div class="vps-price"><?= format_cash($price_sell) ?> <span class="vps-price-period">VNĐ/tháng</span></div>
                                 </div>
                             </div>
@@ -202,23 +207,27 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
 </div>
 
 
-<?php if ($db->site('popup_home')): ?>
+<?php
+$homePopupContent = (string)$db->site('popup_home');
+$homePopupVersion = substr(hash('sha256', $homePopupContent), 0, 16);
+if ($homePopupContent !== ''):
+?>
 <div class="modal fade" id="homePopupModal" tabindex="-1" aria-labelledby="homePopupLabel" aria-hidden="true" data-bs-backdrop="static" data-vynx-feedback="info">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header border-0">
                 <h5 class="modal-title" id="homePopupLabel">
                     <i class="ri-notification-3-line me-2"></i>Thông báo
                 </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn btn-icon btn-outline-secondary" data-bs-dismiss="modal" aria-label="Đóng thông báo"><i class="ri-close-line" aria-hidden="true"></i></button>
             </div>
             <div class="modal-body">
-                <div class="popup-content">
-                    <?= $db->site('popup_home') ?>
+                <div class="popup-content vynx-admin-content" data-admin-content="popup_home">
+                    <?= $homePopupContent ?>
                 </div>
             </div>
             <div class="modal-footer border-0">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
                     <i class="ri-close-line me-1"></i>Đóng
                 </button>
             </div>
@@ -228,46 +237,18 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-    if (!sessionStorage.getItem('homePopupShown')) {
+    const popupStorageKey = <?= json_encode('homePopupShown:' . $homePopupVersion, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+    if (!sessionStorage.getItem(popupStorageKey)) {
         const popupModal = new bootstrap.Modal(document.getElementById('homePopupModal'));
         popupModal.show();
         
         document.getElementById('homePopupModal').addEventListener('hidden.bs.modal', function () {
-            sessionStorage.setItem('homePopupShown', 'true');
+            sessionStorage.setItem(popupStorageKey, 'true');
         });
     }
 });
 </script>
 
-<style>
-.popup-content {
-    padding: 1rem;
-    line-height: 1.6;
-}
-.popup-content img {
-    max-width: 100%;
-    height: auto;
-    border-radius: 8px;
-    margin: 1rem 0;
-}
-.popup-content h1, 
-.popup-content h2, 
-.popup-content h3 {
-    color: #04a9f5;
-    margin-top: 1.5rem;
-    margin-bottom: 1rem;
-}
-.popup-content ul {
-    padding-left: 1.5rem;
-}
-.popup-content a {
-    color: #04a9f5;
-    text-decoration: none;
-}
-.popup-content a:hover {
-    text-decoration: underline;
-}
-</style>
 <?php endif; ?>
 
 <!-- JavaScript cho tab switch -->

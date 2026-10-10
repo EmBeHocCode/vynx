@@ -12,9 +12,9 @@ if (isset($_POST["submit"]) && $data_user['level'] == "admin") {
     ]);
     if ($isInsert) {
         insert_log($data_user['id'], "Thêm máy chủ WHM (" . Anti_xss($_POST["ip"]) . ").");
-        die('<script type="text/javascript">if(!alert("Thêm thành công")){window.history.back().location.reload();}</script>');
+        vynx_admin_feedback_redirect('Thêm thành công', 'success');
     }
-    die('<script type="text/javascript">if(!alert("Thêm thất bại")){window.history.back().location.reload();}</script>');
+    vynx_admin_feedback_redirect('Thêm thất bại', 'error');
 }
 
 if (isset($_GET["limit"])) {

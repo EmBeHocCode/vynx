@@ -17,9 +17,9 @@ if (isset($_POST['btnSaveOption']) && $data_user['level'] == 'admin') {
         'value'         => json_encode($prices)
     ), " `key` = 'list_price_bank' ");
     if ($isUpdate) {
-        die('<script type="text/javascript">if(!alert("Lưu thành công !")){window.history.back().location.reload();}</script>');
+        vynx_admin_feedback_redirect('Lưu thành công !', 'success');
     } else {
-        die('<script type="text/javascript">if(!alert("Lưu thất bại!")){window.history.back().location.reload();}</script>');
+        vynx_admin_feedback_redirect('Lưu thất bại!', 'error');
     }
 }
 ?>

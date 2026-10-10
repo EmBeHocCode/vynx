@@ -11,7 +11,7 @@
             <ul class="pc-navbar">
                 <li class="pc-item pc-caption"><label>TỔNG QUAN</label></li>
                 <li class="pc-item">
-                    <a href="/" class="pc-link">
+                    <a href="/home" class="pc-link">
                         <span class="pc-micon"><i class="ri-home-5-line"></i></span>
                         <span class="pc-mtext">Trang Chủ</span>
                     </a>
@@ -25,7 +25,7 @@
                     </a>
                 </li>
                 <li class="pc-item">
-                    <a href="/vps" class="pc-link">
+                    <a href="/home?tab=vps" class="pc-link">
                         <span class="pc-micon"><i class="ri-cloud-line"></i></span>
                         <span class="pc-mtext">Cloud VPS</span>
                     </a>
@@ -43,12 +43,6 @@
                     <a href="/customer/history/vps" class="pc-link">
                         <span class="pc-micon"><i class="ri-cloud-line"></i></span>
                         <span class="pc-mtext">Cloud VPS đã mua</span>
-                    </a>
-                </li>
-                <li class="pc-item">
-                    <a href="/customer/history/vps/platinum" class="pc-link">
-                        <span class="pc-micon"><i class="ri-cloud-line"></i></span>
-                        <span class="pc-mtext">VPS Platinum đã mua</span>
                     </a>
                 </li>
                 <li class="pc-item">
@@ -101,9 +95,9 @@
                 <?php endif; ?>
 
                 <li class="pc-item">
-                    <a href="/tin-tuc" class="pc-link">
+                    <a href="/forum" class="pc-link">
                         <span class="pc-micon"><i class="ri-news-line"></i></span>
-                        <span class="pc-mtext">Tin tức</span>
+                        <span class="pc-mtext">Diễn đàn</span>
                     </a>
                 </li>
 
@@ -116,7 +110,7 @@
                     </a>
                 </li>
                 <li class="pc-item">
-                    <a href="https://t.me/" target="_blank" class="pc-link">
+                    <a href="<?= htmlspecialchars(trim((string)$db->site('telegram')) ?: vynx_url('/customer/ticket'), ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="pc-link">
                         <span class="pc-micon"><i class="ri-customer-service-2-line"></i></span>
                         <span class="pc-mtext">Hỗ trợ nhanh</span>
                     </a>

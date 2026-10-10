@@ -24,3 +24,23 @@ function sepay_payment_user_id(array $payload, string $prefix): int
     }
     return 0;
 }
+
+function sepay_transaction_identity(array $payload): string
+{
+    foreach (['referenceCode', 'id'] as $field) {
+        $value = $payload[$field] ?? '';
+        if (!is_string($value) && !is_int($value)) {
+            throw new InvalidArgumentException('Invalid transaction identifier');
+        }
+        $value = trim((string)$value);
+        if ($value === '') {
+            continue;
+        }
+        // Reject rather than truncate, strip characters, or generate a random retry key.
+        if (!preg_match('/^[A-Za-z0-9_.:-]{1,249}$/D', $value)) {
+            throw new InvalidArgumentException('Invalid transaction identifier');
+        }
+        return 'SEPAY-' . $value;
+    }
+    throw new InvalidArgumentException('Missing transaction identifier');
+}

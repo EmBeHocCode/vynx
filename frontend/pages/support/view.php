@@ -144,6 +144,17 @@ const ticketThread = document.getElementById('ticketThread');
 let lastReplyId = Number(ticketThread?.dataset.lastReplyId || 0);
 let ticketSendInFlight = false;
 let ticketPolling = null;
+let ticketDeleted = false;
+
+function clearDeletedTicket() {
+    ticketDeleted = true;
+    clearInterval(ticketPolling);
+    ticketThread.replaceChildren();
+    ticketThread.textContent = 'Hội thoại đã kết thúc và được xóa.';
+    document.getElementById('ticketReplyBox')?.remove();
+    const badge = document.getElementById('ticketStatusBadge');
+    if (badge) badge.textContent = 'Đã xóa';
+}
 
 function escapeTicketHtml(value) {
     return String(value || '')
@@ -180,7 +191,7 @@ function ticketReplyHtml(reply) {
 }
 
 function appendTicketReply(reply) {
-    if (!ticketThread || !reply || !reply.id || document.querySelector(`[data-reply-id="${Number(reply.id)}"]`)) {
+    if (ticketDeleted || !ticketThread || !reply || !reply.id || document.querySelector(`[data-reply-id="${Number(reply.id)}"]`)) {
         return;
     }
     ticketThread.insertAdjacentHTML('beforeend', ticketReplyHtml(reply));
@@ -208,13 +219,14 @@ function updateTicketStatus(status) {
 }
 
 function fetchTicketReplies() {
-    if (document.hidden || !ticketThread) return;
+    if (ticketDeleted || document.hidden || !ticketThread) return;
     $.post(ticketEndpoint, {
         action: 'fetch',
         ticket_id: ticketId,
         last_id: lastReplyId,
         csrf_token: csrf_token
     }, function(res) {
+        if (res.deleted) { clearDeletedTicket(); return; }
         if (res.status !== 'success') return;
         const incomingReplies = (res.replies || []).filter(reply => Number(reply.is_admin) === 1);
         (res.replies || []).forEach(appendTicketReply);
@@ -251,7 +263,7 @@ function setTicketSending(isSending) {
 }
 
 function replyTicket() {
-    if (ticketSendInFlight) return;
+    if (ticketSendInFlight || ticketDeleted) return;
 
     let message = $('#tk_reply').val();
     if(!message) {

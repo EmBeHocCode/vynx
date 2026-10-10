@@ -1,0 +1,79 @@
+<?php
+$root = realpath((string)getenv('VYNX_HTTP_TEST_ROOT'));
+$source = realpath((string)getenv('VYNX_HTTP_TEST_SOURCE'));
+if (!$root || !$source || !preg_match('/^vynx-http-[a-f0-9]{16}$/D', basename($root))) {
+    http_response_code(500);
+    exit('Invalid test root');
+}
+$_SERVER['DOCUMENT_ROOT'] = $root;
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+if ($path === '/__health') { header('Content-Type: text/plain'); exit('checkout-fixture'); }
+if ($path === '/__control' && ($_SERVER['HTTP_X_VYNX_TEST_CONTROL'] ?? '') === 'fixture') {
+    if (($_POST['action'] ?? '') === 'seed-reconciliation') {
+        require $root . '/backend/bootstrap/init.php';
+        require $root . '/backend/services/vps_checkout.php';
+        $payload = ['package_id'=>900001,'os_id'=>1,'cpu'=>0,'ram'=>0,'disk'=>0];
+        $key = 'browser-reconciliation-' . bin2hex(random_bytes(6));
+        vps_checkout_prepare($db, $key, 7, 1000, 'Đơn đối soát thử nghiệm', 'buy', 0, operation_payload_hash($payload), [
+            'version'=>1,'provider'=>'demo','payload'=>$payload,'start_date'=>time(),'end_date'=>time()+30*86400,
+        ]);
+        $db->query_safe("UPDATE vps_checkout SET status='review', updated_at=DATE_SUB(NOW(), INTERVAL 3 MINUTE) WHERE operation_key=?", [$key]);
+        header('Content-Type: application/json'); echo json_encode(['status'=>'success']); exit;
+    }
+    require $root . '/config.php';
+    $connection = new mysqli('localhost', username, password, database);
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $scenario = (string)($_POST['scenario'] ?? '');
+        if (!in_array($scenario, ['success', 'rejected', 'timeout'], true)) { http_response_code(400); exit; }
+        $statement = $connection->prepare("UPDATE options SET value = ? WHERE `key` = 'fixture_scenario'");
+        $statement->bind_param('s', $scenario); $statement->execute();
+    }
+    $state = ['money' => (int)$connection->query('SELECT money FROM users WHERE id=9')->fetch_row()[0],
+        'calls' => (int)$connection->query('SELECT COUNT(*) FROM test_provider_calls WHERE user_id=9')->fetch_row()[0],
+        'services' => $connection->query('SELECT id, cpu, ram, disk, end_date, ip_address FROM tbl_cloudvps WHERE user_id=9')->fetch_all(MYSQLI_ASSOC),
+        'invoices' => $connection->query('SELECT amount, status FROM tbl_invoices WHERE user_id=9 ORDER BY id')->fetch_all(MYSQLI_ASSOC),
+        'operations' => $connection->query('SELECT status FROM vps_checkout WHERE user_id=9 ORDER BY created_at')->fetch_all(MYSQLI_ASSOC)];
+    header('Content-Type: application/json; charset=UTF-8'); echo json_encode($state); exit;
+}
+if (str_starts_with($path, '/assets/')) {
+    $assets = realpath($source . '/frontend/public/assets');
+    $file = realpath($source . '/frontend/public' . rawurldecode($path));
+    if ($file && str_starts_with(str_replace('\\', '/', $file), str_replace('\\', '/', $assets) . '/') && is_file($file) && strtolower(pathinfo($file, PATHINFO_EXTENSION)) !== 'php') {
+        $types = ['css' => 'text/css', 'js' => 'application/javascript', 'svg' => 'image/svg+xml', 'png' => 'image/png', 'woff2' => 'font/woff2'];
+        header('Content-Type: ' . ($types[strtolower(pathinfo($file, PATHINFO_EXTENSION))] ?? mime_content_type($file)));
+        readfile($file);
+        exit;
+    }
+}
+$routes = [
+    '/login' => '/frontend/pages/auth/login.php',
+    '/model/login' => '/backend/controllers/client/login.php',
+    '/vps' => '/frontend/pages/vps/index.php',
+    '/customer/history/vps' => '/frontend/pages/vps/history.php',
+    '/model/order/vps' => '/backend/controllers/client/buyvps.php',
+    '/model/renew/vps' => '/backend/controllers/client/renewvps.php',
+    '/model/upgrade/vps' => '/backend/controllers/client/upgradevps.php',
+    '/model/action/vps' => '/backend/controllers/client/actionvps.php',
+    '/model/admin/action/vps' => '/backend/controllers/admin/actionvps.php',
+    '/cpanel/vps/config' => '/frontend/pages/admin/vps/config.php',
+    '/cpanel/settings' => '/frontend/pages/admin/system/settings.php',
+    '/cpanel/vps/reconciliation' => '/frontend/pages/admin/vps/reconciliation.php',
+    '/model/admin/vps/reconcile' => '/backend/controllers/admin/vps_reconcile.php',
+    '/model/notifications' => '/backend/controllers/client/notifications.php',
+    '/model/legal/accept' => '/backend/controllers/client/legal_acceptance.php',
+    '/policies/consent' => '/frontend/pages/legal/consent.php',
+];
+if ($path === '/home') {
+    require $root . '/config.php';
+    $connection = new mysqli('localhost', username, password, database);
+    $mode = $connection->query("SELECT value FROM options WHERE `key`='vps_provider_mode' LIMIT 1")->fetch_row()[0] ?? 'live';
+    header('Location: /vps?package=' . ($mode === 'demo' ? '900001' : '1')); exit;
+}
+if (preg_match('~^/customer/history/vps/dashboard/(\d+)$~D', $path, $match)) {
+    $_GET['id'] = $match[1];
+    require $root . '/frontend/pages/vps/dashboard.php';
+    exit;
+}
+if (isset($routes[$path])) { require $root . $routes[$path]; exit; }
+http_response_code(404);
+echo 'Route unavailable in isolated checkout test';

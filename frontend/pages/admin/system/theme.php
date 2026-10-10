@@ -17,7 +17,7 @@ if (isset($_POST['btnSaveOption']) && $data_user['level'] == 'admin') {
     $message = empty($uploadErrors)
         ? 'Lưu thành công !'
         : 'Có ảnh chưa lưu được. Vui lòng chọn file JPG, PNG, GIF, WEBP, SVG hoặc ICO.';
-    die('<script type="text/javascript">if(!alert(' . json_encode($message) . ')){window.history.back().location.reload();}</script>');
+    vynx_admin_feedback_redirect($message, empty($uploadErrors) ? 'success' : 'warning');
 }
 ?>
 

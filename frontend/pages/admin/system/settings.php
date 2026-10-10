@@ -3,23 +3,28 @@ $title = "Cấu hình hệ thống";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
 
-if (isset($_POST['SaveSettings']) && $data_user['level'] == 'admin') {
-    foreach ($_POST as $key => $value) {
-        if ($key == 'SaveSettings') continue;
-        $option = $db->get_row_safe("SELECT * FROM `options` WHERE `key` = ?", [$key]);
-        if ($option) {
-            $db->update_safe("options", [
-                'value' => $value
-            ], " `key` = ? ", [$key]);
-        } else {
-            $db->insert("options", [
-                'key' => $key,
-                'value' => $value
-            ]);
-        }
+$settingsFailed = false;
+$isSettingsSave = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST'
+    && ($_POST['settings_action'] ?? '') === 'save';
+if ($isSettingsSave) {
+    try {
+        vynx_settings_save($db, $_POST, (string)($data_user['level'] ?? ''), (string)($_SESSION['csrf_token'] ?? ''));
+        vynx_admin_feedback_redirect('Lưu thành công!', 'success', '/cpanel/settings?tab=' . urlencode((string)$_POST['settings_group']));
+    } catch (Throwable $error) {
+        $settingsFailed = true;
+        $settingsMessage = $error instanceof InvalidArgumentException ? $error->getMessage() : 'Không thể lưu cài đặt. Vui lòng thử lại hoặc liên hệ hỗ trợ.';
+        error_log('Settings save failed: ' . get_class($error) . ' code ' . $error->getCode() . ' at ' . basename($error->getFile()) . ':' . $error->getLine());
     }
-    die('<script type="text/javascript">if(!alert("Lưu thành công !")){window.history.back().location.reload();}</script>');
+    vynx_admin_feedback_queue($settingsMessage, 'error');
 }
+$requestedGroup = $_POST['settings_group'] ?? $_GET['tab'] ?? 'general';
+$settingsGroup = is_string($requestedGroup) && isset(vynx_settings_groups()[$requestedGroup]) ? $requestedGroup : 'general';
+$settingsValue = static function (string $key, string $fallback = '') use ($db, $settingsFailed, $settingsGroup): string {
+    return vynx_settings_form_value($db, $settingsFailed ? $_POST : [], $settingsGroup, $key, $fallback);
+};
+$settingsField = static function (string $key, string $fallback = '') use ($settingsValue): string {
+    return htmlspecialchars($settingsValue($key, $fallback), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+};
 ?>
 
 <style>
@@ -138,19 +143,19 @@ if (isset($_POST['SaveSettings']) && $data_user['level'] == 'admin') {
                 <div class="card custom-card">
                     <div class="card-body p-3">
                         <nav class="nav nav-tabs flex-column settings-nav border-0" role="tablist">
-                            <a class="nav-link active" data-bs-toggle="tab" role="tab" href="#cai-dat-chung" aria-selected="true">
+                            <a class="nav-link <?= $settingsGroup === 'general' ? 'active' : '' ?>" data-bs-toggle="tab" role="tab" href="#cai-dat-chung" aria-selected="<?= $settingsGroup === 'general' ? 'true' : 'false' ?>">
                                 <div class="d-flex align-items-center gap-2">
                                     <i class="bx bx-globe"></i>
                                     <span>Cài đặt chung</span>
                                 </div>
                             </a>
-                            <a class="nav-link" data-bs-toggle="tab" role="tab" href="#ket-noi" aria-selected="false">
+                            <a class="nav-link <?= $settingsGroup === 'connections' ? 'active' : '' ?>" data-bs-toggle="tab" role="tab" href="#ket-noi" aria-selected="<?= $settingsGroup === 'connections' ? 'true' : 'false' ?>">
                                 <div class="d-flex align-items-center gap-2">
                                     <i class="bx bx-plug"></i>
                                     <span>Kết nối & API</span>
                                 </div>
                             </a>
-                            <a class="nav-link" data-bs-toggle="tab" role="tab" href="#telegram-template" aria-selected="false">
+                            <a class="nav-link <?= $settingsGroup === 'templates' ? 'active' : '' ?>" data-bs-toggle="tab" role="tab" href="#telegram-template" aria-selected="<?= $settingsGroup === 'templates' ? 'true' : 'false' ?>">
                                 <div class="d-flex align-items-center gap-2">
                                     <i class="bx bxl-telegram"></i>
                                     <span>Telegram Templates</span>
@@ -165,8 +170,11 @@ if (isset($_POST['SaveSettings']) && $data_user['level'] == 'admin') {
             <div class="col-xl-9 col-lg-8">
                 <div class="tab-content border-0 p-0 m-0">
                     <!-- CÀI ĐẶT CHUNG -->
-                    <div class="tab-pane fade show active" id="cai-dat-chung" role="tabpanel">
+                    <div class="tab-pane fade <?= $settingsGroup === 'general' ? 'show active' : '' ?>" id="cai-dat-chung" role="tabpanel">
                         <form action="" method="POST">
+                            <input type="hidden" name="settings_group" value="general">
+                            <input type="hidden" name="settings_action" value="save">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
                             <!-- Card: Thông tin Website -->
                             <div class="settings-card">
                                 <div class="settings-card-header">
@@ -177,27 +185,27 @@ if (isset($_POST['SaveSettings']) && $data_user['level'] == 'admin') {
                                     <div class="row">
                                         <div class="col-md-6 form-group-custom">
                                             <label>Tiêu đề trang (Title)</label>
-                                            <input type="text" name="title" value="<?=$db->site('title')?>" class="form-control" placeholder="Nhập tiêu đề website">
+                                            <input type="text" name="title" value="<?=$settingsField('title')?>" class="form-control" placeholder="Nhập tiêu đề website">
                                         </div>
                                         <div class="col-md-6 form-group-custom">
                                             <label>Tác giả (Author)</label>
-                                            <input type="text" name="author" value="<?=$db->site('author')?>" class="form-control" placeholder="Tên tác giả/thương hiệu">
+                                            <input type="text" name="author" value="<?=$settingsField('author')?>" class="form-control" placeholder="Tên tác giả/thương hiệu">
                                         </div>
                                         <div class="col-12 form-group-custom">
                                             <label>Mô tả (Description)</label>
-                                            <textarea name="description" class="form-control" rows="2" placeholder="Mô tả ngắn gọn về website"><?=$db->site('description')?></textarea>
+                                            <textarea name="description" class="form-control" rows="2" placeholder="Mô tả ngắn gọn về website"><?=$settingsField('description')?></textarea>
                                         </div>
                                         <div class="col-12 form-group-custom">
                                             <label>Từ khóa SEO (Keywords)</label>
-                                            <textarea name="keywords" class="form-control" rows="2" placeholder="Từ khóa tìm kiếm, cách nhau bằng dấu phẩy"><?=$db->site('keywords')?></textarea>
+                                            <textarea name="keywords" class="form-control" rows="2" placeholder="Từ khóa tìm kiếm, cách nhau bằng dấu phẩy"><?=$settingsField('keywords')?></textarea>
                                         </div>
                                         <div class="col-md-6 form-group-custom">
                                             <label>Múi giờ (Timezone)</label>
-                                            <input type="text" name="timezone" value="<?=$db->site('timezone') ?? 'Asia/Ho_Chi_Minh'?>" class="form-control" placeholder="Asia/Ho_Chi_Minh">
+                                            <input type="text" name="timezone" value="<?=$settingsField('timezone', 'Asia/Ho_Chi_Minh')?>" class="form-control" placeholder="Asia/Ho_Chi_Minh">
                                         </div>
                                         <div class="col-md-6 form-group-custom">
                                             <label>Email liên hệ</label>
-                                            <input type="email" name="email" value="<?=$db->site('email')?>" class="form-control" placeholder="admin@example.com">
+                                            <input type="email" name="email" value="<?=$settingsField('email')?>" class="form-control" placeholder="admin@example.com">
                                         </div>
                                     </div>
                                 </div>
@@ -215,21 +223,21 @@ if (isset($_POST['SaveSettings']) && $data_user['level'] == 'admin') {
                                             <label>Hotline</label>
                                             <div class="input-group">
                                                 <span class="input-group-text bg-light"><i class="bx bx-phone"></i></span>
-                                                <input type="text" name="hotline" value="<?=$db->site('hotline')?>" class="form-control" placeholder="Số điện thoại hỗ trợ">
+                                                <input type="text" name="hotline" value="<?=$settingsField('hotline')?>" class="form-control" placeholder="Số điện thoại hỗ trợ">
                                             </div>
                                         </div>
                                         <div class="col-md-4 form-group-custom">
                                             <label>Link Telegram</label>
                                             <div class="input-group">
                                                 <span class="input-group-text bg-light"><i class="bx bxl-telegram text-info"></i></span>
-                                                <input type="text" name="telegram" value="<?=$db->site('telegram')?>" class="form-control" placeholder="https://t.me/yourusername">
+                                                <input type="text" name="telegram" value="<?=$settingsField('telegram')?>" class="form-control" placeholder="https://t.me/yourusername">
                                             </div>
                                         </div>
                                         <div class="col-md-4 form-group-custom">
                                             <label>Link Zalo</label>
                                             <div class="input-group">
                                                 <span class="input-group-text bg-light"><i class="bx bx-message-rounded-dots text-primary"></i></span>
-                                                <input type="text" name="zalo" value="<?=$db->site('zalo')?>" class="form-control" placeholder="https://zalo.me/... / Số điện thoại">
+                                                <input type="text" name="zalo" value="<?=$settingsField('zalo')?>" class="form-control" placeholder="https://zalo.me/... / Số điện thoại">
                                             </div>
                                         </div>
                                     </div>
@@ -245,15 +253,19 @@ if (isset($_POST['SaveSettings']) && $data_user['level'] == 'admin') {
                                 <div class="settings-card-body">
                                     <div class="form-group-custom">
                                         <label>Thông báo ngoài trang chủ (Bảng tin)</label>
-                                        <textarea name="notice_home" class="form-control" rows="4" placeholder="Nhập thông báo hiển thị ở trang chủ"><?=$db->site('notice_home')?></textarea>
+                                        <textarea id="notice_home" name="notice_home" class="form-control" rows="4" placeholder="Nhập thông báo hiển thị ở trang chủ"><?=$settingsField('notice_home')?></textarea>
+                                        <div class="helper-text">Hiển thị trên landing page và trang Home trong Console.</div>
                                     </div>
                                     <div class="form-group-custom">
                                         <label class="d-block">Thông báo nổi (Popup Home)</label>
-                                        <textarea id="popup_home" name="popup_home"><?=$db->site('popup_home')?></textarea>
+                                        <textarea id="popup_home" name="popup_home"><?=$settingsField('popup_home')?></textarea>
+                                        <div class="helper-text">Hiển thị tại trang Home trong Console. Khi nội dung thay đổi, popup sẽ tự hiện lại một lần trong phiên mới.</div>
                                     </div>
                                     <div class="form-group-custom">
-                                        <label class="d-block">Nội dung trang chính sách</label>
-                                        <textarea id="page_policy" name="page_policy"><?=$db->site('page_policy')?></textarea>
+                                        <label class="d-block">Nội dung chính sách bảo mật</label>
+                                        <a href="/policies/privacy" target="_blank" rel="noopener">Xem trang chính sách</a>
+                                        <textarea id="page_policy" name="page_policy"><?=$settingsField('page_policy')?></textarea>
+                                        <div class="helper-text">Mỗi lần nội dung thay đổi, hệ thống tạo một phiên bản chính sách mới để lưu lịch sử.</div>
                                     </div>
                                 </div>
                             </div>
@@ -269,8 +281,8 @@ if (isset($_POST['SaveSettings']) && $data_user['level'] == 'admin') {
                                         <div class="col-md-6 form-group-custom mb-md-0">
                                             <label>Skin trỏ chuột</label>
                                             <select class="form-select" name="custom_cursor_status">
-                                                <option value="1" <?=($db->site('custom_cursor_status') ?? '1') != '0' ? 'selected' : ''?>>Bật trên desktop</option>
-                                                <option value="0" <?=($db->site('custom_cursor_status') ?? '1') == '0' ? 'selected' : ''?>>Tắt, dùng trỏ chuột mặc định</option>
+                                                <option value="1" <?=$settingsValue('custom_cursor_status', '1') !== '0' ? 'selected' : ''?>>Bật trên desktop</option>
+                                                <option value="0" <?=$settingsValue('custom_cursor_status', '1') === '0' ? 'selected' : ''?>>Tắt, dùng trỏ chuột mặc định</option>
                                             </select>
                                             <div class="helper-text">Áp dụng chung cho landing page, console khách hàng và dashboard admin.</div>
                                         </div>
@@ -291,8 +303,15 @@ if (isset($_POST['SaveSettings']) && $data_user['level'] == 'admin') {
                     </div>
 
                     <!-- KẾT NỐI & API -->
-                    <div class="tab-pane fade" id="ket-noi" role="tabpanel">
+                    <div class="tab-pane fade <?= $settingsGroup === 'connections' ? 'show active' : '' ?>" id="ket-noi" role="tabpanel">
                         <form action="" method="POST">
+                            <input type="hidden" name="settings_group" value="connections">
+                            <input type="hidden" name="settings_action" value="save">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
+                            <div class="form-group-custom mb-4">
+                                <label for="database-admin-url">Đường dẫn quản lý database</label>
+                                <input id="database-admin-url" type="url" name="database_admin_url" value="<?=$settingsField('database_admin_url')?>" class="form-control" maxlength="2048" placeholder="http://127.0.0.1:18089/" autocomplete="off">
+                            </div>
                             <div class="row">
                                 <!-- Card: SMTP Mail -->
                                 <div class="col-md-6">
@@ -305,29 +324,29 @@ if (isset($_POST['SaveSettings']) && $data_user['level'] == 'admin') {
                                             <div class="form-group-custom">
                                                 <label>Trạng thái gửi mail</label>
                                                 <select class="form-select" name="smtp_status">
-                                                    <option value="1" <?=$db->site('smtp_status') == 1 ? 'selected' : ''?>>Kích hoạt (ON)</option>
-                                                    <option value="0" <?=$db->site('smtp_status') == 0 || $db->site('smtp_status') === null ? 'selected' : ''?>>Tắt (OFF)</option>
+                                                    <option value="1" <?=$settingsValue('smtp_status', '0') === '1' ? 'selected' : ''?>>Kích hoạt (ON)</option>
+                                                    <option value="0" <?=$settingsValue('smtp_status', '0') !== '1' ? 'selected' : ''?>>Tắt (OFF)</option>
                                                 </select>
                                             </div>
                                             <div class="form-group-custom">
                                                 <label>SMTP Host</label>
-                                                <input type="text" name="smtp_host" value="<?=$db->site('smtp_host') ?? 'smtp.gmail.com'?>" class="form-control" placeholder="smtp.gmail.com">
+                                                <input type="text" name="smtp_host" value="<?=$settingsField('smtp_host', 'smtp.gmail.com')?>" class="form-control" placeholder="smtp.gmail.com">
                                             </div>
                                             <div class="form-group-custom">
                                                 <label>SMTP Encryption</label>
-                                                <input type="text" name="smtp_encryption" value="<?=$db->site('smtp_encryption') ?? 'tls'?>" class="form-control" placeholder="tls / ssl">
+                                                <input type="text" name="smtp_encryption" value="<?=$settingsField('smtp_encryption', 'tls')?>" class="form-control" placeholder="tls / ssl">
                                             </div>
                                             <div class="form-group-custom">
                                                 <label>SMTP Port</label>
-                                                <input type="text" name="smtp_port" value="<?=$db->site('smtp_port') ?? '587'?>" class="form-control" placeholder="587 / 465">
+                                                <input type="text" name="smtp_port" value="<?=$settingsField('smtp_port', '587')?>" class="form-control" placeholder="587 / 465">
                                             </div>
                                             <div class="form-group-custom">
                                                 <label>SMTP Email</label>
-                                                <input type="text" name="email_smtp" value="<?=$db->site('email_smtp')?>" class="form-control" placeholder="your-email@gmail.com">
+                                                <input type="text" name="email_smtp" value="<?=$settingsField('email_smtp')?>" class="form-control" placeholder="your-email@gmail.com">
                                             </div>
                                             <div class="form-group-custom">
                                                 <label>SMTP Password (Mật khẩu ứng dụng)</label>
-                                                <input type="password" name="pass_email_smtp" value="<?=$db->site('pass_email_smtp')?>" class="form-control" placeholder="••••••••••••••••">
+                                                <input type="password" name="pass_email_smtp" value="<?=$settingsField('pass_email_smtp')?>" class="form-control" placeholder="••••••••••••••••">
                                                 <div class="helper-text"><a href="https://help.cmsnt.co/huong-dan/huong-dan-cau-hinh-smtp-vao-website-shopclone7/" target="_blank" class="text-primary fw-semibold"><i class="bx bx-help-circle"></i> Hướng dẫn tích hợp SMTP</a></div>
                                             </div>
                                         </div>
@@ -346,21 +365,23 @@ if (isset($_POST['SaveSettings']) && $data_user['level'] == 'admin') {
                                             <div class="form-group-custom">
                                                 <label>BOT Telegram</label>
                                                 <select class="form-select" name="telegram_status">
-                                                    <option <?=$db->site('telegram_status') == 1 ? 'selected':''?> value="1">Kích hoạt (ON)</option>
-                                                    <option <?=$db->site('telegram_status') == 0 ? 'selected':''?> value="0">Tắt (OFF)</option>
+                                                    <option <?=$settingsValue('telegram_status', '0') === '1' ? 'selected':''?> value="1">Kích hoạt (ON)</option>
+                                                    <option <?=$settingsValue('telegram_status', '0') !== '1' ? 'selected':''?> value="0">Tắt (OFF)</option>
                                                 </select>
                                             </div>
                                             <div class="form-group-custom">
                                                 <label>Telegram Token</label>
-                                                <input type="text" name="telegram_token" value="<?=$db->site('telegram_token')?>" class="form-control" placeholder="Nhập Token của Bot">
+                                                <input type="text" name="telegram_token" value="<?=$settingsField('telegram_token')?>" class="form-control" placeholder="Nhập Token của Bot">
                                             </div>
                                             <div class="form-group-custom">
                                                 <label>Telegram Chat ID (Người nhận thông báo)</label>
-                                                <input type="text" name="telegram_chat_id" value="<?=$db->site('telegram_chat_id')?>" class="form-control" placeholder="Nhập Chat ID">
+                                                <input type="text" name="telegram_chat_id" value="<?=$settingsField('telegram_chat_id')?>" class="form-control" placeholder="Nhập Chat ID">
                                                 <div class="helper-text"><a class="text-primary fw-semibold" href="https://help.cmsnt.co/huong-dan/huong-dan-tich-hop-bot-telegram-vao-shopclone7/" target="_blank"><i class="bx bx-help-circle"></i> Xem hướng dẫn</a></div>
                                             </div>
                                         </div>
                                     </div>
+
+                                    <?php require $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/admin-google-login.php'; ?>
 
                                     <!-- Google Analytics -->
                                     <div class="settings-card mb-4">
@@ -372,13 +393,13 @@ if (isset($_POST['SaveSettings']) && $data_user['level'] == 'admin') {
                                             <div class="form-group-custom">
                                                 <label>Trạng thái</label>
                                                 <select class="form-select" name="google_analytics_status">
-                                                    <option value="1" <?=$db->site('google_analytics_status') == 1 ? 'selected' : ''?>>Kích hoạt (ON)</option>
-                                                    <option value="0" <?=$db->site('google_analytics_status') == 0 || $db->site('google_analytics_status') === null ? 'selected' : ''?>>Tắt (OFF)</option>
+                                                    <option value="1" <?=$settingsValue('google_analytics_status', '0') === '1' ? 'selected' : ''?>>Kích hoạt (ON)</option>
+                                                    <option value="0" <?=$settingsValue('google_analytics_status', '0') !== '1' ? 'selected' : ''?>>Tắt (OFF)</option>
                                                 </select>
                                             </div>
                                             <div class="form-group-custom">
                                                 <label>Google Analytics ID</label>
-                                                <input type="text" name="google_analytics_id" placeholder="VD: G-XXXXXXXX" value="<?=$db->site('google_analytics_id')?>" class="form-control">
+                                                <input type="text" name="google_analytics_id" placeholder="VD: G-XXXXXXXX" value="<?=$settingsField('google_analytics_id')?>" class="form-control">
                                             </div>
                                         </div>
                                     </div>
@@ -393,17 +414,17 @@ if (isset($_POST['SaveSettings']) && $data_user['level'] == 'admin') {
                                             <div class="form-group-custom">
                                                 <label>reCAPTCHA</label>
                                                 <select class="form-select" name="status_captcha">
-                                                    <option <?=$db->site('status_captcha') == 1 ? 'selected':''?> value="1">Kích hoạt (ON)</option>
-                                                    <option <?=$db->site('status_captcha') == 0 ? 'selected':''?> value="0">Tắt (OFF)</option>
+                                                    <option <?=$settingsValue('status_captcha', '0') === '1' ? 'selected':''?> value="1">Kích hoạt (ON)</option>
+                                                    <option <?=$settingsValue('status_captcha', '0') !== '1' ? 'selected':''?> value="0">Tắt (OFF)</option>
                                                 </select>
                                             </div>
                                             <div class="form-group-custom">
                                                 <label>reCAPTCHA Site Key</label>
-                                                <input type="text" name="site_key" value="<?=$db->site('site_key')?>" class="form-control" placeholder="Nhập Site Key">
+                                                <input type="text" name="site_key" value="<?=$settingsField('site_key')?>" class="form-control" placeholder="Nhập Site Key">
                                             </div>
                                             <div class="form-group-custom">
                                                 <label>reCAPTCHA Secret Key</label>
-                                                <input type="password" name="secret_key" value="<?=$db->site('secret_key')?>" class="form-control" placeholder="••••••••••••••••">
+                                                <input type="password" name="secret_key" value="<?=$settingsField('secret_key')?>" class="form-control" placeholder="••••••••••••••••">
                                             </div>
                                         </div>
                                     </div>
@@ -417,8 +438,11 @@ if (isset($_POST['SaveSettings']) && $data_user['level'] == 'admin') {
                     </div>
 
                     <!-- TELEGRAM TEMPLATE -->
-                    <div class="tab-pane fade" id="telegram-template" role="tabpanel">
+                    <div class="tab-pane fade <?= $settingsGroup === 'templates' ? 'show active' : '' ?>" id="telegram-template" role="tabpanel">
                         <form action="" method="POST">
+                            <input type="hidden" name="settings_group" value="templates">
+                            <input type="hidden" name="settings_action" value="save">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
                             <div class="settings-card">
                                 <div class="settings-card-header">
                                     <div class="icon-container"><i class="bx bx-bell-plus"></i></div>
@@ -433,7 +457,7 @@ if (isset($_POST['SaveSettings']) && $data_user['level'] == 'admin') {
                                     <!-- Thông báo nạp tiền -->
                                     <div class="form-group-custom">
                                         <label>1. Thông báo nạp tiền</label>
-                                        <textarea class="form-control mb-2" rows="4" name="noti_recharge" placeholder="Nhập mẫu tin nhắn thông báo nạp tiền"><?=$db->site('noti_recharge')?></textarea>
+                                        <textarea class="form-control mb-2" rows="4" name="noti_recharge" placeholder="Nhập mẫu tin nhắn thông báo nạp tiền"><?=$settingsField('noti_recharge')?></textarea>
                                         <div class="helper-text mt-2">
                                             <span class="d-block mb-1 font-semibold text-dark">Các biến hỗ trợ:</span>
                                             <span class="template-variable">{domain}</span> Tên website
@@ -450,7 +474,7 @@ if (isset($_POST['SaveSettings']) && $data_user['level'] == 'admin') {
                                     <!-- Thông báo hành động -->
                                     <div class="form-group-custom">
                                         <label>2. Thông báo hành động hệ thống</label>
-                                        <textarea class="form-control mb-2" rows="4" name="noti_action" placeholder="Nhập mẫu tin nhắn thông báo hành động"><?=$db->site('noti_action')?></textarea>
+                                        <textarea class="form-control mb-2" rows="4" name="noti_action" placeholder="Nhập mẫu tin nhắn thông báo hành động"><?=$settingsField('noti_action')?></textarea>
                                         <div class="helper-text mt-2">
                                             <span class="d-block mb-1 font-semibold text-dark">Các biến hỗ trợ:</span>
                                             <span class="template-variable">{domain}</span> Tên website
@@ -465,15 +489,13 @@ if (isset($_POST['SaveSettings']) && $data_user['level'] == 'admin') {
 
                                     <!-- Thông báo rút số dư hoa hồng -->
                                     <div class="form-group-custom">
-                                        <label>3. Thông báo rút số dư hoa hồng (Affiliate)</label>
-                                        <textarea class="form-control mb-2" rows="5" name="noti_affiliate_withdraw" placeholder="Nhập mẫu tin nhắn thông báo rút tiền"><?=$db->site('noti_affiliate_withdraw') ?? "[{time}] \n- <b>Username</b>: <code>{username}</code>\n- <b>Action</b>:  <code>Tạo lệnh rút {amount} về ngân hàng {bank} | {account_number} | {account_name}</code>\n- <b>IP</b>: <code>{ip}</code>"?></textarea>
+                                        <label>3. Thông báo chuyển hoa hồng về ví chính (Affiliate)</label>
+                                        <textarea class="form-control mb-2" rows="5" name="noti_affiliate_withdraw" placeholder="Nhập mẫu thông báo chuyển hoa hồng"><?=$settingsField('noti_affiliate_withdraw')?></textarea>
                                         <div class="helper-text mt-2">
                                             <span class="d-block mb-1 font-semibold text-dark">Các biến hỗ trợ:</span>
                                             <span class="template-variable">{domain}</span> Tên website
                                             <span class="template-variable">{username}</span> Tên thành viên rút
-                                            <span class="template-variable">{bank}</span> Tên ngân hàng
-                                            <span class="template-variable">{account_number}</span> Số tài khoản
-                                            <span class="template-variable">{account_name}</span> Tên chủ tài khoản
+                                            <span class="template-variable">{action}</span> Chuyển hoa hồng về ví chính
                                             <span class="template-variable">{amount}</span> Số tiền rút
                                             <span class="template-variable">{ip}</span> Địa chỉ IP
                                             <span class="template-variable">{time}</span> Thời gian
@@ -494,6 +516,7 @@ if (isset($_POST['SaveSettings']) && $data_user['level'] == 'admin') {
 </div>
 
 <script>
+    CKEDITOR.replace("notice_home");
     CKEDITOR.replace("page_policy");
     CKEDITOR.replace("popup_home");
 </script>

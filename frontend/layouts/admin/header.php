@@ -9,6 +9,8 @@ if (!@$user || $data_user['level'] != 'admin') {
     new Redirect('/');
     exit;
 }
+require_once $__vynxRoot . '/backend/services/admin_feedback.php';
+vynx_admin_feedback_begin();
 ?>
 <!doctype html>
 <html lang="vi" data-vynx-custom-cursor="<?= ((string)($db->site('custom_cursor_status') ?? '1') === '0') ? 'off' : 'on' ?>">
@@ -17,24 +19,24 @@ if (!@$user || $data_user['level'] != 'admin') {
     <?php require $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/ui-sounds.php'; ?>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0">
-    <title><?= $db->site('title') ?></title>
-    <meta name="title" content="<?= $db->site('title') ?>">
-    <meta name="keywords" content="<?= $db->site('keywords') ?>">
-    <meta name="description" content="<?= $db->site('description') ?>">
+    <title><?= htmlspecialchars((string)$db->site('title'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></title>
+    <meta name="title" content="<?= htmlspecialchars((string)$db->site('title'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+    <meta name="keywords" content="<?= htmlspecialchars((string)$db->site('keywords'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+    <meta name="description" content="<?= htmlspecialchars((string)$db->site('description'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
 
     <meta property="og:type" content="website">
     <meta property="og:url" content="<?= DOMAIN ?>">
-    <meta property="og:title" content="<?= $db->site('title') ?>">
-    <meta property="og:description" content="<?= $db->site('description') ?>">
+    <meta property="og:title" content="<?= htmlspecialchars((string)$db->site('title'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+    <meta property="og:description" content="<?= htmlspecialchars((string)$db->site('description'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <meta property="og:image" content="<?= DOMAIN . $db->site('anhbia') ?>">
 
     <meta property="twitter:card" content="summary_large_image">
     <meta property="twitter:url" content="<?= DOMAIN ?>">
-    <meta property="twitter:title" content="<?= $db->site('title') ?>">
-    <meta property="twitter:description" content="<?= $db->site('description') ?>">
+    <meta property="twitter:title" content="<?= htmlspecialchars((string)$db->site('title'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+    <meta property="twitter:description" content="<?= htmlspecialchars((string)$db->site('description'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <meta property="twitter:image" content="<?= DOMAIN . $db->site('anhbia') ?>">
 
-    <meta name="author" content="<?= $db->site('author') ?>">
+    <meta name="author" content="<?= htmlspecialchars((string)$db->site('author'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <link rel="icon" href="<?= DOMAIN . $db->site('favicon') ?>" type="image/x-icon" />
 
     <link rel="stylesheet" href="https://cdn.datatables.net/1.12.1/css/dataTables.bootstrap5.min.css">
@@ -47,6 +49,8 @@ if (!@$user || $data_user['level'] != 'admin') {
     <script src="/assets/js/theme.js?v=<?= time() ?>"></script>
     <link rel="stylesheet" href="/assets/css/vynx-shadcn.css?v=<?= time() ?>">
     <link rel="stylesheet" href="/assets/css/admin-console.css?v=<?= time() ?>">
+    <link rel="stylesheet" href="/assets/css/admin-feedback.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/css/admin-feedback.css') ?>">
+    <script src="/assets/js/admin-feedback.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/js/admin-feedback.js') ?>" defer></script>
     <link rel="stylesheet" href="/assets/css/notifications.css?v=<?= time() ?>">
     <link rel="stylesheet" href="/assets/css/custom-cursor.css?v=<?= time() ?>">
     <?php if (!empty($pageStyles) && is_array($pageStyles)) : ?>
@@ -55,6 +59,7 @@ if (!@$user || $data_user['level'] != 'admin') {
         <?php endforeach; ?>
     <?php endif; ?>
     <script src="/assets/back-end/ckeditor/ckeditor.js"></script>
+    <script>if (window.CKEDITOR) CKEDITOR.timestamp = 'config-<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/back-end/ckeditor/config.js') ?>';</script>
     <script src="/assets/js/jquery.min.js"></script>
     <link rel="stylesheet" href="/assets/back-end/css/simple-notify.css" />
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -74,34 +79,7 @@ if (!@$user || $data_user['level'] != 'admin') {
 </head>
 <script>
     function showMessage(message, type) {
-        const commonOptions = {
-            effect: 'fade',
-            speed: 300,
-            customClass: null,
-            customIcon: null,
-            showIcon: true,
-            showCloseButton: true,
-            autoclose: true,
-            autotimeout: 3000,
-            gap: 20,
-            distance: 20,
-            type: 'outline',
-            position: 'right top'
-        };
-
-        const options = {
-            success: {
-                status: 'success',
-                title: 'Thành công!',
-                text: message,
-            },
-            error: {
-                status: 'error',
-                title: 'Thất bại!',
-                text: message,
-            }
-        };
-        new Notify(Object.assign({}, commonOptions, options[type]));
+        return VynxAdminFeedback.show(message, type);
     }
 </script>
 <style>

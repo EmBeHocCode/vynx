@@ -105,6 +105,7 @@ $forumData = [
         'page' => $page,
         'total_pages' => $totalPages,
         'total' => $totalPosts,
+        'limit' => $limit,
     ],
     'filters' => [
         'q' => $search,

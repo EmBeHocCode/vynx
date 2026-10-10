@@ -25,7 +25,7 @@
           </li>
           <li class="list-inline-item m-0 text-muted">•</li>
           <li class="list-inline-item m-0">
-            <a href="https://t.me/" target="_blank" class="text-muted text-decoration-none">Liên hệ hỗ trợ</a>
+            <a href="<?= htmlspecialchars(trim((string)$db->site('telegram')) ?: vynx_url('/customer/ticket'), ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="text-muted text-decoration-none">Liên hệ hỗ trợ</a>
           </li>
         </ul>
       </div>

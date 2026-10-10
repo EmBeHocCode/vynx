@@ -180,6 +180,7 @@ if (isset($pkg_data['error']) && $pkg_data['error'] == 0 && isset($pkg_data['dat
                                         <td>
                                             <div class="d-flex flex-column gap-1">
                                                 <div><span class="badge bg-primary-light text-primary fw-bold"><?= htmlspecialchars($pkg_name) ?></span></div>
+                                                <?php if (($row['provider'] ?? 'live') === 'demo'): ?><span class="text-warning">VPS mô phỏng</span><?php endif; ?>
                                                 <div class="text-dark fw-bold"><i class="fa fa-network-wired text-muted me-1"></i><?= htmlspecialchars($row['ip_address']) ?></div>
                                                 <div class="fs-xs text-muted mt-1">
                                                     <div><span class="text-success"><i class="fa fa-calendar-plus me-1"></i>Đăng ký:</span> <?= date('H:i d-m-Y', $row['start_date']) ?></div>
@@ -330,6 +331,7 @@ function adminVpsAction(action, id) {
                 dataType: 'json',
                 data: {
                     id: id,
+                    csrf_token: <?= json_encode($_SESSION['csrf_token'] ?? '') ?>,
                     action: action
                 },
                 success: function(res) {

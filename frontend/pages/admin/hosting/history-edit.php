@@ -20,7 +20,7 @@ if (isset($_POST['updateOrder']) && $data_user['level'] == 'admin') {
     ], " `id` = '" . $row['id'] . "' ");
     if ($isUpdate) {
         insert_log($data_user['id'], 'Cập nhật thông tin đơn hàng hosting [' . $row['id'] . '].');
-        die('<script type="text/javascript">if(!alert("Cập nhật thông tin thành công")){window.history.back().location.reload();}</script>');
+        vynx_admin_feedback_redirect('Cập nhật thông tin thành công', 'success');
     }
 }
 

@@ -228,6 +228,25 @@ function legal_ensure_storage($db): void
     $ready = true;
 }
 
+function legal_publish_admin_privacy($db, string $html): void
+{
+    // Publish a new immutable version; never rewrite an accepted document.
+    $contentJson = json_encode(['html' => $html], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+    $contentHash = hash('sha256', $contentJson);
+    $existing = $db->get_row_safe("SELECT * FROM `legal_documents` WHERE `slug` = ? AND `status` = 'active' AND `effective_at` <= NOW() ORDER BY `effective_at` DESC, `id` DESC LIMIT 1 FOR UPDATE", ['privacy']);
+    if (($existing['content_hash'] ?? '') === $contentHash) return;
+    $now = date('Y-m-d H:i:s');
+    $saved = $db->insert_safe('legal_documents', [
+        'document_type' => 'privacy', 'slug' => 'privacy',
+        'version' => date('ymdHis') . '-' . bin2hex(random_bytes(3)),
+        'title' => $existing['title'] ?? 'Chính sách bảo mật',
+        'summary' => $existing['summary'] ?? '',
+        'content_json' => $contentJson, 'content_hash' => $contentHash, 'status' => 'active',
+        'effective_at' => $now, 'published_at' => $now, 'created_at' => $now, 'updated_at' => $now,
+    ]);
+    if (!$saved) throw new RuntimeException('Không thể phát hành chính sách.');
+}
+
 function legal_get_active_documents($db, array $types = []): array
 {
     legal_ensure_storage($db);

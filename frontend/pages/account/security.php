@@ -11,6 +11,28 @@ if (!@$user) {
     exit;
 }
 
+$currentAuthSessionId = (int)($_SESSION['auth_session_id'] ?? 0);
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['session_action'])) {
+    $postedToken = (string)($_POST['csrf_token'] ?? '');
+    $sessionToken = (string)($_SESSION['csrf_token'] ?? '');
+    if ($sessionToken === '' || !hash_equals($sessionToken, $postedToken)) {
+        http_response_code(403);
+        exit('Phiên xác thực không hợp lệ.');
+    }
+    $action = (string)$_POST['session_action'];
+    if ($action === 'revoke_others') {
+        vynx_revoke_other_sessions($db, (int)$data_user['id'], $currentAuthSessionId);
+    } elseif ($action === 'revoke_one') {
+        $targetSessionId = (int)($_POST['session_id'] ?? 0);
+        if ($targetSessionId > 0 && $targetSessionId !== $currentAuthSessionId) {
+            vynx_revoke_session_by_id($db, (int)$data_user['id'], $targetSessionId);
+        }
+    }
+    header('Location: ' . vynx_url('/customer/security?sessions=updated'), true, 303);
+    exit;
+}
+$activeAuthSessions = vynx_active_sessions($db, (int)$data_user['id']);
+
 $title = "Thiết lập bảo mật - " . $db->site('title');
 require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.php');
 
@@ -170,6 +192,51 @@ $qrCodeUrl = $google2fa->getQRCodeInline(
                                             </div>
                                         </div>
                                     </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="profile-card mb-4">
+                            <div class="card-body p-4">
+                                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                                    <div>
+                                        <h5 class="fw-bold mb-1"><i class="ri-device-line me-2 text-primary"></i>Phiên đăng nhập</h5>
+                                        <p class="text-muted small mb-0">Các phiên đang hoạt động được kiểm tra ở backend trên mỗi request.</p>
+                                    </div>
+                                    <form method="post" action="">
+                                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
+                                        <input type="hidden" name="session_action" value="revoke_others">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">Đăng xuất thiết bị khác</button>
+                                    </form>
+                                </div>
+
+                                <?php if (($_GET['sessions'] ?? '') === 'updated'): ?>
+                                    <div class="alert alert-success py-2">Đã cập nhật danh sách phiên đăng nhập.</div>
+                                <?php endif; ?>
+
+                                <div class="vstack gap-2">
+                                    <?php foreach ($activeAuthSessions as $authSession): ?>
+                                        <?php $isCurrentSession = (int)$authSession['id'] === $currentAuthSessionId; ?>
+                                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 border rounded-3 p-3">
+                                            <div>
+                                                <div class="fw-semibold">
+                                                    <?= htmlspecialchars((string)$authSession['device_name'], ENT_QUOTES, 'UTF-8') ?>
+                                                    <?php if ($isCurrentSession): ?><span class="badge bg-success ms-1">Thiết bị này</span><?php endif; ?>
+                                                </div>
+                                                <div class="text-muted small">
+                                                    <?= htmlspecialchars((string)$authSession['ip'], ENT_QUOTES, 'UTF-8') ?> · Hoạt động <?= htmlspecialchars((string)$authSession['last_activity_at'], ENT_QUOTES, 'UTF-8') ?>
+                                                </div>
+                                            </div>
+                                            <?php if (!$isCurrentSession): ?>
+                                                <form method="post" action="">
+                                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
+                                                    <input type="hidden" name="session_action" value="revoke_one">
+                                                    <input type="hidden" name="session_id" value="<?= (int)$authSession['id'] ?>">
+                                                    <button type="submit" class="btn btn-outline-secondary btn-sm">Thu hồi</button>
+                                                </form>
+                                            <?php endif; ?>
+                                        </div>
+                                    <?php endforeach; ?>
                                 </div>
                             </div>
                         </div>

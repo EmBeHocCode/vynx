@@ -51,8 +51,10 @@ if (!$vps) {
 if ($vps['end_date'] < time()) {
     die(JsonMsg('error', 'VPS đã hết hạn!'));
 }
+if ($vps['status'] !== 'active') die(JsonMsg('error', 'Dịch vụ không ở trạng thái hoạt động.'));
 
 $api_vps_id = $vps['vps_id'];
+$vpsApi = new TdhostAPI($vps['provider'] ?? 'live');
 
 if (in_array($action, ['start', 'stop', 'restart'])) {
     $res = $vpsApi->actionVps($api_vps_id, $action);
@@ -82,7 +84,7 @@ if (in_array($action, ['start', 'stop', 'restart'])) {
         ], " `id` = '{$local_vps_id}' ");
         
         insert_log($data_user['id'], "Cài lại HĐH cho VPS #" . $local_vps_id);
-        die(JsonMsg('success', 'Đã gửi lệnh cài lại hệ điều hành thành công! Vui lòng chờ 3-5 phút.'));
+        die(JsonMsg('success', $vpsApi->isDemo() ? 'Đã cài lại hệ điều hành mô phỏng. Không có máy chủ thật.' : 'Đã gửi lệnh cài lại hệ điều hành thành công! Vui lòng chờ 3-5 phút.'));
     } else {
         die(JsonMsg('error', 'Lỗi cài lại: ' . ($res['message'] ?? 'Không xác định')));
     }

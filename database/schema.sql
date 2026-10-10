@@ -117,12 +117,12 @@ CREATE TABLE `hosting_packages` (
 
 CREATE TABLE `invoices` (
   `id` int(11) NOT NULL,
-  `user_id` text DEFAULT NULL,
-  `trans_id` text DEFAULT NULL,
+  `user_id` int(11) NOT NULL,
+  `trans_id` varchar(255) NOT NULL,
   `payment_method` text DEFAULT NULL,
   `description` text DEFAULT NULL,
-  `amount` text DEFAULT NULL,
-  `create_time` text DEFAULT NULL
+  `amount` decimal(15,2) NOT NULL,
+  `create_time` bigint unsigned NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_vietnamese_ci;
 
 -- --------------------------------------------------------
@@ -519,7 +519,9 @@ ALTER TABLE `hosting_packages`
 -- Chỉ mục cho bảng `invoices`
 --
 ALTER TABLE `invoices`
-  ADD PRIMARY KEY (`id`);
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_invoices_trans_id` (`trans_id`),
+  ADD KEY `idx_invoices_user_time` (`user_id`,`create_time`);
 
 --
 -- Chỉ mục cho bảng `logs`
@@ -592,7 +594,8 @@ ALTER TABLE `tbl_cronjobs`
 -- Chỉ mục cho bảng `tbl_invoices`
 --
 ALTER TABLE `tbl_invoices`
-  ADD PRIMARY KEY (`id`);
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_tbl_invoices_user_time` (`user_id`,`created_at`);
 
 --
 -- Chỉ mục cho bảng `tbl_tickets`
@@ -759,6 +762,59 @@ ALTER TABLE `users`
 --
 ALTER TABLE `whm_info`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- Ràng buộc cho các bảng tài chính
+--
+-- --------------------------------------------------------
+
+--
+-- Cau truc bang `vps_checkout`
+--
+
+CREATE TABLE `vps_checkout` (
+  `operation_key` varchar(120) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `invoice_id` int(11) NOT NULL,
+  `resource_id` int(11) NOT NULL DEFAULT 0,
+  `operation` varchar(20) NOT NULL,
+  `payload_hash` char(64) CHARACTER SET ascii NOT NULL,
+  `amount` decimal(15,0) NOT NULL,
+  `status` enum('reserved','sending','review','paid','refunded') NOT NULL,
+  `response_json` mediumtext DEFAULT NULL,
+  `provider_receipt` mediumtext DEFAULT NULL,
+  `request_json` mediumtext DEFAULT NULL,
+  `resolved_at` datetime DEFAULT NULL,
+  `resolved_by` int(11) DEFAULT NULL,
+  `created_at` datetime NOT NULL,
+  `updated_at` datetime NOT NULL,
+  PRIMARY KEY (`operation_key`),
+  UNIQUE KEY `uniq_vps_checkout_invoice` (`invoice_id`),
+  KEY `idx_vps_checkout_review` (`status`,`updated_at`),
+  KEY `idx_vps_checkout_resource` (`user_id`,`resource_id`,`status`),
+  CONSTRAINT `fk_vps_checkout_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON UPDATE RESTRICT ON DELETE RESTRICT,
+  CONSTRAINT `fk_vps_checkout_invoice` FOREIGN KEY (`invoice_id`) REFERENCES `tbl_invoices` (`id`) ON UPDATE RESTRICT ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `vps_checkout_resolutions` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `operation_key` varchar(120) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `admin_id` int(11) NOT NULL,
+  `decision` varchar(16) NOT NULL,
+  `evidence` varchar(2000) NOT NULL,
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_vps_resolution_order` (`operation_key`),
+  KEY `idx_vps_resolution_admin` (`admin_id`,`created_at`),
+  CONSTRAINT `fk_vps_resolution_order` FOREIGN KEY (`operation_key`) REFERENCES `vps_checkout` (`operation_key`) ON UPDATE RESTRICT ON DELETE RESTRICT,
+  CONSTRAINT `fk_vps_resolution_admin` FOREIGN KEY (`admin_id`) REFERENCES `users` (`id`) ON UPDATE RESTRICT ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+ALTER TABLE `invoices`
+  ADD CONSTRAINT `fk_invoices_user_id` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON UPDATE RESTRICT ON DELETE RESTRICT;
+
+ALTER TABLE `tbl_invoices`
+  ADD CONSTRAINT `fk_tbl_invoices_user_id` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON UPDATE RESTRICT ON DELETE RESTRICT;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

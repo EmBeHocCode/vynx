@@ -1,0 +1,234 @@
+<?php
+// Real bootstrap/controllers/views, synthetic MariaDB data, test-only provider.
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+$source = dirname(__DIR__);
+$name = 'vynx_test_http_' . bin2hex(random_bytes(8));
+$root = sys_get_temp_dir() . '/vynx-http-' . bin2hex(random_bytes(8));
+$admin = null;
+$server = null;
+$created = false;
+$checks = [];
+$clients = [];
+$demo = in_array('--demo', $argv, true);
+
+function fixture_copy_tree(string $from, string $to): void
+{
+    if (!is_dir($to) && !mkdir($to, 0700, true)) throw new RuntimeException('Cannot create fixture directory');
+    foreach (new DirectoryIterator($from) as $item) {
+        if ($item->isDot()) continue;
+        if ($item->isLink()) throw new RuntimeException('Fixture must not contain symlinks');
+        if ($item->isDir()) fixture_copy_tree($item->getPathname(), $to . '/' . $item->getFilename());
+        elseif (!copy($item->getPathname(), $to . '/' . $item->getFilename())) throw new RuntimeException('Cannot copy fixture source');
+    }
+}
+
+function fixture_sql(mysqli $db, string $path): void
+{
+    $sql = file_get_contents($path);
+    if ($sql === false || preg_match('/^\s*(?:USE\s|(?:CREATE|DROP)\s+DATABASE)/im', $sql)) throw new RuntimeException('Unsafe fixture schema');
+    $db->multi_query($sql);
+    do { if ($result = $db->store_result()) $result->free(); } while ($db->more_results() && $db->next_result());
+}
+
+function fixture_request($client, string $url, ?array $post = null): string
+{
+    curl_setopt_array($client, [CURLOPT_URL => $url, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15, CURLOPT_FOLLOWLOCATION => false, CURLOPT_POST => $post !== null]);
+    if ($post !== null) curl_setopt($client, CURLOPT_POSTFIELDS, http_build_query($post));
+    $body = curl_exec($client);
+    if ($body === false || curl_getinfo($client, CURLINFO_HTTP_CODE) >= 500) throw new RuntimeException('Fixture HTTP request failed: ' . substr((string)$body, 0, 400));
+    return $body;
+}
+
+function fixture_json($client, string $url, array $post): array
+{
+    $body = fixture_request($client, $url, $post);
+    $json = json_decode($body, true);
+    if (!is_array($json)) throw new RuntimeException('Response is not clean JSON: ' . substr($body, 0, 400));
+    return $json;
+}
+
+function fixture_row(mysqli $db, string $sql): array { return $db->query($sql)->fetch_assoc() ?: []; }
+function fixture_check(string $label, bool $passed): void
+{
+    global $checks;
+    $checks[$label] = $passed;
+    echo ($passed ? 'PASS: ' : 'FAIL: ') . $label . PHP_EOL;
+}
+
+try {
+    $admin = new mysqli('localhost', getenv('VYNX_TEST_DB_USER') ?: 'root', getenv('VYNX_TEST_DB_PASSWORD') ?: '');
+    $admin->set_charset('utf8mb4');
+    $admin->query("CREATE DATABASE `$name` CHARACTER SET utf8mb4 COLLATE utf8mb4_vietnamese_ci");
+    $created = true;
+    $admin->select_db($name);
+    fixture_sql($admin, $source . '/database/schema.sql');
+    fixture_sql($admin, $source . '/backend/migrations/20261007_auth_security_sessions.sql');
+    fixture_sql($admin, $source . '/backend/migrations/20261007_vps_checkout.sql');
+    fixture_sql($admin, $source . '/backend/migrations/20261007_vps_demo.sql');
+    fixture_sql($admin, $source . '/backend/migrations/20261007_vps_reconciliation.sql');
+    $admin->query('CREATE TABLE test_provider_calls (id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, operation VARCHAR(20), params TEXT, scenario VARCHAR(30)) ENGINE=InnoDB');
+    $admin->query('CREATE TABLE operation_locks (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, operation_key VARCHAR(120) NOT NULL UNIQUE, operation VARCHAR(50) NOT NULL, user_id INT NOT NULL, payload_hash CHAR(64) NOT NULL, status VARCHAR(20) NOT NULL, response_json MEDIUMTEXT, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, expires_at DATETIME NOT NULL) ENGINE=InnoDB');
+    $settings = ['title' => 'Vynx TEST', 'timezone' => 'Asia/Ho_Chi_Minh', 'status_captcha' => '0', 'custom_cursor_status' => '0', 'vps_profit_margin_percent' => '10', 'vps_addon_cpu_price' => '30000', 'vps_addon_ram_price' => '20000', 'vps_addon_disk_price' => '10000', 'fixture_scenario' => 'success', 'logo' => '/assets/images/logo.png'];
+    $stmt = $admin->prepare('INSERT INTO options (`key`, `value`) VALUES (?, ?)');
+    foreach ($settings as $key => $value) { $stmt->bind_param('ss', $key, $value); $stmt->execute(); }
+    if ($demo) {
+        if (in_array('--settings-only', $argv, true)) fixture_copy_tree($source . '/frontend/public/assets/css', $root . '/frontend/public/assets/css');
+        mkdir($root . '/frontend/pages/admin/system', 0700, true);
+        copy($source . '/frontend/pages/admin/system/settings.php', $root . '/frontend/pages/admin/system/settings.php');
+        $admin->query("UPDATE options SET value = 'demo' WHERE `key` = 'vps_provider_mode'");
+        $admin->query("INSERT INTO options (`key`, `value`) VALUES ('vps_api_url', 'http://127.0.0.1:1/unreachable')");
+    }
+    $hash = password_hash('Test-only-login-123!', PASSWORD_BCRYPT);
+    $stmt = $admin->prepare('INSERT INTO users (id, username, password, email, money, level, create_date) VALUES (?, ?, ?, ?, ?, ?, ?)');
+    for ($id = 1; $id <= 9; $id++) {
+        $username = 'checkout-demo-' . $id; $email = $username . '@example.invalid'; $money = $id === 2 ? 100 : 1000000; $level = $demo && $id === 8 ? 'admin' : 'user'; $now = date('Y-m-d H:i:s');
+        $stmt->bind_param('isssiss', $id, $username, $hash, $email, $money, $level, $now); $stmt->execute();
+    }
+    foreach (['backend/bootstrap', 'backend/services', 'frontend/layouts', 'frontend/components', 'frontend/pages/auth', 'frontend/pages/vps', 'frontend/pages/legal', 'frontend/public/assets/js'] as $directory) fixture_copy_tree($source . '/' . $directory, $root . '/' . $directory);
+    mkdir($root . '/vendor', 0700);
+    copy($source . '/tests/fixtures/checkout/autoload.php', $root . '/vendor/autoload.php');
+    mkdir($root . '/backend/controllers/client', 0700, true);
+    foreach (['login', 'buyvps', 'renewvps', 'upgradevps', 'actionvps', 'notifications', 'legal_acceptance'] as $controller) copy($source . '/backend/controllers/client/' . $controller . '.php', $root . '/backend/controllers/client/' . $controller . '.php');
+    if ($demo) {
+        mkdir($root . '/frontend/public/assets/back-end/ckeditor', 0700, true);
+        copy($source . '/frontend/public/assets/back-end/ckeditor/config.js', $root . '/frontend/public/assets/back-end/ckeditor/config.js');
+        mkdir($root . '/frontend/pages/admin/vps', 0700, true);
+        copy($source . '/frontend/pages/admin/vps/config.php', $root . '/frontend/pages/admin/vps/config.php');
+        copy($source . '/frontend/pages/admin/vps/reconciliation.php', $root . '/frontend/pages/admin/vps/reconciliation.php');
+        mkdir($root . '/backend/controllers/admin', 0700, true);
+        copy($source . '/backend/controllers/admin/actionvps.php', $root . '/backend/controllers/admin/actionvps.php');
+        copy($source . '/backend/controllers/admin/vps_reconcile.php', $root . '/backend/controllers/admin/vps_reconcile.php');
+    }
+    copy($source . '/version.php', $root . '/version.php');
+    copy($source . '/tests/fixtures/checkout/config.php', $root . '/config.php');
+    if (!$demo) copy($source . '/tests/fixtures/checkout/provider.php', $root . '/backend/services/vps_api.php');
+    $socket = stream_socket_server('tcp://127.0.0.1:0', $errno, $error);
+    if (!$socket) throw new RuntimeException('No available loopback port');
+    $address = stream_socket_get_name($socket, false); fclose($socket);
+    $url = 'http://' . $address;
+    $env = getenv(); $env['VYNX_HTTP_TEST_DATABASE'] = $name; $env['VYNX_HTTP_TEST_ROOT'] = $root; $env['VYNX_HTTP_TEST_SOURCE'] = $source;
+    // Fixture sessions are isolated from XAMPP/production PHP sessions.
+    mkdir($root . '/sessions', 0700);
+    $server = proc_open([PHP_BINARY, '-d', 'session.save_path=' . $root . '/sessions', '-S', $address, '-t', $root, $source . '/tests/fixtures/checkout/router.php'], [0 => ['pipe', 'r'], 1 => ['file', $root . '/http-stdout.log', 'w'], 2 => ['file', $root . '/http-stderr.log', 'w']], $pipes, $root, $env, ['bypass_shell' => true]);
+    if (!is_resource($server)) throw new RuntimeException('Cannot start isolated HTTP server');
+    fclose($pipes[0]);
+    $health = curl_init();
+    for ($attempt = 0; $attempt < 50; $attempt++) {
+        curl_setopt_array($health, [CURLOPT_URL => $url . '/__health', CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 1]);
+        if (curl_exec($health) === 'checkout-fixture') break;
+        usleep(100000);
+    }
+    curl_close($health);
+    if (in_array('--settings-only', $argv, true)) {
+        if (!$demo) throw new RuntimeException('Settings fixture requires --demo');
+        require $source . '/tests/fixtures/checkout/google-settings-checks.php';
+    } elseif (in_array('--preview-only', $argv, true)) {
+        echo 'PREVIEW_URL=' . $url . '/login' . PHP_EOL;
+        echo 'Tài khoản giả: checkout-demo-9 / Test-only-login-123!' . PHP_EOL;
+        echo 'Gõ stop để dừng server và xóa riêng database/môi trường thử nghiệm.' . PHP_EOL;
+        if (trim((string)fgets(STDIN)) !== 'stop') throw new RuntimeException('Preview requires an interactive stop command');
+    } else {
+    $tokens = [];
+    for ($id = 1; $id <= 9; $id++) {
+        $clients[$id] = curl_init(); curl_setopt_array($clients[$id], [CURLOPT_COOKIEFILE => '', CURLOPT_USERAGENT => 'Vynx-Isolated-Checkout-Test/1.0']);
+        $html = fixture_request($clients[$id], $url . '/login');
+        if (!preg_match('/var csrf_token = "([^"]+)"/', $html, $match)) throw new RuntimeException('Login token missing');
+        $login = fixture_json($clients[$id], $url . '/model/login', ['csrf_token' => $match[1], 'username' => 'checkout-demo-' . $id, 'password' => 'Test-only-login-123!']);
+        if (($login['status'] ?? '') !== 'success') throw new RuntimeException('Synthetic login failed');
+        $html = fixture_request($clients[$id], $url . '/vps?package=' . ($demo ? 900001 : 1));
+        if (!preg_match('/var csrf_token = "([^"]+)"/', $html, $match) || str_contains($html, 'Fatal error:') || str_contains($html, '<b>Warning</b>')) {
+            preg_match('~<(?:b|strong)>(?:Warning|Fatal error)</(?:b|strong)>.*?(?:<br\s*/?>|$)~s', $html, $warning);
+            throw new RuntimeException('VPS order view failed: ' . strip_tags($warning[0] ?? substr($html, 0, 300)));
+        }
+        $tokens[$id] = $match[1];
+    }
+    fixture_check('Đăng nhập thật bằng 9 tài khoản giả và trang đặt VPS tải được', true);
+    if ($demo) {
+        require $source . '/tests/fixtures/checkout/demo-checks.php';
+    } else {
+    $buy = static function (int $user, string $key, array $extra = []) use ($tokens) { return array_replace(['csrf_token' => $tokens[$user], 'package_id' => 1, 'os_id' => 1, 'billing_cycle' => 1, 'accept_policies' => 1, 'server_name' => 'test-vps', 'cpu' => 0, 'ram' => 0, 'disk' => 0, 'idempotency_key' => $key], $extra); };
+    $scenario = static function (string $value) use ($admin) { $s = $admin->prepare("UPDATE options SET value = ? WHERE `key` = 'fixture_scenario'"); $s->bind_param('s', $value); $s->execute(); };
+    $countCalls = static function () use ($admin) { return (int)fixture_row($admin, 'SELECT COUNT(*) AS n FROM test_provider_calls')['n']; };
+    $before = $countCalls();
+    $result = fixture_json($clients[1], $url . '/model/order/vps', $buy(1, 'test-no-consent', ['accept_policies' => 0]));
+    fixture_check('Chưa đồng ý chính sách: không gọi API và không trừ tiền', $result['status'] === 'error' && $countCalls() === $before && (int)fixture_row($admin, 'SELECT money FROM users WHERE id=1')['money'] === 1000000);
+    $result = fixture_json($clients[1], $url . '/model/order/vps', $buy(1, 'test-buy-success'));
+    $vps = fixture_row($admin, 'SELECT * FROM tbl_cloudvps WHERE user_id=1');
+    fixture_check('Mua thành công: đúng giá 11.000đ, lưu VPS và hóa đơn paid', $result['status'] === 'success' && (int)fixture_row($admin, 'SELECT money FROM users WHERE id=1')['money'] === 989000 && !empty($vps) && fixture_row($admin, 'SELECT status FROM tbl_invoices WHERE user_id=1')['status'] === 'paid');
+    $calls = $countCalls();
+    $result = fixture_json($clients[1], $url . '/model/order/vps', $buy(1, 'test-buy-success'));
+    fixture_check('Gửi lại đơn mua: không gọi API, trừ tiền hoặc tạo VPS lần hai', $result['status'] === 'success' && $countCalls() === $calls && (int)fixture_row($admin, 'SELECT COUNT(*) AS n FROM tbl_cloudvps WHERE user_id=1')['n'] === 1 && (int)fixture_row($admin, 'SELECT money FROM users WHERE id=1')['money'] === 989000);
+    $result = fixture_json($clients[1], $url . '/model/order/vps', $buy(1, 'test-buy-success', ['billing_cycle' => 2]));
+    fixture_check('Đổi nội dung với cùng mã yêu cầu bị chặn', $result['status'] === 'error' && $countCalls() === $calls);
+    $result = fixture_json($clients[2], $url . '/model/order/vps', $buy(2, 'test-insufficient'));
+    fixture_check('Thiếu số dư: không gọi API và số dư không đổi', $result['status'] === 'error' && $countCalls() === $calls && (int)fixture_row($admin, 'SELECT money FROM users WHERE id=2')['money'] === 100);
+    $scenario('credit_then_reject');
+    $result = fixture_json($clients[3], $url . '/model/order/vps', $buy(3, 'test-refund'));
+    fixture_check('API từ chối sau nạp xen giữa: hoàn đúng tiền, giữ khoản nạp 25.000đ', $result['status'] === 'error' && (int)fixture_row($admin, 'SELECT money FROM users WHERE id=3')['money'] === 1025000 && fixture_row($admin, 'SELECT status FROM tbl_invoices WHERE user_id=3')['status'] === 'cancelled');
+    $calls = $countCalls(); fixture_json($clients[3], $url . '/model/order/vps', $buy(3, 'test-refund'));
+    fixture_check('Gửi lại giao dịch đã hoàn không cộng tiền lần hai', $countCalls() === $calls && (int)fixture_row($admin, 'SELECT money FROM users WHERE id=3')['money'] === 1025000);
+    $scenario('timeout');
+    $result = fixture_json($clients[4], $url . '/model/order/vps', $buy(4, 'test-timeout'));
+    fixture_check('API timeout: giữ tiền, hóa đơn unpaid, chuyển review', $result['status'] === 'error' && (int)fixture_row($admin, 'SELECT money FROM users WHERE id=4')['money'] === 989000 && fixture_row($admin, 'SELECT status FROM vps_checkout WHERE user_id=4')['status'] === 'review' && fixture_row($admin, 'SELECT status FROM tbl_invoices WHERE user_id=4')['status'] === 'unpaid');
+    $calls = $countCalls(); fixture_json($clients[4], $url . '/model/order/vps', $buy(4, 'test-timeout-new'));
+    fixture_check('Đổi mã yêu cầu không vượt được giao dịch chờ đối soát', $countCalls() === $calls && (int)fixture_row($admin, 'SELECT money FROM users WHERE id=4')['money'] === 989000);
+    $scenario('success');
+    $admin->query('ALTER TABLE tbl_cloudvps ADD CONSTRAINT test_save_failure CHECK (user_id <> 5)');
+    $result = fixture_json($clients[5], $url . '/model/order/vps', $buy(5, 'test-save-failure'));
+    fixture_check('API thành công nhưng lưu VPS lỗi: không báo thành công, chuyển review', $result['status'] === 'error' && fixture_row($admin, 'SELECT status FROM vps_checkout WHERE user_id=5')['status'] === 'review' && (int)fixture_row($admin, 'SELECT COUNT(*) AS n FROM tbl_cloudvps WHERE user_id=5')['n'] === 0);
+    $admin->query('ALTER TABLE tbl_cloudvps DROP CONSTRAINT test_save_failure');
+    $renew = ['csrf_token' => $tokens[1], 'vps_id' => $vps['id'], 'billing_cycle' => 12, 'idempotency_key' => 'test-renew-year'];
+    $result = fixture_json($clients[1], $url . '/model/renew/vps', $renew);
+    $renewed = fixture_row($admin, 'SELECT * FROM tbl_cloudvps WHERE user_id=1');
+    fixture_check('Gia hạn 12 tháng: trừ 132.000đ, tăng hạn đúng 365 ngày', $result['status'] === 'success' && (int)$renewed['end_date'] === (int)$vps['end_date'] + 365 * 86400 && (int)fixture_row($admin, 'SELECT money FROM users WHERE id=1')['money'] === 857000);
+    $calls = $countCalls(); fixture_json($clients[1], $url . '/model/renew/vps', $renew);
+    fixture_check('Gia hạn gửi trùng không tăng hạn hoặc trừ tiền lần hai', $countCalls() === $calls && (int)fixture_row($admin, 'SELECT end_date FROM tbl_cloudvps WHERE user_id=1')['end_date'] === (int)$renewed['end_date']);
+    $result = fixture_json($clients[6], $url . '/model/renew/vps', array_replace($renew, ['csrf_token' => $tokens[6], 'idempotency_key' => 'test-wrong-owner']));
+    fixture_check('Không thể gia hạn VPS của người khác', $result['status'] === 'error' && $countCalls() === $calls);
+    $upgrade = ['csrf_token' => $tokens[1], 'vps_id' => $vps['id'], 'cpu' => 1, 'ram' => 1, 'disk' => 10, 'idempotency_key' => 'test-upgrade'];
+    foreach ([['cpu' => -1], ['ram' => '-0.5'], ['disk' => 11]] as $invalid) {
+        $result = fixture_json($clients[1], $url . '/model/upgrade/vps', array_replace($upgrade, $invalid));
+        fixture_check('Nâng cấp sai tài nguyên ' . json_encode($invalid) . ': không gọi API', $result['status'] === 'error' && $countCalls() === $calls);
+    }
+    // Use a fresh 30-day fixture instead of a renewed yearly resource for upgrade pricing.
+    fixture_json($clients[7], $url . '/model/order/vps', $buy(7, 'test-upgrade-fixture'));
+    $upgradeVps = fixture_row($admin, 'SELECT * FROM tbl_cloudvps WHERE user_id=7');
+    $upgrade = array_replace($upgrade, ['csrf_token' => $tokens[7], 'vps_id' => $upgradeVps['id']]);
+    $result = fixture_json($clients[7], $url . '/model/upgrade/vps', $upgrade);
+    $upgraded = fixture_row($admin, 'SELECT * FROM tbl_cloudvps WHERE user_id=7');
+    fixture_check('Nâng cấp thành công: đúng tài nguyên và đúng giá 66.000đ', $result['status'] === 'success' && (int)$upgraded['cpu'] === 1 && (int)$upgraded['ram'] === 1 && (int)$upgraded['disk'] === 10 && (int)fixture_row($admin, 'SELECT money FROM users WHERE id=7')['money'] === 923000);
+    $calls = $countCalls(); fixture_json($clients[7], $url . '/model/upgrade/vps', $upgrade);
+    fixture_check('Nâng cấp gửi trùng không tăng tài nguyên hoặc trừ tiền lần hai', $countCalls() === $calls && (int)fixture_row($admin, 'SELECT money FROM users WHERE id=7')['money'] === 923000 && (int)fixture_row($admin, 'SELECT cpu FROM tbl_cloudvps WHERE user_id=7')['cpu'] === 1);
+    foreach (['buy' => '/model/order/vps', 'renew' => '/model/renew/vps', 'upgrade' => '/model/upgrade/vps'] as $operation => $route) {
+        $payload = $operation === 'buy' ? $buy(1, 'test-csrf-' . $operation) : ($operation === 'renew' ? $renew : $upgrade);
+        unset($payload['csrf_token']);
+        $result = fixture_json($clients[1], $url . $route, $payload);
+        fixture_check('Thiếu CSRF ' . $operation . ': JSON sạch, không gọi API', $result['status'] === 'error' && $countCalls() === $calls);
+    }
+    $history = fixture_request($clients[1], $url . '/customer/history/vps');
+    $dashboard = fixture_request($clients[1], $url . '/customer/history/vps/dashboard/' . $vps['id']);
+    fixture_check('Trang lịch sử và quản lý hiển thị VPS đã lưu, không lỗi PHP', str_contains($history, $vps['ip_address']) && str_contains($dashboard, $vps['ip_address']) && !str_contains($history . $dashboard, '<b>Warning</b>') && !str_contains($history . $dashboard, 'Fatal error:'));
+    }
+    if (in_array('--preview', $argv, true) && !in_array(false, $checks, true)) {
+        echo 'PREVIEW_URL=' . $url . '/login' . PHP_EOL;
+        echo 'Tài khoản giả: checkout-demo-9 / Test-only-login-123!' . PHP_EOL;
+        echo 'Gõ stop để dừng server và xóa riêng database/môi trường thử nghiệm.' . PHP_EOL;
+        if (trim((string)fgets(STDIN)) !== 'stop') throw new RuntimeException('Preview requires an interactive stop command');
+    }
+    }
+} catch (Throwable $error) {
+    fixture_check('Bộ test HTTP hoàn tất: ' . $error->getMessage(), false);
+} finally {
+    foreach ($clients as $client) curl_close($client);
+    if (is_resource($server)) { proc_terminate($server); proc_close($server); }
+    if ($created && $admin && preg_match('/^vynx_test_http_[a-f0-9]{16}$/D', $name)) { $admin->query("DROP DATABASE `$name`"); echo "Đã xóa riêng database tạm của lần test.\n"; }
+    $resolved = realpath($root);
+    $temp = realpath(sys_get_temp_dir());
+    if ($resolved && $temp && dirname($resolved) === $temp && preg_match('/^vynx-http-[a-f0-9]{16}$/D', basename($resolved))) {
+        $items = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($resolved, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+        foreach ($items as $item) { if ($item->isDir() && !$item->isLink()) rmdir($item->getPathname()); else unlink($item->getPathname()); }
+        rmdir($resolved);
+    }
+}
+if ($checks) echo 'Kết quả: ' . count(array_filter($checks)) . '/' . count($checks) . " đạt.\n";
+exit(in_array(false, $checks, true) ? 1 : 0);

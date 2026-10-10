@@ -5,7 +5,7 @@ require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/side
 if (isset($_POST["submit"]) && $data_user['level'] == "admin") {
     $row = $db->get_row("SELECT * FROM `whm_info` WHERE `status` = 1");
     if (!$row) {
-        die('<script type="text/javascript">if(!alert("Hiện chưa có máy chủ WHM!")){window.history.back().location.reload();}</script>');
+        vynx_admin_feedback_redirect('Hiện chưa có máy chủ WHM!', 'error');
     }
     $packageData = array(
         'api.version' => 1,
@@ -40,14 +40,14 @@ if (isset($_POST["submit"]) && $data_user['level'] == "admin") {
             ]);
             if ($isInsert) {
                 insert_log($data_user['id'],"Thêm gói hosting (" . Anti_xss($_POST["name"]) . ").");
-                exit("<script type=\"text/javascript\">if(!alert(\"Thêm thành công !\")){location.href = \"\";}</script>");
+                vynx_admin_feedback_redirect('Thêm thành công !', 'success');
             }
-            exit("<script type=\"text/javascript\">if(!alert(\"Thêm thất bại !\")){window.history.back().location.reload();}</script>");
+            vynx_admin_feedback_redirect('Thêm thất bại !', 'error');
         } else {
-            die('<script type="text/javascript">if(!alert("' . $result['metadata']['reason'] . '")){window.history.back().location.reload();}</script>');
+            vynx_admin_feedback_redirect((string)($result['metadata']['reason'] ?? 'Không thể thực hiện thao tác.'), 'error');
         }
     } else {
-        die('<script type="text/javascript">if(!alert("Không nhận được dữ liệu từ RSL!")){window.history.back().location.reload();}</script>');
+        vynx_admin_feedback_redirect('Không nhận được dữ liệu từ RSL!', 'error');
     }
 
    
@@ -393,7 +393,7 @@ $urlDatatable = pagination(("whm-list&limit=" . $limit . "&shortByDate=" . $shor
                 }
             },
             error: function() {
-                alert(html(result));
+                VynxAdminFeedback.show(html(result), 'error');
                 location.reload();
             }
         });

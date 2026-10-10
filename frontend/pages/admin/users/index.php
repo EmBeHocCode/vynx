@@ -2,21 +2,31 @@
 $title = "Dashboard";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
+require_once(realpath($_SERVER['DOCUMENT_ROOT']) . '/backend/services/admin_user_security.php');
 use PragmaRX\Google2FA\Google2FA;
 $google2fa = new Google2FA();
 if (isset($_POST['AddUser']) && $data_user['level'] == 'admin') {
+    if (!admin_user_csrf_valid($_POST['csrf_token'] ?? null)) {
+        vynx_admin_feedback_redirect('Phiên xác thực không hợp lệ. Vui lòng tải lại trang.', 'error');
+    }
+    try {
+        $newPassword = admin_user_password($_POST['password'] ?? '', true);
+        $passwordHash = vynx_password_hash($newPassword);
+    } catch (Throwable $exception) {
+        vynx_admin_feedback_redirect('Mật khẩu không hợp lệ. Vui lòng nhập ít nhất 6 ký tự.', 'error');
+    }
     $user = Anti_xss($_POST['username']);
     $email = Anti_xss($_POST['email']);
-    if ($db->num_rows("SELECT * FROM `users` WHERE `username` = '{$user}'") > 0){
-        die('<script type="text/javascript">if(!alert("Tài khoản đã tồn tại !")){window.history.back().location.reload();}</script>');
+    if ($db->num_rows_safe('SELECT `id` FROM `users` WHERE `username` = ?', [$user]) > 0){
+        vynx_admin_feedback_redirect('Tài khoản đã tồn tại !', 'error');
     }
-    if ($db->num_rows("SELECT * FROM `users` WHERE `email` = '{$email}'") > 0){
-        die('<script type="text/javascript">if(!alert("Email đã tồn tại !")){window.history.back().location.reload();}</script>');
+    if ($db->num_rows_safe('SELECT `id` FROM `users` WHERE `email` = ?', [$email]) > 0){
+        vynx_admin_feedback_redirect('Email đã tồn tại !', 'error');
     }
     
-    $isInsert = $db->insert("users", array(
+    $isInsert = $db->insert_safe("users", array(
         'username'         => Anti_xss($_POST['username']),
-        'password'         => sha1(Anti_xss($_POST['password'])),
+        'password'         => $passwordHash,
         'email'         => Anti_xss($_POST['email']),
         'device'=>$_SERVER['HTTP_USER_AGENT'],
         'ip' => myip(),
@@ -28,9 +38,9 @@ if (isset($_POST['AddUser']) && $data_user['level'] == 'admin') {
         'create_date' => gettime()
     ));
     if($isInsert){
-        die('<script type="text/javascript">if(!alert("Thêm thành công !")){window.history.back().location.reload();}</script>');
+        vynx_admin_feedback_redirect('Thêm thành công !', 'success');
     }else{
-        die('<script type="text/javascript">if(!alert("Thêm thất bại !")){window.history.back().location.reload();}</script>');
+        vynx_admin_feedback_redirect('Thêm thất bại !', 'error');
     }
 }
 
@@ -284,6 +294,7 @@ $listUsers = $db->get_list("SELECT * FROM `users` WHERE $where $order_by LIMIT $
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form action="" method="POST" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
                 <div class="modal-body">
                     <div class="row mb-4">
                         <label class="col-sm-4 col-form-label" for="example-hf-email">Username</label>
@@ -346,7 +357,7 @@ $listUsers = $db->get_list("SELECT * FROM `users` WHERE $where $order_by LIMIT $
                         }
                     },
                     error: function() {
-                        alert(html(response));
+                        VynxAdminFeedback.show(html(response), 'error');
                         location.reload();
                     }
                 });
@@ -440,7 +451,7 @@ $listUsers = $db->get_list("SELECT * FROM `users` WHERE $where $order_by LIMIT $
             }
         }
         if (!isAnyCheckboxChecked) {
-            alert('Lỗi: Vui lòng chọn ít nhất một bản ghi.');
+            VynxAdminFeedback.show('Lỗi: Vui lòng chọn ít nhất một bản ghi.', 'warning');
             return;
         }
         var result = confirm('Bạn có đồng ý xóa các bản ghi đã chọn không?');

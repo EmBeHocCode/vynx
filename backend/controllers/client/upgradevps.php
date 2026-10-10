@@ -5,6 +5,7 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 }
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
+require_once $__vynxRoot . '/backend/services/vps_checkout.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     die(JsonMsg('error', 'Invalid request method'));
@@ -19,9 +20,14 @@ if (!$user) {
 }
 
 $vps_id = isset($_POST['vps_id']) ? (int)$_POST['vps_id'] : 0;
-$up_cpu = isset($_POST['cpu']) ? (int)$_POST['cpu'] : 0;
-$up_ram = isset($_POST['ram']) ? (int)$_POST['ram'] : 0;
-$up_disk = isset($_POST['disk']) ? (int)$_POST['disk'] : 0;
+try {
+    $up_cpu = vps_checkout_resource($_POST['cpu'] ?? 0);
+    $up_ram = vps_checkout_resource($_POST['ram'] ?? 0);
+    $up_disk = vps_checkout_resource($_POST['disk'] ?? 0, 10);
+    vps_checkout_account_lock($db, (int)$data_user['id']);
+} catch (Throwable $exception) {
+    die(JsonMsg('error', vps_checkout_error($exception)));
+}
 
 if (!$vps_id || ($up_cpu == 0 && $up_ram == 0 && $up_disk == 0)) {
     die(JsonMsg('error', 'Vui lòng chọn tài nguyên cần nâng cấp!'));
@@ -53,17 +59,22 @@ if ($proratedTotal <= 0) {
     die(JsonMsg('error', 'Số tiền nâng cấp không hợp lệ!'));
 }
 
-if ($data_user['money'] < $proratedTotal) {
-    die(JsonMsg('error', 'Số dư không đủ để nâng cấp (Cần ' . format_cash($proratedTotal) . 'đ). Vui lòng nạp thêm!'));
+try {
+    $proratedTotal = vps_checkout_amount($proratedTotal);
+} catch (Throwable $exception) {
+    die(JsonMsg('error', vps_checkout_error($exception)));
 }
 
-$vpsApi = new TdhostAPI();
+$vpsApi = new TdhostAPI($vps['provider'] ?? 'live');
 
 // Tính tổng tài nguyên mới để truyền vào API nếu API yêu cầu tổng (ở đây giả sử API nhận thông số cộng thêm hoặc tổng số)
 // Giả định API Sunihost action=upgrade nhận vào số lượng tài nguyên mới TỔNG.
 $new_cpu = $vps['cpu'] + $up_cpu;
 $new_ram = $vps['ram'] + $up_ram;
 $new_disk = $vps['disk'] + $up_disk;
+if (max($new_cpu, $new_ram, $new_disk) > 2147483647) {
+    die(JsonMsg('error', 'Tổng tài nguyên vượt giới hạn cho phép.'));
+}
 
 $operationPayload = [
     'vps_id' => $vps_id,
@@ -77,36 +88,35 @@ $operationKey = operation_request_key('upgrade_vps', (int)$data_user['id'], $ope
 $operationState = operation_begin($db, 'upgrade_vps', $operationKey, (int)$data_user['id'], $operationPayload, 900);
 operation_replay_or_wait($operationState);
 
-$res = $vpsApi->upgradeVps($vps['vps_id'], $new_cpu, $new_ram, $new_disk);
-
-if (isset($res['error']) && $res['error'] == 0) {
-    $db->update_safe("users", [
-        'money' => $data_user['money'] - $proratedTotal
-    ], " `id` = '{$data_user['id']}' ");
-    
+try {
+    $state = vps_checkout_prepare($db, $operationKey, (int)$data_user['id'], $proratedTotal,
+        "Nâng cấp VPS #" . $vps['id'] . " (Thêm: +{$up_cpu} Core CPU, +{$up_ram}GB RAM, +{$up_disk}GB SSD)",
+        'upgrade', $vps_id, operation_payload_hash($operationPayload), [
+            'version' => 1, 'provider' => $vps['provider'] ?? 'live', 'payload' => $operationPayload,
+            'before_cpu' => (int)$vps['cpu'], 'before_ram' => (int)$vps['ram'], 'before_disk' => (int)$vps['disk'],
+            'cpu' => (int)$new_cpu, 'ram' => (int)$new_ram, 'disk' => (int)$new_disk,
+        ]);
+    vps_checkout_replay($state);
+    $response = vps_checkout_execute($db, $operationKey, (int)$data_user['id'],
+        function () use ($vpsApi, $vps, $new_cpu, $new_ram, $new_disk) { return $vpsApi->upgradeVps($vps['vps_id'], $new_cpu, $new_ram, $new_disk); },
+        function ($db, $result) use ($vps, $data_user, $new_cpu, $new_ram, $new_disk) {
+            if (!$db->update_safe('tbl_cloudvps', ['cpu' => $new_cpu, 'ram' => $new_ram, 'disk' => $new_disk], '`id` = ? AND `user_id` = ?', [(int)$vps['id'], (int)$data_user['id']])) {
+                throw new RuntimeException('Cannot persist VPS upgrade');
+            }
+        }, ['status' => 'success', 'msg' => $vpsApi->isDemo() ? 'Nâng cấp VPS mô phỏng thành công.' : 'Nâng cấp VPS thành công! Máy chủ có thể tự khởi động lại để nhận cấu hình mới.']);
+} catch (Throwable $exception) {
+    $response = ['status' => 'error', 'msg' => vps_checkout_error($exception)];
+}
+operation_finish($db, $operationKey, $response['status'] === 'success' ? 'success' : 'failed', $response);
+if ($response['status'] === 'success') {
     $addon_desc = " (Thêm: +{$up_cpu} Core CPU, +{$up_ram}GB RAM, +{$up_disk}GB SSD)";
-    insert_log_balance($data_user['id'], $data_user['money'], -$proratedTotal, $data_user['money'] - $proratedTotal, "Nâng cấp VPS #" . $vps['id'] . $addon_desc);
-
-    $db->insert_safe("tbl_invoices", [
-        'user_id' => $data_user['id'],
-        'amount' => $proratedTotal,
-        'description' => "Nâng cấp VPS #" . $vps['id'] . $addon_desc,
-        'status' => 'paid',
-        'created_at' => date('Y-m-d H:i:s')
-    ]);
-
-    $db->update("tbl_cloudvps", [
-        'cpu' => $new_cpu,
-        'ram' => $new_ram,
-        'disk' => $new_disk
-    ], " `id` = '{$vps['id']}' ");
-    
     insert_log($data_user['id'], "Nâng cấp VPS #" . $vps['id'] . $addon_desc);
     
     if ($db->site('pass_email_smtp') != '' && $db->site('email_smtp') != '') {
         $body = 'Xin chào <b>' . $data_user['username'] . '</b>,<br><br>';
         $body .= 'Dịch vụ Cloud VPS của bạn (IP: <b>' . $vps['ip_address'] . '</b>) vừa được nâng cấp cấu hình thành công!<br>';
         $body .= '<b>Cấu hình mua thêm:</b><br>';
+        if ($vpsApi->isDemo()) $body .= '<b>Đây là VPS mô phỏng, không có máy chủ thật.</b><br>';
         if ($up_cpu > 0) $body .= '- CPU: +' . $up_cpu . ' Core<br>';
         if ($up_ram > 0) $body .= '- RAM: +' . $up_ram . ' GB<br>';
         if ($up_disk > 0) $body .= '- Disk: +' . $up_disk . ' GB<br>';
@@ -124,11 +134,5 @@ if (isset($res['error']) && $res['error'] == 0) {
         sendCSM($data_user['email'], $data_user['username'], $chu_de, $content, '');
     }
 
-    $response = ['status' => 'success', 'msg' => 'Nâng cấp VPS thành công! Máy chủ có thể tự khởi động lại để nhận cấu hình mới.'];
-    operation_finish($db, $operationKey, 'success', $response);
-    die(json_encode($response, JSON_UNESCAPED_UNICODE));
-} else {
-    $response = ['status' => 'error', 'msg' => 'Lỗi từ API nhà cung cấp: ' . ($res['message'] ?? 'Không hỗ trợ nâng cấp tự động qua API')];
-    operation_finish($db, $operationKey, 'failed', $response);
-    die(json_encode($response, JSON_UNESCAPED_UNICODE));
 }
+die(json_encode($response, JSON_UNESCAPED_UNICODE));

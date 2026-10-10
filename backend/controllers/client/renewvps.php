@@ -5,6 +5,7 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 }
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
+require_once $__vynxRoot . '/backend/services/vps_checkout.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     die(JsonMsg('error', 'Invalid request method'));
@@ -16,6 +17,11 @@ if (!isset($_POST["csrf_token"]) || $_POST["csrf_token"] != $_SESSION["csrf_toke
 
 if (!$user) {
     die(JsonMsg('error', 'Vui lòng đăng nhập!'));
+}
+try {
+    vps_checkout_account_lock($db, (int)$data_user['id']);
+} catch (Throwable $exception) {
+    die(JsonMsg('error', vps_checkout_error($exception)));
 }
 
 $vps_id = isset($_POST['vps_id']) ? (int)$_POST['vps_id'] : 0;
@@ -30,7 +36,7 @@ if (!$vps) {
     die(JsonMsg('error', 'VPS không tồn tại hoặc bạn không có quyền!'));
 }
 
-$vpsApi = new TdhostAPI();
+$vpsApi = new TdhostAPI($vps['provider'] ?? 'live');
 $products = $vpsApi->getProducts('vps');
 
 $current_product = null;
@@ -82,8 +88,10 @@ $addon_total = $addon_monthly * $billing_cycle * $rate;
 
 $price_total += $addon_total;
 
-if ($data_user['money'] < $price_total) {
-    die(JsonMsg('error', 'Số dư không đủ để gia hạn (Cần ' . format_cash($price_total) . 'đ). Vui lòng nạp thêm!'));
+try {
+    $price_total = vps_checkout_amount($price_total);
+} catch (Throwable $exception) {
+    die(JsonMsg('error', vps_checkout_error($exception)));
 }
 
 $cycle_map = [
@@ -102,42 +110,40 @@ $operationKey = operation_request_key('renew_vps', (int)$data_user['id'], $opera
 $operationState = operation_begin($db, 'renew_vps', $operationKey, (int)$data_user['id'], $operationPayload, 900);
 operation_replay_or_wait($operationState);
 
-$res = $vpsApi->renewVps($vps['vps_id'], $billingcycle_str);
-
-if (isset($res['error']) && $res['error'] == 0) {
-    $db->update_safe("users", [
-        'money' => $data_user['money'] - $price_total
-    ], " `id` = '{$data_user['id']}' ");
-    
-    insert_log_balance($data_user['id'], $data_user['money'], -$price_total, $data_user['money'] - $price_total, "Gia hạn VPS #" . $vps['id'] . " thêm $billing_cycle tháng");
-
-    $db->insert_safe("tbl_invoices", [
-        'user_id' => $data_user['id'],
-        'amount' => $price_total,
-        'description' => "Gia hạn gói VPS: " . $current_product['name'] . " ($billing_cycle tháng)",
-        'status' => 'paid',
-        'created_at' => date('Y-m-d H:i:s')
-    ]);
-
-    $current_end = max($vps['end_date'], time());
-    // Lấy số ngày tương đối của chu kỳ
-    $days = $billing_cycle * 30;
-    if ($billing_cycle == 1) $days = 30;
-    if ($billing_cycle == 3) $days = 90;
-    if ($billing_cycle == 6) $days = 180;
-    if ($billing_cycle == 12) $days = 365;
-    $new_end_date = $current_end + ($days * 24 * 3600);
-
-    $db->update("tbl_cloudvps", [
-        'end_date' => $new_end_date,
-        'status' => 'active'
-    ], " `id` = '{$vps['id']}' ");
-    
+try {
+    $state = vps_checkout_prepare($db, $operationKey, (int)$data_user['id'], $price_total,
+        "Gia hạn gói VPS: " . $current_product['name'] . " ($billing_cycle tháng)",
+        'renew', $vps_id, operation_payload_hash($operationPayload), [
+            'version' => 1, 'provider' => $vps['provider'] ?? 'live', 'payload' => $operationPayload,
+            'before_end_date' => (int)$vps['end_date'],
+            'before_state' => $vpsApi->isDemo() ? ($db->get_row_safe('SELECT state FROM vps_demo_allocations WHERE id = ?', [-(int)$vps['vps_id']])['state'] ?? null) : null,
+            'end_date' => max((int)$vps['end_date'], time()) + ($billing_cycle === 12 ? 365 : $billing_cycle * 30) * 86400,
+        ]);
+    vps_checkout_replay($state);
+    $response = vps_checkout_execute($db, $operationKey, (int)$data_user['id'],
+        function () use ($vpsApi, $vps, $billingcycle_str) { return $vpsApi->renewVps($vps['vps_id'], $billingcycle_str); },
+        function ($db, $result) use ($vps, $data_user, $billing_cycle, &$new_end_date) {
+            $current = $db->get_row_safe('SELECT `end_date` FROM `tbl_cloudvps` WHERE `id` = ? AND `user_id` = ? FOR UPDATE', [(int)$vps['id'], (int)$data_user['id']]);
+            if (!$current) {
+                throw new RuntimeException('VPS no longer belongs to customer');
+            }
+            $days = $billing_cycle === 12 ? 365 : $billing_cycle * 30;
+            $new_end_date = max((int)$current['end_date'], time()) + ($days * 24 * 3600);
+            if (!$db->update_safe('tbl_cloudvps', ['end_date' => $new_end_date, 'status' => 'active'], '`id` = ? AND `user_id` = ?', [(int)$vps['id'], (int)$data_user['id']])) {
+                throw new RuntimeException('Cannot persist VPS renewal');
+            }
+        }, ['status' => 'success', 'msg' => $vpsApi->isDemo() ? 'Gia hạn VPS mô phỏng thành công.' : 'Gia hạn VPS thành công!']);
+} catch (Throwable $exception) {
+    $response = ['status' => 'error', 'msg' => vps_checkout_error($exception)];
+}
+operation_finish($db, $operationKey, $response['status'] === 'success' ? 'success' : 'failed', $response);
+if ($response['status'] === 'success') {
     insert_log($data_user['id'], "Gia hạn VPS #" . $vps['id'] . " thêm $billing_cycle tháng");
 
     if ($db->site('pass_email_smtp') != '' && $db->site('email_smtp') != '') {
         $body = 'Cảm ơn bạn đã tin tưởng và tiếp tục sử dụng dịch vụ tại ' . $db->site('title') . '.<br><br>';
         $body .= '<b>Thông tin máy chủ Cloud VPS của bạn đã được gia hạn:</b><br>';
+        if ($vpsApi->isDemo()) $body .= '<b>Đây là VPS mô phỏng, không có máy chủ thật.</b><br>';
         $body .= '- Gói dịch vụ: <b>' . $current_product['name'] . '</b><br>';
         $body .= '- IP Address: <b>' . $vps['ip_address'] . '</b><br>';
         $body .= '- Chu kỳ gia hạn thêm: <b>' . $billing_cycle . ' tháng</b><br>';
@@ -156,11 +162,5 @@ if (isset($res['error']) && $res['error'] == 0) {
         sendCSM($data_user['email'], $data_user['username'], $chu_de, $content, $bcc);
     }
 
-    $response = ['status' => 'success', 'msg' => 'Gia hạn VPS thành công!'];
-    operation_finish($db, $operationKey, 'success', $response);
-    die(json_encode($response, JSON_UNESCAPED_UNICODE));
-} else {
-    $response = ['status' => 'error', 'msg' => 'Lỗi từ API: ' . ($res['message'] ?? 'Không xác định')];
-    operation_finish($db, $operationKey, 'failed', $response);
-    die(json_encode($response, JSON_UNESCAPED_UNICODE));
 }
+die(json_encode($response, JSON_UNESCAPED_UNICODE));

@@ -10,30 +10,36 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         die(jsonMsg('error', 'Invalid CSRF Protection Token'));
     }
     if ($user) {
-        $current_password = sha1(Anti_xss($_POST['current_password']));
-        $new_password = Anti_xss($_POST['new_password']);
-        $confirm_password = Anti_xss($_POST['confirm_password']);
-        $Cuser = "/^[A-Za-z0-9_.]{3,32}$/";
-        if (empty($new_password) || empty($new_password) || empty($confirm_password) ) {
+        $current_password = (string)($_POST['current_password'] ?? '');
+        $new_password = (string)($_POST['new_password'] ?? '');
+        $confirm_password = (string)($_POST['confirm_password'] ?? '');
+        if ($current_password === '' || $new_password === '' || $confirm_password === '') {
             die(JsonMsg('error', 'Vui lòng nhập đầy đủ thông tin'));
         }
         if (strlen($new_password) < 6 || strlen($confirm_password) < 6) {
             die(JsonMsg('error', 'Mật khẩu phải từ 6 ký tự trở lên'));
         }
+        if (!hash_equals($new_password, $confirm_password)) {
+            die(JsonMsg('error', 'Xác nhận mật khẩu không chính xác'));
+        }
         if (time() - $data_user['time_session'] < 60) {
             die(JsonMsg('error', 'Vui lòng thử lại sau 60 giây'));
         }
-        if ($db->num_rows_safe("SELECT * FROM `users` WHERE `username` = ? AND `password` = ?", [$data_user['username'], $current_password]) == 0) {
+        if (!vynx_password_verify_user($db, $data_user, $current_password, false)) {
             die(JsonMsg('error', 'Mật khẩu hiện tại không chính xác'));
         }
 
-        $isUpdate = $db->update_safe("users", array(
-            'password' => sha1($new_password),
-            'time_session' => time()
-        ), " `id` = ?", [$data_user['id']]);
+        $isUpdate = vynx_change_password_atomic(
+            $db,
+            (int)$data_user['id'],
+            (string)$data_user['password'],
+            $new_password
+        );
         if ($isUpdate) {
+            vynx_clear_remember_cookie();
+            vynx_destroy_php_session();
             insert_log($data_user['id'], 'Cập nhật mật khẩu cá nhân');
-            die(JsonMsg('success', 'Cập nhật thành công'));
+            die(json_encode(['status' => 'success', 'msg' => 'Cập nhật thành công. Vui lòng đăng nhập lại.', 'redirect' => '/login'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         } else {
             die(JsonMsg('error', 'Đã xảy ra lỗi cập nhập dữ liệu'));
         }

@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 if (!$user || empty($data_user)) {
     forum_json_response('error', 'Vui lòng đăng nhập để tiếp tục.', ['redirect' => '/login'], 401);
 }
-$csrfToken = (string)($_POST['csrf_token'] ?? '');
+$csrfToken = is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : '';
 $sessionToken = (string)($_SESSION['csrf_token'] ?? '');
 if ($csrfToken === '' || $sessionToken === '' || !hash_equals($sessionToken, $csrfToken)) {
     forum_json_response('error', 'Phiên xác thực không hợp lệ, vui lòng tải lại trang.', [], 419);
@@ -53,11 +53,23 @@ function forum_comment_payload($row, $currentUserId, $isAdmin)
     ];
 }
 
-$action = (string)($_POST['action'] ?? '');
+$action = is_string($_POST['action'] ?? null) ? $_POST['action'] : '';
 $userId = (int)$data_user['id'];
 $isAdmin = ($data_user['level'] ?? '') === 'admin';
 $now = date('Y-m-d H:i:s');
 $actorName = forum_display_name($data_user);
+
+if ($action === 'admin_update_post') {
+    require_once $__vynxRoot . '/backend/services/forum_admin.php';
+    try {
+        forum_admin_update_post($db, $_POST, $isAdmin);
+        forum_json_response('success', 'Đã lưu bài viết diễn đàn.');
+    } catch (InvalidArgumentException $error) {
+        forum_json_response('error', $error->getMessage(), [], 400);
+    } catch (Throwable $error) {
+        forum_json_response('error', $isAdmin ? 'Không thể lưu bài viết.' : 'Bạn không có quyền quản lý bài viết.', [], $isAdmin ? 500 : 403);
+    }
+}
 
 if ($action === 'sync') {
     $lastMessageId = max(0, (int)($_POST['last_message_id'] ?? 0));
@@ -210,7 +222,7 @@ if ($action === 'create_post') {
         forum_json_response('error', 'Nội dung này vừa được gửi. Vui lòng chờ vài giây trước khi gửi lại.', [], 409);
     }
 
-    $db->insert_safe('forum_posts', [
+    $created = $db->insert_safe('forum_posts', [
         'title' => $title,
         'content' => $content,
         'category_id' => $categoryId,
@@ -221,6 +233,7 @@ if ($action === 'create_post') {
         'created_at' => $now,
         'updated_at' => $now,
     ]);
+    if (!$created) forum_json_response('error', 'Không thể đăng bài viết.', [], 500);
     $postId = (int)$db->get_id_insert();
     forum_json_response('success', 'Bài viết đã được đăng.', ['post_id' => $postId, 'redirect' => '/forum/post/' . $postId]);
 }
@@ -408,8 +421,8 @@ if ($action === 'set_post_status') {
     if (!in_array($status, ['published', 'solved'], true)) {
         forum_json_response('error', 'Trạng thái không hợp lệ.');
     }
-    $post = $db->get_row_safe('SELECT user_id FROM forum_posts WHERE id = ? LIMIT 1', [$postId]);
-    if (!$post || (!$isAdmin && (int)$post['user_id'] !== $userId)) {
+    $post = $db->get_row_safe('SELECT user_id, status FROM forum_posts WHERE id = ? LIMIT 1', [$postId]);
+    if (!$post || (!$isAdmin && ((int)$post['user_id'] !== $userId || $post['status'] === 'hidden'))) {
         forum_json_response('error', 'Bạn không có quyền cập nhật bài viết này.', [], 403);
     }
     $db->update_safe('forum_posts', ['status' => $status, 'updated_at' => $now], '`id` = ?', [$postId]);

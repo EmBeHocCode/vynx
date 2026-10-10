@@ -10,7 +10,7 @@ if (!isset($_POST["csrf_token"]) || $_POST["csrf_token"] != $_SESSION["csrf_toke
     die(jsonMsg('error', 'Invalid CSRF Protection Token'));
 }
 $username = Anti_xss($_POST['username']);
-$password = Anti_xss($_POST['password']);
+$password = (string)($_POST['password'] ?? '');
 $email = Anti_xss($_POST['email']);
 $name = trim(Anti_xss($_POST['name'] ?? ''));
 $phone = normalize_phone_number(Anti_xss($_POST['phone'] ?? ''));
@@ -77,7 +77,7 @@ if ($acceptPolicies !== '1') {
         die(JsonMsg('error', 'Chưa thể tải phiên bản chính sách hiện hành, vui lòng thử lại sau'));
     }
 
-    $realPass = sha1($password);
+    $realPass = vynx_password_hash($password);
     $google2fa = new Google2FA();
     $isInsert = $db->insert_safe("users", array(
         'username' => $username,
@@ -86,7 +86,7 @@ if ($acceptPolicies !== '1') {
         'email' => $email,
         'phone' => $phone,
         'cccd' => $cccd,
-        'device'=>$_SERVER['HTTP_USER_AGENT'],
+        'device'=>(string)($_SERVER['HTTP_USER_AGENT'] ?? ''),
         'ip' => myip(),
         'ref_id'        => !empty($_SESSION['ref']) ? $_SESSION['ref'] : 0,
         'token' => md5(random('QWERTYUIOPASDGHJKLZXCVBNMqwertyuiopasdfghjklzxcvbnm0123456789', 6).time()),

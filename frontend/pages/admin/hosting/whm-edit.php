@@ -15,7 +15,7 @@ if (isset($_POST["SaveCategory"]) && $data_user['level'] == "admin") {
 
     if (Anti_xss((int)$_POST['status']) > 0) {
         if ($db->num_rows("SELECT * FROM `whm_info` WHERE `status` = 1 AND `id` != '".$row['id']."'") > 0) {
-            die('<script type="text/javascript">if(!alert("Bạn đang có một máy chủ đang hoạt động, vui lòng tắt máy chủ đó trước khi chỉnh sửa máy chủ mới!")){window.history.back().location.reload();}</script>');
+            vynx_admin_feedback_redirect('Bạn đang có một máy chủ đang hoạt động, vui lòng tắt máy chủ đó trước khi chỉnh sửa máy chủ mới!', 'error');
         }
     }
     $isUpdate = $db->update("whm_info", array(
@@ -26,9 +26,9 @@ if (isset($_POST["SaveCategory"]) && $data_user['level'] == "admin") {
     ), " `id` = '" . $row['id'] . "' ");
     if ($isUpdate) {
         insert_log($data_user['id'], "Chỉnh sửa máy chủ máy chủ WHM (" . Anti_xss($_POST["ip"]) . ").");
-        exit("<script type=\"text/javascript\">if(!alert(\"Lưu thành công!\")){window.history.back().location.reload();}</script>");
+        vynx_admin_feedback_redirect('Lưu thành công!', 'success');
     }
-    exit("<script type=\"text/javascript\">if(!alert(\"Lưu thất bại!\")){window.history.back().location.reload();}</script>");
+    vynx_admin_feedback_redirect('Lưu thất bại!', 'error');
 }
 ?>
 <div class="main-content app-content">

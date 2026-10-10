@@ -19,7 +19,7 @@ if (isset($_GET['id'])) {
         exit;
     }
 
-    $vpsApi = new TdhostAPI();
+    $vpsApi = new TdhostAPI($row['provider'] ?? 'live');
     
     // Lấy tên gói & tên HDH
     $pkg_data = $vpsApi->getProducts('vps');
@@ -81,6 +81,10 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                 </div>
             </div>
         </div>
+
+        <?php if (($row['provider'] ?? 'live') === 'demo'): ?>
+        <div class="alert alert-warning mb-4" role="status">VPS mô phỏng · Không có máy chủ thật hoặc kết nối SSH.</div>
+        <?php endif; ?>
 
         <?php if ($is_expired): ?>
         <div class="alert alert-danger mb-4">

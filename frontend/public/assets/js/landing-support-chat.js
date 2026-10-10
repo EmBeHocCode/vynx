@@ -21,17 +21,21 @@
     var sendButton = composer ? composer.querySelector('button[type="submit"]') : null;
     var notice = widget.querySelector('[data-support-chat-notice]');
     var ticketLink = widget.querySelector('[data-support-ticket-link]');
+    var completion = widget.querySelector('[data-support-chat-completion]');
+    var continueButton = widget.querySelector('[data-support-chat-continue]');
+    var endButton = widget.querySelector('[data-support-chat-end]');
     var identityName = identityForm ? identityForm.querySelector('[name="guest_name"]') : null;
     var identityEmail = identityForm ? identityForm.querySelector('[name="guest_email"]') : null;
     var guestTokenKey = 'vynx-support-guest-token';
     var ticketKey = 'vynx-support-ticket-id';
     var identityKey = 'vynx-support-guest-identity';
-    var guestToken = readStorage(guestTokenKey) || createGuestToken();
+    var guestToken = createGuestToken();
+    var visitToken = createGuestToken();
     var seenReplyKey = 'vynx-support-last-seen-reply-id-' + (config.isAuthenticated
         ? 'user-' + String(config.userId || 0)
         : 'guest-' + guestToken.slice(0, 12));
     var notifiedReplyKey = seenReplyKey.replace('last-seen', 'last-notified');
-    var ticketId = Number(readStorage(ticketKey) || 0);
+    var ticketId = 0;
     var lastReplyId = 0;
     var seenReplyId = Number(readStorage(seenReplyKey) || 0);
     var notifiedReplyId = Number(readStorage(notifiedReplyKey) || 0);
@@ -42,9 +46,13 @@
     var unreadPollTimer = null;
     var lastFocusedElement = null;
     var renderedReplyIds = {};
+    var isEnding = false;
+    var leaving = false;
+    var generation = 0;
+    var readyPromise = null;
 
-    writeStorage(guestTokenKey, guestToken);
-    prefillIdentity();
+    // Older versions saved contact details and a shared ticket across accounts.
+    [guestTokenKey, ticketKey, identityKey].forEach(removeStorage);
 
     function resolveUrl(path) {
         if (typeof window.vynxUrl === 'function') {
@@ -82,9 +90,7 @@
         if (window.crypto && window.crypto.getRandomValues) {
             window.crypto.getRandomValues(bytes);
         } else {
-            for (var index = 0; index < bytes.length; index += 1) {
-                bytes[index] = Math.floor(Math.random() * 256);
-            }
+            return '';
         }
         return Array.prototype.map.call(bytes, function (byte) {
             return byte.toString(16).padStart(2, '0');
@@ -110,7 +116,7 @@
     }
 
     function saveIdentity(identity) {
-        writeStorage(identityKey, JSON.stringify(identity));
+        // Contact details stay in this page, not shared browser storage.
     }
 
     function setView(view) {
@@ -162,16 +168,20 @@
     }
 
     function updateTicketLink() {
-        if (!ticketLink || !config.isAuthenticated || !ticketId) return;
+        if (!ticketLink) return;
+        ticketLink.hidden = !config.isAuthenticated || !ticketId;
+        if (ticketLink.hidden) return;
         ticketLink.href = String(config.ticketBaseUrl || '/customer/ticket/view/') + ticketId;
         ticketLink.hidden = false;
     }
 
     function request(action, payload) {
+        var requestGeneration = generation;
         var body = new URLSearchParams();
         body.set('action', action);
         body.set('csrf_token', config.csrfToken);
         body.set('guest_token', guestToken);
+        body.set('visit_token', visitToken);
         if (ticketId) body.set('ticket_id', String(ticketId));
 
         Object.keys(payload || {}).forEach(function (key) {
@@ -187,10 +197,77 @@
             if (!response.ok) throw new Error('HTTP ' + response.status);
             return response.json();
         }).then(function (result) {
+            if (leaving || requestGeneration !== generation) {
+                var stale = new Error('Phản hồi của hội thoại cũ.');
+                stale.stale = true;
+                throw stale;
+            }
             if (!result || result.status !== 'success') {
+                if (result && result.reset_chat) {
+                    generation += 1;
+                    clearConversation();
+                }
                 throw new Error(result && result.msg ? result.msg : 'Không thể kết nối hỗ trợ.');
             }
+            if (action !== 'end' && (Boolean(result.is_authenticated) !== Boolean(config.isAuthenticated) ||
+                (config.isAuthenticated && Number(result.user_id) !== Number(config.userId)))) {
+                generation += 1;
+                clearConversation();
+                throw new Error('Phiên đăng nhập đã thay đổi. Vui lòng tải lại trang.');
+            }
             return result;
+        });
+    }
+
+    function clearConversation() {
+        ticketId = 0;
+        lastReplyId = 0;
+        seenReplyId = 0;
+        notifiedReplyId = 0;
+        renderedReplyIds = {};
+        messages.querySelectorAll('.landing-support-message').forEach(function (row) { row.remove(); });
+        [ticketKey, identityKey, seenReplyKey, notifiedReplyKey].forEach(removeStorage);
+        if (textarea) textarea.value = '';
+        if (ticketLink) { ticketLink.hidden = true; ticketLink.removeAttribute('href'); }
+        setUnreadCount(0);
+        showCompletion(false);
+    }
+
+    function showCompletion(show) {
+        if (!completion) return;
+        completion.hidden = !show;
+        if (composer) composer.hidden = show;
+        if (show && isOpen && continueButton) continueButton.focus();
+    }
+
+    function ensureReady() {
+        if (!readyPromise) readyPromise = request('bootstrap');
+        return readyPromise;
+    }
+
+    function endConversation() {
+        if (isSending || isEnding) return;
+        isEnding = true;
+        generation += 1;
+        stopPolling();
+        if (continueButton) continueButton.disabled = true;
+        if (endButton) endButton.disabled = true;
+        request('end').then(function () {
+            clearConversation();
+            if (identityName) identityName.value = '';
+            if (identityEmail) identityEmail.value = '';
+            initialized = false;
+            readyPromise = null;
+            visitToken = createGuestToken();
+            hideChat();
+            if (window.VynxSounds && typeof window.VynxSounds.playFeedback === 'function') window.VynxSounds.playFeedback('success');
+        }).catch(function (error) {
+            if (!error.stale) setNotice(error.message, 'error');
+            startPolling();
+        }).finally(function () {
+            isEnding = false;
+            if (continueButton) continueButton.disabled = false;
+            if (endButton) endButton.disabled = false;
         });
     }
 
@@ -246,6 +323,13 @@
     }
 
     function syncResult(result, reset) {
+        if (result.ended) {
+            clearConversation();
+            initialized = false;
+            setNotice('Hội thoại đã kết thúc. Tải lại trang để bắt đầu chat mới.', 'info');
+            return;
+        }
+        if (!result.ticket_id && ticketId) clearConversation();
         if (result.ticket_id) {
             ticketId = Number(result.ticket_id);
             writeStorage(ticketKey, ticketId);
@@ -262,13 +346,17 @@
 
         (result.replies || []).forEach(appendReply);
         if (result.ticket_status === 'closed') {
-            setNotice('Hội thoại trước đã đóng. Tin nhắn mới sẽ tạo một yêu cầu hỗ trợ mới.', 'info');
+            showCompletion(true);
         } else {
             setNotice('', 'info');
         }
     }
 
     function syncUnreadResult(result) {
+        if (result.ended || (!result.ticket_id && ticketId)) {
+            clearConversation();
+            return;
+        }
         if (result.ticket_id) {
             ticketId = Number(result.ticket_id);
             writeStorage(ticketKey, ticketId);
@@ -280,6 +368,7 @@
             return !reply.is_own && Number(reply.id) > seenReplyId;
         }).length;
         setUnreadCount(unreadCount);
+        if (result.ticket_status === 'closed') showCompletion(true);
     }
 
     function notifyIncomingReplies(replies) {
@@ -300,7 +389,7 @@
 
     function bootstrapChat() {
         setView('loading');
-        return request('bootstrap').then(function (result) {
+        return ensureReady().then(function () { return request('bootstrap'); }).then(function (result) {
             initialized = true;
             notifyIncomingReplies(result.replies || []);
             syncResult(result, true);
@@ -313,6 +402,8 @@
             markConversationSeen();
             startPolling();
         }).catch(function (error) {
+            if (error.stale) return;
+            readyPromise = null;
             initialized = false;
             setView(config.isAuthenticated ? 'conversation' : 'identity');
             setNotice(error.message || 'Không thể tải chat hỗ trợ.', 'error');
@@ -320,7 +411,7 @@
     }
 
     function fetchReplies() {
-        if (!isOpen || document.hidden || !ticketId) return;
+        if (!isOpen || document.hidden || !ticketId || isEnding || leaving) return;
         request('fetch', { last_id: String(lastReplyId), mark_read: '1' }).then(function (result) {
             notifyIncomingReplies(result.replies || []);
             syncResult(result, false);
@@ -343,7 +434,7 @@
     }
 
     function fetchUnreadReplies() {
-        if (isOpen || document.hidden || (!config.isAuthenticated && !ticketId)) return;
+        if (isOpen || document.hidden || !ticketId || isEnding || leaving) return;
         request('fetch', { last_id: String(seenReplyId) }).then(syncUnreadResult).catch(function () {
             // Keep the landing page quiet while the next polling cycle retries.
         });
@@ -385,6 +476,15 @@
     }
 
     function closeChat() {
+        if (isSending || isEnding) return;
+        if (ticketId) {
+            showCompletion(true);
+            return;
+        }
+        hideChat();
+    }
+
+    function hideChat() {
         widget.hidden = true;
         document.body.classList.remove('support-chat-open');
         isOpen = false;
@@ -399,6 +499,22 @@
     });
     closeButtons.forEach(function (button) {
         button.addEventListener('click', closeChat);
+    });
+    if (endButton) endButton.addEventListener('click', endConversation);
+    if (continueButton) continueButton.addEventListener('click', function () {
+        if (isEnding || isSending) return;
+        continueButton.disabled = true;
+        request('continue').then(function (result) {
+            syncResult(result, true);
+            if (!result.ended) {
+                showCompletion(false);
+                setNotice('', 'info');
+                textarea.focus();
+                startPolling();
+            }
+        }).catch(function (error) {
+            if (!error.stale) setNotice(error.message, 'error');
+        }).finally(function () { continueButton.disabled = false; });
     });
 
     if (identityForm) {
@@ -415,7 +531,7 @@
     if (composer) {
         composer.addEventListener('submit', function (event) {
             event.preventDefault();
-            if (isSending || !textarea) return;
+            if (isSending || isEnding || leaving || !textarea || (completion && !completion.hidden)) return;
             var message = textarea.value.trim();
             if (!message) {
                 textarea.focus();
@@ -425,11 +541,12 @@
             var identity = getIdentity();
             setSending(true);
             setNotice('', 'info');
-            request('send', {
+            ensureReady().then(function () { return request('send', {
                 message: message,
                 guest_name: identity.name,
                 guest_email: identity.email
-            }).then(function (result) {
+            }); }).then(function (result) {
+                if (result.ended) { syncResult(result, true); return; }
                 if (window.VynxSounds && typeof window.VynxSounds.playSend === 'function') {
                     window.VynxSounds.playSend();
                 }
@@ -447,6 +564,7 @@
                     if (notice && notice.dataset.type === 'success') setNotice('', 'info');
                 }, 1800);
             }).catch(function (error) {
+                if (error.stale) return;
                 setNotice(error.message || 'Không gửi được tin nhắn. Vui lòng thử lại.', 'error');
             }).finally(function () {
                 setSending(false);
@@ -472,7 +590,7 @@
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape' && isOpen) closeChat();
         if (event.key === 'Tab' && isOpen && dialog) {
-            var focusable = dialog.querySelectorAll('button:not([disabled]), a[href]:not([hidden]), input:not([disabled]), textarea:not([disabled])');
+            var focusable = Array.prototype.filter.call(dialog.querySelectorAll('button:not([disabled]), a[href]:not([hidden]), input:not([disabled]), textarea:not([disabled])'), function (element) { return element.getClientRects().length > 0; });
             if (!focusable.length) return;
             var first = focusable[0];
             var last = focusable[focusable.length - 1];
@@ -491,9 +609,30 @@
     });
 
     window.addEventListener('pagehide', function () {
+        leaving = true;
+        generation += 1;
         stopPolling();
         if (unreadPollTimer) window.clearInterval(unreadPollTimer);
+        if (!readyPromise && !ticketId && !isSending && !initialized) return;
+        var body = new URLSearchParams();
+        body.set('action', 'end');
+        body.set('csrf_token', config.csrfToken);
+        body.set('visit_token', visitToken);
+        body.set('guest_token', guestToken);
+        var sent = false;
+        try {
+            if (navigator.sendBeacon) sent = navigator.sendBeacon(config.endpoint, body);
+        } catch (error) { sent = false; }
+        if (!sent) window.fetch(config.endpoint, {
+            method: 'POST', credentials: 'same-origin', keepalive: true,
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, body: body.toString()
+        }).catch(function () {});
+        clearConversation();
     }, { once: true });
+
+    window.addEventListener('pageshow', function (event) {
+        if (event.persisted) window.location.reload();
+    });
 
     startUnreadPolling();
 }());

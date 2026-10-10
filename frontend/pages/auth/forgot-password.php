@@ -12,16 +12,17 @@ $captchaEnabled = $db->site('status_captcha') == 1;
 <html lang="vi">
 <head>
     <?php require $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/ui-sounds.php'; ?>
+    <?php require $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/site-analytics.php'; ?>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title><?= htmlspecialchars($title) ?></title>
 
-    <meta name="title" content="<?= htmlspecialchars($db->site('title')) ?>">
-    <meta name="keywords" content="<?= htmlspecialchars($db->site('keywords')) ?>">
-    <meta name="description" content="<?= htmlspecialchars($db->site('description')) ?>">
+    <meta name="title" content="<?= htmlspecialchars((string)$db->site('title'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+    <meta name="keywords" content="<?= htmlspecialchars((string)$db->site('keywords'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+    <meta name="description" content="<?= htmlspecialchars((string)$db->site('description'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <meta property="og:type" content="website">
     <meta property="og:url" content="<?= DOMAIN ?>">
-    <meta property="og:title" content="<?= htmlspecialchars($db->site('title')) ?>">
+    <meta property="og:title" content="<?= htmlspecialchars((string)$db->site('title'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <meta property="og:description" content="Quên mật khẩu? Nhập email để nhận liên kết đặt lại mật khẩu mới.">
 
     <!-- Favicon -->

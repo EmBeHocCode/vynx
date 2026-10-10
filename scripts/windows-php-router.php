@@ -5,6 +5,12 @@ if (basename($root) === 'scripts') {
 }
 
 $_SERVER['DOCUMENT_ROOT'] = $root;
+if (is_file($root . '/storage/maintenance.flag')) {
+    http_response_code(503);
+    header('Retry-After: 60');
+    echo 'Hệ thống đang bảo trì, vui lòng thử lại sau 60 giây.';
+    return true;
+}
 
 $requestPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
 $path = trim(rawurldecode($requestPath), '/');
@@ -100,6 +106,8 @@ $rules = [
     '#^model/forum/action$#' => 'backend/controllers/forum/action.php',
     '#^customer/profile$#' => 'frontend/pages/account/index.php',
     '#^customer/log$#' => 'frontend/pages/account/log.php',
+    '#^customer/deposit$#' => 'frontend/pages/account/recharge-history.php?kind=bank',
+    '#^customer/card$#' => 'frontend/pages/account/recharge-history.php?kind=card',
     '#^customer/balance$#' => 'frontend/pages/account/balance.php',
     '#^customer/invoice$#' => 'frontend/pages/account/invoice.php',
     '#^customer/security$#' => 'frontend/pages/account/security.php',
@@ -157,6 +165,7 @@ $rules = [
     '#^model/admin/hosting/add$#' => 'backend/controllers/admin/addhost.php',
     '#^model/admin/hosting/handmade$#' => 'backend/controllers/admin/addhandmadehost.php',
     '#^cpanel/home$#' => 'frontend/pages/admin/index.php',
+    '#^cpanel/database/export$#' => 'backend/controllers/admin/database_export.php',
     '#^cpanel/logs$#' => 'frontend/pages/admin/history/logs.php',
     '#^cpanel/transactions$#' => 'frontend/pages/admin/history/transactions.php',
     '#^cpanel/recharge/card$#' => 'frontend/pages/admin/recharge/card.php',
@@ -189,8 +198,13 @@ $rules = [
     '#^cpanel/vps/addon$#' => 'frontend/pages/admin/vps/addon.php',
     '#^cpanel/vps/history$#' => 'frontend/pages/admin/vps/history.php',
     '#^cpanel/vps/config$#' => 'frontend/pages/admin/vps/config.php',
+    '#^cpanel/vps/reconciliation$#' => 'frontend/pages/admin/vps/reconciliation.php',
+    '#^model/admin/vps/reconcile$#' => 'backend/controllers/admin/vps_reconcile.php',
     '#^cpanel/theme$#' => 'frontend/pages/admin/system/theme.php',
     '#^cpanel/settings$#' => 'frontend/pages/admin/system/settings.php',
+    '#^cpanel/forum/posts$#' => 'frontend/pages/admin/forum/index.php',
+    '#^cpanel/blog/list$#' => 'frontend/pages/admin/forum/index.php',
+    '#^cpanel/blog/add$#' => 'frontend/pages/admin/forum/index.php?mode=add',
 ];
 
 foreach ($rules as $regex => $target) {

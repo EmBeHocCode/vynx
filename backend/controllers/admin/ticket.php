@@ -6,6 +6,7 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
 require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/submission_guard.php';
+require_once $__vynxRoot . '/backend/services/support_chat_lifecycle.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     die(JsonMsg('error', 'Invalid request method'));
@@ -72,7 +73,37 @@ if (!$ticket_id) {
 
 $ticket = $db->get_row("SELECT * FROM `tbl_tickets` WHERE `id` = '$ticket_id'");
 if (!$ticket) {
+    if ($action === 'fetch') ticket_json_response('success', 'Hội thoại đã được xóa.', ['deleted' => true, 'replies' => []]);
     die(JsonMsg('error', 'Ticket không tồn tại!'));
+}
+
+if (($ticket['channel'] ?? '') === 'landing_chat' && in_array($action, ['reply', 'close'], true)) {
+    try {
+        $result = support_chat_ticket_write($db, $ticket_id, function ($db, $locked) use ($action, $ticket_id, $data_user) {
+            if ($action === 'close') {
+                $db->update_safe('tbl_tickets', ['status' => 'closed', 'updated_at' => date('Y-m-d H:i:s')], '`id` = ?', [$ticket_id]);
+                return ['ticket_status' => 'closed'];
+            }
+            $message = Anti_xss(trim((string)($_POST['message'] ?? '')));
+            if ($message === '' || mb_strlen($message) > 2000) throw new DomainException('Tin nhắn cần từ 1 đến 2.000 ký tự.');
+            if ($locked['status'] === 'closed') throw new DomainException('Đang chờ khách chọn Tiếp tục hoặc Không.');
+            if (submission_guard_is_duplicate('ticket:admin_reply:' . (int)$data_user['id'] . ':' . $ticket_id, ['message' => $message])) throw new DomainException('Tin nhắn này vừa được gửi.');
+            $db->insert_safe('tbl_ticket_replies', ['ticket_id' => $ticket_id, 'user_id' => (int)$data_user['id'], 'message' => $message, 'is_admin' => 1, 'created_at' => date('Y-m-d H:i:s')]);
+            $replyId = (int)$db->get_id_insert();
+            $db->update_safe('tbl_tickets', ['status' => 'answered', 'updated_at' => date('Y-m-d H:i:s')], '`id` = ?', [$ticket_id]);
+            if ((int)$locked['user_id'] > 0 && (int)$locked['user_id'] !== (int)$data_user['id']) {
+                notification_create($db, (int)$locked['user_id'], 'ticket_reply', 'Chat #' . $ticket_id . ' đã được phản hồi', ($data_user['name'] ?: $data_user['username']) . ': ' . notification_excerpt($message, 120), 'ticket', $ticket_id);
+            }
+            $reply = $db->get_row_safe('SELECT r.*, u.username, u.name, u.avatar, u.level, t.guest_name FROM `tbl_ticket_replies` r INNER JOIN `tbl_tickets` t ON t.id = r.ticket_id LEFT JOIN `users` u ON u.id = r.user_id WHERE r.id = ?', [$replyId]);
+            return ['reply' => $reply ? ticket_reply_payload($reply) : null, 'ticket_status' => 'answered'];
+        });
+        ticket_json_response('success', $action === 'close' ? 'Đã hỏi khách có cần hỗ trợ thêm không.' : 'Đã gửi phản hồi.', $result);
+    } catch (DomainException $exception) {
+        ticket_json_response('error', $exception->getMessage());
+    } catch (Throwable $exception) {
+        error_log('Support admin write failed: ' . get_class($exception));
+        ticket_json_response('error', 'Không thể cập nhật hội thoại.');
+    }
 }
 
 if ($action == 'reply') {
@@ -155,6 +186,7 @@ if ($action == 'reply') {
     )['id'] ?? 0);
     notification_mark_related_read($db, (int)$data_user['id'], 'ticket', $ticket_id, ['ticket_message']);
     $latest_ticket = $db->get_row("SELECT * FROM `tbl_tickets` WHERE `id` = '$ticket_id'");
+    if (!$latest_ticket) ticket_json_response('success', 'Hội thoại đã được xóa.', ['deleted' => true, 'replies' => []]);
     $replies = $db->get_list("SELECT r.*, u.username, u.name, u.avatar, u.level, t.guest_name FROM `tbl_ticket_replies` r INNER JOIN `tbl_tickets` t ON t.id = r.ticket_id LEFT JOIN `users` u ON u.id = r.user_id WHERE r.`ticket_id` = '$ticket_id' AND r.`id` > '$last_id' ORDER BY r.`id` ASC");
     $payload = [];
     foreach ($replies as $reply) {

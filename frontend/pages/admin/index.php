@@ -1,9 +1,12 @@
 <?php
 $title = "Bảng điều khiển Quản trị";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
+require_once $_SERVER['DOCUMENT_ROOT'] . '/backend/services/site_settings.php';
+$databaseAdminUrl = vynx_database_admin_url((string)$db->site('database_admin_url'));
 
 $recent_deposits = $db->get_list("SELECT * FROM `invoices` ORDER BY `id` DESC LIMIT 10");
 ?>
+<script src="/assets/js/database-export.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/js/database-export.js') ?>" defer></script>
 
 <main id="main-container">
     <div class="content vynx-admin-dashboard">
@@ -13,11 +16,25 @@ $recent_deposits = $db->get_list("SELECT * FROM `invoices` ORDER BY `id` DESC LI
                 <h1 id="admin-dashboard-title">Xin chào, <?= htmlspecialchars($data_user['username'], ENT_QUOTES, 'UTF-8') ?></h1>
                 <p>Theo dõi hoạt động và truy cập nhanh các khu vực quản trị của Vynx.</p>
             </div>
-            <div class="vynx-admin-date" aria-label="Thời gian hiện tại">
+            <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
+                <?php if ($databaseAdminUrl !== '' && (int)($data_user['banned'] ?? 0) === 0): ?>
+                    <a class="btn btn-outline-secondary" href="<?= htmlspecialchars($databaseAdminUrl, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" title="Mở phpMyAdmin trong tab mới">
+                        <i class="ri-database-2-line" aria-hidden="true"></i> Quản lý database
+                    </a>
+                <?php endif; ?>
+                <form id="database-export-form" action="/cpanel/database/export" method="post">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
+                    <input type="hidden" name="confirm_export" value="1">
+                    <button class="btn btn-outline-primary" type="submit" title="Xuất cấu trúc và toàn bộ dữ liệu SQL">
+                        <i class="ri-download-2-line" aria-hidden="true"></i> Xuất SQL đầy đủ
+                    </button>
+                </form>
+                <div class="vynx-admin-date" aria-label="Thời gian hiện tại">
                 <i class="ri-calendar-line" aria-hidden="true"></i>
                 <span><?= date('d/m/Y') ?></span>
                 <span class="vynx-admin-date-separator" aria-hidden="true"></span>
                 <span><?= date('H:i') ?></span>
+                </div>
             </div>
         </section>
 

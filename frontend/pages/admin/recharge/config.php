@@ -2,14 +2,24 @@
 $title = "Dashboard";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
-if (isset($_POST['SaveSettings']) && $data_user['level'] == 'admin') {
-    foreach ($_POST as $key => $value) {
-        $db->update("options", array(
-            'value' => $value
-        ), " `key` = '$key' ");
+$rechargeFailed = false;
+if (isset($_POST['SaveSettings'])) {
+    try {
+        vynx_settings_save($db, $_POST, (string)($data_user['level'] ?? ''), (string)($_SESSION['csrf_token'] ?? ''));
+        vynx_admin_feedback_redirect('Lưu thành công!');
+    } catch (Throwable $error) {
+        $rechargeFailed = true;
+        $rechargeMessage = $error instanceof InvalidArgumentException ? $error->getMessage() : 'Không thể lưu cấu hình. Vui lòng tải lại trang và thử lại.';
+        error_log('Recharge settings save failed: ' . get_class($error));
     }
-    die('<script type="text/javascript">if(!alert("Lưu thành công !")){window.history.back().location.reload();}</script>');
+    vynx_admin_feedback_queue($rechargeMessage, 'error');
 }
+$rechargeValue = static function (string $key) use ($db, $rechargeFailed): string {
+    return vynx_settings_form_value($db, $rechargeFailed ? $_POST : [], 'bank', $key);
+};
+$rechargeField = static function (string $key) use ($rechargeValue): string {
+    return htmlspecialchars($rechargeValue($key), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+};
 
 if (isset($_POST['ThemNganHang']) && $data_user['level'] == 'admin') {
     $isInsert = $db->insert("bank", [
@@ -20,9 +30,9 @@ if (isset($_POST['ThemNganHang']) && $data_user['level'] == 'admin') {
     ]);
     if ($isInsert) {
         insetLog($data_user['id'], "Thêm ngân hàng (" . $config_listbank[Anti_xss($_POST['short_name'])] . " - " . $_POST['accountNumber'] . ") vào hệ thống.");
-        die('<script type="text/javascript">if(!alert("Thêm thành công !")){window.history.back().location.reload();}</script>');
+        vynx_admin_feedback_redirect('Thêm thành công !', 'success');
     } else {
-        die('<script type="text/javascript">if(!alert("Thêm thất bại !")){window.history.back().location.reload();}</script>');
+        vynx_admin_feedback_redirect('Thêm thất bại !', 'error');
     }
 }
 
@@ -103,6 +113,8 @@ if (isset($_POST['ThemNganHang']) && $data_user['level'] == 'admin') {
                     </div>
                     <div class="card-body">
                         <form action="" method="POST" enctype="multipart/form-data">
+                            <input type="hidden" name="settings_group" value="bank">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
                             <div class="row">
                                 <div class="col-lg-12 col-xl-6">
                                     <div class="row mb-4">
@@ -110,9 +122,9 @@ if (isset($_POST['ThemNganHang']) && $data_user['level'] == 'admin') {
                                             thái</label>
                                         <div class="col-sm-8">
                                             <select class="form-control form-control-sm" name="bank_status">
-                                                <option <?=$db->site('bank_status') == 0 ? 'selected':''?> value="0">OFF
+                                                <option <?=$rechargeValue('bank_status') == 0 ? 'selected':''?> value="0">OFF
                                                 </option>
-                                                <option <?=$db->site('bank_status') == 1 ? 'selected':''?> value="1">ON
+                                                <option <?=$rechargeValue('bank_status') == 1 ? 'selected':''?> value="1">ON
                                                 </option>
                                             </select>
                                         </div>
@@ -121,7 +133,7 @@ if (isset($_POST['ThemNganHang']) && $data_user['level'] == 'admin') {
                                         <label class="col-sm-4 col-form-label" for="example-hf-email">Prefix</label>
                                         <div class="col-sm-8">
                                             <div class="input-group">
-                                                <input type="text" class="form-control form-control-sm" value="<?=$db->site('prefix_autobank')?>" name="prefix_autobank" placeholder="VD: NAPTIEN">
+                                                <input type="text" class="form-control form-control-sm" value="<?= $rechargeField('prefix_autobank') ?>" name="prefix_autobank" placeholder="VD: NAPTIEN">
                                                 <span class="input-group-text">
                                                     1 </span>
                                             </div>
@@ -147,7 +159,7 @@ if (isset($_POST['ThemNganHang']) && $data_user['level'] == 'admin') {
                                     <div class="row mb-4">
                                         <label class="col-sm-4 col-form-label">SePay API Key</label>
                                         <div class="col-sm-8">
-                                            <input type="password" class="form-control form-control-sm" value="<?=htmlspecialchars((string)$db->site('sepay_webhook_api_key'), ENT_QUOTES, 'UTF-8')?>" name="sepay_webhook_api_key" autocomplete="off">
+                                            <input type="password" class="form-control form-control-sm" value="<?= $rechargeField('sepay_webhook_api_key') ?>" name="sepay_webhook_api_key" autocomplete="off">
                                             <small class="text-muted">Dùng ở bước Bảo mật của SePay: Authorization: Apikey API_KEY.</small>
                                         </div>
                                     </div>
@@ -158,14 +170,14 @@ if (isset($_POST['ThemNganHang']) && $data_user['level'] == 'admin') {
                                         <label class="col-sm-6 col-form-label" for="example-hf-email">Số tiền
                                             nạp tối thiểu</label>
                                         <div class="col-sm-6">
-                                            <input type="text" class="form-control form-control-sm" value="<?=$db->site('bank_min')?>" name="bank_min">
+                                            <input type="text" class="form-control form-control-sm" value="<?= $rechargeField('bank_min') ?>" name="bank_min">
                                         </div>
                                     </div>
                                     <div class="row mb-4">
                                         <label class="col-sm-6 col-form-label" for="example-hf-email">Số tiền
                                             nạp tối đa</label>
                                         <div class="col-sm-6">
-                                            <input type="text" class="form-control form-control-sm" value="<?=$db->site('bank_max')?>" name="bank_max">
+                                            <input type="text" class="form-control form-control-sm" value="<?= $rechargeField('bank_max') ?>" name="bank_max">
                                         </div>
                                     </div>
                                 </div>
@@ -173,7 +185,7 @@ if (isset($_POST['ThemNganHang']) && $data_user['level'] == 'admin') {
                                     <div class="row mb-4">
                                         <label class="col-sm-6 col-form-label" for="example-hf-email">Lưu ý nạp tiền</label>
                                         <div class="col-sm-12">
-                                            <textarea id="bank_notice" name="bank_notice"><?=$db->site('bank_notice')?></textarea>
+                                            <textarea id="bank_notice" name="bank_notice"><?= $rechargeField('bank_notice') ?></textarea>
                                         </div>
                                     </div>
                                 </div>

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/provider_tls.php';
 
 class AgencyAPI {
     private $apiUrl;
@@ -31,7 +32,12 @@ class AgencyAPI {
         curl_setopt($ch, CURLOPT_URL, $url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        try {
+            curl_setopt_array($ch, vynx_provider_tls_options($url));
+        } catch (InvalidArgumentException $exception) {
+            curl_close($ch);
+            return ['error' => 1, 'message' => 'API cần kết nối HTTPS hợp lệ.'];
+        }
         curl_setopt($ch, CURLOPT_USERAGENT, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
         curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10); 
         curl_setopt($ch, CURLOPT_TIMEOUT, 30);

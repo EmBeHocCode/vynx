@@ -40,7 +40,6 @@
 .v2-service { overflow: hidden; display: flex; flex-direction: column; }
 .v2-service-media { position: relative; aspect-ratio: 3 / 2; overflow: hidden; background: var(--landing-background); border-bottom: 1px solid var(--landing-border); }
 .v2-service-media img { width: 100%; height: 100%; object-fit: cover; }
-.v2-service-cloud img { width: 140%; max-width: none; margin-left: -40%; object-fit: contain; }
 .v2-service-copy { display: flex; flex-direction: column; align-items: start; flex: 1; padding: 26px; }
 .v2-service-copy .v2-kicker { margin-bottom: 8px; font-size: 10px; }
 .v2-service-copy h3 { font-size: 24px; }
@@ -106,11 +105,6 @@
 .v2-faq-list details[open] summary i { transform: rotate(45deg); }
 .v2-faq-list details[open] summary { color: var(--landing-primary); }
 .v2-faq-list p { margin-bottom: 24px; padding-right: 40px; font-size: 14px; }
-.v2-location-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
-.v2-location-layout .v2-heading { margin: 0; }
-.v2-location-layout .v2-actions { margin-top: 28px; }
-.v2-map { height: 320px; border: 1px solid var(--landing-border); border-radius: 8px; overflow: hidden; background: var(--landing-muted); }
-.v2-map iframe { display: block; width: 100%; height: 100%; border: 0; }
 .v2-final { padding-block: 64px; background: var(--landing-primary-subtle); border-top: 1px solid var(--landing-border); }
 .v2-final-inner { display: flex; align-items: center; justify-content: space-between; gap: 40px; }
 .v2-final h2 { font-size: 32px; }
@@ -237,6 +231,3 @@
     .landing-v2 *, .landing-header *, .landing-footer * { animation: none !important; transition: none !important; }
     .landing-v2 .v2-card:hover, .landing-v2 .landing-button:hover { transform: none; }
 }
-
-@media (max-width: 900px) { .v2-location-layout { gap: 32px; } }
-@media (max-width: 640px) { .v2-location-layout { grid-template-columns: 1fr; } .v2-map { height: 280px; } }

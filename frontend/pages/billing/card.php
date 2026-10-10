@@ -14,46 +14,26 @@ if (!@$user) {
 $title = card_topup_label() . ' - ' . $db->site('title');
 require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.php');
 
-$sotin1trang = 10;
-if (isset($_GET['page'])) {
-    $page = Anti_xss(intval($_GET['page']));
-} else {
-    $page = 1;
-}
-$from = ($page - 1) * $sotin1trang;
-
-$where = ' `id` > 0 AND `user_id` = "' . $data_user['id'] . '"';
-$order_by = 'ORDER BY id DESC';
-
-$serial = '';
-$pin = '';
-$createdate = '';
-
-if (!empty($_GET['serial'])) {
-    $serial = Anti_xss($_GET['serial']);
-    $where .= ' AND `serial` LIKE "%' . $serial . '%" ';
-}
-if (!empty($_GET['pin'])) {
-    $pin = Anti_xss($_GET['pin']);
-    $where .= ' AND `pin` LIKE "%' . $pin . '%" ';
-}
-if (!empty($_GET['purchase_date'])) {
-    $createdate = Anti_xss($_GET['purchase_date']);
-    $create_date_1 = explode(' to ', $createdate);
-    if ($create_date_1[0] != $create_date_1[1]) {
-        $start_date = strtotime($create_date_1[0] . ' 00:00:00');
-        $end_date = strtotime($create_date_1[1] . ' 23:59:59');
-        $where .= " AND `create_date` >= " . $start_date . " AND `create_date` <= " . $end_date;
-    }
-}
-
-$listLogs = $db->get_list("SELECT * FROM `cards` WHERE $where ORDER BY `id` DESC LIMIT $from,$sotin1trang ");
+require_once $__vynxRoot . '/backend/services/recharge_history.php';
+$history = recharge_history_load($db, (int)$data_user['id'], 'card', $_GET);
+$sotin1trang = $history['limit'];
+$page = $history['page'];
+$from = $history['offset'];
+$listLogs = $history['rows'];
+$total = $history['total'];
+$createdate = $history['filters']['purchase_date'];
+$serial = $history['filters']['serial'];
+$pin = $history['filters']['pin'];
+$historyEscape = static fn($value) => htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8');
 ?>
 
 <body data-pc-preset="preset-1" data-pc-sidebar-theme="dark" data-pc-sidebar-caption="true" data-pc-direction="ltr" data-pc-theme="dark">
 
 <div class="pc-container">
     <div class="pc-content vynx-page billing-page card-deposit-page">
+        <?php if ((string)$db->site('card_notice') !== ''): ?>
+        <div class="vynx-admin-content mb-4" data-admin-content="card_notice"><?= $db->site('card_notice') ?></div>
+        <?php endif; ?>
 
         <!-- Page Header -->
         <div class="mb-4">
@@ -203,11 +183,11 @@ $listLogs = $db->get_list("SELECT * FROM `cards` WHERE $where ORDER BY `id` DESC
                                 <div class="col-md-4 col-12">
                                     <div class="input-group">
                                         <span class="input-group-text bg-white border-end-0" style="border-radius: 10px 0 0 10px; border-color: rgba(226, 232, 240, 1);"><i class="bx bx-search text-muted"></i></span>
-                                        <input class="form-control border-start-0 shadow-none ps-0" name="serial" value="<?= $serial ?>" type="text" placeholder="Tìm số Serial thẻ..." style="border-radius: 0 10px 10px 0; height: 42px;">
+                                        <input class="form-control border-start-0 shadow-none ps-0" name="serial" value="<?= $historyEscape($serial) ?>" type="text" aria-label="Số serial" placeholder="Tìm số Serial thẻ..." style="border-radius: 0 10px 10px 0; height: 42px;">
                                     </div>
                                 </div>
                                 <div class="col-md-4 col-12">
-                                    <input class="form-control shadow-none" name="pin" value="<?= $pin ?>" type="text" placeholder="Tìm mã nạp thẻ (PIN)..." style="border-radius: 10px; height: 42px;">
+                                    <input class="form-control shadow-none" name="pin" value="<?= $historyEscape($pin) ?>" type="text" aria-label="Mã thẻ" placeholder="Tìm mã nạp thẻ (PIN)..." style="border-radius: 10px; height: 42px;">
                                 </div>
                                 <div class="col-md-4 col-12 d-flex gap-2">
                                     <button type="submit" class="btn btn-primary px-3 w-100" style="border-radius: 10px; height: 42px;">
@@ -220,7 +200,7 @@ $listLogs = $db->get_list("SELECT * FROM `cards` WHERE $where ORDER BY `id` DESC
                             </form>
 
                             <!-- Table -->
-                            <div class="table-responsive rounded-4 border overflow-hidden">
+                            <div class="table-responsive rounded-4 border">
                                 <table class="table align-middle text-center mb-0">
                                     <thead class="table-light text-uppercase fs-12 fw-bold text-secondary">
                                         <tr>
@@ -247,20 +227,21 @@ $listLogs = $db->get_list("SELECT * FROM `cards` WHERE $where ORDER BY `id` DESC
                                         <?php else: ?>
                                             <?php foreach ($listLogs as $order) : ?>
                                                 <tr class="hover-bg-light">
-                                                    <td><span class="badge bg-primary-light text-primary rounded-pill py-1 px-2.5 fw-bold"><?= $order['telco'] ?></span></td>
-                                                    <td class="font-monospace text-muted"><?= $order['serial'] ?></td>
-                                                    <td class="font-monospace text-muted"><?= $order['pin'] ?></td>
+                                                    <td><span class="badge bg-primary-light text-primary rounded-pill py-1 px-2.5 fw-bold"><?= $historyEscape($order['telco']) ?></span></td>
+                                                    <td class="font-monospace text-muted"><?= $historyEscape($order['serial']) ?></td>
+                                                    <td class="font-monospace text-muted"><?= $historyEscape($order['pin']) ?></td>
                                                     <td class="fw-bold text-dark"><?= format_cash($order['amount']) ?>đ</td>
                                                     <td class="fw-bold text-success"><?= format_cash($order['price']) ?>đ</td>
                                                     <td class="td-status-card"><?= status_card($order['status']) ?></td>
-                                                    <td class="text-muted"><?= $order['create_date'] ?></td>
-                                                    <td class="text-danger small"><?= $order['reason'] ?></td>
+                                                    <td class="text-muted"><?= recharge_history_time($order['create_date']) ?></td>
+                                                    <td class="text-danger small"><?= $historyEscape($order['reason']) ?></td>
                                                 </tr>
                                             <?php endforeach; ?>
                                         <?php endif; ?>
                                     </tbody>
                                 </table>
                             </div>
+                            <?= pagination_client('/card?' . http_build_query($history['filters']), $from, $total, $sotin1trang) ?>
                         </div>
                     </div>
                 </div>

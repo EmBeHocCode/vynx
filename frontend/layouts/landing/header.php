@@ -2,11 +2,14 @@
 <html lang="vi" data-vynx-custom-cursor="<?= ((string)($db->site('custom_cursor_status') ?? '1') === '0') ? 'off' : 'on' ?>">
 <head>
     <?php require $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/ui-sounds.php'; ?>
+    <?php require $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/site-analytics.php'; ?>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= htmlspecialchars($landingTitle, ENT_QUOTES, 'UTF-8') ?></title>
     <meta name="description" content="<?= htmlspecialchars($landingDescription, ENT_QUOTES, 'UTF-8') ?>">
     <meta name="theme-color" content="#fafafa" data-landing-theme-color>
+    <meta name="keywords" content="<?= htmlspecialchars((string)$db->site('keywords'), ENT_QUOTES, 'UTF-8') ?>">
+    <meta name="author" content="<?= htmlspecialchars((string)$db->site('author'), ENT_QUOTES, 'UTF-8') ?>">
     <meta property="og:type" content="website">
     <meta property="og:title" content="<?= htmlspecialchars($landingTitle, ENT_QUOTES, 'UTF-8') ?>">
     <meta property="og:description" content="<?= htmlspecialchars($landingDescription, ENT_QUOTES, 'UTF-8') ?>">
@@ -50,11 +53,31 @@
     <?php foreach (($landingExtraStylesheets ?? []) as $stylesheet) : ?>
     <link rel="stylesheet" href="<?= htmlspecialchars($stylesheet['href'], ENT_QUOTES, 'UTF-8') ?>?v=<?= htmlspecialchars((string)$stylesheet['version'], ENT_QUOTES, 'UTF-8') ?>">
     <?php endforeach; ?>
+    <link rel="stylesheet" href="<?= htmlspecialchars($landingUrl('/assets/css/admin-content.css'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($projectRoot . '/frontend/public/assets/css/admin-content.css') ?>">
 </head>
 <body class="vynx-landing-page">
     <a class="landing-skip-link" href="#landing-main">Chuyển tới nội dung chính</a>
 
     <header class="landing-header" data-landing-header>
+        <?php
+        $landingHeaderTime = new DateTimeImmutable('now', new DateTimeZone('Asia/Ho_Chi_Minh'));
+        $landingHeaderMapUrl = (string)($landingOfficeMapUrl ?? 'https://www.google.com/maps?q=10.9575655,106.7118247');
+        $landingHeaderAddress = (string)($landingOfficeAddress ?? 'Thuận Giao, Thuận An, Bình Dương');
+        ?>
+        <div class="landing-utility-bar" aria-label="Thời gian và địa điểm liên hệ">
+            <div class="landing-container landing-utility-inner">
+                <time class="landing-live-clock" datetime="<?= htmlspecialchars($landingHeaderTime->format(DATE_ATOM), ENT_QUOTES, 'UTF-8') ?>" data-landing-clock>
+                    <i class="ri-calendar-line" aria-hidden="true"></i>
+                    <span data-landing-date><?= htmlspecialchars($landingHeaderTime->format('d/m/Y'), ENT_QUOTES, 'UTF-8') ?></span>
+                    <span class="landing-clock-separator" aria-hidden="true">·</span>
+                    <span data-landing-time><?= htmlspecialchars($landingHeaderTime->format('H:i:s'), ENT_QUOTES, 'UTF-8') ?></span>
+                </time>
+                <a class="landing-utility-location" href="<?= htmlspecialchars($landingHeaderMapUrl, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" title="Mở địa chỉ trên Google Maps">
+                    <i class="ri-map-pin-2-line" aria-hidden="true"></i>
+                    <span><?= htmlspecialchars($landingHeaderAddress, ENT_QUOTES, 'UTF-8') ?></span>
+                </a>
+            </div>
+        </div>
         <div class="landing-container landing-header-inner">
             <a class="landing-brand" href="<?= htmlspecialchars($landingUrl('/'), ENT_QUOTES, 'UTF-8') ?>" aria-label="Vynx - Trang chủ">
                 <?php if ($landingLogoUrl !== '') : ?>

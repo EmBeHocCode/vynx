@@ -121,6 +121,7 @@
                                 <span class="nav-main-link-name">Cấu hình</span>
                             </a>
                         </li>
+                        <li class="nav-main-item"><a class="nav-main-link" href="/cpanel/vps/reconciliation"><span class="nav-main-link-name">Đối soát thanh toán</span></a></li>
                     </ul>
                 </li>
 
@@ -203,7 +204,7 @@
                             </a>
                         </li>
                         <li class="nav-main-item">
-                            <a class="nav-main-link" href="/cpanel/blog/list">
+                            <a class="nav-main-link" href="/cpanel/forum/posts">
                                 <span class="nav-main-link-name">Tất cả bài viết</span>
                             </a>
                         </li>

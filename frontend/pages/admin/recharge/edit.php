@@ -22,9 +22,9 @@ if (isset($_POST['LuuNganHang']) && $data_user['level'] == 'admin') {
     ], " `id` = '$id' ");
     if ($isUpdate) {
         insetLog($data_user['id'], "Cập nhật thông tin ngân hàng (" . $config_listbank[Anti_xss($_POST['short_name'])] . " - " . $_POST['accountNumber'] . ") vào hệ thống.");
-        die('<script type="text/javascript">if(!alert("Lưu thành công !")){window.history.back().location.reload();}</script>');
+        vynx_admin_feedback_redirect('Lưu thành công !', 'success');
     } else {
-        die('<script type="text/javascript">if(!alert("Lưu thất bại !")){window.history.back().location.reload();}</script>');
+        vynx_admin_feedback_redirect('Lưu thất bại !', 'error');
     }
 }
 

@@ -6,6 +6,7 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
 require_once realpath($_SERVER['DOCUMENT_ROOT']) . '/backend/services/submission_guard.php';
+require_once $__vynxRoot . '/backend/services/support_chat_lifecycle.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -19,12 +20,6 @@ function support_chat_respond($status, $message, array $extra = [])
 {
     echo json_encode(array_merge(['status' => $status, 'msg' => $message], $extra), JSON_UNESCAPED_UNICODE);
     exit;
-}
-
-function support_chat_guest_token_hash($token)
-{
-    $token = strtolower(trim((string)$token));
-    return preg_match('/^[a-f0-9]{64}$/', $token) ? hash('sha256', $token) : '';
 }
 
 function support_chat_sender_name(array $row)
@@ -80,207 +75,97 @@ function support_chat_fetch_replies($db, $ticketId, $lastId = 0)
 
 $csrfToken = (string)($_POST['csrf_token'] ?? '');
 $sessionToken = (string)($_SESSION['csrf_token'] ?? '');
-if ($sessionToken === '' || $csrfToken === '' || !hash_equals($sessionToken, $csrfToken)) {
-    support_chat_respond('error', 'Phiên chat đã hết hạn. Vui lòng tải lại trang.');
-}
-
+$validCsrf = $sessionToken !== '' && $csrfToken !== '' && hash_equals($sessionToken, $csrfToken);
 $isAuthenticated = !empty($user) && !empty($data_user);
 $userId = $isAuthenticated ? (int)$data_user['id'] : null;
-$guestTokenHash = support_chat_guest_token_hash($_POST['guest_token'] ?? '');
-$requestedTicketId = max(0, (int)($_POST['ticket_id'] ?? 0));
+$guestTokenHash = $isAuthenticated ? null : support_chat_token_hash($_POST['guest_token'] ?? '');
 $action = (string)($_POST['action'] ?? 'bootstrap');
 
-if (!$isAuthenticated && $guestTokenHash === '') {
-    support_chat_respond('error', 'Không thể xác định phiên chat của bạn.');
-}
-
-// If a visitor started chatting before signing in, attach that conversation to
-// the authenticated account. It then appears in the regular Console ticket list.
-if ($isAuthenticated && $guestTokenHash !== '') {
-    $guestTicket = $db->get_row_safe(
-        "SELECT * FROM `tbl_tickets`
-         WHERE `guest_token_hash` = ? AND `channel` = 'landing_chat' AND `status` <> 'closed'
-         ORDER BY `updated_at` DESC LIMIT 1",
-        [$guestTokenHash]
-    );
-    if ($guestTicket && empty($guestTicket['user_id'])) {
-        $db->update_safe('tbl_tickets', [
-            'user_id' => $userId,
-            'guest_token_hash' => null,
-        ], '`id` = ?', [(int)$guestTicket['id']]);
-    }
-}
-
-$ticket = false;
-if ($requestedTicketId > 0) {
-    if ($isAuthenticated) {
-        $ticket = $db->get_row_safe(
-            "SELECT * FROM `tbl_tickets` WHERE `id` = ? AND `user_id` = ? AND `channel` = 'landing_chat' LIMIT 1",
-            [$requestedTicketId, $userId]
-        );
-    } else {
-        $ticket = $db->get_row_safe(
-            "SELECT * FROM `tbl_tickets` WHERE `id` = ? AND `guest_token_hash` = ? AND `channel` = 'landing_chat' LIMIT 1",
-            [$requestedTicketId, $guestTokenHash]
-        );
-    }
-}
-
-if (!$ticket) {
-    if ($isAuthenticated) {
-        $ticket = $db->get_row_safe(
-            "SELECT * FROM `tbl_tickets`
-             WHERE `user_id` = ? AND `channel` = 'landing_chat' AND `status` <> 'closed'
-             ORDER BY `updated_at` DESC LIMIT 1",
-            [$userId]
-        );
-    } else {
-        $ticket = $db->get_row_safe(
-            "SELECT * FROM `tbl_tickets`
-             WHERE `guest_token_hash` = ? AND `channel` = 'landing_chat' AND `status` <> 'closed'
-             ORDER BY `updated_at` DESC LIMIT 1",
-            [$guestTokenHash]
-        );
-    }
-}
-
-if ($action === 'mark_read') {
-    if ($ticket && $isAuthenticated) {
-        notification_mark_related_read($db, $userId, 'ticket', (int)$ticket['id'], ['ticket_reply']);
-    }
-    support_chat_respond('success', 'Đã đánh dấu hội thoại là đã đọc.', [
-        'ticket_id' => $ticket ? (int)$ticket['id'] : null,
-    ]);
-}
-
-if ($action === 'bootstrap' || $action === 'fetch') {
-    if (!$ticket) {
-        support_chat_respond('success', 'Sẵn sàng hỗ trợ.', [
-            'ticket_id' => null,
-            'ticket_status' => null,
-            'requires_identity' => !$isAuthenticated,
-            'is_authenticated' => $isAuthenticated,
-            'replies' => [],
-        ]);
-    }
-
-    $lastId = $action === 'fetch' ? max(0, (int)($_POST['last_id'] ?? 0)) : 0;
-    if ($isAuthenticated && !empty($_POST['mark_read'])) {
-        notification_mark_related_read($db, $userId, 'ticket', (int)$ticket['id'], ['ticket_reply']);
-    }
-    support_chat_respond('success', 'Đã tải hội thoại.', [
-        'ticket_id' => (int)$ticket['id'],
-        'ticket_status' => (string)$ticket['status'],
-        'requires_identity' => false,
-        'is_authenticated' => $isAuthenticated,
-        'replies' => support_chat_fetch_replies($db, (int)$ticket['id'], $lastId),
-    ]);
-}
-
-if ($action !== 'send') {
+if (!in_array($action, ['bootstrap', 'fetch', 'mark_read', 'send', 'continue', 'end'], true)) {
     support_chat_respond('error', 'Thao tác không hợp lệ.');
 }
-
-$message = trim((string)($_POST['message'] ?? ''));
-if ($message === '') {
-    support_chat_respond('error', 'Vui lòng nhập nội dung cần hỗ trợ.');
+if ($action !== 'end' && (!$validCsrf || (!$isAuthenticated && $guestTokenHash === ''))) {
+    support_chat_respond('error', 'Phiên chat đã hết hạn. Vui lòng tải lại trang.');
 }
-if (mb_strlen($message) > 2000) {
-    support_chat_respond('error', 'Tin nhắn tối đa 2.000 ký tự.');
-}
-
-$recentSends = array_values(array_filter(
-    (array)($_SESSION['landing_support_chat_sends'] ?? []),
-    static function ($timestamp) {
-        return (int)$timestamp > time() - 600;
-    }
-));
-if (count($recentSends) >= 20) {
-    support_chat_respond('error', 'Bạn gửi quá nhanh. Vui lòng thử lại sau ít phút.');
-}
-if (!empty($recentSends) && (int)end($recentSends) >= time() - 1) {
-    support_chat_respond('error', 'Vui lòng chờ một giây trước khi gửi tiếp.');
+$origin = (string)($_SERVER['HTTP_ORIGIN'] ?? '');
+$expectedOrigin = parse_url(DOMAIN, PHP_URL_SCHEME) . '://' . parse_url(DOMAIN, PHP_URL_HOST);
+$port = parse_url(DOMAIN, PHP_URL_PORT);
+if ($port) $expectedOrigin .= ':' . $port;
+if (($origin !== '' && strcasecmp($origin, $expectedOrigin) !== 0) || ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'cross-site') {
+    support_chat_respond('error', 'Nguồn yêu cầu không hợp lệ.');
 }
 
-$guestName = '';
-$guestEmail = '';
-if (!$isAuthenticated) {
-    $guestName = trim((string)($_POST['guest_name'] ?? ($ticket['guest_name'] ?? '')));
-    $guestEmail = trim((string)($_POST['guest_email'] ?? ($ticket['guest_email'] ?? '')));
-    if ($guestName === '' || mb_strlen($guestName) > 100) {
-        support_chat_respond('error', 'Vui lòng nhập tên liên hệ hợp lệ.');
-    }
-    if (!filter_var($guestEmail, FILTER_VALIDATE_EMAIL) || mb_strlen($guestEmail) > 190) {
-        support_chat_respond('error', 'Vui lòng nhập email hợp lệ.');
-    }
-}
-
-if (!$ticket || $ticket['status'] === 'closed') {
-    $now = date('Y-m-d H:i:s');
-    $db->insert_safe('tbl_tickets', [
+try {
+    $result = support_chat_visit($db, (string)($_POST['visit_token'] ?? ''), [
+        'session_hash' => hash('sha256', session_id()),
         'user_id' => $userId,
-        'subject' => 'Chat hỗ trợ trực tuyến',
-        'status' => 'open',
-        'channel' => 'landing_chat',
-        'guest_token_hash' => $guestTokenHash !== '' ? $guestTokenHash : null,
-        'guest_name' => $guestName !== '' ? $guestName : null,
-        'guest_email' => $guestEmail !== '' ? $guestEmail : null,
-        'created_at' => $now,
-        'updated_at' => $now,
-    ]);
-    $ticket = $db->get_row_safe('SELECT * FROM `tbl_tickets` WHERE `id` = ?', [(int)$db->get_id_insert()]);
+        'guest_token_hash' => $guestTokenHash ?: null,
+    ], $action, $validCsrf, function ($db, $ticket) use ($action, $isAuthenticated, $userId, $guestTokenHash, $data_user) {
+        if ($ticket && $isAuthenticated && ($action === 'mark_read' || !empty($_POST['mark_read']))) {
+            notification_mark_related_read($db, $userId, 'ticket', (int)$ticket['id'], ['ticket_reply']);
+        }
+        if ($action === 'continue' && $ticket) {
+            $db->update_safe('tbl_tickets', ['status' => 'open', 'updated_at' => date('Y-m-d H:i:s')], '`id` = ?', [(int)$ticket['id']]);
+            $ticket['status'] = 'open';
+        }
+        if ($action !== 'send') {
+            return [
+                'ticket_id' => $ticket ? (int)$ticket['id'] : null,
+                'ticket_status' => $ticket ? (string)$ticket['status'] : null,
+                'requires_identity' => !$ticket && !$isAuthenticated,
+                'replies' => $ticket ? support_chat_fetch_replies($db, (int)$ticket['id'], $action === 'fetch' ? max(0, (int)($_POST['last_id'] ?? 0)) : 0) : [],
+            ];
+        }
+        $message = trim((string)($_POST['message'] ?? ''));
+        if ($message === '' || mb_strlen($message) > 2000) {
+            throw new DomainException('Vui lòng nhập tin nhắn từ 1 đến 2.000 ký tự.');
+        }
+        if ($ticket && $ticket['status'] === 'closed') {
+            throw new DomainException('Vui lòng chọn Tiếp tục để mở lại hội thoại.');
+        }
+        $recentSends = array_values(array_filter((array)($_SESSION['landing_support_chat_sends'] ?? []), static function ($timestamp) { return (int)$timestamp > time() - 600; }));
+        if (count($recentSends) >= 20 || (!empty($recentSends) && (int)end($recentSends) >= time() - 1)) {
+            throw new DomainException('Bạn gửi quá nhanh. Vui lòng chờ trước khi gửi tiếp.');
+        }
+        $guestName = $isAuthenticated ? '' : trim((string)($_POST['guest_name'] ?? ($ticket['guest_name'] ?? '')));
+        $guestEmail = $isAuthenticated ? '' : trim((string)($_POST['guest_email'] ?? ($ticket['guest_email'] ?? '')));
+        if (!$isAuthenticated && ($guestName === '' || mb_strlen($guestName) > 100 || !filter_var($guestEmail, FILTER_VALIDATE_EMAIL) || mb_strlen($guestEmail) > 190)) {
+            throw new DomainException('Vui lòng nhập tên liên hệ và email hợp lệ.');
+        }
+        if (!$ticket) {
+            $now = date('Y-m-d H:i:s');
+            $db->insert_safe('tbl_tickets', [
+                'user_id' => $userId, 'subject' => 'Chat hỗ trợ trực tuyến', 'status' => 'open',
+                'channel' => 'landing_chat', 'guest_token_hash' => $isAuthenticated ? null : $guestTokenHash,
+                'guest_name' => $guestName ?: null, 'guest_email' => $guestEmail ?: null,
+                'created_at' => $now, 'updated_at' => $now,
+            ]);
+            $ticket = $db->get_row_safe('SELECT * FROM `tbl_tickets` WHERE `id` = ?', [(int)$db->get_id_insert()]);
+        }
+        $scope = $isAuthenticated ? 'user:' . $userId : 'guest:' . $guestTokenHash;
+        if (submission_guard_is_duplicate('landing_support:' . $scope . ':' . (int)$ticket['id'], ['message' => $message])) {
+            throw new DomainException('Tin nhắn này vừa được gửi. Vui lòng chờ trước khi gửi lại.');
+        }
+        $safeMessage = Anti_xss($message);
+        $db->insert_safe('tbl_ticket_replies', [
+            'ticket_id' => (int)$ticket['id'], 'user_id' => $userId, 'message' => $safeMessage,
+            'is_admin' => 0, 'created_at' => date('Y-m-d H:i:s'),
+        ]);
+        $replyId = (int)$db->get_id_insert();
+        $db->update_safe('tbl_tickets', ['status' => 'open', 'updated_at' => date('Y-m-d H:i:s')], '`id` = ?', [(int)$ticket['id']]);
+        $senderLabel = $isAuthenticated ? trim((string)($data_user['name'] ?: $data_user['username'])) : $guestName;
+        notification_create_for_admins($db, 'ticket_message', 'Tin nhắn hỗ trợ mới #' . (int)$ticket['id'], $senderLabel . ': ' . notification_excerpt($safeMessage, 120), 'ticket', (int)$ticket['id'], $userId ?: 0);
+        $recentSends[] = time();
+        $_SESSION['landing_support_chat_sends'] = $recentSends;
+        $replies = support_chat_fetch_replies($db, (int)$ticket['id'], $replyId - 1);
+        return ['ticket_id' => (int)$ticket['id'], 'ticket_status' => 'open', 'requires_identity' => false, 'reply' => $replies[0] ?? null];
+    });
+    support_chat_respond('success', $action === 'end' ? 'Đã kết thúc và xóa hội thoại ở cả hai phía.' : 'Đã cập nhật hội thoại.', array_merge([
+        'is_authenticated' => $isAuthenticated, 'user_id' => $userId,
+    ], $result));
+} catch (DomainException $exception) {
+    support_chat_respond('error', $exception->getMessage(), ['reset_chat' => $exception->getCode() === 403]);
+} catch (Throwable $exception) {
+    error_log('Support chat request failed: ' . get_class($exception));
+    support_chat_respond('error', 'Không thể cập nhật hội thoại. Vui lòng thử lại.');
 }
-
-$senderScope = $isAuthenticated ? 'user:' . $userId : 'guest:' . $guestTokenHash;
-if (submission_guard_is_duplicate('landing_support:' . $senderScope . ':' . (int)$ticket['id'], [
-    'message' => $message,
-])) {
-    support_chat_respond('error', 'Tin nhắn này vừa được gửi. Vui lòng chờ vài giây trước khi gửi lại.');
-}
-
-$safeMessage = Anti_xss($message);
-$db->insert_safe('tbl_ticket_replies', [
-    'ticket_id' => (int)$ticket['id'],
-    'user_id' => $userId,
-    'message' => $safeMessage,
-    'is_admin' => 0,
-    'created_at' => date('Y-m-d H:i:s'),
-]);
-$replyId = (int)$db->get_id_insert();
-$db->update_safe('tbl_tickets', [
-    'status' => 'open',
-    'updated_at' => date('Y-m-d H:i:s'),
-], '`id` = ?', [(int)$ticket['id']]);
-
-$senderLabel = $isAuthenticated
-    ? trim((string)($data_user['name'] ?: $data_user['username']))
-    : ($guestName !== '' ? $guestName : 'Khách truy cập');
-notification_create_for_admins(
-    $db,
-    'ticket_message',
-    'Tin nhắn hỗ trợ mới #' . (int)$ticket['id'],
-    $senderLabel . ': ' . notification_excerpt($safeMessage, 120),
-    'ticket',
-    (int)$ticket['id'],
-    $isAuthenticated ? $userId : 0
-);
-
-$recentSends[] = time();
-$_SESSION['landing_support_chat_sends'] = $recentSends;
-
-$reply = $db->get_row_safe(
-    "SELECT r.*, u.username, u.name, u.avatar, u.level, t.guest_name
-     FROM `tbl_ticket_replies` r
-     INNER JOIN `tbl_tickets` t ON t.id = r.ticket_id
-     LEFT JOIN `users` u ON u.id = r.user_id
-     WHERE r.id = ?",
-    [$replyId]
-);
-
-support_chat_respond('success', 'Đã gửi tin nhắn.', [
-    'ticket_id' => (int)$ticket['id'],
-    'ticket_status' => 'open',
-    'requires_identity' => false,
-    'is_authenticated' => $isAuthenticated,
-    'reply' => $reply ? support_chat_reply_payload($reply) : null,
-]);

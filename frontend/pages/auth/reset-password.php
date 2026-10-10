@@ -9,27 +9,43 @@ $title = 'Đặt lại mật khẩu - ' . $db->site('title');
 
 if (empty($_GET['token'])) {
     new Redirect('/');
+    exit;
 }
-$token = Anti_xss($_GET['token']);
-
-if (!$getUser = $db->get_row("SELECT * FROM `users` WHERE `otp` = '" . $token . "' ")) {
+$token = (string)$_GET['token'];
+if (!preg_match('/^[a-f0-9]{32,64}$/i', $token)) {
     new Redirect('/');
+    exit;
+}
+$tokenDigest = hash('sha256', $token);
+
+$getUser = $db->get_row_safe('SELECT * FROM `users` WHERE `password_reset_digest` = ? LIMIT 1', [$tokenDigest]);
+if (!$getUser && preg_match('/^[a-f0-9]{32}$/i', $token)) {
+    $getUser = $db->get_row_safe('SELECT * FROM `users` WHERE `otp` = ? LIMIT 1', [$token]);
+}
+if (!$getUser) {
+    new Redirect('/');
+    exit;
 }
 
-if ($getUser['otp'] == NULL) {
+$resetExpiresAt = !empty($getUser['password_reset_expires_at'])
+    ? strtotime((string)$getUser['password_reset_expires_at'])
+    : ((int)$getUser['time_session'] + 3600);
+if ((empty($getUser['password_reset_digest']) && empty($getUser['otp'])) || $resetExpiresAt <= time()) {
     new Redirect('/');
+    exit;
 }
 ?>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <?php require $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/ui-sounds.php'; ?>
+    <?php require $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/site-analytics.php'; ?>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title><?= htmlspecialchars($title) ?></title>
 
-    <meta name="title" content="<?= htmlspecialchars($db->site('title')) ?>">
-    <meta name="description" content="Đặt lại mật khẩu mới cho tài khoản của bạn tại <?= htmlspecialchars($db->site('title')) ?>">
+    <meta name="title" content="<?= htmlspecialchars((string)$db->site('title'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+    <meta name="description" content="Đặt lại mật khẩu mới cho tài khoản của bạn tại <?= htmlspecialchars((string)$db->site('title'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
 
     <!-- Favicon -->
     <link rel="icon" href="<?= DOMAIN . $db->site('favicon') ?>" type="image/x-icon" />

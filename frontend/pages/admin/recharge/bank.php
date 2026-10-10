@@ -2,71 +2,20 @@
 $title = "Lịch sử nạp tiền Ngân hàng";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
-
-$sotin1trang = 10;
-if (isset($_GET['page'])) {
-    $page = Anti_xss(intval($_GET['page']));
-} else {
-    $page = 1;
-}
-
-$from = ($page - 1) * $sotin1trang;
-$where = ' `id` > 0 ';
-$order_by = 'ORDER BY id DESC';
-$username = '';
-$transid = '';
-$limit = '';
-$description = '';
-$userid = '';
-$method = '';
-
-if (!empty($_GET['user_id'])) {
-    $userid = Anti_xss($_GET['user_id']);
-    $where .= ' AND `user_id` = ' . $userid . ' ';
-}
-if (!empty($_GET['username'])) {
-    $username = Anti_xss($_GET['username']);
-    $dataUser = $db->get_row("SELECT * FROM `users` WHERE `username` = '$username'");
-    if ($dataUser) {
-        $where .= ' AND `user_id` = "' . $dataUser['id'] . '" ';
-    }
-}
-
-if (!empty($_GET['content'])) {
-    $description = Anti_xss($_GET['content']);
-    $where .= ' AND `description` LIKE "%' . $description . '%" ';
-}
-if (!empty($_GET['transid'])) {
-    $transid = Anti_xss($_GET['transid']);
-    $where .= ' AND `trans_id` LIKE "%' . $transid . '%" ';
-}
-if (!empty($_GET['method'])) {
-    $method = Anti_xss($_GET['method']);
-    $where .= ' AND `payment_method` LIKE "%' . $method . '%" ';
-}
-if (!empty($_GET['limit'])) {
-    $limit = Anti_xss($_GET['limit']);
-    $sotin1trang = $limit;
-}
-$createdate = '';
-if (!empty($_GET['createdate'])) {
-    $createdate = Anti_xss($_GET['createdate']);
-    $create_date_1 = $createdate;
-    $create_date_1 = explode(' to ', $create_date_1);
-    if (isset($create_date_1[0]) && isset($create_date_1[1]) && $create_date_1[0] != $create_date_1[1]) {
-        $create_date_1 = [$create_date_1[0] . ' 00:00:00', $create_date_1[1] . ' 23:59:59'];
-        $where .= " AND `create_date` >= '" . $create_date_1[0] . "' AND `create_date` <= '" . $create_date_1[1] . "' ";
-    }
-}
-
-$invoices = $db->get_list("SELECT * FROM `invoices` WHERE $where $order_by LIMIT $from,$sotin1trang ");
-$dataSumary = $db->get_list("SELECT * FROM `invoices` WHERE $where");
-$totalTransactions = 0;
-$totalAmount = 0;
-foreach ($dataSumary as $transaction) {
-    $totalAmount += $transaction['amount'];
-    $totalTransactions++;
-}
+require_once(realpath($_SERVER['DOCUMENT_ROOT']) . '/backend/services/admin_bank_history.php');
+$history = admin_bank_history_load($db, $_GET);
+$invoices = $history['rows'];
+$total = $totalTransactions = $history['total'];
+$totalAmount = $history['amount'];
+$sotin1trang = $limit = $history['limit'];
+$page = $history['page'];
+$from = $history['offset'];
+$username = $history['filters']['username'];
+$transid = $history['filters']['transid'];
+$description = $history['filters']['content'];
+$userid = $history['filters']['user_id'];
+$method = $history['filters']['method'];
+$createdate = $history['filters']['createdate'];
 ?>
 
 <style>
@@ -287,27 +236,27 @@ foreach ($dataSumary as $transaction) {
                             <div class="row g-3 align-items-end">
                                 <div class="col-lg col-md-4 col-6">
                                     <label class="form-label small fw-semibold text-muted mb-1">ID Thành viên</label>
-                                    <input class="form-control" value="<?= $userid ?>" name="user_id" placeholder="VD: 330">
+                                    <input class="form-control" value="<?= htmlspecialchars($userid, ENT_QUOTES, 'UTF-8') ?>" name="user_id" placeholder="VD: 330">
                                 </div>
                                 <div class="col-lg col-md-4 col-6">
                                     <label class="form-label small fw-semibold text-muted mb-1">Tài khoản</label>
-                                    <input class="form-control" value="<?= $username ?>" name="username" placeholder="VD: truongvu2">
+                                    <input class="form-control" value="<?= htmlspecialchars($username, ENT_QUOTES, 'UTF-8') ?>" name="username" placeholder="VD: truongvu2">
                                 </div>
                                 <div class="col-lg col-md-4 col-6">
                                     <label class="form-label small fw-semibold text-muted mb-1">Mã giao dịch</label>
-                                    <input class="form-control" value="<?= $transid ?>" name="transid" placeholder="Mã giao dịch...">
+                                    <input class="form-control" value="<?= htmlspecialchars($transid, ENT_QUOTES, 'UTF-8') ?>" name="transid" placeholder="Mã giao dịch...">
                                 </div>
                                 <div class="col-lg col-md-4 col-6">
                                     <label class="form-label small fw-semibold text-muted mb-1">Nội dung CK</label>
-                                    <input class="form-control" value="<?= $description ?>" name="content" placeholder="Nội dung nạp...">
+                                    <input class="form-control" value="<?= htmlspecialchars($description, ENT_QUOTES, 'UTF-8') ?>" name="content" placeholder="Nội dung nạp...">
                                 </div>
                                 <div class="col-lg col-md-4 col-6">
                                     <label class="form-label small fw-semibold text-muted mb-1">Ngân hàng</label>
-                                    <input class="form-control" value="<?= $method ?>" name="method" placeholder="VD: MBBank, Momo">
+                                    <input class="form-control" value="<?= htmlspecialchars($method, ENT_QUOTES, 'UTF-8') ?>" name="method" placeholder="VD: MBBank, Momo">
                                 </div>
                                 <div class="col-lg col-md-4 col-6">
                                     <label class="form-label small fw-semibold text-muted mb-1">Thời gian</label>
-                                    <input type="text" name="createdate" class="form-control" id="daterange" value="<?= $createdate ?>" placeholder="Chọn khoảng ngày...">
+                                    <input type="text" name="createdate" class="form-control" id="daterange" value="<?= htmlspecialchars($createdate, ENT_QUOTES, 'UTF-8') ?>" placeholder="Chọn khoảng ngày...">
                                 </div>
                             </div>
                             
@@ -325,11 +274,11 @@ foreach ($dataSumary as $transaction) {
                                     </div>
                                     <div class="d-flex align-items-center gap-2">
                                         <span class="small fw-semibold text-muted">Lọc theo ngày:</span>
-                                        <select name="shortByDate" onchange="this.form.submit()" class="form-select w-auto">
-                                            <option value="">Tất cả</option>
-                                            <option value="1">Hôm nay</option>
-                                            <option value="2">Tuần này</option>
-                                            <option value="3">Tháng này</option>
+                                        <select name="shortByDate" onchange="this.form.elements.createdate.value = ''; this.form.submit()" class="form-select w-auto">
+                                            <option value="" <?= $history['filters']['shortByDate'] === '' ? 'selected' : '' ?>>Tất cả</option>
+                                            <option value="1" <?= $history['filters']['shortByDate'] === '1' ? 'selected' : '' ?>>Hôm nay</option>
+                                            <option value="2" <?= $history['filters']['shortByDate'] === '2' ? 'selected' : '' ?>>Tuần này</option>
+                                            <option value="3" <?= $history['filters']['shortByDate'] === '3' ? 'selected' : '' ?>>Tháng này</option>
                                         </select>
                                     </div>
                                 </div>
@@ -368,13 +317,13 @@ foreach ($dataSumary as $transaction) {
                                                             <i class="bx bx-user fs-14"></i>
                                                         </div>
                                                         <div>
-                                                            <a class="fw-semibold text-primary" href="/cpanel/user/edit/<?= $row['user_id'] ?>"><?= htmlspecialchars(getRowUser($row['user_id'], 'username')) ?></a>
-                                                            <div class="fs-11 text-muted">ID: <?= $row['user_id'] ?></div>
+                                                            <a class="fw-semibold text-primary" href="/cpanel/user/edit/<?= (int)$row['user_id'] ?>"><?= htmlspecialchars((string)($row['customer_username'] ?? ''), ENT_QUOTES, 'UTF-8') ?></a>
+                                                            <div class="fs-11 text-muted">ID: <?= (int)$row['user_id'] ?></div>
                                                         </div>
                                                     </div>
                                                 </td>
                                                 <td>
-                                                    <div class="small fw-semibold"><i class="bx bx-time-five text-muted me-1"></i><?= date('Y-m-d H:i:s', $row['create_time']) ?></div>
+                                                    <div class="small fw-semibold"><i class="bx bx-time-five text-muted me-1"></i><?= recharge_history_time($row['create_time'], true) ?></div>
                                                 </td>
                                                 <td>
                                                     <span class="badge badge-soft-success fs-12">+<?= format_cash($row['amount']) ?>đ</span>
@@ -383,10 +332,10 @@ foreach ($dataSumary as $transaction) {
                                                     <span class="badge badge-soft-primary fs-12">+<?= format_cash($row['amount']) ?>đ</span>
                                                 </td>
                                                 <td>
-                                                    <span class="badge bg-light text-dark border fw-bold"><i class="bx bx-credit-card me-1"></i><?= $row['payment_method'] ?></span>
+                                                    <span class="badge bg-light text-dark border fw-bold"><i class="bx bx-credit-card me-1"></i><?= htmlspecialchars((string)$row['payment_method'], ENT_QUOTES, 'UTF-8') ?></span>
                                                 </td>
                                                 <td>
-                                                    <code class="font-monospace fw-semibold text-muted"><?=$row['trans_id']?></code>
+                                                    <code class="font-monospace fw-semibold text-muted"><?= htmlspecialchars((string)$row['trans_id'], ENT_QUOTES, 'UTF-8') ?></code>
                                                 </td>
                                                 <td>
                                                     <span class="text-wrap small fs-12 text-muted"><?= htmlspecialchars($row['description']) ?></span>
@@ -407,10 +356,9 @@ foreach ($dataSumary as $transaction) {
 
                         <!-- Pagination -->
                         <?php
-                        $total = $db->num_rows("SELECT id FROM `invoices` WHERE $where");
                         if ($total > $sotin1trang) : ?>
                             <div class="d-flex justify-content-end mt-4">
-                                <?= pagination("/cpanel/recharge?user_id=$userid&username=$username&transid=$transid&content=$description&method=$method&createdate=$createdate&limit=$limit&shortByDate=&", $from, $total, $sotin1trang) ?>
+                                <?= pagination('/cpanel/recharge?' . $history['query'] . '&', $from, $total, $sotin1trang) ?>
                             </div>
                         <?php endif; ?>
                     </div>

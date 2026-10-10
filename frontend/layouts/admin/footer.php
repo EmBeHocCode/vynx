@@ -23,6 +23,7 @@ if (!@$user || $data_user['level'] != 'admin') {
     </div>
 </footer>
 </div>
+<script type="application/json" id="vynx-admin-feedback"><?= vynx_admin_feedback_json() ?></script>
 <script src="/assets/back-end/js/dashmix.app.min-5.9.js"></script>
 
 <script src="/assets/back-end/js/plugins/bootstrap-datepicker/js/bootstrap-datepicker.min.js"></script>
@@ -33,7 +34,15 @@ if (!@$user || $data_user['level'] != 'admin') {
 <script src="/assets/back-end/js/chart.js/chart.min.js"></script>
 <script src="/assets/js/custom-cursor.js?v=<?= time() ?>"></script>
 <script src="/assets/js/notifications.js?v=<?= time() ?>"></script>
-<script>Dashmix.helpersOnLoad(['js-flatpickr', 'jq-datepicker', 'jq-maxlength', 'jq-select2', 'jq-rangeslider', 'jq-masked-inputs', 'jq-pw-strength']);</script>
+<script>
+    const adminHelpers = window.flatpickr ? ['js-flatpickr'] : [];
+    if (window.jQuery) {
+        [['datepicker', 'jq-datepicker'], ['maxlength', 'jq-maxlength'], ['select2', 'jq-select2'], ['rangeslider', 'jq-rangeslider'], ['mask', 'jq-masked-inputs'], ['pwstrength', 'jq-pw-strength']].forEach(function (plugin) {
+            if (typeof jQuery.fn[plugin[0]] === 'function') adminHelpers.push(plugin[1]);
+        });
+    }
+    Dashmix.helpersOnLoad(adminHelpers);
+</script>
 </body>
 
 </html>

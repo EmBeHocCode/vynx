@@ -283,7 +283,13 @@ function callWHMAPI($apiUrl, $whmUser, $whmPass)
 
     $ch = curl_init();
     curl_setopt($ch, CURLOPT_URL, $apiUrl);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+    require_once __DIR__ . '/provider_tls.php';
+    try {
+        curl_setopt_array($ch, vynx_provider_tls_options($apiUrl));
+    } catch (InvalidArgumentException $exception) {
+        curl_close($ch);
+        return false;
+    }
     curl_setopt($ch, CURLOPT_HEADER, 0);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
     curl_setopt($ch, CURLOPT_HTTPAUTH, CURLAUTH_BASIC);

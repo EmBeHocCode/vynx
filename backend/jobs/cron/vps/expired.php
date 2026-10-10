@@ -1,48 +1,41 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(403); exit('CLI scheduler only'); }
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);
 }
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
+require_once __DIR__ . '/_lifecycle.php';
+require_once $__vynxRoot . '/backend/services/auth_email.php';
 
-$currentTime = time();
-$vpsList = $db->get_list("SELECT * FROM `tbl_cloudvps` WHERE `status` = 'active' AND `end_date` < $currentTime");
-
-if (count($vpsList) > 0) {
-    $vpsApi = new TdhostAPI();
-    foreach ($vpsList as $vps) {
-        $vps_id = $vps['vps_id']; 
-
-        // Assume there's an action endpoint for suspending
-        $response = $vpsApi->post("vps/action", [
-            'id' => $vps_id,
-            'action' => 'suspend'
-        ]);
-
-        $db->update("tbl_cloudvps", [
-            'status' => 'expired'
-        ], " `id` = '".$vps['id']."' ");
-        
-        insert_log($vps['user_id'], "Hệ thống tự động tạm ngưng VPS do hết hạn (VPS ID: " . $vps['id'] . ")");
-
-        if ($db->site('pass_email_smtp') != '' && $db->site('email_smtp') != '') {
-            $vps_user = $db->get_row("SELECT * FROM `users` WHERE `id` = '{$vps['user_id']}'");
-            if ($vps_user) {
-                $body = 'Xin chào <b>' . $vps_user['username'] . '</b>,<br><br>';
-                $body .= 'Hệ thống xin thông báo dịch vụ Cloud VPS của bạn (IP: <b>' . $vps['ip_address'] . '</b>) đã <b>HẾT HẠN</b> và đang bị tạm khóa.<br>';
-                $body .= 'Vui lòng đăng nhập vào hệ thống và gia hạn dịch vụ trong vòng 7 ngày để tránh bị xóa dữ liệu vĩnh viễn.<br><br>';
-                $body .= 'Trân trọng!';
-
-                $chu_de = 'Dịch vụ Cloud VPS hết hạn - ' . $db->site('title');
-                $content = file_get_contents(DOMAIN . '/libs/mails/notification', false, stream_context_create($arrContextOptions ?? []));
-                $content = str_replace('{title}', 'Thông báo Hết Hạn Dịch vụ', $content);
-                $content = str_replace('{content}', $body, $content);
-                sendCSM($vps_user['email'], $vps_user['username'], $chu_de, $content, '');
-            }
+$arrContextOptions = $arrContextOptions ?? [];
+$summary = vynx_vps_cron_run_expired(
+    $db,
+    time(),
+    static fn($provider) => new TdhostAPI($provider),
+    static function (array $vps, TdhostAPI $vpsApi) use ($db, $arrContextOptions) {
+        if ($db->site('pass_email_smtp') === '' || $db->site('email_smtp') === '') {
+            return;
         }
+        $vps_user = $db->get_row_safe('SELECT * FROM `users` WHERE `id` = ? LIMIT 1', [(int)$vps['user_id']]);
+        if (!$vps_user) {
+            return;
+        }
+        $escape = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $body = 'Xin chào <b>' . $escape($vps_user['username'] ?? '') . '</b>,<br><br>';
+        $body .= 'Hệ thống thông báo dịch vụ Cloud VPS của bạn (IP: <b>' . $escape($vps['ip_address'] ?? '') . '</b>) đã <b>hết hạn</b> và đang bị tạm khóa.<br>';
+        $body .= 'Vui lòng đăng nhập và gia hạn dịch vụ trong vòng 7 ngày để tránh bị xóa dữ liệu vĩnh viễn.<br><br>';
+        if ($vpsApi->isDemo()) $body .= '<b>Đây là VPS mô phỏng, không có máy chủ thật.</b><br><br>';
+        $body .= 'Trân trọng!';
+
+        $siteTitle = (string)$db->site('title');
+        $content = vynx_render_basic_email($siteTitle, '', (string)$db->site('theme_color'), 'Thông báo hết hạn dịch vụ', $body);
+        sendCSM($vps_user['email'], $vps_user['username'], 'Dịch vụ Cloud VPS hết hạn - ' . $siteTitle, $content, '');
     }
-    echo "Processed " . count($vpsList) . " expired VPS.\n";
-} else {
-    echo "No expired VPS found.\n";
-}
+);
+
+echo 'Expired VPS cron: candidates=' . $summary['candidates']
+    . ', processed=' . $summary['processed']
+    . ', skipped=' . $summary['skipped']
+    . ', provider_failed=' . $summary['provider_failed'] . PHP_EOL;

@@ -41,7 +41,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                 <div>
                     <h4 class="fw-bold mb-1">Đăng ký dịch vụ Cronjob</h4>
                     <ul class="breadcrumb mb-0">
-                        <li class="breadcrumb-item"><a href="/">Trang Chủ</a></li>
+                        <li class="breadcrumb-item"><a href="/home">Trang Chủ</a></li>
                         <li class="breadcrumb-item active">Thuê Cronjob</li>
                     </ul>
                 </div>

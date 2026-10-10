@@ -44,24 +44,25 @@ if ($isConsoleAuthenticated) {
 <html lang="vi" data-vynx-custom-cursor="<?= ((string)($db->site('custom_cursor_status') ?? '1') === '0') ? 'off' : 'on' ?>">
 <head>
     <?php require $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/ui-sounds.php'; ?>
+    <?php require $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/site-analytics.php'; ?>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title><?= htmlspecialchars($title ?? $db->site('title')) ?></title>
 
-    <meta name="title" content="<?= htmlspecialchars($db->site('title')) ?>">
-    <meta name="keywords" content="<?= htmlspecialchars($db->site('keywords')) ?>">
-    <meta name="description" content="<?= htmlspecialchars($db->site('description')) ?>">
+    <meta name="title" content="<?= htmlspecialchars((string)$db->site('title'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+    <meta name="keywords" content="<?= htmlspecialchars((string)$db->site('keywords'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+    <meta name="description" content="<?= htmlspecialchars((string)$db->site('description'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <meta property="og:type" content="website">
     <meta property="og:url" content="<?= DOMAIN ?>">
-    <meta property="og:title" content="<?= htmlspecialchars($db->site('title')) ?>">
-    <meta property="og:description" content="<?= htmlspecialchars($db->site('description')) ?>">
+    <meta property="og:title" content="<?= htmlspecialchars((string)$db->site('title'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+    <meta property="og:description" content="<?= htmlspecialchars((string)$db->site('description'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <meta property="og:image" content="<?= DOMAIN . $db->site('anhbia') ?>">
     <meta property="twitter:card" content="summary_large_image">
     <meta property="twitter:url" content="<?= DOMAIN ?>">
-    <meta property="twitter:title" content="<?= htmlspecialchars($db->site('title')) ?>">
-    <meta property="twitter:description" content="<?= htmlspecialchars($db->site('description')) ?>">
+    <meta property="twitter:title" content="<?= htmlspecialchars((string)$db->site('title'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+    <meta property="twitter:description" content="<?= htmlspecialchars((string)$db->site('description'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <meta property="twitter:image" content="<?= DOMAIN . $db->site('anhbia') ?>">
-    <meta name="author" content="<?= htmlspecialchars($db->site('author')) ?>">
+    <meta name="author" content="<?= htmlspecialchars((string)$db->site('author'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
 
     <!-- Favicon -->
     <link rel="icon" href="<?= DOMAIN . $db->site('favicon') ?>" type="image/x-icon" />
@@ -1300,8 +1301,8 @@ if ($isConsoleAuthenticated) {
 
       .page-header-title h4,
       .page-header h4,
-      .pc-content h1,
-      .pc-content h2 {
+      .pc-content h1:not(.vynx-admin-content *),
+      .pc-content h2:not(.vynx-admin-content *) {
           font-size: 1.18rem !important;
           line-height: 1.25 !important;
       }
@@ -1335,14 +1336,14 @@ if ($isConsoleAuthenticated) {
           padding: 14px !important;
       }
 
-      .card h3,
-      .card h4,
-      .card h5 {
+      .card h3:not(.vynx-admin-content *),
+      .card h4:not(.vynx-admin-content *),
+      .card h5:not(.vynx-admin-content *) {
           font-size: 1rem !important;
           line-height: 1.3 !important;
       }
 
-      .card p,
+      .card p:not(.vynx-admin-content *),
       .text-muted,
       .small {
           font-size: 0.82rem !important;
@@ -1454,6 +1455,7 @@ if ($isConsoleAuthenticated) {
 
 <!-- Vynx shadcn-compatible design foundation (preset b7948NP8ue) -->
 <link rel="stylesheet" href="/assets/css/vynx-shadcn.css?v=<?= time() ?>">
+<link rel="stylesheet" href="/assets/css/admin-content.css?v=<?= time() ?>">
 <link rel="stylesheet" href="/assets/css/notifications.css?v=<?= time() ?>">
 <link rel="stylesheet" href="/assets/css/console-legal-consent.css?v=<?= time() ?>">
 <script src="/assets/js/console-legal-consent.js?v=<?= time() ?>" defer></script>
@@ -1568,12 +1570,14 @@ if ($isConsoleAuthenticated) {
               const href = link.getAttribute("href");
               if (href && href !== "javascript:void(0)") {
                   const linkUrl = new URL(href, window.location.origin);
+                  const consoleHomePath = new URL(window.vynxUrl ? window.vynxUrl('/home') : '/home', window.location.origin).pathname;
+                  const vpsOrderPath = new URL(window.vynxUrl ? window.vynxUrl('/vps') : '/vps', window.location.origin).pathname;
                   const hasQuery = linkUrl.search.length > 0;
                   const isExactMatch = hasQuery
-                      ? currentUrl.pathname === linkUrl.pathname && currentUrl.search === linkUrl.search
-                      : currentUrl.pathname === linkUrl.pathname && !(linkUrl.pathname === "/" && currentUrl.searchParams.has("tab"));
+                      ? currentUrl.pathname === linkUrl.pathname && Array.from(linkUrl.searchParams).every(([key, value]) => currentUrl.searchParams.get(key) === value)
+                      : currentUrl.pathname === linkUrl.pathname && !(linkUrl.pathname === consoleHomePath && currentUrl.searchParams.get('tab') === 'vps');
                   const isSubPathMatch = !hasQuery && linkUrl.pathname !== "/" && currentUrl.pathname.startsWith(linkUrl.pathname + "/");
-                  const isVpsOrderMatch = href === "/?tab=vps" && currentUrl.pathname === "/vps";
+                  const isVpsOrderMatch = linkUrl.pathname === consoleHomePath && linkUrl.searchParams.get('tab') === 'vps' && currentUrl.pathname === vpsOrderPath;
 
                   if (isExactMatch || isSubPathMatch || isVpsOrderMatch) {
                       link.closest(".pc-item")?.classList.add("active");
@@ -1660,7 +1664,7 @@ if ($isConsoleAuthenticated) {
                     </a>
                 </li>
                 <li class="pc-item">
-                    <a href="/?tab=vps" class="pc-link">
+                    <a href="/home?tab=vps" class="pc-link">
                         <span class="pc-micon"><i class="ri-cloud-line"></i></span>
                         <span class="pc-mtext">Cloud VPS</span>
                     </a>
@@ -1750,7 +1754,7 @@ if ($isConsoleAuthenticated) {
                     </a>
                 </li>
                 <li class="pc-item">
-                    <a href="https://t.me/" target="_blank" class="pc-link">
+                    <a href="<?= htmlspecialchars(trim((string)$db->site('telegram')) ?: vynx_url('/customer/ticket'), ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="pc-link">
                         <span class="pc-micon"><i class="ri-customer-service-2-line"></i></span>
                         <span class="pc-mtext">Hỗ trợ nhanh</span>
                     </a>

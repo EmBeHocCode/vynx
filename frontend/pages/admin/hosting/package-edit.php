@@ -18,7 +18,7 @@ if (isset($_POST['editPackage']) && $data_user['level'] == 'admin') {
     $package_name = Anti_xss($_POST['package_name']);
     $whm = $db->get_row("SELECT * FROM `whm_info` WHERE `id` = {$row['whm_id']}");
     if (!$whm) {
-        die('<script type="text/javascript">if(!alert("Máy chủ không tồn tại")){window.history.back().location.reload();}</script>');
+        vynx_admin_feedback_redirect('Máy chủ không tồn tại', 'error');
     }
     $packageData = array(
         'api.version' => 1,
@@ -49,15 +49,15 @@ if (isset($_POST['editPackage']) && $data_user['level'] == 'admin') {
                 'status' => Anti_xss($_POST['status']),
             ), " `id` = '" . $row['id'] . "' ");
             if ($isUpdate) {
-                die('<script type="text/javascript">if(!alert("Lưu thành công !")){window.history.back().location.reload();}</script>');
+                vynx_admin_feedback_redirect('Lưu thành công !', 'success');
             } else {
-                die('<script type="text/javascript">if(!alert("Lưu thất bại !")){window.history.back().location.reload();}</script>');
+                vynx_admin_feedback_redirect('Lưu thất bại !', 'error');
             }
         } else {
-            die('<script type="text/javascript">if(!alert("' . $result['metadata']['reason'] . '")){window.history.back().location.reload();}</script>');
+            vynx_admin_feedback_redirect((string)($result['metadata']['reason'] ?? 'Không thể thực hiện thao tác.'), 'error');
         }
     } else {
-        die('<script type="text/javascript">if(!alert("Không nhận được dữ liệu từ RSL!")){window.history.back().location.reload();}</script>');
+        vynx_admin_feedback_redirect('Không nhận được dữ liệu từ RSL!', 'error');
     }
 }
 

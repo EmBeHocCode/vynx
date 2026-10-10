@@ -191,8 +191,11 @@ document.addEventListener('DOMContentLoaded', function () {
         event.preventDefault();
         closeBillingSelectMenus();
         const amount = Number(amountInput.value);
-        if (!bankSelect.value || !Number.isSafeInteger(amount) || amount < 1000) {
-            showBillingPopup({icon: 'error', title: 'Lỗi', text: 'Vui lòng chọn ngân hàng và nhập số tiền từ 1.000 VNĐ.'});
+        const minimum = Number(amountInput.min) || 1000;
+        const maximum = Number(amountInput.max) || Infinity;
+        if (bankSelect.disabled || !bankSelect.value || !Number.isSafeInteger(amount) || amount < minimum || amount > maximum) {
+            const range = maximum === Infinity ? 'từ ' + formatMoney(minimum) : 'từ ' + formatMoney(minimum) + ' đến ' + formatMoney(maximum);
+            showBillingPopup({icon: 'error', title: 'Lỗi', text: 'Vui lòng chọn ngân hàng và nhập số tiền ' + range + ' VNĐ.'});
             return;
         }
         stopWatching();

@@ -5,9 +5,12 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 }
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
+require_once $__vynxRoot . '/backend/services/auth_email.php';
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if (isset($_POST['action']) && $_POST['action'] == 'forgot') {
-        if (!isset($_POST["csrf_token"]) || $_POST["csrf_token"] != $_SESSION["csrf_token"]) {
+        $csrfToken = $_POST['csrf_token'] ?? null;
+        $sessionCsrf = $_SESSION['csrf_token'] ?? null;
+        if (!is_string($csrfToken) || !is_string($sessionCsrf) || $sessionCsrf === '' || !hash_equals($sessionCsrf, $csrfToken)) {
             die(jsonMsg('error', 'Invalid CSRF Protection Token'));
         }
         if ($db->site('status_captcha') == 1) {
@@ -15,86 +18,96 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 die(JsonMsg('error', 'Vui lòng xác thực captcha'));
             }
             $secret = $db->site('secret_key');
-            $ip = $_SERVER['REMOTE_ADDR'];
-            $response = Anti_xss($_POST['captcha']);
-            $url = "https://www.google.com/recaptcha/api/siteverify?secret=$secret&response=$response&remoteip=$ip";
+            $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+            $response = is_string($_POST['captcha']) ? $_POST['captcha'] : '';
+            $url = 'https://www.google.com/recaptcha/api/siteverify?' . http_build_query([
+                'secret' => $secret,
+                'response' => $response,
+                'remoteip' => $ip,
+            ], '', '&', PHP_QUERY_RFC3986);
             $fire = curl_get($url);
             $data = json_decode($fire);
-            if ($data->success == false) {
+            if (!is_object($data) || ($data->success ?? false) !== true) {
                 die(JsonMsg('error', 'Vui lòng xác thực captcha'));
             }
         }
-        $email = Anti_xss($_POST['email']);
+        $email = is_string($_POST['email'] ?? null) ? strtolower(trim($_POST['email'])) : '';
         if (empty($email)) {
             die(JsonMsg('error', 'Vui lòng nhập email'));
         }
         if (check_email($email) != true) {
             die(JsonMsg('error', 'Email không đúng định dạng'));
         }
-        if (!$getUser = $db->get_row(" SELECT * FROM `users` WHERE `email` = '" . $email  . "' ")) {
-            die(JsonMsg('error', 'Địa chỉ Email này không tồn tại trong hệ thống'));
-        }
-        if (time() - $getUser['time_session'] < 300) {
-            die(JsonMsg('error', 'Bạn thao tác quá nhanh vui lòng thử lại sau 5 phút'));
-        }
-        if ($db->site('pass_email_smtp') == '' || $db->site('email_smtp') == '') {
+        $smtp = vynx_smtp_config($db);
+        if (!$smtp['enabled'] || $smtp['username'] === '' || $smtp['password'] === '') {
             die(JsonMsg('error', 'SMTP chưa được cấu hình'));
         }
-        $token = md5(random('QWERTYUIOPASDFGHJKLZXCVBNMqwertyuiopasdfghjklzxcvbnm0123456789', 6) . time());
-        $body = 'Nếu bạn yêu cầu đặt lại mật khẩu, vui lòng nhấp vào liên kết bên dưới để xác minh.' . '<br>';
-        $body .= '<a target="_blank" href="' . DOMAIN . '/reset-password/' . $token . '">' . DOMAIN . '/reset-password/' . $token . '</a><br>';
-        $body .= '<p>' . 'Nếu không phải là bạn, vui lòng liên hệ ngay với Quản trị viên của bạn để được hỗ trợ về bảo mật.' . '</p>';
-        $chu_de = 'Khôi phục lại mật khẩu' . " - " . $db->site('title');
-        
-        // Fix session deadlock
-        session_write_close();
-        
-        $content = file_get_contents(DOMAIN . '/libs/mails/notification', false, stream_context_create($arrContextOptions));
-        $content = str_replace('{title}', 'Xác nhận khôi phục mật khẩu', $content);
-        $content = str_replace('{content}', $body, $content);
-        $bcc = $db->site('title');
-        sendCSM($getUser['email'], $getUser['username'], $chu_de, $content, $bcc);
-
-        $isUpdate = $db->update('users', [
-            'otp' => $token,
-            'time_session' => time(),
-        ], " `id` = '" . $getUser['id'] . "' ");
-        if ($isUpdate) {
-            die(JsonMsg('success', 'Vui lòng kiểm tra Email của bạn để hoàn tất quá trình đặt lại mật khẩu'));
+        $getUser = $db->get_row_safe('SELECT * FROM `users` WHERE `email` = ? LIMIT 1', [$email]);
+        $genericSuccess = 'Nếu email tồn tại trong hệ thống, Vynx đã gửi hướng dẫn đặt lại mật khẩu.';
+        if (!$getUser) {
+            die(JsonMsg('success', $genericSuccess));
         }
+
+        $issued = vynx_issue_password_reset($db, (int)$getUser['id']);
+        if (($issued['status'] ?? '') !== 'issued') {
+            die(JsonMsg('error', 'Bạn thao tác quá nhanh, vui lòng thử lại sau 5 phút.'));
+        }
+        $token = $issued['token'];
+        $tokenDigest = $issued['digest'];
+        $resetUrl = vynx_password_reset_url((string)DOMAIN, $token);
+        $siteTitle = (string)($db->site('title') ?: 'Vynx');
+        $logoValue = (string)$db->site('logo');
+        $logoUrl = filter_var($logoValue, FILTER_VALIDATE_URL)
+            ? $logoValue
+            : rtrim((string)DOMAIN, '/') . '/' . ltrim($logoValue, '/');
+        $content = vynx_render_password_reset_email($siteTitle, $logoUrl, (string)$db->site('theme_color'), $resetUrl);
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+        try {
+            $sent = sendCSM($getUser['email'], $getUser['username'], 'Khôi phục mật khẩu - ' . $siteTitle, $content, $siteTitle);
+        } catch (Throwable $error) {
+            $sent = false;
+            error_log('Password reset mail failed: ' . get_class($error));
+        }
+        if (!$sent) {
+            vynx_cancel_password_reset($db, (int)$getUser['id'], $tokenDigest);
+            die(JsonMsg('error', 'Không thể gửi email. Vui lòng liên hệ hỗ trợ.'));
+        }
+        die(JsonMsg('success', $genericSuccess));
 
     }
     if (isset($_POST['action']) && $_POST['action'] == 'change') {
-        if (!isset($_POST["csrf_token"]) || $_POST["csrf_token"] != $_SESSION["csrf_token"]) {
+        $csrfToken = $_POST['csrf_token'] ?? null;
+        $sessionCsrf = $_SESSION['csrf_token'] ?? null;
+        if (!is_string($csrfToken) || !is_string($sessionCsrf) || $sessionCsrf === '' || !hash_equals($sessionCsrf, $csrfToken)) {
             die(jsonMsg('error', 'Invalid CSRF Protection Token'));
         }
         if (empty($_POST['otp'])) {
             die(JsonMsg('error', 'Otp không hợp lệ'));
         }
-        $otp = Anti_xss($_POST['otp']);
-        if (!$getUser = $db->get_row("SELECT * FROM `users` WHERE `otp` = '".$otp."' ")) {
-            die(JsonMsg('error', 'Liên kết không tồn tại'));
+        $otp = (string)$_POST['otp'];
+        $newPassword = (string)($_POST['newpassword'] ?? '');
+        $renewPassword = (string)($_POST['renewpassword'] ?? '');
+        if (strlen($newPassword) < 8) {
+            die(JsonMsg('error', 'Mật khẩu mới quá ngắn, phải từ 8 ký tự trở lên'));
         }
-        if ($getUser['otp'] == null) {
-            die(JsonMsg('error', 'Liên kết không tồn tại'));
-        }
-        if (strlen($_POST['newpassword']) < 5) {
-            die(JsonMsg('error', 'Mật khẩu mới quá ngắn, phải từ 5 ký tự trở lên'));
-        }
-        if (empty($_POST['renewpassword'])) {
+        if ($renewPassword === '') {
             die(JsonMsg('error', 'Xác nhận mật khẩu không chính xác'));
         }
-        if ($_POST['renewpassword'] != $_POST['newpassword']) {
+        if (!hash_equals($newPassword, $renewPassword)) {
             die(JsonMsg('error', 'Xác nhận mật khẩu không chính xác'));
         }
-        $isUpdate = $db->update("users", [
-            'otp' => null,
-            'password' => isset($_POST['newpassword']) ? sha1(Anti_xss($_POST['newpassword'])) : null,
-        ], " `id` = '" . Anti_xss($getUser['id']) . "' ");
-        if ($isUpdate) {
+        $result = vynx_consume_password_reset($db, $otp, $newPassword);
+        if (($result['status'] ?? '') === 'expired') {
+            die(JsonMsg('error', 'Liên kết đặt lại mật khẩu đã hết hạn'));
+        }
+        if (($result['status'] ?? '') === 'success') {
+            $getUser = $result['user'];
+            vynx_clear_remember_cookie();
             insert_log($getUser['id'],'Thực hiện đặt lại mật khẩu mới');
             die(JsonMsg('success', 'Thay đổi mật khẩu thành công'));
         }
-        die(JsonMsg('error', 'Thay đổi mật khẩu thất bại'));
+        die(JsonMsg('error', 'Liên kết không tồn tại hoặc đã được sử dụng'));
     }
 }

@@ -1,5 +1,7 @@
 # VynxCloud Landing V2
 
+> Cập nhật 10/10/2026: yêu cầu ảnh mới đã thay bộ 3D bên dưới bằng ảnh phần cứng chân thực và giao diện phần mềm; xem `LANDING_HINH_ANH_CHAN_THUC.md`. Báo cáo V2 này giữ làm lịch sử của lần triển khai trước, không mô tả bộ ảnh hiện tại.
+
 ## Phạm vi đã chốt
 
 Bản local: http://localhost/vynx_v1.1.0/

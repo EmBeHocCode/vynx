@@ -7,4 +7,10 @@ CKEDITOR.editorConfig = function( config ) {
 	// Define changes to default configuration here. For example:
 	// config.language = 'fr';
 	// config.uiColor = '#AADC6E';
+	config.allowedContent = true;
+	config.bodyClass = 'vynx-admin-content';
+	config.contentsCss = [
+		CKEDITOR.getUrl('contents.css'),
+        new URL('../../css/admin-content.css', new URL(CKEDITOR.basePath, window.location.href)).href + '?v=' + encodeURIComponent(CKEDITOR.timestamp)
+	];
 };

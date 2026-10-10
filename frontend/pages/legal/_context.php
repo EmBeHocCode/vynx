@@ -32,7 +32,7 @@ $landingUrl = static function (string $path) use ($landingBasePath): string {
 };
 
 $landingProductPath = '/home?tab=vps';
-$landingContactUrl = 'https://t.me/meowdevsz';
+$landingContactUrl = trim((string)$db->site('telegram')) ?: $landingUrl('/customer/ticket');
 $landingMarketingAnchorPrefix = '/';
 
 $landingLogoUrl = trim((string)($db->site('logo') ?? ''));

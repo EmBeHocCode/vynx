@@ -142,7 +142,7 @@ $total = $db->num_rows("SELECT id FROM `log_balance` WHERE $where");
                                         'action' => $action,
                                         'purchase_date' => $createdate
                                     ]);
-                                    echo pagination_client("/balance?$query", $offset, $total, $limit);
+                                    echo pagination_client("/customer/balance?$query", $offset, $total, $limit);
                                 }
                                 ?>
                             </div>

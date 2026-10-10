@@ -12,7 +12,7 @@ if (!$user) {
 
 $sotin1trang = 10;
 if (isset($_GET['page'])) {
-    $page = Anti_xss(intval($_GET['page']));
+    $page = max(1, (int)$_GET['page']);
 } else {
     $page = 1;
 }
@@ -107,7 +107,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                 <?php
                                 $total = $db->num_rows("SELECT * FROM `tbl_cronjobs` WHERE $where");
                                 if ($total > $sotin1trang) {
-                                    echo pagination("/customer/history/cronjob?", $from, $total, $sotin1trang);
+                                    echo pagination_client("/customer/history/cronjob?", $from, $total, $sotin1trang);
                                 }
                                 ?>
                             </div>
