@@ -1,12 +1,12 @@
 # Tài khoản Meow-AI trong VynxCloud
 
-Ngày cập nhật: 13/10/2026, múi giờ Asia/Ho_Chi_Minh.
+Ngày cập nhật: 14/10/2026, múi giờ Asia/Ho_Chi_Minh.
 
 ## Đăng nhập
 
 - Dùng trang đăng nhập Vynx hiện có, tên tài khoản `meow-ai`.
 - Mật khẩu sinh ngẫu nhiên, lưu riêng ngoài webroot và Git; không có mật khẩu mặc định trong source.
-- Đăng nhập thành công vào `/home`, dùng Console có sẵn như tài khoản user. Menu Tài khoản vẫn có Hồ sơ, nhật ký, biến động số dư; mục Nghiệp vụ Meow-AI thêm Hội thoại và Tài chính. Cookie ghi nhớ giữ nguyên quyền giới hạn.
+- Đăng nhập thành công vào `/home`, dùng Console có sẵn như tài khoản user. Menu Tài khoản vẫn có Hồ sơ, nhật ký, biến động số dư; mục Nghiệp vụ Meow-AI chỉ có Tài chính. Logo dẫn về Landing `/`. Cookie ghi nhớ giữ nguyên quyền giới hạn.
 - Production vẫn yêu cầu CAPTCHA theo cấu hình đăng nhập chung; không có ngoại lệ bỏ CAPTCHA cho bot.
 - Vai trò `ai_bot`, **không phải admin**. Bot chạy tự động bằng API key server-side, không dùng mật khẩu dashboard để gọi API.
 
@@ -14,9 +14,9 @@ Ngày cập nhật: 13/10/2026, múi giờ Asia/Ho_Chi_Minh.
 
 | Được phép | Không được phép |
 | --- | --- |
-| Kiểm tra kết nối Meow-AI | Đọc/đổi cấu hình shop hoặc API key |
-| Tạo, đọc, đổi tên, lưu trữ hội thoại của chính tài khoản | Đọc/sửa hội thoại của admin khác |
-| Chat với Meow-AI, lịch sử lưu backend | Truy cập toàn bộ hồ sơ khách, đơn hàng hoặc thao tác VPS |
+| Xem Landing qua logo | Đọc/đổi cấu hình shop hoặc API key |
+| Giữ dữ liệu hội thoại cũ trong database, không xóa | Tự chat với Meow-AI hoặc đọc/sửa hội thoại admin |
+| Thực hiện nghiệp vụ tài chính trong phạm vi policy | Truy cập toàn bộ hồ sơ khách, đơn hàng hoặc thao tác VPS |
 | Console, Hồ sơ, avatar/khung, tên hiển thị, đổi mật khẩu của chính bot | Tạo API token, đổi IP API, sửa role/ví/định danh người khác qua hồ sơ |
 | Nhật ký, biến động số dư và thông báo của chính bot | Mua dịch vụ, nạp tiền, rút affiliate hoặc cấu hình provider |
 | Trang tài chính chuyên biệt theo policy và bằng chứng | Bỏ qua hạn mức, bằng chứng, ca trực hoặc tự đổi policy tài chính |
@@ -31,12 +31,13 @@ Backend bootstrap chặn route ngoài danh sách cho phép; API Meow kiểm tra 
 | `/home` | Console Vynx hiện có, cùng page/layout/theme với user; xem danh mục nhưng không hiện nút mua cho bot, không cấp phát dịch vụ |
 | `/customer/profile` | Đổi tên hiển thị, crop/tải avatar, chọn khung, đổi mật khẩu; không bắt bot nhập email/điện thoại/CCCD |
 | `/customer/log`, `/customer/balance` | Chỉ lịch sử của tài khoản đăng nhập; ID khách gửi qua query không đổi phạm vi |
-| `/cpanel/meow-ai` | Chat riêng, có lối vào Console và Hồ sơ |
+| `/` | Landing, không hiện chat hỗ trợ cho tài khoản bot |
+| `/cpanel/meow-ai` | Đường dẫn cũ chuyển bot về `/home`; chat admin với Meow vẫn hoạt động |
 | `/cpanel/meow-finance` | Lớp tài chính riêng, xem [quyền, bằng chứng và hạn mức](MEOW_AI_FINANCE.md) |
 
 API sửa tên bot chỉ chấp nhận `action=changeInfo`, `name`, `csrf_token`. Backend kiểm tra lại mapping và trạng thái tài khoản, không nhận user ID/role/token/số tiền từ trình duyệt. API tạo token hoặc đổi IP cũ vẫn không được mở cho bot. Tên có 2-80 ký tự, không nhận mã HTML/control character.
 
-Không tạo Console/Hồ sơ mới cho bot. Hồ sơ giữ bố cục menu tài khoản bên trái và form bên phải hiện có. Khác biệt nằm ở chức vụ `ai_bot`, mục nghiệp vụ và quyền backend, không phải một ứng dụng giao diện riêng. Các trang chat/tài chính có sẵn vẫn phục vụ nghiệp vụ tương ứng; tái sử dụng Console không cấp toàn quyền admin.
+Không tạo Console/Hồ sơ mới cho bot. Hồ sơ giữ bố cục menu tài khoản bên trái và form bên phải hiện có. Khác biệt nằm ở chức vụ `ai_bot`, mục nghiệp vụ và quyền backend, không phải một ứng dụng giao diện riêng. Tài chính vẫn phục vụ bot theo policy; chat cpanel chỉ dành cho admin, API chat từ bot trả 403. Tái sử dụng Console không cấp toàn quyền admin.
 
 Mật khẩu bot mới phải giữ mức 20-128 byte như lúc provision, cần mật khẩu hiện tại và CSRF; đổi thành công thu hồi các phiên/cookie ghi nhớ, sau đó đăng nhập lại. Không mở trang/API bảo mật cũ dùng API token hoặc liên kết Telegram cho bot. Avatar/khung dùng API upload hiện có, giữ kiểm tra MIME/kích thước và lưu vào thư mục local/server, không đưa ảnh tải lên vào Git.
 
@@ -54,14 +55,15 @@ flowchart LR
     Guard --> Reply[Lưu trả lời với user_id của meow-ai]
     Login[Đăng nhập meow-ai] --> Console[Console Vynx có sẵn]
     Console --> Profile[Hồ sơ tài khoản bot]
-    Console --> Own[Nghiệp vụ: hội thoại của bot và tài chính có guard]
+    Console --> Own[Nghiệp vụ: tài chính có guard]
+    Console --> Landing[Logo về Landing]
 ```
 
 `vynx_ai_bot_accounts` ánh xạ bot `meow-ai` tới một dòng `users`; FK ngăn xóa nhầm tài khoản đang được đăng ký. Các phản hồi hỗ trợ mới dùng user_id thật, không tạo admin giả. Phản hồi cũ có sender NULL được giữ nguyên. Nếu tài khoản bot thiếu/khóa, hệ thống không gửi dưới một danh tính khác và giữ nguyên tin khách.
 
 Tên hiển thị, avatar và khung trong chat hỗ trợ lấy từ **Hồ sơ tài khoản `meow-ai` trên Vynx**, không lấy từ Hồ sơ dashboard Meow-AI ở server riêng. Đổi trong `/customer/profile` của bot như với tài khoản user; không cần sửa tên/đường dẫn ảnh trong JavaScript hoặc tạo một bộ cấu hình bot nữa.
 
-- Ngoài ca: đầu khung chat hiển thị tên, avatar và khung của bot; nhãn “Trợ lý AI” giúp phân biệt với người thật. Trong ca: đầu khung trở về “Chat hỗ trợ Vynx”, nhân viên giữ Hồ sơ riêng.
+- Ngoài ca khi AI bật và mapping hợp lệ: đầu khung chat hiển thị tên, avatar và khung của bot; nhãn “Meow-AI hỗ trợ”. Trong ca: đầu khung trở về “Chat hỗ trợ Vynx”, nhãn “Đội ngũ Vynx hỗ trợ”, nhân viên giữ Hồ sơ riêng. Admin Check-in/Check-out tại Dashboard home `/cpanel/home`; thao tác này không tự bật AI.
 - Tin bot đã lưu dùng Hồ sơ hiện tại qua join `users`, đồng bộ với phần ticket khách/admin. Avatar mặc định vẫn hiển thị nếu bot chưa tải ảnh lên; URL ngoài ứng dụng hoặc file thiếu bị thay bằng ảnh mặc định.
 - Khi cuộc chat đang mở và đã có ticket, polling mỗi 5 giây cập nhật cả tên/ảnh/khung trên tin bot đã hiển thị. Ảnh khung APNG là lớp `<img>` riêng, không ép thành ảnh tĩnh; không tạo lại node ảnh khi URL không đổi. Khung không chặn thao tác bên dưới.
 - API chỉ đưa ra `user_id`, `sender_name`, `avatar_url`, `frame_url` từ mapping bot hợp lệ. Trình duyệt không được gửi tên/ảnh để thay danh tính bot; không trả email, mật khẩu, token hay khóa AI.

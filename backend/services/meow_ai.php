@@ -12,10 +12,8 @@ function vynx_ai_access(string $method, array $user, array $post, string $csrf):
 
 function vynx_ai_action_access(array $user, string $action, string $method): bool
 {
-    if (($user['level'] ?? '') === 'admin') return true;
-    if (!vynx_is_ai_account($user)) return false;
-    return $method === 'GET' ? in_array($action, ['state', 'list', 'messages'], true)
-        : ($method === 'POST' && in_array($action, ['connection', 'create', 'send', 'rename', 'archive'], true));
+    return ($user['level'] ?? '') === 'admin' && empty($user['banned'])
+        && in_array($method, ['GET', 'POST'], true);
 }
 
 function vynx_ai_text($value, int $limit): string
@@ -140,6 +138,7 @@ function vynx_ai_check_bridge(array $config): void
 
 function vynx_ai_send($db, array $user, array $post): array
 {
+    if (!vynx_ai_action_access($user, 'send', 'POST')) throw new DomainException('Chỉ admin được chat với Meow-AI trong cpanel.');
     $settings = vynx_ai_settings($db);
     if (!$settings['enabled']) throw new DomainException('Meow-AI đang tắt.');
     $message = vynx_ai_text($post['message'] ?? null, $settings['max_message']);

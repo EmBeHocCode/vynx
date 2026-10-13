@@ -1751,7 +1751,6 @@ if ($isConsoleAuthenticated) {
 
                 <?php if ($isBotConsole): ?>
                 <li class="pc-item pc-caption"><label>NGHIỆP VỤ MEOW-AI</label></li>
-                <li class="pc-item"><a href="/cpanel/meow-ai" class="pc-link"><span class="pc-micon"><i class="ri-chat-3-line"></i></span><span class="pc-mtext">Hội thoại</span></a></li>
                 <li class="pc-item"><a href="/cpanel/meow-finance" class="pc-link"><span class="pc-micon"><i class="ri-bank-card-line"></i></span><span class="pc-mtext">Tài chính</span></a></li>
                 <?php endif; ?>
 

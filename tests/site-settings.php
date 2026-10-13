@@ -59,6 +59,12 @@ class SettingsFixture
 if (defined('VYNX_SETTINGS_FIXTURE_ONLY') && VYNX_SETTINGS_FIXTURE_ONLY) return;
 
 $checks = [];
+foreach (['Hệ thống giải captcha tự động', '<p><strong>Hệ thống giải captcha tự động</strong></p>', '<div>Hệ thống&nbsp;giải captcha tự động</div>', " <p>Hệ thống giải\n captcha tự động</p> "] as $notice) {
+    $checks['Ẩn thông báo captcha cũ: ' . $notice] = vynx_home_notice($notice) === '';
+}
+$customNotice = '<p style="color:red">Hệ thống giải captcha tự động: nội dung tùy chỉnh</p>';
+$checks['Giữ nguyên HTML thông báo admin khác'] = vynx_home_notice($customNotice) === $customNotice;
+$checks['Giữ thông báo trống'] = vynx_home_notice('') === '';
 $base = ['settings_group' => 'general', 'csrf_token' => 'test-only-token'];
 $db = new SettingsFixture();
 foreach (['user', 'bad-csrf'] as $attempt) {

@@ -30,8 +30,10 @@ if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
 try {
     // The legacy wrapper defaults to utf8; AI messages may contain 4-byte emoji.
     $db->query('SET NAMES utf8mb4');
-    $ready = vynx_ai_storage_ready($db);
-    if ($action === 'state' && $method === 'GET') {
+    $ready = $action !== 'duty' && vynx_ai_storage_ready($db);
+    if ($action === 'duty' && $method === 'GET') {
+        $result = ['status'=>'success','duty'=>vynx_support_duty($db,$owner)];
+    } elseif ($action === 'state' && $method === 'GET') {
         $settings = vynx_ai_settings($db);
         $manage = ($actor['level'] ?? '') === 'admin';
         $result = ['status' => 'success', 'can_manage'=>$manage, 'settings' => $manage ? $settings : array_intersect_key($settings, array_flip(['enabled','max_message'])), 'configured' => vynx_ai_bridge_config()['ready'], 'storage_ready' => $ready];

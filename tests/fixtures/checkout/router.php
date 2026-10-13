@@ -101,6 +101,9 @@ if ($path === '/home') {
 }
 if ($path === '/') {
     require $root . '/backend/bootstrap/init.php';
+    if (vynx_is_ai_account($data_user ?? []) && is_file($root . '/frontend/pages/landing/index.php')) {
+        require $root . '/frontend/pages/landing/index.php'; exit;
+    }
     echo 'Isolated logged-out home'; exit;
 }
 if (preg_match('~^/customer/history/vps/dashboard/(\d+)$~D', $path, $match)) {

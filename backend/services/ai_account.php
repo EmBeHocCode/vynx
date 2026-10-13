@@ -8,13 +8,13 @@ function vynx_is_ai_account(array $user): bool
 
 function vynx_ai_account_route(string $path, string $method): string
 {
-    if ($method === 'GET' && in_array($path, ['/', '/cpanel', '/login'], true)) return 'redirect';
-    if ($method === 'GET' && in_array($path, ['/home', '/customer/profile', '/customer/log', '/customer/balance',
-        '/cpanel/meow-ai', '/cpanel/meow-finance', '/logout', '/policies/terms', '/policies/privacy',
+    if ($method === 'GET' && in_array($path, ['/cpanel', '/login', '/cpanel/meow-ai'], true)) return 'redirect';
+    if ($method === 'GET' && in_array($path, ['/', '/home', '/customer/profile', '/customer/log', '/customer/balance',
+        '/cpanel/meow-finance', '/logout', '/policies/terms', '/policies/privacy',
         '/policies/service', '/policies/payment-refund', '/policies/support', '/policies/consent'], true)) return 'allow';
     if ($method === 'POST' && in_array($path, ['/model/update/info', '/model/update/avatar', '/model/update/password',
         '/model/notifications', '/model/legal/accept'], true)) return 'allow';
-    if (in_array($method, ['GET', 'POST'], true) && in_array($path, ['/model/admin/meow-ai','/model/admin/meow-finance'],true)) return 'allow';
+    if (in_array($method, ['GET', 'POST'], true) && $path === '/model/admin/meow-finance') return 'allow';
     return 'deny';
 }
 

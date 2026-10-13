@@ -1,0 +1,28 @@
+.vynx-support-duty {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 18px 0;
+    margin-bottom: 24px;
+    border-top: 1px solid var(--bs-border-color, #d9dfe7);
+    border-bottom: 1px solid var(--bs-border-color, #d9dfe7);
+}
+.vynx-support-duty-heading, .vynx-support-duty-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    min-width: 0;
+}
+.vynx-support-duty-heading > i { font-size: 24px; color: var(--bs-primary, #2563eb); }
+.vynx-support-duty h2 { font-size: 16px; line-height: 1.5; margin: 0 0 2px; }
+.vynx-support-duty p { margin: 0; overflow-wrap: anywhere; }
+.vynx-support-duty-actions > span { font-size: 13px; }
+#meow-shift { min-width: 118px; min-height: 40px; white-space: nowrap; }
+#support-duty-error { flex-basis: 100%; }
+@media (max-width: 575px) {
+    .vynx-support-duty-heading, .vynx-support-duty-actions { width: 100%; }
+    .vynx-support-duty-actions > span { flex-basis: 100%; }
+}

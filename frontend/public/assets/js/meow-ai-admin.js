@@ -9,7 +9,6 @@
     let sending = false;
     let viewVersion = 0;
     let conversations = [];
-    let checkedIn = false;
     const time = (value) => new Date(value * 1000).toLocaleString('vi-VN');
     function notice(message, error = false) {
         el('notice').hidden = false;
@@ -57,11 +56,6 @@
         el('enabled').checked = settings.enabled;
         el('fast').checked = settings.fast;
         el('support-enabled').checked = settings.support_enabled;
-        checkedIn = data.duty.checked_in;
-        el('shift').disabled = !data.duty.storage_ready;
-        el('shift').querySelector('span').textContent = checkedIn ? 'Check-out' : 'Check-in';
-        el('shift').querySelector('i').className = (checkedIn ? 'ri-logout-box-line' : 'ri-login-box-line') + ' me-1';
-        el('duty-status').textContent = !data.duty.storage_ready ? 'Ca trực: chưa cài migration' : (data.duty.staff_count > 0 ? 'Nhân viên trực: ' + data.duty.staff_count : (data.duty.mode === 'ai' ? 'Ngoài ca trực · Meow-AI hỗ trợ' : 'Ngoài ca trực · AI đang tắt'));
         el('timeout').value = settings.timeout;
         el('limit').value = settings.max_message;
         }
@@ -118,7 +112,6 @@
         await state(); notice('Đã lưu cài đặt Meow-AI.');
     });
     handle('new', 'click', async () => { const data = await request('create', {}); await select(data.id); });
-    handle('shift', 'click', async () => { el('shift').disabled = true; try { await request(checkedIn ? 'check_out' : 'check_in', {}); await state(); } finally { el('shift').disabled = false; } });
     handle('rename', 'click', () => { el('rename-form').hidden = false; el('name').value = el('title').textContent; el('name').focus(); el('name').select(); });
     handle('rename-cancel', 'click', () => { el('rename-form').hidden = true; });
     handle('rename-form', 'submit', async () => { await request('rename', { id: selected, title: el('name').value }); el('rename-form').hidden = true; await list(); await loadMessages(); });

@@ -245,6 +245,7 @@ test('bot identity updates header and old AI replies without resetting unchanged
     const humanReply = { ...reply(1), user_id: 8, sender_name: 'Nhân viên Vynx' };
     const h = await withTicket({ responses: { bootstrap: success({ ticket_id: 41, support_mode: 'ai', support_profile: profile, replies: [humanReply, aiReply] }) } });
     assert.equal(h.elements.supportTitle.textContent, profile.sender_name);
+    assert.equal(h.elements.supportDescription.textContent, 'Meow-AI hỗ trợ');
     assert.equal(h.elements.supportAvatar.querySelectorAll('img').length, 2);
     const headerFrame = h.elements.supportAvatar.children[1];
     const messageAvatar = h.rows()[1].querySelector('.landing-support-message-avatar');

@@ -46,11 +46,10 @@ try {
 }
 $landingHasDemo = count(array_filter($landingPlans, static fn($plan) => $plan['demo'])) > 0;
 require $projectRoot . '/frontend/layouts/landing/header.php';
-$landingHomeNotice = trim((string)$db->site('notice_home'));
-$landingLegacyNotice = 'Hệ thống giải captcha tự động';
+$landingHomeNotice = vynx_home_notice((string)$db->site('notice_home'));
 ?>
-<?php if ($landingHomeNotice !== '' && $landingHomeNotice !== $landingLegacyNotice): ?>
-<div class="landing-container"><div class="vynx-admin-content" data-admin-content="notice_home"><?= $db->site('notice_home') ?></div></div>
+<?php if (trim($landingHomeNotice) !== ''): ?>
+<div class="landing-container"><div class="vynx-admin-content" data-admin-content="notice_home"><?= $landingHomeNotice ?></div></div>
 <?php endif; ?>
 <section class="landing-hero landing-section" aria-labelledby="landing-hero-title">
     <div class="landing-container landing-hero-grid">
@@ -152,7 +151,7 @@ $landingLegacyNotice = 'Hệ thống giải captcha tự động';
     </div></section>
 
     <section class="v2-section v2-band" id="faq" aria-labelledby="faq-title"><div class="landing-container v2-faq-layout">
-        <div class="v2-heading"><span class="v2-kicker">CÂU HỎI THƯỜNG GẶP</span><h2 id="faq-title">Bạn hỏi.<br>Vynx giải đáp.</h2><p>Cần trao đổi về gói hoặc dịch vụ?</p><button type="button" class="landing-button landing-button-outline" data-support-chat-open aria-haspopup="dialog" aria-controls="landing-support-chat"><i class="ri-customer-service-2-line" aria-hidden="true"></i> Chat hỗ trợ</button></div>
+        <div class="v2-heading"><span class="v2-kicker">CÂU HỎI THƯỜNG GẶP</span><h2 id="faq-title">Bạn hỏi.<br>Vynx giải đáp.</h2><p>Cần trao đổi về gói hoặc dịch vụ?</p><?php if (!vynx_is_ai_account($data_user ?? [])): ?><button type="button" class="landing-button landing-button-outline" data-support-chat-open aria-haspopup="dialog" aria-controls="landing-support-chat"><i class="ri-customer-service-2-line" aria-hidden="true"></i> Chat hỗ trợ</button><?php endif; ?></div>
         <div class="v2-faq-list">
             <?php foreach ([
                 ['Gói DEMO có máy chủ thật không?', 'Không. Gói DEMO mô phỏng mua, gia hạn và quản lý VPS, không có máy chủ hay kết nối SSH/RDP thật. Nếu mua gói demo, hệ thống vẫn sử dụng số dư ví như hiển thị tại bước thanh toán.'],

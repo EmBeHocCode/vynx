@@ -103,7 +103,7 @@
         </div>
     </footer>
 
-    <?php require __DIR__ . '/support-chat.php'; ?>
+    <?php if (!vynx_is_ai_account($data_user ?? [])) require __DIR__ . '/support-chat.php'; ?>
     <script src="<?= htmlspecialchars($landingUrl('/assets/js/landing.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= $landingJsVersion ?>"></script>
     <script src="<?= htmlspecialchars($landingUrl('/assets/js/landing-support-chat.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= is_file($projectRoot . '/frontend/public/assets/js/landing-support-chat.js') ? filemtime($projectRoot . '/frontend/public/assets/js/landing-support-chat.js') : time() ?>"></script>
 </body>

@@ -1,7 +1,8 @@
 <?php
 $root = dirname(__DIR__, 3);
 $title = "Bảng điều khiển Quản trị";
-$pageStyles = ['/assets/css/server-metrics.css?v=' . filemtime($root . '/frontend/public/assets/css/server-metrics.css')];
+$pageStyles = ['/assets/css/server-metrics.css?v=' . filemtime($root . '/frontend/public/assets/css/server-metrics.css'),
+    '/assets/css/support-duty.css?v=' . filemtime($root . '/frontend/public/assets/css/support-duty.css')];
 require_once $root . '/frontend/layouts/admin/header.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/backend/services/site_settings.php';
 $databaseAdminUrl = vynx_database_admin_url((string)$db->site('database_admin_url'));
@@ -10,6 +11,7 @@ $recent_deposits = $db->get_list("SELECT * FROM `invoices` ORDER BY `id` DESC LI
 ?>
 <script src="/assets/js/database-export.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/js/database-export.js') ?>" defer></script>
 <script src="/assets/js/server-metrics.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/js/server-metrics.js') ?>" defer></script>
+<script src="/assets/js/support-duty.js?v=<?= filemtime($root . '/frontend/public/assets/js/support-duty.js') ?>" defer></script>
 
 <main id="main-container">
     <div class="content vynx-admin-dashboard">
@@ -40,6 +42,8 @@ $recent_deposits = $db->get_list("SELECT * FROM `invoices` ORDER BY `id` DESC LI
                 </div>
             </div>
         </section>
+
+        <?php require $root . '/frontend/components/admin-support-duty.php'; ?>
 
         <section class="vynx-admin-metrics" aria-label="Chỉ số quản trị">
             <a class="vynx-admin-metric" href="/cpanel/users/list">

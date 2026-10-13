@@ -8,6 +8,11 @@ Trang admin: `https://vynxcloud.me/cpanel/meow-ai`; API nội bộ Vynx:
 để chủ shop chủ động bật sau khi kiểm tra. Check-in/Check-out đã có bảng ca trực.
 Local XAMPP cũng đã cài migration và cấu hình bridge ngoài source.
 
+Điều chỉnh source local ngày 14/10/2026: Check-in/Check-out chuyển tới `/cpanel/home`,
+API `GET /model/admin/meow-ai?action=duty` trả trạng thái ca trực gọn. Chat cpanel chỉ
+dành cho admin; tài khoản bot không có menu/API tự chat, nhưng logo mở được Landing.
+Không xóa lịch sử đã lưu, không tự đổi công tắc AI. Thay đổi này chưa deploy.
+
 Meow-AI chạy riêng trên AWS. Không cài Node/Bun/model vào VPS Windows 1 GB của
 Vynx. Không iframe dashboard bot và không chuyển Vynx sang JWT.
 
@@ -84,11 +89,11 @@ công khai toàn bộ API `/api/env`, `/api/settings` hoặc dashboard quản tr
 Theo lựa chọn chủ dự án, khách không có tab AI riêng. Check-in/check-out là
 thao tác **vào/ra ca toàn shop**, không phải mở/đóng một cuộc chat:
 
-1. Người có quyền admin Vynx bấm Check-in trong `/cpanel/meow-ai`: khung hỗ trợ hiện đội ngũ Vynx; AI không trả lời khách mới.
+1. Người có quyền admin Vynx bấm Check-in trong `/cpanel/home`: khung hỗ trợ hiện “Đội ngũ Vynx hỗ trợ”; AI không trả lời khách mới.
 2. Admin bấm Check-out: nếu vẫn còn admin khác check-in, vẫn là người thật. Khi không còn ai trực và hai cờ Meow-AI/AI hỗ trợ ngoài ca đều bật, AI nhận câu hỏi mới.
 3. Tin khách gửi vẫn lưu vào ticket/reply và gửi thông báo theo luồng cũ. Sau đó widget gọi `ai_reply` với ID tin đã gửi; backend tự kiểm tra visit/session/guest token/CSRF và ca trực, không tin actor từ browser.
 4. Nếu check-in khi bot đang nghĩ, tin mới đã tới, ticket đóng hoặc khách kết thúc/xóa chat, backend không chèn câu trả lời AI cũ. Nếu bot lỗi, tin khách vẫn còn để nhân viên xử lý; không tự gọi model lại.
-5. AI hiển thị tên **Meow-AI** thay vì giả danh nhân viên. Header thông báo AI ngoài ca hoặc đội ngũ Vynx. Khi khách kết thúc/rời trang, cơ chế visit/tombstone/xóa ticket cũ được giữ.
+5. AI hiển thị danh tính từ Hồ sơ bot Vynx, nhãn “Meow-AI hỗ trợ” khi AI và mapping hợp lệ, không giả danh nhân viên. Khi khách kết thúc/rời trang, cơ chế visit/tombstone/xóa ticket cũ được giữ.
 
 Đợt này chỉ sử dụng quyền `level=admin` có sẵn của Vynx, không tự cấp quyền
 admin cho tài khoản nhân viên. Nếu cần role nhân viên hỗ trợ riêng, phải thêm

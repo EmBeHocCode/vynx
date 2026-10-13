@@ -261,7 +261,7 @@
         renderAvatar(supportAvatar, aiActive ? supportProfile : null);
         if (supportBrand) supportBrand.classList.toggle('has-image', Boolean(aiActive));
         if (supportDescription) supportDescription.textContent = result.support_mode === 'ai'
-            ? (supportProfile ? 'Trợ lý AI · Hỗ trợ ngoài ca trực' : 'AI tạm thời chưa sẵn sàng')
+            ? (supportProfile ? 'Meow-AI hỗ trợ' : 'AI tạm thời chưa sẵn sàng')
             : 'Đội ngũ Vynx hỗ trợ';
         if (!supportProfile) return;
         Object.keys(renderedReplyIds).forEach(function (id) {

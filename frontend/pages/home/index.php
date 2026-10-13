@@ -20,8 +20,9 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
     <div class="pc-content">
         <main class="vynx-home">
 
-        <?php if ((string)$db->site('notice_home') !== ''): ?>
-        <div class="vynx-admin-content mb-4" data-admin-content="notice_home"><?= $db->site('notice_home') ?></div>
+        <?php $homeNotice = vynx_home_notice((string)$db->site('notice_home')); ?>
+        <?php if (trim($homeNotice) !== ''): ?>
+        <div class="vynx-admin-content mb-4" data-admin-content="notice_home"><?= $homeNotice ?></div>
         <?php endif; ?>
 
         <section class="card welcome-banner vynx-hero" aria-labelledby="vynx-hero-title">

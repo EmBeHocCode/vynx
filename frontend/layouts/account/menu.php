@@ -350,7 +350,6 @@ function check_active($path) {
                                 <div class="mb-4">
                                     <small class="menu-title">NGHIỆP VỤ MEOW-AI</small>
                                     <ul class="nav flex-column account-menu">
-                                        <li class="nav-item"><a class="nav-link" href="/cpanel/meow-ai"><i class="ri-chat-3-line"></i> Hội thoại</a></li>
                                         <li class="nav-item"><a class="nav-link" href="/cpanel/meow-finance"><i class="ri-bank-card-line"></i> Tài chính</a></li>
                                     </ul>
                                 </div>

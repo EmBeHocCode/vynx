@@ -126,6 +126,9 @@ try {
         copy($source . '/backend/controllers/admin/actionvps.php', $root . '/backend/controllers/admin/actionvps.php');
         copy($source . '/backend/controllers/admin/vps_reconcile.php', $root . '/backend/controllers/admin/vps_reconcile.php');
         if ($meowOnly) {
+            fixture_copy_tree($source . '/frontend/pages/landing', $root . '/frontend/pages/landing');
+            copy($source . '/frontend/pages/admin/index.php', $root . '/frontend/pages/admin/index.php');
+            copy($source . '/backend/controllers/admin/server_metrics.php', $root . '/backend/controllers/admin/server_metrics.php');
             copy($source . '/frontend/pages/admin/meow-ai.php', $root . '/frontend/pages/admin/meow-ai.php');
             copy($source . '/backend/controllers/admin/meow_ai.php', $root . '/backend/controllers/admin/meow_ai.php');
             copy($source . '/frontend/pages/admin/meow-finance.php', $root . '/frontend/pages/admin/meow-finance.php');

@@ -30,7 +30,7 @@ const output=path.join(require('node:os').tmpdir(),'vynx-support-ai-browser'); f
         await sender.filter({hasText:'Mây hỗ trợ Vynx'}).waitFor();
         await page.waitForFunction(()=>!document.querySelector('[data-support-chat-composer] textarea').disabled);
         assert.equal(await widget.locator('[data-support-chat-title]').textContent(),'Mây hỗ trợ Vynx');
-        assert.match(await widget.locator('[data-support-chat-description]').textContent(),/Trợ lý AI/);
+        assert.equal(await widget.locator('[data-support-chat-description]').textContent(),'Meow-AI hỗ trợ');
         assert.equal(await widget.locator('[data-support-chat-avatar] img').count(),2);
         assert.equal(await widget.locator('.is-peer .landing-support-message-avatar img').count(),2);
         assert.equal(await widget.locator('img').evaluateAll(images=>images.every(img=>img.complete&&img.naturalWidth>0)),true);

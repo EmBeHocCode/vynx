@@ -12,6 +12,7 @@ $guest=curl_init(); fixture_check('Finance HTTP guest denied',$financeRequest($g
 fixture_check('Finance HTTP customer denied',$financeRequest($clients[9])[0]===403);
 $html=fixture_request($bot,$url.'/cpanel/meow-finance');
 fixture_check('Scoped finance screen opens for bot but omits policy editor',str_contains($html,'id="meow-finance"') && !str_contains($html,'id="finance-policy-form"') && !str_contains($html,'Warning'));
+fixture_check('Trang tài chính bot có logo Landing nhưng không còn nút tự chat',str_contains($html,'aria-label="Vynx - Landing page"') && !str_contains($html,'href="/cpanel/meow-ai"'));
 fixture_check('Finance bot GET works without disclosing proofs',$financeRequest($bot)[0]===200 && !str_contains(json_encode($financeRequest($bot)[1]),'signature'));
 fixture_check('Finance mutation rejects missing CSRF',$financeRequest($bot,['action'=>'propose'],true)[0]===403);
 fixture_check('Finance mutation rejects array CSRF',$financeRequest($bot,['action'=>'propose','csrf_token'=>[$botCsrf]],true)[0]===403);

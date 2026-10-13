@@ -1,5 +1,27 @@
 # Progress Log
 
+## 2026-10-14: Bổ sung lịch sử tháng 10 và chuẩn bị commit/deploy ca trực
+
+- Theo yêu cầu người dùng, bổ sung README phần 15 với mốc 02/03/06/07/08/10/13/14 tháng 10, phân biệt ngày làm việc trong progress log với ngày commit gộp. Liệt kê đủ 26 commit main từ 02/10 tới `e35bd2c7`, nội dung tiếng Việt và giờ UTC+07:00; có liên kết lịch sử GitHub để xem commit mới sau bảng chốt.
+- Kiểm tra tài liệu: 10 sơ đồ Mermaid, 30 bảng, 61 link/ảnh nội bộ, 15 anchor, desktop/mobile không tràn ngang. Hồi quy runtime vừa hoàn tất được giữ làm bằng chứng: HTTP/browser Meow 97/97, HTTP source cuối 96/96, hỗ trợ AI 35/35, audit 270 PHP không lỗi cú pháp.
+- Chuẩn bị commit/push source và tài liệu hoàn tất; không stage 187 thumbnail bị xóa hoặc các preview hạ tầng chưa chốt. SSH digital-shop vẫn reset; Azure CLI còn phiên quản trị. Deploy lần này chỉ patch source, không migration/import DB, không bật AI/tài chính hoặc đổi cấu hình riêng. Kết quả cài/backup/đối chiếu production sẽ ghi riêng sau khi xác minh, chưa coi bước chuẩn bị là deploy thành công.
+
+## 2026-10-14: Chỉnh ca trực Dashboard, nhãn hỗ trợ và bỏ bot tự chat
+
+- Chuyển Check-in/Check-out từ trang Meow-AI sang Dashboard home `/cpanel/home`, dùng API ca trực có sẵn và thêm `GET action=duty` gọn. Hiển thị ca của admin và tổng nhân viên trực; khóa nút khi tải/thiếu migration/lỗi, chống bấm trùng, kiểm tra lại trạng thái thay vì gửi lại POST. Poll 15 giây khi tab hiển thị, phản hồi thành công/lỗi qua thông báo hiện có. Không tự bật AI hoặc thay quy tắc nhiều admin cùng trực.
+- Chat hỗ trợ hiện “Đội ngũ Vynx hỗ trợ” trong ca, “Meow-AI hỗ trợ” khi ngoài ca và có danh tính AI hợp lệ; tên/ảnh/khung vẫn lấy Hồ sơ bot, thiếu mapping vẫn báo AI chưa sẵn sàng. Lọc riêng thông báo cũ “Hệ thống giải captcha tự động” kể cả bọc HTML/entity/khoảng trắng trên Landing và Console; giữ nguyên HTML các thông báo admin khác, không sửa giá trị database.
+- Cho bot bấm logo về Landing; bỏ menu/nút tự chat ở Console, Hồ sơ và Tài chính, không hiện widget hỗ trợ trên Landing của bot. Trang chat cũ chuyển bot về Console, API tự chat trả 403, service gửi tin cũng kiểm tra quyền admin. Chat admin với Meow và tài chính theo policy vẫn hoạt động; không xóa hội thoại/tin nhắn cũ.
+- Hồi quy: Meow unit 45/45; support client 20/20; Landing 31/31; settings 42/42; thông báo 14/14; hỗ trợ AI HTTP/Playwright 35/35; Meow/Console/tài chính HTTP/Playwright 97/97; chạy lại HTTP source cuối sau khi ẩn nút Hội thoại ở Tài chính 96/96. Đã xem ảnh Dashboard desktop/mobile và widget/Landing bot; kiểm thử ca trực bấm trùng/lỗi/phục hồi, chat admin, quyền/hồ sơ/đăng xuất bot, theme và viewport 1440/768/390/320px. Đợt browser đầu lỗi đường dẫn thư viện Playwright, đã chạy lại với module đúng. Fixture database/filesystem đã dọn riêng. Audit 270 PHP file không lỗi cú pháp; hai route thiếu cũ vẫn giữ nguyên. README 10 sơ đồ/28 bảng/50 link render lại đạt.
+- Đồng bộ README và tài liệu Meow/ca trực. Chỉ sửa source local Vynx, chưa commit/push/deploy; không đụng LittleCloud, forum, persona/memory Meow, secret/config, số dư hoặc dữ liệu production. Giữ nguyên thumbnail frame bị xóa và các preview hạ tầng có sẵn, không đưa vào thay đổi này.
+
+## 2026-10-14 00:40 (Asia/Saigon): Viết lại README theo hiện trạng Vynx
+
+- Viết lại README tiếng Việt có dấu, đối chiếu source/migration và release gần nhất: 14 phần, 28 bảng, 10 sơ đồ Mermaid gồm kiến trúc, sequence nạp ví/hỗ trợ, activity checkout/kết thúc chat, state checkout, ERD tài chính/cộng đồng/chính sách-AI và deployment. ERD dùng tên bảng/kiểu cột/FK/unique thực tế, không vẽ lớp service hoặc quan hệ database chưa tồn tại như đã triển khai.
+- Cập nhật auth Argon2id/bcrypt và tương thích SHA-1, session/remember, hồ sơ và gate checkout, CCCD chỉ kiểm tra định dạng (chưa eKYC), SePay/QR, thẻ tạm đóng, catalog/coupon, hàng chờ/email, bot quyền giới hạn, ca trực, tài chính có proof/hạn mức và thống kê server. Tách source đã có khỏi công tắc production còn OFF, memory toàn shop chưa làm và Windows/RDP lab chưa tạo.
+- Viết hướng dẫn local/cấu hình/vận hành/kiểm thử; database mới khác cập nhật database có dữ liệu. Không hướng dẫn import schema/dump đè production. Kết quả kiểm thử release được ghi là lịch sử, không nhận là vừa chạy lại mọi suite. Ghi rõ legacy route thiếu `/features` và `/model/admin/withdraw`.
+- Kiểm chứng tài liệu bằng markdown-it và Mermaid 11/Playwright Edge ngoài repo: 10/10 sơ đồ parse/render, 28 bảng, 50 link nội bộ/anchor, 14 anchor; trang preview 1440/390px không tràn ngang toàn trang, bảng rộng có cuộn riêng. Đã xem ảnh sơ đồ/preview. Audit PHP hiện tại kiểm tra 269 file, 0 lỗi cú pháp, 2 target rewrite thiếu; diff-check đạt. Bộ render không phải kiểm chứng UI GitHub trực tiếp.
+- Chỉ sửa `README.md` và note này; không sửa nghiệp vụ, chạy migration, thay database/config/secret, commit/push hoặc deploy. Giữ nguyên thumbnail bị xóa và các file preview chưa chốt có sẵn. Script/ảnh/report kiểm tra nằm ngoài repo ở thư mục private.
+
 ## 2026-10-14 00:11 (Asia/Saigon): Commit/push và deploy bản ghép của tất cả phiên đã hoàn tất
 
 - Đã commit 66 file hoàn tất thành `ed6b305b9ee1d24018c5cb772d9a4e8d2958bba2`, push origin/main và đối chiếu ls-remote khớp. Bao gồm profile/quyền riêng tư/gate checkout/avatar/theme, sáu gói nội bộ/coupon, hàng chờ/SMTP worker, frame 188–190 và tài liệu Windows lab offline. Runtime release đồng thời chứa các commit AI đã push trước đó: tài chính `f66c07b0`, Console/Hồ sơ chung `36655fa6`, danh tính chat `abd20f3a`.

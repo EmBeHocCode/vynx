@@ -1,6 +1,6 @@
 <?php
 $title = 'Tài chính Meow-AI';
-$pageStyles = ['/assets/css/meow-ai-admin.css?v=3','/assets/css/meow-ai-finance.css?v=1'];
+$pageStyles = ['/assets/css/meow-ai-admin.css?v=4','/assets/css/meow-ai-finance.css?v=1'];
 require_once dirname(__DIR__,3) . '/backend/bootstrap/init.php';
 if (!in_array($data_user['level'] ?? '',['admin','ai_bot'],true) || !empty($data_user['banned'])) { http_response_code(403); exit; }
 $manage = $data_user['level']==='admin';
@@ -8,7 +8,7 @@ require_once dirname(__DIR__,2) . '/layouts/' . ($manage ? 'admin' : 'ai') . '/h
 $escape = static fn($value) => htmlspecialchars((string)$value,ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8');
 ?>
 <main class="main-content app-content meow-finance-page"><div class="container-fluid py-4">
-    <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-3"><h1 class="page-title fs-18 mb-0">Tài chính Meow-AI</h1><a class="btn btn-alt-secondary" href="<?= $escape(vynx_url('/cpanel/meow-ai')) ?>"><i class="ri-chat-3-line me-1"></i>Hội thoại</a></div>
+    <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-3"><h1 class="page-title fs-18 mb-0">Tài chính Meow-AI</h1><?php if ($manage): ?><a class="btn btn-alt-secondary" href="<?= $escape(vynx_url('/cpanel/meow-ai')) ?>"><i class="ri-chat-3-line me-1"></i>Hội thoại</a><?php endif; ?></div>
     <section id="meow-finance" data-endpoint="<?= $escape(vynx_url('/model/admin/meow-finance')) ?>" data-csrf="<?= $escape(generate_csrf_token()) ?>">
         <div id="finance-notice" class="alert alert-info" role="status" hidden></div>
         <div class="finance-summary"><span id="finance-mode">Đang tải</span><span id="finance-budget"></span><button id="finance-refresh" type="button" class="btn btn-alt-secondary" aria-label="Tải lại" title="Tải lại"><i class="ri-refresh-line"></i></button></div>

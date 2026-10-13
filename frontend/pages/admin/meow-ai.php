@@ -1,10 +1,10 @@
 <?php
 $title = 'Meow-AI';
-$pageStyles = ['/assets/css/meow-ai-admin.css?v=3'];
+$pageStyles = ['/assets/css/meow-ai-admin.css?v=4'];
 require_once dirname(__DIR__, 3) . '/backend/bootstrap/init.php';
 $canManage = ($data_user['level'] ?? '') === 'admin';
-require_once dirname(__DIR__, 2) . '/layouts/' . (vynx_is_ai_account($data_user ?? []) ? 'ai' : 'admin') . '/header.php';
-if (!empty($data_user['banned'])) { http_response_code(403); exit; }
+if (!$canManage || !empty($data_user['banned'])) { http_response_code(403); exit; }
+require_once dirname(__DIR__, 2) . '/layouts/admin/header.php';
 $escape = static function ($value) { return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); };
 ?>
 <main class="main-content app-content"><div class="container-fluid">
@@ -16,10 +16,6 @@ $escape = static function ($value) { return htmlspecialchars((string)$value, ENT
     <section id="meow-admin" data-endpoint="<?= $escape(vynx_url('/model/admin/meow-ai')) ?>" data-csrf="<?= $escape(generate_csrf_token()) ?>">
         <div id="meow-notice" class="alert alert-info" role="status" hidden></div>
         <?php if ($canManage): ?>
-        <div class="meow-duty d-flex align-items-center justify-content-between gap-2 flex-wrap mb-3">
-            <span id="meow-duty-status" role="status">Ca trực: đang tải</span>
-            <button id="meow-shift" type="button" class="btn btn-alt-secondary" disabled><i class="ri-login-box-line me-1"></i><span>Check-in</span></button>
-        </div>
         <details class="meow-settings"><summary>Cài đặt</summary><form id="meow-settings-form" class="meow-settings-fields">
             <label class="form-check form-switch"><input id="meow-enabled" type="checkbox" class="form-check-input"><span>Meow-AI</span></label>
             <label class="form-check form-switch"><input id="meow-fast" type="checkbox" class="form-check-input"><span>Ưu tiên phản hồi nhanh</span></label>
@@ -46,5 +42,5 @@ $escape = static function ($value) { return htmlspecialchars((string)$value, ENT
         </div>
     </section>
 </div></main>
-<script src="/assets/js/meow-ai-admin.js?v=2" defer></script>
+<script src="/assets/js/meow-ai-admin.js?v=3" defer></script>
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/' . ($canManage ? 'admin' : 'ai') . '/footer.php'; ?>

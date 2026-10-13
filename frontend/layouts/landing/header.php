@@ -100,11 +100,13 @@
                     <a href="<?= htmlspecialchars($landingUrl(($landingMarketingAnchorPrefix ?? '') . '#san-pham'), ENT_QUOTES, 'UTF-8') ?>">Sản phẩm</a>
                     <a href="<?= htmlspecialchars($landingUrl(($landingMarketingAnchorPrefix ?? '') . '#use-case'), ENT_QUOTES, 'UTF-8') ?>">Ứng dụng</a>
                     <a href="<?= htmlspecialchars($landingUrl(($landingMarketingAnchorPrefix ?? '') . '#faq'), ENT_QUOTES, 'UTF-8') ?>">FAQ</a>
+                    <?php if (!vynx_is_ai_account($data_user ?? [])): ?>
                     <button class="landing-support-nav-trigger" type="button" data-support-chat-open aria-haspopup="dialog" aria-controls="landing-support-chat">
                         <i class="ri-customer-service-2-line" aria-hidden="true"></i>
                         Chat hỗ trợ
                         <span class="landing-support-unread-dot" data-support-chat-unread hidden aria-hidden="true"></span>
                     </button>
+                    <?php endif; ?>
                 </nav>
 
                 <div class="landing-header-actions<?= $landingIsAuthenticated ? ' is-authenticated' : '' ?>">

@@ -3,6 +3,8 @@
 .meow-account-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--bs-border-color, #dce0e5); }
 .meow-account-header img { border-radius: 50%; object-fit: cover; }
 .meow-account-header .btn { width: 40px; height: 40px; padding: 10px; }
+.meow-site-brand { display: inline-flex; align-items: center; justify-content: center; width: 100px; height: 36px; flex: 0 0 100px; }
+.meow-account-header .meow-site-brand img { width: 100%; height: 36px; border-radius: 0; object-fit: contain; }
 .meow-account-shell .meow-workspace { height: min(760px, calc(100dvh - 190px)); }
 .meow-account-shell :focus-visible { outline: 2px solid #17916c; outline-offset: 3px; }
 .meow-settings { border-bottom: 1px solid var(--bs-border-color, #dce0e5); padding: 0 0 16px; margin-bottom: 16px; }

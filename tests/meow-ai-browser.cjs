@@ -18,14 +18,42 @@ fs.mkdirSync(output, { recursive: true });
         await page.locator('#password').fill('Test-only-login-123!');
         await page.locator('#btnLoginPage').click();
         await page.waitForURL('**/vps?package=900001');
-        await page.goto(args['--url'] + '/cpanel/meow-ai');
-        await page.locator('#meow-list button').first().waitFor();
+        await page.goto(args['--url'] + '/cpanel/home');
+        await page.waitForFunction(()=>document.querySelector('#meow-shift')?.disabled===false);
         await page.locator('#meow-shift').click();
         await page.locator('#meow-shift span').filter({hasText:'Check-out'}).waitFor();
         assert.match(await page.locator('#meow-duty-status').textContent(), /Nhân viên trực: 1/);
         await page.locator('#meow-shift').click();
         await page.locator('#meow-shift span').filter({hasText:'Check-in'}).waitFor();
-        console.log('PASS: Check-in/check-out ca trực trên giao diện');
+        console.log('PASS: Check-in/check-out ca trực tại Dashboard home');
+        let failedPosts = 0;
+        const dutyRoute = /\/model\/admin\/meow-ai(?:\?|$)/;
+        await page.route(dutyRoute, async route => {
+            if (route.request().method() !== 'POST') return route.continue();
+            ++failedPosts;
+            await route.fulfill({status:500,contentType:'application/json',body:JSON.stringify({status:'error',message:'Lỗi ca trực giả lập'})});
+        });
+        await page.locator('#meow-shift').evaluate(el=>{el.click();el.click();});
+        await page.locator('#support-duty-error').filter({hasText:'Lỗi ca trực giả lập'}).waitFor();
+        assert.equal(failedPosts,1,'Không gửi trùng check-in khi bấm hai lần');
+        assert.equal(await page.locator('#meow-shift').isDisabled(),true,'Không cho đổi ca với trạng thái chưa xác nhận');
+        await page.unroute(dutyRoute);
+        await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+        await page.waitForFunction(()=>document.querySelector('#meow-shift')?.disabled===false);
+        assert.equal(await page.locator('#support-duty-error').isVisible(),false);
+        assert.equal(await page.locator('#meow-shift span').textContent(),'Check-in');
+        console.log('PASS: Ca trực chặn bấm trùng, báo lỗi và kiểm tra lại trạng thái');
+        for (const [label,width,height] of [['desktop',1440,1000],['mobile',390,844],['narrow',320,740]]) {
+            await page.setViewportSize({width,height});
+            await page.locator('#support-duty').scrollIntoViewIfNeeded();
+            await page.screenshot({path:path.join(output,`dashboard-duty-${label}.png`)});
+            assert.ok(await page.locator('#support-duty').evaluate(el=>{
+                const box=el.getBoundingClientRect(); return box.left>=0 && box.right<=innerWidth;
+            }));
+        }
+        await page.goto(args['--url'] + '/cpanel/meow-ai');
+        await page.locator('#meow-list button').first().waitFor();
+        assert.equal(await page.locator('#meow-shift').count(),0);
         await page.getByRole('button', { name: 'Hội thoại kiểm thử giao diện', exact: true }).click();
         await page.locator('#meow-messages article').nth(79).waitFor();
         for (const theme of ['light', 'dark']) {
@@ -112,22 +140,16 @@ fs.mkdirSync(output, { recursive: true });
             }
         }
         await botPage.goto(args['--url']+'/cpanel/meow-ai');
-        await botPage.locator('#meow-new').waitFor({state:'visible'});
-        assert.equal(await botPage.locator('#meow-settings-form, #meow-shift, #sidebar').count(),0);
-        await botPage.locator('#meow-new').click();
-        await botPage.locator('#meow-message').waitFor();
-        await botPage.locator('#meow-message').fill('Bot test độc lập');
-        await botPage.locator('#meow-send').click();
-        await botPage.locator('.meow-message[data-speaker=assistant]').waitFor();
-        for (const theme of ['light','dark']) {
-            await botPage.evaluate(value=>window.VynxTheme.apply(value,false),theme);
-            for (const [label,width,height] of [['desktop',1440,1000],['mobile',390,844],['narrow',320,740]]) {
-                await botPage.setViewportSize({width,height});
-                await botPage.screenshot({path:path.join(output,`bot-${theme}-${label}.png`)});
-                assert.ok(await botPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-            }
-        }
-        await botPage.getByRole('link',{name:'Console',exact:true}).click();
+        await botPage.waitForURL('**/home');
+        assert.equal(await botPage.locator('#meow-admin, a[href="/cpanel/meow-ai"]').count(),0);
+        assert.equal((await botPage.request.get(args['--url']+'/model/admin/meow-ai?action=list')).status(),403);
+        await botPage.setViewportSize({width:1440,height:1000});
+        await botPage.getByRole('link',{name:'Vynx - Landing page',exact:true}).click();
+        await botPage.waitForURL(args['--url']+'/');
+        await botPage.locator('.landing-hero').waitFor();
+        assert.equal(await botPage.locator('[data-support-chat], [data-support-chat-open]').count(),0);
+        await botPage.screenshot({path:path.join(output,'bot-landing.png')});
+        await botPage.goto(args['--url']+'/home');
         await botPage.locator('.vynx-home').waitFor();
         if (await botPage.locator('[data-console-policy-gate]').count()) {
             await botPage.waitForFunction(()=>!document.querySelector('[data-policy-checkbox]')?.disabled);
@@ -188,14 +210,15 @@ fs.mkdirSync(output, { recursive: true });
         assert.match(await botPage.locator('#profileAvatar').getAttribute('src'),/\/upload\/avatars\/avatar-/);
         console.log('PASS: Bot Console/profile, responsive themes, own name and avatar save/reload');
         const denied=await botPage.goto(args['--url']+'/cpanel/settings'); assert.equal(denied.status(),403);
-        await botPage.goto(args['--url']+'/cpanel/meow-ai');
-        await botPage.locator('.meow-message[data-speaker=assistant]').waitFor();
+        await botPage.goto(args['--url']+'/home');
+        await botPage.locator('.vynx-home').waitFor();
         assert.deepEqual(botErrors,[]);
-        await botPage.getByRole('link',{name:'Đăng xuất',exact:true}).click();
+        await botPage.locator('.pc-header').getByRole('link',{name:'Mở menu tài khoản'}).click();
+        await botPage.locator('.pc-header').getByRole('link',{name:/Đăng xuất/}).click();
         await botPage.waitForURL(args['--url']+'/');
         const expired=await botPage.request.get(args['--url']+'/model/admin/meow-ai?action=state'); assert.equal(expired.status(),401);
         await botContext.close();
-        console.log('PASS: Bot dashboard login, scoped chat, theme/mobile, forbidden route, history and logout');
+        console.log('PASS: Bot Console, logo về Landing, chặn tự chat và đăng xuất');
         console.log('SCREENSHOTS=' + output);
     } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode=1; });
