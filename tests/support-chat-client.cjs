@@ -127,6 +127,11 @@ function setup(options = {}) {
     widget.hidden = true;
     const dialog = add('dialog', widget);
     dialog.className = 'landing-support-chat-dialog';
+    const brand = add('brand', dialog);
+    brand.className = 'landing-support-chat-brand';
+    add('supportAvatar', brand, 'span', data('avatar'));
+    add('supportTitle', dialog, 'strong', data('title'));
+    add('supportDescription', dialog, 'small', data('description'));
     add('close', dialog, 'button', data('close'));
     add('backdrop', widget, 'button', data('close'));
     add('loading', dialog, 'div', data('loading'));
@@ -233,6 +238,42 @@ async function withTicket(options = {}) {
     await h.event('open');
     return h;
 }
+
+test('bot identity updates header and old AI replies without resetting unchanged APNG nodes', async () => {
+    const profile = { user_id: 10, sender_name: 'Mây hỗ trợ', avatar_url: '/upload/avatar.png', frame_url: '/assets/frame.png' };
+    const aiReply = { ...reply(2), user_id: 10, is_ai: true, ...profile };
+    const humanReply = { ...reply(1), user_id: 8, sender_name: 'Nhân viên Vynx' };
+    const h = await withTicket({ responses: { bootstrap: success({ ticket_id: 41, support_mode: 'ai', support_profile: profile, replies: [humanReply, aiReply] }) } });
+    assert.equal(h.elements.supportTitle.textContent, profile.sender_name);
+    assert.equal(h.elements.supportAvatar.querySelectorAll('img').length, 2);
+    const headerFrame = h.elements.supportAvatar.children[1];
+    const messageAvatar = h.rows()[1].querySelector('.landing-support-message-avatar');
+    const messageFrame = messageAvatar.children[1];
+    h.enqueue('fetch', success({ ticket_id: 41, support_mode: 'ai', support_profile: profile }));
+    await h.tick(5000);
+    assert.equal(h.elements.supportAvatar.children[1], headerFrame);
+    assert.equal(messageAvatar.children[1], messageFrame);
+    const renamed = { ...profile, sender_name: '<img onerror=alert(1)> Mây', avatar_url: '/assets/images/avt.png', frame_url: '' };
+    h.enqueue('fetch', success({ ticket_id: 41, support_mode: 'ai', support_profile: renamed }));
+    await h.tick(5000);
+    assert.equal(h.elements.supportTitle.textContent, renamed.sender_name);
+    assert.ok(h.rows()[1].textContent.includes(renamed.sender_name));
+    assert.ok(h.rows()[0].textContent.includes('Nhân viên Vynx'));
+    assert.equal(h.elements.supportAvatar.querySelectorAll('img').length, 1);
+    assert.equal(messageAvatar.querySelectorAll('img').length, 1);
+    assert.equal(h.rows().length, 2, 'Profile refresh never duplicates or removes messages');
+    h.enqueue('fetch', success({ ticket_id: 41, support_mode: 'human', support_profile: renamed }));
+    await h.tick(5000);
+    assert.equal(h.elements.supportTitle.textContent, 'Chat hỗ trợ Vynx');
+    assert.equal(h.elements.supportAvatar.querySelectorAll('img').length, 0);
+    assert.equal(h.elements.supportDescription.textContent, 'Đội ngũ Vynx hỗ trợ');
+    assert.ok(h.rows()[1].textContent.includes(renamed.sender_name), 'Human shift keeps historical bot identity');
+    h.enqueue('fetch', success({ ticket_id: 41, support_mode: 'ai', support_profile: null }));
+    await h.tick(5000);
+    assert.equal(h.elements.supportTitle.textContent, 'Chat hỗ trợ Vynx');
+    assert.equal(h.elements.supportAvatar.querySelectorAll('img').length, 0);
+    assert.equal(h.elements.supportDescription.textContent, 'AI tạm thời chưa sẵn sàng');
+});
 
 function assertVisit(request, token) {
     assert.match(request.body.get('visit_token') || '', /^[a-f0-9]{64}$/i);

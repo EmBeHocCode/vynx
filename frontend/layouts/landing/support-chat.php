@@ -14,11 +14,11 @@ $supportChatConfig = [
     <section class="landing-support-chat-dialog" role="dialog" aria-modal="true" aria-labelledby="landing-support-chat-title" aria-describedby="landing-support-chat-description">
         <header class="landing-support-chat-header">
             <span class="landing-support-chat-brand" aria-hidden="true">
-                <i class="ri-customer-service-2-line"></i>
+                <span class="landing-support-chat-identity-avatar" data-support-chat-avatar><i class="ri-customer-service-2-line"></i></span>
                 <span class="landing-support-chat-presence"></span>
             </span>
             <span class="landing-support-chat-heading">
-                <strong id="landing-support-chat-title">Chat hỗ trợ Vynx</strong>
+                <strong id="landing-support-chat-title" data-support-chat-title>Chat hỗ trợ Vynx</strong>
                 <small id="landing-support-chat-description" data-support-chat-description>Tiếp nhận yêu cầu 24/7</small>
             </span>
             <button class="landing-support-chat-close" type="button" data-support-chat-close aria-label="Đóng chat hỗ trợ">

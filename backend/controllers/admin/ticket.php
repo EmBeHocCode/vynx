@@ -34,9 +34,10 @@ if (!function_exists('ticket_reply_payload')) {
             $senderName = trim((string)($reply['guest_name'] ?? 'Người dùng Vynx'));
         }
 
-        $hasAvatar = trim((string)($reply['avatar'] ?? '')) !== '';
+        $isAi = vynx_is_ai_account($reply);
+        $hasAvatar = $isAi || trim((string)($reply['avatar'] ?? '')) !== '';
         $avatarUrl = $hasAvatar ? user_avatar_url($reply) : '';
-        if ($avatarUrl === '/assets/images/avt.png') {
+        if (!$isAi && $avatarUrl === '/assets/images/avt.png') {
             $avatarUrl = '';
             $hasAvatar = false;
         }
@@ -50,6 +51,7 @@ if (!function_exists('ticket_reply_payload')) {
             'created_at' => $reply['created_at'],
             'created_at_label' => date('H:i d/m/Y', strtotime($reply['created_at'])),
             'sender_name' => $senderName,
+            'is_ai' => $isAi,
             'avatar_url' => $avatarUrl,
             'frame_url' => $hasAvatar ? user_avatar_frame_url($reply) : ''
         ];

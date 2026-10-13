@@ -65,6 +65,18 @@ function vynx_ai_account_identity($db): ?array
     return $db->get_row_safe("SELECT u.id, u.username, u.name, u.avatar FROM vynx_ai_bot_accounts b JOIN users u ON u.id=b.user_id WHERE b.bot_key='meow-ai' AND u.level='ai_bot' AND u.banned=0") ?: null;
 }
 
+function vynx_ai_account_public_profile($db): ?array
+{
+    $account = vynx_ai_account_identity($db);
+    if (!$account) return null;
+    return [
+        'user_id' => (int)$account['id'],
+        'sender_name' => trim((string)$account['name']) ?: (string)$account['username'],
+        'avatar_url' => user_avatar_url($account),
+        'frame_url' => user_avatar_frame_url($account),
+    ];
+}
+
 // Run only from a trusted CLI/deployment; passwords never enter migrations or Git.
 function vynx_ai_account_provision($db, string $password): int
 {

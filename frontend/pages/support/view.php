@@ -51,6 +51,7 @@ if (!function_exists('ticket_reply_sender_name')) {
 if (!function_exists('ticket_reply_avatar_url')) {
     function ticket_reply_avatar_url($reply)
     {
+        if (vynx_is_ai_account($reply)) return user_avatar_url($reply);
         if (trim((string)($reply['avatar'] ?? '')) === '') {
             return '';
         }

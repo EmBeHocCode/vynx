@@ -59,6 +59,15 @@ flowchart LR
 
 `vynx_ai_bot_accounts` ánh xạ bot `meow-ai` tới một dòng `users`; FK ngăn xóa nhầm tài khoản đang được đăng ký. Các phản hồi hỗ trợ mới dùng user_id thật, không tạo admin giả. Phản hồi cũ có sender NULL được giữ nguyên. Nếu tài khoản bot thiếu/khóa, hệ thống không gửi dưới một danh tính khác và giữ nguyên tin khách.
 
+Tên hiển thị, avatar và khung trong chat hỗ trợ lấy từ **Hồ sơ tài khoản `meow-ai` trên Vynx**, không lấy từ Hồ sơ dashboard Meow-AI ở server riêng. Đổi trong `/customer/profile` của bot như với tài khoản user; không cần sửa tên/đường dẫn ảnh trong JavaScript hoặc tạo một bộ cấu hình bot nữa.
+
+- Ngoài ca: đầu khung chat hiển thị tên, avatar và khung của bot; nhãn “Trợ lý AI” giúp phân biệt với người thật. Trong ca: đầu khung trở về “Chat hỗ trợ Vynx”, nhân viên giữ Hồ sơ riêng.
+- Tin bot đã lưu dùng Hồ sơ hiện tại qua join `users`, đồng bộ với phần ticket khách/admin. Avatar mặc định vẫn hiển thị nếu bot chưa tải ảnh lên; URL ngoài ứng dụng hoặc file thiếu bị thay bằng ảnh mặc định.
+- Khi cuộc chat đang mở và đã có ticket, polling mỗi 5 giây cập nhật cả tên/ảnh/khung trên tin bot đã hiển thị. Ảnh khung APNG là lớp `<img>` riêng, không ép thành ảnh tĩnh; không tạo lại node ảnh khi URL không đổi. Khung không chặn thao tác bên dưới.
+- API chỉ đưa ra `user_id`, `sender_name`, `avatar_url`, `frame_url` từ mapping bot hợp lệ. Trình duyệt không được gửi tên/ảnh để thay danh tính bot; không trả email, mật khẩu, token hay khóa AI.
+
+Xem [nhật ký đồng bộ Hồ sơ trong chat](MEOW_AI_SUPPORT_PROFILE_LOG.md). Thay đổi này không mở quyền đọc ticket cho tài khoản bot và không đổi quy tắc Check-in/Check-out hoặc duyệt tài chính.
+
 **Lưu ý:** tài khoản riêng không tự cấp quyền đọc tất cả ticket hoặc đưa chat khách vào dashboard bot. Lịch sử hỗ trợ nằm trong ticket; context gửi Meow giới hạn theo cuộc chat, không chứa email/mật khẩu. Dashboard chat riêng lưu bảng `vynx_ai_conversations`/`vynx_ai_messages`. Đây không phải tính năng executor quản trị nghiệp vụ.
 
 ## Cài đặt và bảo trì

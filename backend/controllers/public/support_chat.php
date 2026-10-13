@@ -38,9 +38,10 @@ function support_chat_sender_name(array $row)
 
 function support_chat_reply_payload(array $reply)
 {
-    $hasAvatar = trim((string)($reply['avatar'] ?? '')) !== '';
+    $isAi = vynx_is_ai_account($reply);
+    $hasAvatar = $isAi || trim((string)($reply['avatar'] ?? '')) !== '';
     $avatarUrl = $hasAvatar ? user_avatar_url($reply) : '';
-    if ($avatarUrl === '/assets/images/avt.png') {
+    if (!$isAi && $avatarUrl === '/assets/images/avt.png') {
         $avatarUrl = '';
         $hasAvatar = false;
     }
@@ -48,6 +49,8 @@ function support_chat_reply_payload(array $reply)
     return [
         'id' => (int)$reply['id'],
         'ticket_id' => (int)$reply['ticket_id'],
+        'user_id' => $reply['user_id'] === null ? null : (int)$reply['user_id'],
+        'is_ai' => $isAi,
         'message' => (string)$reply['message'],
         'is_admin' => (int)$reply['is_admin'],
         'is_own' => (int)$reply['is_admin'] === 0,
@@ -181,6 +184,7 @@ try {
     $duty = vynx_support_duty($db);
     support_chat_respond('success', $action === 'end' ? 'Đã kết thúc và xóa hội thoại ở cả hai phía.' : 'Đã cập nhật hội thoại.', array_merge([
         'is_authenticated' => $isAuthenticated, 'user_id' => $userId, 'support_mode'=>$duty['mode'],
+        'support_profile' => vynx_ai_account_public_profile($db),
         'ai_request_id'=>$action === 'send' && $duty['mode']==='ai' ? (int)($result['reply']['id'] ?? 0) : 0,
     ], $result));
 } catch (DomainException $exception) {

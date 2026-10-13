@@ -124,12 +124,36 @@
     background: var(--landing-positive);
     border: 2px solid var(--landing-card);
     border-radius: 50%;
+    z-index: 3;
+}
+
+.landing-support-chat-brand.has-image {
+    background: transparent;
+    border-color: transparent;
+    border-radius: 50%;
+}
+
+.landing-support-chat-identity-avatar {
+    position: relative;
+    display: grid;
+    width: 100%;
+    height: 100%;
+    place-items: center;
+    border-radius: inherit;
+}
+
+.landing-support-chat-identity-avatar > img:not(.landing-support-message-frame) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
 }
 
 .landing-support-chat-heading {
     display: grid;
     min-width: 0;
     gap: 1px;
+    flex: 1 1 auto;
 }
 
 .landing-support-chat-heading strong {

@@ -50,6 +50,11 @@
     var leaving = false;
     var generation = 0;
     var readyPromise = null;
+    var supportProfile = null;
+    var supportTitle = widget.querySelector('[data-support-chat-title]');
+    var supportAvatar = widget.querySelector('[data-support-chat-avatar]');
+    var supportBrand = widget.querySelector('.landing-support-chat-brand');
+    var supportDescription = widget.querySelector('[data-support-chat-description]');
 
     // Older versions saved contact details and a shared ticket across accounts.
     [guestTokenKey, ticketKey, identityKey].forEach(removeStorage);
@@ -216,11 +221,54 @@
                 clearConversation();
                 throw new Error('Phiên đăng nhập đã thay đổi. Vui lòng tải lại trang.');
             }
-            if (result.support_mode) {
-                var supportDescription = widget.querySelector('[data-support-chat-description]');
-                if (supportDescription) supportDescription.textContent = result.support_mode === 'ai' ? 'Meow-AI đang hỗ trợ ngoài ca trực' : 'Đội ngũ Vynx hỗ trợ';
-            }
+            if (result.support_mode) updateSupportIdentity(result);
             return result;
+        });
+    }
+
+    function renderAvatar(avatar, profile) {
+        if (!avatar) return;
+        var avatarUrl = profile && profile.avatar_url ? resolveUrl(profile.avatar_url) : '';
+        var frameUrl = avatarUrl && profile.frame_url ? resolveUrl(profile.frame_url) : '';
+        var signature = JSON.stringify([avatarUrl, frameUrl]);
+        // Keep unchanged APNG nodes alive across polling cycles.
+        if (avatar.dataset.identity === signature) return;
+        avatar.dataset.identity = signature;
+        avatar.innerHTML = '';
+        avatar.classList.toggle('has-image', Boolean(avatarUrl));
+        if (!avatarUrl) {
+            avatar.innerHTML = '<i class="ri-customer-service-2-line" aria-hidden="true"></i>';
+            return;
+        }
+        var image = document.createElement('img');
+        image.src = avatarUrl;
+        image.alt = '';
+        avatar.appendChild(image);
+        if (frameUrl) {
+            var frame = document.createElement('img');
+            frame.className = 'landing-support-message-frame';
+            frame.src = frameUrl;
+            frame.alt = '';
+            frame.setAttribute('aria-hidden', 'true');
+            avatar.appendChild(frame);
+        }
+    }
+
+    function updateSupportIdentity(result) {
+        supportProfile = result.support_profile || null;
+        var aiActive = result.support_mode === 'ai' && supportProfile;
+        if (supportTitle) supportTitle.textContent = aiActive ? supportProfile.sender_name : 'Chat hỗ trợ Vynx';
+        renderAvatar(supportAvatar, aiActive ? supportProfile : null);
+        if (supportBrand) supportBrand.classList.toggle('has-image', Boolean(aiActive));
+        if (supportDescription) supportDescription.textContent = result.support_mode === 'ai'
+            ? (supportProfile ? 'Trợ lý AI · Hỗ trợ ngoài ca trực' : 'AI tạm thời chưa sẵn sàng')
+            : 'Đội ngũ Vynx hỗ trợ';
+        if (!supportProfile) return;
+        Object.keys(renderedReplyIds).forEach(function (id) {
+            var entry = renderedReplyIds[id];
+            if (!entry.isAi || entry.userId !== Number(supportProfile.user_id)) return;
+            entry.sender.textContent = supportProfile.sender_name;
+            renderAvatar(entry.avatar, supportProfile);
         });
     }
 
@@ -278,33 +326,18 @@
 
     function appendReply(reply) {
         if (!reply || !reply.id || renderedReplyIds[reply.id]) return;
-        renderedReplyIds[reply.id] = true;
         lastReplyId = Math.max(lastReplyId, Number(reply.id));
+        var profile = reply.is_ai && supportProfile && Number(reply.user_id) === Number(supportProfile.user_id) ? supportProfile : reply;
 
         var row = document.createElement('div');
         row.className = 'landing-support-message ' + (reply.is_own ? 'is-own' : 'is-peer');
         row.dataset.replyId = String(reply.id);
 
+        var avatar = null;
         if (!reply.is_own) {
-            var avatar = document.createElement('span');
+            avatar = document.createElement('span');
             avatar.className = 'landing-support-message-avatar';
-            if (reply.avatar_url) {
-                avatar.classList.add('has-image');
-                var avatarImage = document.createElement('img');
-                avatarImage.src = reply.avatar_url;
-                avatarImage.alt = '';
-                avatar.appendChild(avatarImage);
-                if (reply.frame_url) {
-                    var frameImage = document.createElement('img');
-                    frameImage.className = 'landing-support-message-frame';
-                    frameImage.src = reply.frame_url;
-                    frameImage.alt = '';
-                    frameImage.setAttribute('aria-hidden', 'true');
-                    avatar.appendChild(frameImage);
-                }
-            } else {
-                avatar.innerHTML = '<i class="ri-customer-service-2-line" aria-hidden="true"></i>';
-            }
+            renderAvatar(avatar, profile);
             row.appendChild(avatar);
         }
 
@@ -313,11 +346,12 @@
         var meta = document.createElement('div');
         meta.className = 'landing-support-message-meta';
         var sender = document.createElement('strong');
-        sender.textContent = reply.is_own ? 'Bạn' : (reply.sender_name || 'Hỗ trợ Vynx');
+        sender.textContent = reply.is_own ? 'Bạn' : (profile.sender_name || 'Hỗ trợ Vynx');
         var time = document.createElement('span');
         time.textContent = reply.created_at_label || '';
         meta.appendChild(sender);
         meta.appendChild(time);
+        renderedReplyIds[reply.id] = { sender: sender, avatar: avatar, isAi: !reply.is_own && Boolean(reply.is_ai), userId: Number(reply.user_id) };
         var text = document.createElement('div');
         text.textContent = reply.message || '';
         bubble.appendChild(meta);
@@ -569,7 +603,7 @@
                     if (notice && notice.dataset.type === 'success') setNotice('', 'info');
                 }, 1800);
                 if (result.ai_request_id) {
-                    setNotice('Meow-AI đang trả lời…', 'info');
+                    setNotice((supportProfile ? supportProfile.sender_name : 'AI') + ' đang trả lời…', 'info');
                     return request('ai_reply', {reply_id: String(result.ai_request_id)}).then(function (ai) {
                         if (ai.ended) { syncResult(ai, true); return; }
                         (ai.replies || []).forEach(appendReply);

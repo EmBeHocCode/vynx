@@ -18,11 +18,20 @@ if ($path === '/__control') {
     $connection->set_charset('utf8mb4');
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $id = filter_var($_POST['ticket_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        if (($_POST['action'] ?? '') !== 'admin-close' || !$id) {
+        if (($_POST['action'] ?? '') === 'bot-profile') {
+            $bot = $connection->query("SELECT u.id FROM vynx_ai_bot_accounts b JOIN users u ON u.id=b.user_id WHERE b.bot_key='meow-ai' AND u.level='ai_bot'")->fetch_assoc();
+            $preset = (string)($_POST['preset'] ?? '');
+            if (!$bot || !in_array($preset,['custom','renamed','default'],true)) { http_response_code(400); exit('Unsupported bot fixture'); }
+            $name = $preset === 'renamed' ? 'Mây & Vynx <test>' : ($preset === 'custom' ? 'Mây hỗ trợ Vynx' : 'Meow-AI');
+            $avatar = $preset === 'default' ? '' : '/upload/avatars/avatar-'.$bot['id'].'-layer-a1-'.str_repeat('a',32).'.png';
+            $statement=$connection->prepare('UPDATE users SET name=?,avatar=? WHERE id=?');
+            $statement->bind_param('ssi',$name,$avatar,$bot['id']); $statement->execute();
+        } elseif (($_POST['action'] ?? '') === 'admin-close' && $id) {
+            $statement = $connection->prepare("UPDATE tbl_tickets SET status='closed', updated_at=NOW() WHERE id=? AND channel='landing_chat'");
+            $statement->bind_param('i', $id); $statement->execute();
+        } else {
             http_response_code(400); exit('Unsupported fixture control');
         }
-        $statement = $connection->prepare("UPDATE tbl_tickets SET status='closed', updated_at=NOW() WHERE id=? AND channel='landing_chat'");
-        $statement->bind_param('i', $id); $statement->execute();
     }
     $tickets = $connection->query('SELECT id,user_id,channel,status,guest_token_hash FROM tbl_tickets ORDER BY id')->fetch_all(MYSQLI_ASSOC);
     $replies = $connection->query('SELECT id,ticket_id,user_id,message,is_admin FROM tbl_ticket_replies ORDER BY id')->fetch_all(MYSQLI_ASSOC);
@@ -51,6 +60,13 @@ if (str_starts_with($path, '/assets/')) {
         readfile($file); exit;
     }
     http_response_code(404); exit('Fixture asset unavailable');
+}
+if (str_starts_with($path, '/upload/avatars/')) {
+    $file = $root . rawurldecode($path);
+    if (preg_match('#^/upload/avatars/avatar-[0-9]+-layer-a1-[a-f0-9]{32}\.png$#D',$path) && is_file($file)) {
+        header('Content-Type: image/png'); readfile($file); exit;
+    }
+    http_response_code(404); exit('Fixture avatar unavailable');
 }
 $routes = ['/login'=>'/frontend/pages/auth/login.php', '/logout'=>'/frontend/pages/auth/logout.php',
     '/model/login'=>'/backend/controllers/client/login.php',
