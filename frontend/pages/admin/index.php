@@ -1,12 +1,15 @@
 <?php
+$root = dirname(__DIR__, 3);
 $title = "Bảng điều khiển Quản trị";
-require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
+$pageStyles = ['/assets/css/server-metrics.css?v=' . filemtime($root . '/frontend/public/assets/css/server-metrics.css')];
+require_once $root . '/frontend/layouts/admin/header.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/backend/services/site_settings.php';
 $databaseAdminUrl = vynx_database_admin_url((string)$db->site('database_admin_url'));
 
 $recent_deposits = $db->get_list("SELECT * FROM `invoices` ORDER BY `id` DESC LIMIT 10");
 ?>
 <script src="/assets/js/database-export.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/js/database-export.js') ?>" defer></script>
+<script src="/assets/js/server-metrics.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/js/server-metrics.js') ?>" defer></script>
 
 <main id="main-container">
     <div class="content vynx-admin-dashboard">
@@ -77,6 +80,8 @@ $recent_deposits = $db->get_list("SELECT * FROM `invoices` ORDER BY `id` DESC LI
                 </span>
             </article>
         </section>
+
+        <?php require $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/admin-server-metrics.php'; ?>
 
         <div class="vynx-admin-dashboard-grid">
             <section class="vynx-admin-panel" aria-labelledby="recent-deposits-title">
@@ -158,4 +163,4 @@ $recent_deposits = $db->get_list("SELECT * FROM `invoices` ORDER BY `id` DESC LI
     </div>
 </main>
 
-<?php require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/footer.php'); ?>
+<?php require_once $root . '/frontend/layouts/admin/footer.php'; ?>

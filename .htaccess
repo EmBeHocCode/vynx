@@ -130,6 +130,7 @@ RewriteRule ^model/admin/hosting/add$ backend/controllers/admin/addhost.php [L]
 RewriteRule ^model/admin/hosting/handmade$ backend/controllers/admin/addhandmadehost.php [L]
 
 RewriteRule ^cpanel/home$ frontend/pages/admin/index.php [L]
+RewriteRule ^model/admin/server-metrics$ backend/controllers/admin/server_metrics.php [L]
 RewriteRule ^cpanel/database/export$ backend/controllers/admin/database_export.php [L]
 RewriteRule ^cpanel/logs$ frontend/pages/admin/history/logs.php [L]
 RewriteRule ^cpanel/transactions$ frontend/pages/admin/history/transactions.php [L]

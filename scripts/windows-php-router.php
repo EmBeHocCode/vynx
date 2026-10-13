@@ -165,6 +165,7 @@ $rules = [
     '#^model/admin/hosting/add$#' => 'backend/controllers/admin/addhost.php',
     '#^model/admin/hosting/handmade$#' => 'backend/controllers/admin/addhandmadehost.php',
     '#^cpanel/home$#' => 'frontend/pages/admin/index.php',
+    '#^model/admin/server-metrics$#' => 'backend/controllers/admin/server_metrics.php',
     '#^cpanel/database/export$#' => 'backend/controllers/admin/database_export.php',
     '#^cpanel/logs$#' => 'frontend/pages/admin/history/logs.php',
     '#^cpanel/transactions$#' => 'frontend/pages/admin/history/transactions.php',

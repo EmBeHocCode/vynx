@@ -10,6 +10,7 @@ $created = false;
 $checks = [];
 $clients = [];
 $demo = in_array('--demo', $argv, true);
+$serverMetrics = in_array('--server-metrics-only', $argv, true);
 
 function fixture_copy_tree(string $from, string $to): void
 {
@@ -72,7 +73,7 @@ try {
     $stmt = $admin->prepare('INSERT INTO options (`key`, `value`) VALUES (?, ?)');
     foreach ($settings as $key => $value) { $stmt->bind_param('ss', $key, $value); $stmt->execute(); }
     if ($demo) {
-        if (in_array('--settings-only', $argv, true)) fixture_copy_tree($source . '/frontend/public/assets/css', $root . '/frontend/public/assets/css');
+        if (in_array('--settings-only', $argv, true) || $serverMetrics) fixture_copy_tree($source . '/frontend/public/assets/css', $root . '/frontend/public/assets/css');
         mkdir($root . '/frontend/pages/admin/system', 0700, true);
         copy($source . '/frontend/pages/admin/system/settings.php', $root . '/frontend/pages/admin/system/settings.php');
         $admin->query("UPDATE options SET value = 'demo' WHERE `key` = 'vps_provider_mode'");
@@ -98,6 +99,12 @@ try {
         mkdir($root . '/backend/controllers/admin', 0700, true);
         copy($source . '/backend/controllers/admin/actionvps.php', $root . '/backend/controllers/admin/actionvps.php');
         copy($source . '/backend/controllers/admin/vps_reconcile.php', $root . '/backend/controllers/admin/vps_reconcile.php');
+        if ($serverMetrics) {
+            copy($source . '/frontend/pages/admin/index.php', $root . '/frontend/pages/admin/index.php');
+            copy($source . '/backend/controllers/admin/server_metrics.php', $root . '/backend/controllers/admin/server_metrics.php');
+            mkdir($root . '/scripts', 0700);
+            copy($source . '/scripts/server-metrics-windows.ps1', $root . '/scripts/server-metrics-windows.ps1');
+        }
     }
     copy($source . '/version.php', $root . '/version.php');
     copy($source . '/tests/fixtures/checkout/config.php', $root . '/config.php');
@@ -119,7 +126,10 @@ try {
         usleep(100000);
     }
     curl_close($health);
-    if (in_array('--settings-only', $argv, true)) {
+    if ($serverMetrics) {
+        if (!$demo) throw new RuntimeException('Server metrics fixture requires --demo');
+        require $source . '/tests/fixtures/checkout/server-metrics-checks.php';
+    } elseif (in_array('--settings-only', $argv, true)) {
         if (!$demo) throw new RuntimeException('Settings fixture requires --demo');
         require $source . '/tests/fixtures/checkout/google-settings-checks.php';
     } elseif (in_array('--preview-only', $argv, true)) {

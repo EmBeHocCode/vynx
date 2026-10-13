@@ -46,6 +46,8 @@ if (str_starts_with($path, '/assets/')) {
     }
 }
 $routes = [
+    '/cpanel/home' => '/frontend/pages/admin/index.php',
+    '/model/admin/server-metrics' => '/backend/controllers/admin/server_metrics.php',
     '/login' => '/frontend/pages/auth/login.php',
     '/model/login' => '/backend/controllers/client/login.php',
     '/vps' => '/frontend/pages/vps/index.php',
@@ -74,6 +76,11 @@ if (preg_match('~^/customer/history/vps/dashboard/(\d+)$~D', $path, $match)) {
     require $root . '/frontend/pages/vps/dashboard.php';
     exit;
 }
-if (isset($routes[$path])) { require $root . $routes[$path]; exit; }
+if (isset($routes[$path])) {
+    // Apache serving an app in a subfolder reports the parent as DOCUMENT_ROOT.
+    if ($path === '/cpanel/home') $_SERVER['DOCUMENT_ROOT'] = dirname($root);
+    require $root . $routes[$path];
+    exit;
+}
 http_response_code(404);
 echo 'Route unavailable in isolated checkout test';

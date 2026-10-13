@@ -1,5 +1,20 @@
 # Progress Log
 
+## 2026-10-13 16:25 (Asia/Saigon): Sửa dashboard lỗi đường dẫn layout trên Apache local
+
+- Ảnh người dùng cho thấy frontend/pages/admin/index.php tìm header trong C:/xampp/htdocs/frontend thay vì thư mục source Vynx. Nguyên nhân: entry dashboard dùng DOCUMENT_ROOT của Apache trước khi header kịp tự nhận thư mục dự án; bộ fixture cũ đã đặt sẵn DOCUMENT_ROOT đúng nên không tái hiện lỗi.
+- Dashboard nay xác định root bằng dirname(__DIR__, 3), nạp header/footer và tính phiên bản CSS theo root source; không hardcode tên thư mục local/VPS. Không đổi database hoặc phân quyền.
+- Bổ sung regression: route fixture dashboard cố tình đặt DOCUMENT_ROOT là thư mục cha giống Apache chạy web trong thư mục con. HTTP admin render được dashboard và mục thống kê; Apache local không còn warning/fatal và khách không đăng nhập được chuyển về trang public đúng base path. PHP lint và diff check đạt.
+- Chạy lại HTTP kèm Playwright Edge đạt 9/9, gồm hai theme và viewport 320/390/768/1440px, tương tác cập nhật và lỗi API. Đã dọn riêng database/server thử. Chưa commit/deploy bản sửa.
+
+## 2026-10-13 16:22 (Asia/Saigon): Thống kê máy chủ web trong dashboard admin, tự nhận Windows/Linux
+
+- Thêm mục Máy chủ web tại dashboard: CPU đang dùng, số nhân/luồng CPU, RAM đã dùng/tổng RAM, số tiến trình và thời gian hoạt động. Dùng màu/theme/icon hiện có; vừa desktop/tablet/mobile 320–1440px, hỗ trợ nền sáng/tối. Có nút cập nhật tay, checkbox tự cập nhật 30 giây và thời điểm lấy mẫu; tab ẩn dừng polling.
+- Service tự nhận hệ điều hành của máy chạy PHP, không hardcode IP/SSH/đường dẫn VPS cũ. Windows dùng script PowerShell/CIM đi kèm source, có deadline 6 giây; Linux đọc /proc, CPU không đếm guest hai lần, RAM ưu tiên MemAvailable. Cache dùng chung ngoài webroot 15 giây, có khóa collector, mẫu cũ tối đa 120 giây có gắn stale. Không cần agent/dịch vụ/migration riêng.
+- API GET /model/admin/server-metrics chỉ cho admin không bị khóa; khách 401, user/banned admin bị từ chối, POST 405. Response JSON no-store/nosniff; không lộ hostname/IP/tên tiến trình/command/path/lỗi hệ thống. Nhả session lock trước đo. Lỗi/quyền bị hạn chế hiển thị dấu — thay vì bịa CPU/RAM 0%; hết phiên/quyền thì dừng polling.
+- Test tính toán/collector Linux bằng fixture/cache/quyền đạt 15/15. HTTP thật trên database và phiên giả riêng đạt 8/8, thêm browser đạt 9/9 tổng; Playwright Edge 12 nhóm kiểm tra viewport/theme, polling, tab ẩn, CPU 0% thật, partial/stale/expired và lỗi API/hết quyền, không lỗi JavaScript/tràn ngang. Windows đã đọc chỉ số hệ điều hành thật; Linux chưa kiểm tra trên VPS Linux thật. PHP lint, JS syntax và git diff --check đạt. Apache local route subfolder trả JSON 401 sạch với đủ header bảo vệ.
+- Tài liệu tiếng Việt: notes/THONG_KE_MAY_CHU.md. Shared hosting khóa proc_open/CIM hoặc /proc sẽ báo chưa khả dụng; container có thể phản ánh máy host, chưa đo hạn mức cgroup. Không sửa database/user/ví/hóa đơn/chat/forum. Không đụng bản đồ hạ tầng preview đang làm dở. Database/server/phiên HTTP thử đã dọn riêng. Chưa commit/push/deploy tính năng này lên production.
+
 ## 2026-10-10 22:38 (Asia/Saigon): SSH kết nối lại được, đã deploy phần runtime còn thiếu
 
 - Người dùng báo phiên khác vẫn vào VPS. Đọc kết quả mới nhất của phiên Main-Chat-BotZalo: mở SSH mới qua đúng alias digital-shop và tài khoản azureuser thành công. Main thử lại whoami cũng thành công. Các lần reset trước không chứng minh VPS mất SSH liên tục; chưa xác định nguyên nhân gián đoạn. Không đổi key/user/mật khẩu, không restart sshd/VPS hoặc tắt dịch vụ khác trong phiên main.
