@@ -1,5 +1,13 @@
 # Progress Log
 
+## 2026-10-13 17:22 (Asia/Saigon): Cài qua RDP đã hoàn tác đúng; collector VPS đọc được, chuẩn bị thử lại có preflight
+
+- Người dùng bật chia sẻ ổ C qua Remote Desktop và chạy gói cài. PHP lint đạt nhưng bước smoke sau cài báo Live Windows collector unavailable tại deploy.ps1:103; không có DEPLOYMENT_OK. Không coi đây là deploy thành công.
+- Báo cáo chẩn đoán người dùng chạy trên VPS lúc 17:19 đã được ghi về máy local và đọc trực tiếp: ConfigUnchanged=true, AllSourceRestored=true, cả 9 file trở về trạng thái trước cài. Backup của lần thử nằm ngoài webroot tại C:/Sites/VynxCloud-secrets/metrics-0ca484e9098644a0ab5081372ecdefff/. Không chạy SQL/import/migration hoặc hoàn tác database.
+- PHP 8.2.34 dưới tài khoản RDP đọc collector thật thành công trong 3,72 giây; proc_open/SystemRoot/PowerShell đều khả dụng. Mẫu trả CPU 11%, 1 nhân/2 luồng, RAM tổng 1072566272 byte, dùng 92,8%, 78 tiến trình. PowerShell riêng cũng thành công trong 1,77 giây và CPU 0% là mẫu hợp lệ. Chưa xác định nguyên nhân mẫu đầu thất bại; không kết luận do quyền/WMI hay khẳng định timeout. Chưa xác nhận collector dưới tài khoản chạy web hoặc giao diện admin live.
+- Chỉ chỉnh helper cài riêng ngoài Git, không thay runtime commit 48f2b8e8: kiểm tra collector trước khi backup/thay source; tối đa hai mẫu mỗi bước, chờ 16 giây khi thử lại để cache lỗi 15 giây hết hạn; vẫn bắt buộc status ok/RAM/luồng thật. Giữ guard source/dependency/config trước và sau cài, backup và rollback đúng từng file. Wrapper RDP dùng thư mục mới, gói ZIP đã xác minh, ghi report/checksum/backup về máy local để kiểm tra độc lập. Không tái dùng thư mục đã thử.
+- Các helper PowerShell parse đạt; bộ service local chạy lại 15/15 đạt. Đang chờ người dùng chạy invoke-rdp-deploy.ps1 trong PowerShell VPS. Trạng thái deploy vẫn CHƯA HOÀN TẤT cho đến khi nhận báo cáo thành công và smoke HTTPS. Bản đồ preview, database và cấu hình được giữ nguyên.
+
 ## 2026-10-13 17:01 (Asia/Saigon): Audit VPS đạt, chuẩn bị gói deploy qua Remote Desktop
 
 - Sau ảnh người dùng xác nhận Remote Desktop vào được VPS 4.193.101.70, main mở SSH mới và đọc source/checksum thành công. Remote Desktop và SSH là hai đường kết nối riêng; việc RDP hoạt động không chứng minh mọi phiên SSH đều ổn định. Không restart sshd/VPS, đổi tài khoản/key/password hoặc mở rộng firewall.
