@@ -8,10 +8,10 @@ Trang admin: `https://vynxcloud.me/cpanel/meow-ai`; API nội bộ Vynx:
 để chủ shop chủ động bật sau khi kiểm tra. Check-in/Check-out đã có bảng ca trực.
 Local XAMPP cũng đã cài migration và cấu hình bridge ngoài source.
 
-Điều chỉnh source local ngày 14/10/2026: Check-in/Check-out chuyển tới `/cpanel/home`,
+Điều chỉnh triển khai production ngày 14/10/2026 (`530c867c`): Check-in/Check-out chuyển tới `/cpanel/home`,
 API `GET /model/admin/meow-ai?action=duty` trả trạng thái ca trực gọn. Chat cpanel chỉ
 dành cho admin; tài khoản bot không có menu/API tự chat, nhưng logo mở được Landing.
-Không xóa lịch sử đã lưu, không tự đổi công tắc AI. Thay đổi này chưa deploy.
+Không xóa lịch sử đã lưu, không tự đổi công tắc AI. Patch source 20 file đã kiểm chứng checksum, database/config không đổi; không chạy migration.
 
 Meow-AI chạy riêng trên AWS. Không cài Node/Bun/model vào VPS Windows 1 GB của
 Vynx. Không iframe dashboard bot và không chuyển Vynx sang JWT.

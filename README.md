@@ -14,7 +14,7 @@ VynxCloud là dự án đồ án với ba khu vực: **Landing** giới thiệu 
 | Repository | [EmBeHocCode/vynx](https://github.com/EmBeHocCode/vynx) |
 | Phiên bản trong source | `1.1.0` |
 | Ngày đối chiếu tài liệu | **14/10/2026**, giờ Việt Nam |
-| Runtime đã triển khai gần nhất theo log | `ed6b305b` cùng các commit trước đó; tài liệu release `e35bd2c7` |
+| Runtime đã triển khai gần nhất theo log | `530c867c`: patch ca trực/UI ngày 14/10; nền release `ed6b305b` cùng các commit trước đó |
 | Môi trường vận hành | Windows trên Azure, Caddy HTTPS → PHP 8.2 → MariaDB |
 | Môi trường local | XAMPP, Apache, PHP, MariaDB |
 
@@ -819,7 +819,7 @@ Kết quả ghi nhận release 13–14/10, **không phải mọi suite vừa ch�
 
 | Nhóm | Kết quả đã ghi nhận | Phạm vi |
 | --- | --- | --- |
-| PHP | Lint 190 file trong release | Audit tài liệu ngày 14/10 kiểm tra lại **269 file, 0 lỗi cú pháp, 2 target route thiếu** |
+| PHP | Lint 190 file trong release | Audit source ngày 14/10 kiểm tra lại **270 file, 0 lỗi cú pháp, 2 target route thiếu** |
 | Catalog/coupon UI | 55/55 | HTTP/Playwright nội bộ |
 | Profile | 16/16 | HTTP/browser/quyền, 1440/390/320px, sáng/tối |
 | Meow/Console/tài chính | 91/91 | HTTP/browser/quyền bot |
@@ -829,6 +829,7 @@ Kết quả ghi nhận release 13–14/10, **không phải mọi suite vừa ch�
 | Coupon đồng thời | 2/2 | Hai kết nối DB tranh lượt/hoàn |
 | Windows lab | 18/18 | Offline, không VM |
 | Production | Runtime/config/HTTPS/migration/đối chiếu dữ liệu/worker lịch thật | Không tạo user/giao dịch thử, email thật hoặc RDP |
+| Patch ca trực 14/10 | Meow HTTP/browser 97/97, HTTP source cuối 96/96, hỗ trợ AI HTTP/browser 35/35 | Cài 20 file production, checksum đúng; toàn bộ dữ liệu 51 bảng và cấu hình riêng không đổi; **0 migration**, worker giữ trạng thái cũ |
 
 Auth, SePay, checkout wallet và Meow unit cũng đạt theo [kiểm kê](notes/KIEM_KE_RELEASE_20261013.md). Fixture pass không chứng nhận mọi API/SMTP thật hoặc mọi thao tác admin production.
 
@@ -873,12 +874,13 @@ Lịch sử dưới đây đối chiếu `git log main --date=iso-strict` và [p
 | 08/10 | Thêm cấu hình Google Login trong Admin Panel; kiểm tra định dạng/lưu credentials và hướng dẫn thay OAuth client | [Tiến độ ngày 08/10](notes/PROGRESS_LOG.md), phần source ghép vào `0ac07e76` |
 | 10/10 | Landing V2 và hình công nghệ mới; ghép bảo mật, thanh toán, admin và chat; xác nhận triển khai Landing trên VPS | `453310c5`, `22cfe9e1`, `0ac07e76`, `9dd3044b`, `5f6bd143` |
 | 13/10 | Thống kê server; sửa/đối chiếu triển khai; Meow chat admin và ca trực; tài khoản bot giới hạn; tài chính có proof/hạn mức; Console/hồ sơ/danh tính bot; catalog/coupon, hồ sơ riêng tư và luồng đặt VPS/đơn/email | Các commit từ `48f2b8e8` tới `ed6b305b`, [kiểm kê release](notes/KIEM_KE_RELEASE_20261013.md) |
-| 14/10 | Xác nhận release toàn bộ đã kiểm chứng; viết lại README có bảng/sơ đồ; đưa ca trực ra Dashboard, sửa nhãn hỗ trợ, logo bot về Landing và bỏ bot tự chat | `e35bd2c7` và bản cập nhật hiện tại; [tiến độ](notes/PROGRESS_LOG.md) ghi riêng kết quả test/commit/deploy |
+| 14/10 | Xác nhận release toàn bộ đã kiểm chứng; viết lại README có bảng/sơ đồ; đưa ca trực ra Dashboard, sửa nhãn hỗ trợ, logo bot về Landing và bỏ bot tự chat; patch 20 file đã deploy, giữ nguyên DB/config | `e35bd2c7`, `530c867c`; [tiến độ](notes/PROGRESS_LOG.md) ghi riêng kết quả test/commit/deploy |
 
-### 15.2 Commit tháng 10 đã có trước bản cập nhật này
+### 15.2 Commit tháng 10 đã đối chiếu tới bản runtime này
 
 | Commit | Thời gian Việt Nam | Nội dung |
 | --- | --- | --- |
+| `530c867c` | 14/10/2026 01:12 | Viết lại README/lịch sử tháng 10; ca trực Dashboard, nhãn hỗ trợ, logo bot và chặn tự chat |
 | `e35bd2c7` | 14/10/2026 00:10 | Ghi nhận triển khai toàn bộ đã kiểm chứng và bảo toàn dữ liệu production |
 | `ed6b305b` | 13/10/2026 23:50 | Hoàn thiện riêng tư hồ sơ và checkout catalog VPS nội bộ |
 | `abd20f3a` | 13/10/2026 23:05 | Đồng bộ danh tính chat hỗ trợ từ Hồ sơ tài khoản Meow-AI |

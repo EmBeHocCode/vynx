@@ -1,5 +1,13 @@
 # Progress Log
 
+## 2026-10-14: Đã commit/push và deploy ca trực Dashboard, README có lịch sử tháng 10
+
+- Commit/push `530c867c1074df525e8ec5b270fa42583f0f6c22` lúc 01:12:38 UTC+07:00: 33 file gồm source ca trực/UI/quyền bot, kiểm thử và README viết lại. GitHub main đã đối chiếu hash. Bảng tháng 10 ghi cả ngày làm trong log và ngày commit gộp; sau deploy bổ sung commit runtime này và kết quả release, không tự bịa hash của commit tài liệu đang viết.
+- SSH reset tại xác thực; deploy qua Azure Run Command trên `digital-shop-server`, PHP 8.2.34, root `C:/Sites/VynxCloud`. Gói chỉ gồm 20 file runtime được commit, audit normalized baseline không có conflict; stage/lint/checksum đạt. Cài và verify 20/20 file, mismatch rỗng, maintenance đã gỡ. Không deploy tests, config/env, dump/schema, avatar, preview hoặc xóa thumbnail frame.
+- Backup source/DB ngoài webroot với ACL SYSTEM/Administrators tại `C:/Sites/VynxCloud-secrets/duty-release-a2ab57622491478dbff43e6eac32e877/`; dump 143.237 byte, SHA-256 `21ec271b5edb017eb82029b1aaffb2ec5441372bdfacf25ffcae96fc93a20ac3`. Đối chiếu trước/sau trên toàn bộ 51 bảng (số dòng và bản băm dữ liệu) xác nhận không đổi, gồm user/số dư/hóa đơn/chat/forum/settings. **0 migration**, không import/restore DB. Config/startup/env giữ checksum. Tạm dừng lịch order/expire trong bảo trì rồi khôi phục đúng Enabled=true; task remove vốn Disabled vẫn giữ Disabled. Không đổi lịch, bật AI hoặc tự duyệt tài chính.
+- HTTPS root/login/register 200; Playwright live Landing 1440/390px không tràn ngang/lỗi JS, thông báo captcha cũ không còn. Năm asset CSS/JS mới tải HTTPS có hash đúng source; API ca trực chặn guest 401. Không tạo user/giao dịch/ticket thử, không đăng nhập bot/admin production hoặc xác nhận policy thay người dùng. Giao diện/quyền/tương tác admin-bot đã kiểm thử trên fixture 97/97; HTTP source cuối 96/96, hỗ trợ AI 35/35.
+- Đồng bộ trạng thái triển khai vào README/tài liệu Meow, giữ giới hạn kiểm thử thật và lịch sử note cũ. Báo cáo server ở cùng thư mục backup; helper/live-smoke/ảnh local ở `C:/Users/PC/.codex/private/vynx-duty-release-20261014/`. Chỉ commit tài liệu xác nhận sau khi kiểm chứng; runtime vẫn là `530c867c` trên nền `ed6b305b`.
+
 ## 2026-10-14: Bổ sung lịch sử tháng 10 và chuẩn bị commit/deploy ca trực
 
 - Theo yêu cầu người dùng, bổ sung README phần 15 với mốc 02/03/06/07/08/10/13/14 tháng 10, phân biệt ngày làm việc trong progress log với ngày commit gộp. Liệt kê đủ 26 commit main từ 02/10 tới `e35bd2c7`, nội dung tiếng Việt và giờ UTC+07:00; có liên kết lịch sử GitHub để xem commit mới sau bảng chốt.

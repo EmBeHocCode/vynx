@@ -41,7 +41,7 @@ Không tạo Console/Hồ sơ mới cho bot. Hồ sơ giữ bố cục menu tài
 
 Mật khẩu bot mới phải giữ mức 20-128 byte như lúc provision, cần mật khẩu hiện tại và CSRF; đổi thành công thu hồi các phiên/cookie ghi nhớ, sau đó đăng nhập lại. Không mở trang/API bảo mật cũ dùng API token hoặc liên kết Telegram cho bot. Avatar/khung dùng API upload hiện có, giữ kiểm tra MIME/kích thước và lưu vào thư mục local/server, không đưa ảnh tải lên vào Git.
 
-Bản mở Console/Hồ sơ ngày 13/10/2026 là thay đổi source local; chưa triển khai production. Không đổi persona/memory của Meow, không bật tự duyệt tài chính.
+Bản mở Console/Hồ sơ đã có trong release `ed6b305b`; điều chỉnh logo/quyền tự chat ngày 14/10/2026 đã triển khai production với `530c867c`. Không đổi persona/memory của Meow, không tự bật duyệt tài chính hoặc sửa dữ liệu cũ.
 
 ## Danh tính trong chat hỗ trợ
 
