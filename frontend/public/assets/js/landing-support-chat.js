@@ -192,7 +192,8 @@
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-            body: body.toString()
+            body: body.toString(),
+            signal: action === 'ai_reply' && window.AbortSignal && typeof window.AbortSignal.timeout === 'function' ? window.AbortSignal.timeout(75000) : undefined
         }).then(function (response) {
             if (!response.ok) throw new Error('HTTP ' + response.status);
             return response.json();
@@ -214,6 +215,10 @@
                 generation += 1;
                 clearConversation();
                 throw new Error('Phiên đăng nhập đã thay đổi. Vui lòng tải lại trang.');
+            }
+            if (result.support_mode) {
+                var supportDescription = widget.querySelector('[data-support-chat-description]');
+                if (supportDescription) supportDescription.textContent = result.support_mode === 'ai' ? 'Meow-AI đang hỗ trợ ngoài ca trực' : 'Đội ngũ Vynx hỗ trợ';
             }
             return result;
         });
@@ -563,6 +568,17 @@
                 window.setTimeout(function () {
                     if (notice && notice.dataset.type === 'success') setNotice('', 'info');
                 }, 1800);
+                if (result.ai_request_id) {
+                    setNotice('Meow-AI đang trả lời…', 'info');
+                    return request('ai_reply', {reply_id: String(result.ai_request_id)}).then(function (ai) {
+                        if (ai.ended) { syncResult(ai, true); return; }
+                        (ai.replies || []).forEach(appendReply);
+                        markConversationSeen();
+                        setNotice(ai.ai_unavailable ? 'AI tạm thời chưa phản hồi. Tin nhắn đã được lưu để đội ngũ Vynx hỗ trợ.' : '', ai.ai_unavailable ? 'info' : 'success');
+                    }).catch(function (error) {
+                        if (!error.stale) setNotice('Tin nhắn đã gửi. AI chưa phản hồi, đội ngũ Vynx sẽ hỗ trợ tiếp.', 'info');
+                    });
+                }
             }).catch(function (error) {
                 if (error.stale) return;
                 setNotice(error.message || 'Không gửi được tin nhắn. Vui lòng thử lại.', 'error');

@@ -55,6 +55,7 @@ if (str_starts_with($path, '/assets/')) {
 $routes = ['/login'=>'/frontend/pages/auth/login.php', '/logout'=>'/frontend/pages/auth/logout.php',
     '/model/login'=>'/backend/controllers/client/login.php',
     '/model/support-chat'=>'/backend/controllers/public/support_chat.php',
+    '/model/admin/meow-ai'=>'/backend/controllers/admin/meow_ai.php',
     '/model/admin/ticket/action'=>'/backend/controllers/admin/ticket.php',
     '/model/ticket/action'=>'/backend/controllers/client/ticket.php'];
 if ($path === '/login') {

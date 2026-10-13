@@ -5,6 +5,7 @@ $source = dirname(__DIR__);
 $name = 'vynx_test_http_' . bin2hex(random_bytes(8));
 $root = sys_get_temp_dir() . '/vynx-http-' . bin2hex(random_bytes(8));
 $admin = null; $created = false; $servers = []; $workers = []; $clients = []; $checks = [];
+$supportAi = in_array('--ai',$argv,true) || in_array('--ai-only',$argv,true);
 
 function sc_copy(string $from, string $to): void
 {
@@ -181,6 +182,7 @@ try {
     sc_sql($admin, $source . '/backend/migrations/20260903_create_forum.sql');
     for ($pass=0; $pass<2; $pass++) foreach (['20260913_add_landing_support_chat.sql', '20261007_auth_security_sessions.sql', '20261010_support_chat_visits.sql'] as $migration) sc_sql($admin, $source . '/backend/migrations/' . $migration);
     sc_check('All three migrations can run twice', true);
+    if ($supportAi) for ($pass=0;$pass<2;$pass++) sc_sql($admin,$source.'/backend/migrations/20261013_support_ai_duty.sql');
     $visitTables = array_filter(array_column($admin->query('SHOW TABLES')->fetch_all(), 0), static fn($table) => preg_match('/^[a-z0-9_]*support_chat_visits$/D', $table));
     if (count($visitTables) !== 1) throw new RuntimeException('Expected one support_chat_visits table');
     $visitTable = array_values($visitTables)[0];
@@ -196,7 +198,7 @@ try {
     }
     foreach (['backend/bootstrap','backend/services','frontend/layouts','frontend/components','frontend/pages/auth','frontend/public/assets/js'] as $directory) sc_copy($source . '/' . $directory, $root . '/' . $directory);
     foreach (['backend/controllers/public/support_chat.php','backend/controllers/client/login.php',
-        'backend/controllers/client/ticket.php','backend/controllers/admin/ticket.php','version.php'] as $file) {
+        'backend/controllers/client/ticket.php','backend/controllers/admin/ticket.php','backend/controllers/admin/meow_ai.php','version.php'] as $file) {
         $target=$root . '/' . $file;
         if (!is_dir(dirname($target))) mkdir(dirname($target), 0700, true);
         if (!copy($source . '/' . $file, $target)) throw new RuntimeException('Cannot copy controller ' . $file);
@@ -205,9 +207,18 @@ try {
     copy($source . '/tests/fixtures/support-chat/config.php', $root . '/config.php');
     copy($source . '/tests/fixtures/support-chat/autoload.php', $root . '/vendor/autoload.php');
     $env = getenv(); $env['VYNX_HTTP_TEST_DATABASE']=$name; $env['VYNX_HTTP_TEST_ROOT']=$root; $env['VYNX_HTTP_TEST_SOURCE']=$source;
+    if ($supportAi) {
+        $socket=stream_socket_server('tcp://127.0.0.1:0',$errno,$error); $address=stream_socket_get_name($socket,false); fclose($socket);
+        $env['VYNX_MEOW_API_URL']='http://'.$address.'/api/web-chat';
+        $env['VYNX_MEOW_API_KEY']='fixture-meow-key-not-a-secret';
+        $env['VYNX_MEOW_TEST_PAYLOAD_FILE']=$root.'/support-ai-payload.json';
+        $process=proc_open([PHP_BINARY,'-S',$address,$source.'/tests/fixtures/checkout/meow-provider.php'],[0=>['pipe','r'],1=>['file',$root.'/bot.out','w'],2=>['file',$root.'/bot.err','w']],$pipes,$root,$env,['bypass_shell'=>true]);
+        if (!is_resource($process)) throw new RuntimeException('Cannot launch support bot fixture');
+        fclose($pipes[0]); $servers[]=$process;
+    }
     [$url] = sc_server($env);
     echo 'FIXTURE_URL=' . $url . PHP_EOL;
-    if (!in_array('--browser-only',$argv,true)) {
+    if (!in_array('--browser-only',$argv,true) && !in_array('--ai-only',$argv,true)) {
     $guest=sc_client(); $gcsrf=sc_token($guest, $url); $gt=bin2hex(random_bytes(32));
     $a=sc_client(); $ac=sc_login($a, $url, 1); $b=sc_client(); $bc=sc_login($b, $url, 2);
     $operator=sc_client(); $oc=sc_login($operator, $url, 8);
@@ -382,6 +393,7 @@ try {
             && sc_count('tbl_ticket_replies',"ticket_id=$ticket")===0);
     });
     }
+    if ($supportAi) require $source.'/tests/fixtures/support-chat/ai-checks.php';
     if (in_array('--browser',$argv,true) || in_array('--browser-only',$argv,true)) {
         $script=$source . '/tests/support-chat-browser.cjs';
         if (!is_file($script)) throw new RuntimeException('Browser test agent has not supplied tests/support-chat-browser.cjs');

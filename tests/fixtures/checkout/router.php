@@ -47,6 +47,8 @@ if (str_starts_with($path, '/assets/')) {
 }
 $routes = [
     '/cpanel/home' => '/frontend/pages/admin/index.php',
+    '/cpanel/meow-ai' => '/frontend/pages/admin/meow-ai.php',
+    '/model/admin/meow-ai' => '/backend/controllers/admin/meow_ai.php',
     '/model/admin/server-metrics' => '/backend/controllers/admin/server_metrics.php',
     '/login' => '/frontend/pages/auth/login.php',
     '/model/login' => '/backend/controllers/client/login.php',

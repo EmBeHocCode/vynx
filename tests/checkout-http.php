@@ -6,11 +6,13 @@ $name = 'vynx_test_http_' . bin2hex(random_bytes(8));
 $root = sys_get_temp_dir() . '/vynx-http-' . bin2hex(random_bytes(8));
 $admin = null;
 $server = null;
+$meowServer = null;
 $created = false;
 $checks = [];
 $clients = [];
 $demo = in_array('--demo', $argv, true);
 $serverMetrics = in_array('--server-metrics-only', $argv, true);
+$meowOnly = in_array('--meow-only', $argv, true);
 
 function fixture_copy_tree(string $from, string $to): void
 {
@@ -67,13 +69,19 @@ try {
     fixture_sql($admin, $source . '/backend/migrations/20261007_vps_checkout.sql');
     fixture_sql($admin, $source . '/backend/migrations/20261007_vps_demo.sql');
     fixture_sql($admin, $source . '/backend/migrations/20261007_vps_reconciliation.sql');
+    if ($meowOnly) {
+        fixture_sql($admin, $source . '/backend/migrations/20261013_meow_admin_chat.sql');
+        fixture_sql($admin, $source . '/backend/migrations/20261013_meow_admin_chat.sql');
+        fixture_sql($admin, $source . '/backend/migrations/20261013_support_ai_duty.sql');
+        fixture_sql($admin, $source . '/backend/migrations/20261013_support_ai_duty.sql');
+    }
     $admin->query('CREATE TABLE test_provider_calls (id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, operation VARCHAR(20), params TEXT, scenario VARCHAR(30)) ENGINE=InnoDB');
     $admin->query('CREATE TABLE operation_locks (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, operation_key VARCHAR(120) NOT NULL UNIQUE, operation VARCHAR(50) NOT NULL, user_id INT NOT NULL, payload_hash CHAR(64) NOT NULL, status VARCHAR(20) NOT NULL, response_json MEDIUMTEXT, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, expires_at DATETIME NOT NULL) ENGINE=InnoDB');
     $settings = ['title' => 'Vynx TEST', 'timezone' => 'Asia/Ho_Chi_Minh', 'status_captcha' => '0', 'custom_cursor_status' => '0', 'vps_profit_margin_percent' => '10', 'vps_addon_cpu_price' => '30000', 'vps_addon_ram_price' => '20000', 'vps_addon_disk_price' => '10000', 'fixture_scenario' => 'success', 'logo' => '/assets/images/logo.png'];
     $stmt = $admin->prepare('INSERT INTO options (`key`, `value`) VALUES (?, ?)');
     foreach ($settings as $key => $value) { $stmt->bind_param('ss', $key, $value); $stmt->execute(); }
     if ($demo) {
-        if (in_array('--settings-only', $argv, true) || $serverMetrics) fixture_copy_tree($source . '/frontend/public/assets/css', $root . '/frontend/public/assets/css');
+        if (in_array('--settings-only', $argv, true) || $serverMetrics || $meowOnly) fixture_copy_tree($source . '/frontend/public/assets/css', $root . '/frontend/public/assets/css');
         mkdir($root . '/frontend/pages/admin/system', 0700, true);
         copy($source . '/frontend/pages/admin/system/settings.php', $root . '/frontend/pages/admin/system/settings.php');
         $admin->query("UPDATE options SET value = 'demo' WHERE `key` = 'vps_provider_mode'");
@@ -99,6 +107,10 @@ try {
         mkdir($root . '/backend/controllers/admin', 0700, true);
         copy($source . '/backend/controllers/admin/actionvps.php', $root . '/backend/controllers/admin/actionvps.php');
         copy($source . '/backend/controllers/admin/vps_reconcile.php', $root . '/backend/controllers/admin/vps_reconcile.php');
+        if ($meowOnly) {
+            copy($source . '/frontend/pages/admin/meow-ai.php', $root . '/frontend/pages/admin/meow-ai.php');
+            copy($source . '/backend/controllers/admin/meow_ai.php', $root . '/backend/controllers/admin/meow_ai.php');
+        }
         if ($serverMetrics) {
             copy($source . '/frontend/pages/admin/index.php', $root . '/frontend/pages/admin/index.php');
             copy($source . '/backend/controllers/admin/server_metrics.php', $root . '/backend/controllers/admin/server_metrics.php');
@@ -114,6 +126,15 @@ try {
     $address = stream_socket_get_name($socket, false); fclose($socket);
     $url = 'http://' . $address;
     $env = getenv(); $env['VYNX_HTTP_TEST_DATABASE'] = $name; $env['VYNX_HTTP_TEST_ROOT'] = $root; $env['VYNX_HTTP_TEST_SOURCE'] = $source;
+    if ($meowOnly) {
+        $socket = stream_socket_server('tcp://127.0.0.1:0', $errno, $error);
+        $meowAddress = stream_socket_get_name($socket, false); fclose($socket);
+        $env['VYNX_MEOW_API_URL'] = 'http://' . $meowAddress . '/api/web-chat';
+        $env['VYNX_MEOW_API_KEY'] = 'fixture-meow-key-not-a-secret';
+        $meowServer = proc_open([PHP_BINARY, '-S', $meowAddress, $source . '/tests/fixtures/checkout/meow-provider.php'], [0=>['pipe','r'],1=>['file',$root.'/meow-stdout.log','w'],2=>['file',$root.'/meow-stderr.log','w']], $meowPipes, $root, $env, ['bypass_shell'=>true]);
+        if (!is_resource($meowServer)) throw new RuntimeException('Cannot start synthetic Meow');
+        fclose($meowPipes[0]);
+    }
     // Fixture sessions are isolated from XAMPP/production PHP sessions.
     mkdir($root . '/sessions', 0700);
     $server = proc_open([PHP_BINARY, '-d', 'session.save_path=' . $root . '/sessions', '-S', $address, '-t', $root, $source . '/tests/fixtures/checkout/router.php'], [0 => ['pipe', 'r'], 1 => ['file', $root . '/http-stdout.log', 'w'], 2 => ['file', $root . '/http-stderr.log', 'w']], $pipes, $root, $env, ['bypass_shell' => true]);
@@ -126,7 +147,10 @@ try {
         usleep(100000);
     }
     curl_close($health);
-    if ($serverMetrics) {
+    if ($meowOnly) {
+        if (!$demo) throw new RuntimeException('Meow fixture requires --demo');
+        require $source . '/tests/fixtures/checkout/meow-checks.php';
+    } elseif ($serverMetrics) {
         if (!$demo) throw new RuntimeException('Server metrics fixture requires --demo');
         require $source . '/tests/fixtures/checkout/server-metrics-checks.php';
     } elseif (in_array('--settings-only', $argv, true)) {
@@ -229,6 +253,7 @@ try {
 } catch (Throwable $error) {
     fixture_check('Bộ test HTTP hoàn tất: ' . $error->getMessage(), false);
 } finally {
+    if (is_resource($meowServer)) { proc_terminate($meowServer); proc_close($meowServer); }
     foreach ($clients as $client) curl_close($client);
     if (is_resource($server)) { proc_terminate($server); proc_close($server); }
     if ($created && $admin && preg_match('/^vynx_test_http_[a-f0-9]{16}$/D', $name)) { $admin->query("DROP DATABASE `$name`"); echo "Đã xóa riêng database tạm của lần test.\n"; }

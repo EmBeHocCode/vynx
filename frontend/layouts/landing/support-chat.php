@@ -19,7 +19,7 @@ $supportChatConfig = [
             </span>
             <span class="landing-support-chat-heading">
                 <strong id="landing-support-chat-title">Chat hỗ trợ Vynx</strong>
-                <small id="landing-support-chat-description">Tiếp nhận yêu cầu 24/7</small>
+                <small id="landing-support-chat-description" data-support-chat-description>Tiếp nhận yêu cầu 24/7</small>
             </span>
             <button class="landing-support-chat-close" type="button" data-support-chat-close aria-label="Đóng chat hỗ trợ">
                 <i class="ri-close-line" aria-hidden="true"></i>

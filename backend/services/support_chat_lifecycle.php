@@ -12,6 +12,9 @@ function support_chat_purge_locked($db, array $ticket): void
         throw new DomainException('Không thể xóa ticket Console bằng chat hỗ trợ.');
     }
     $id = (int)$ticket['id'];
+    if ($db->get_row_safe("SHOW TABLES LIKE 'vynx_support_ai_jobs'")) {
+        $db->query_safe('DELETE FROM vynx_support_ai_jobs WHERE ticket_id=?', [$id]);
+    }
     $db->query_safe('DELETE FROM `tbl_ticket_replies` WHERE `ticket_id` = ?', [$id]);
     // This shared table also contains forum events. Delete only this chat's excerpts.
     $db->query_safe("DELETE FROM `forum_notifications` WHERE `related_type` = 'ticket' AND `related_id` = ? AND `type` IN ('ticket_message', 'ticket_reply')", [$id]);

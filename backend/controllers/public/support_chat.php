@@ -7,6 +7,7 @@ $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
 require_once realpath($_SERVER['DOCUMENT_ROOT']) . '/backend/services/submission_guard.php';
 require_once $__vynxRoot . '/backend/services/support_chat_lifecycle.php';
+require_once $__vynxRoot . '/backend/services/support_ai.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -52,7 +53,7 @@ function support_chat_reply_payload(array $reply)
         'is_own' => (int)$reply['is_admin'] === 0,
         'created_at' => (string)$reply['created_at'],
         'created_at_label' => date('H:i d/m/Y', strtotime($reply['created_at'])),
-        'sender_name' => support_chat_sender_name($reply),
+        'sender_name' => (int)$reply['is_admin'] === 1 && $reply['user_id'] === null ? 'Meow-AI' : support_chat_sender_name($reply),
         'avatar_url' => $avatarUrl,
         'frame_url' => $hasAvatar ? user_avatar_frame_url($reply) : '',
     ];
@@ -81,7 +82,7 @@ $userId = $isAuthenticated ? (int)$data_user['id'] : null;
 $guestTokenHash = $isAuthenticated ? null : support_chat_token_hash($_POST['guest_token'] ?? '');
 $action = (string)($_POST['action'] ?? 'bootstrap');
 
-if (!in_array($action, ['bootstrap', 'fetch', 'mark_read', 'send', 'continue', 'end'], true)) {
+if (!in_array($action, ['bootstrap', 'fetch', 'mark_read', 'send', 'continue', 'end', 'ai_reply'], true)) {
     support_chat_respond('error', 'Thao tác không hợp lệ.');
 }
 if ($action !== 'end' && (!$validCsrf || (!$isAuthenticated && $guestTokenHash === ''))) {
@@ -96,11 +97,15 @@ if (($origin !== '' && strcasecmp($origin, $expectedOrigin) !== 0) || ($_SERVER[
 }
 
 try {
-    $result = support_chat_visit($db, (string)($_POST['visit_token'] ?? ''), [
+    $db->query('SET NAMES utf8mb4');
+    $identity = [
         'session_hash' => hash('sha256', session_id()),
         'user_id' => $userId,
         'guest_token_hash' => $guestTokenHash ?: null,
-    ], $action, $validCsrf, function ($db, $ticket) use ($action, $isAuthenticated, $userId, $guestTokenHash, $data_user) {
+    ];
+    $visitToken = (string)($_POST['visit_token'] ?? '');
+    $result = support_chat_visit($db, $visitToken, $identity, $action, $validCsrf, function ($db, $ticket, $visit) use ($action, $isAuthenticated, $userId, $guestTokenHash, $data_user) {
+        if ($action === 'ai_reply') return ['job'=>vynx_support_ai_reserve($db,$ticket,$visit,$_POST['reply_id'] ?? 0)];
         if ($ticket && $isAuthenticated && ($action === 'mark_read' || !empty($_POST['mark_read']))) {
             notification_mark_related_read($db, $userId, 'ticket', (int)$ticket['id'], ['ticket_reply']);
         }
@@ -160,8 +165,23 @@ try {
         $replies = support_chat_fetch_replies($db, (int)$ticket['id'], $replyId - 1);
         return ['ticket_id' => (int)$ticket['id'], 'ticket_status' => 'open', 'requires_identity' => false, 'reply' => $replies[0] ?? null];
     });
+    if ($action === 'ai_reply' && !empty($result['job'])) {
+        $job = $result['job'];
+        $settings = vynx_ai_settings($db);
+        if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+        $text = null;
+        try { $text = vynx_support_ai_response($job,$settings); }
+        catch (Throwable $error) { error_log('Support AI unavailable: '.get_class($error)); }
+        $result = support_chat_visit($db,$visitToken,$identity,'ai_reply',$validCsrf,static function ($db,$ticket,$visit) use ($job,$text) {
+            $delivered = vynx_support_ai_commit($db,$ticket,$visit,$job,$text);
+            return ['ticket_id'=>$ticket?(int)$ticket['id']:null,'ticket_status'=>$ticket['status'] ?? null,'ai_unavailable'=>$text===null,'ai_delivered'=>$delivered,'replies'=>$ticket?support_chat_fetch_replies($db,(int)$ticket['id'],$job['id']):[]];
+        });
+    }
+    unset($result['job']);
+    $duty = vynx_support_duty($db);
     support_chat_respond('success', $action === 'end' ? 'Đã kết thúc và xóa hội thoại ở cả hai phía.' : 'Đã cập nhật hội thoại.', array_merge([
-        'is_authenticated' => $isAuthenticated, 'user_id' => $userId,
+        'is_authenticated' => $isAuthenticated, 'user_id' => $userId, 'support_mode'=>$duty['mode'],
+        'ai_request_id'=>$action === 'send' && $duty['mode']==='ai' ? (int)($result['reply']['id'] ?? 0) : 0,
     ], $result));
 } catch (DomainException $exception) {
     support_chat_respond('error', $exception->getMessage(), ['reset_chat' => $exception->getCode() === 403]);

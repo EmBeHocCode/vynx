@@ -1,0 +1,34 @@
+#meow-admin { min-width: 0; }
+.meow-settings { border-bottom: 1px solid var(--bs-border-color, #dce0e5); padding: 0 0 16px; margin-bottom: 16px; }
+.meow-settings summary { cursor: pointer; font-weight: 600; }
+.meow-settings-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 20px; padding-top: 16px; }
+.meow-settings-fields label { max-width: 200px; margin: 0; }
+.meow-settings-fields input[type=number] { margin-top: 6px; }
+.meow-workspace { display: grid; grid-template-columns: 240px minmax(0, 1fr); height: min(680px, 72dvh); min-height: 360px; border: 1px solid var(--bs-border-color, #dce0e5); border-radius: 6px; overflow: hidden; }
+.meow-conversations, .meow-chat { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.meow-conversations { border-right: 1px solid var(--bs-border-color, #dce0e5); }
+.meow-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px; min-height: 64px; border-bottom: 1px solid var(--bs-border-color, #dce0e5); }
+.meow-toolbar h2 { font-size: 14px; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.meow-toolbar .btn, .meow-composer .btn { width: 40px; height: 40px; padding: 0; flex-shrink: 0; }
+.meow-list { overflow-y: auto; min-height: 0; flex: 1; padding: 6px; }
+.meow-list button { display: block; width: 100%; border: 0; background: transparent; color: inherit; text-align: left; padding: 12px; border-radius: 4px; overflow-wrap: anywhere; }
+.meow-list button[aria-current=true] { background: rgba(23, 145, 108, .13); box-shadow: inset 3px 0 #17916c; }
+.meow-list small { display: block; opacity: .7; margin-top: 4px; }
+.meow-messages { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px; }
+.meow-message { max-width: 85%; width: fit-content; margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--bs-border-color, #dce0e5); border-radius: 6px; }
+.meow-message[data-speaker=user] { margin-left: auto; background: rgba(23, 145, 108, .1); }
+.meow-message strong { font-size: 12px; }
+.meow-message p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0; font-size: 14px; line-height: 1.6; }
+.meow-message time, .meow-message small { font-size: 11px; opacity: .75; }
+.meow-message small { display: block; }
+.meow-composer, .meow-rename-form { display: flex; gap: 10px; padding: 12px; border-top: 1px solid var(--bs-border-color, #dce0e5); align-items: center; }
+.meow-rename-form[hidden] { display: none; }
+.meow-composer textarea { min-width: 0; min-height: 56px; max-height: 130px; resize: vertical; }
+.meow-empty { text-align: center; padding: 24px 12px; opacity: .7; }
+@media (max-width: 767px) {
+    .meow-workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: 140px minmax(0, 1fr); height: 75dvh; min-height: 440px; }
+    .meow-conversations { border-right: 0; border-bottom: 1px solid var(--bs-border-color, #dce0e5); }
+    .meow-conversations .meow-toolbar { min-height: 48px; padding: 4px 12px; }
+    .meow-message { max-width: 94%; }
+    .meow-settings-fields label { max-width: 100%; }
+}
