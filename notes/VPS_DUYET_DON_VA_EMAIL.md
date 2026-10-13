@@ -2,7 +2,7 @@
 
 ## Trạng thái
 
-Bản sửa đang ở local, chưa deploy production. Không thay dữ liệu hoặc bật chế độ mới trên VPS thật.
+Bản sửa đã commit/push và deploy production trong runtime `ed6b305b` ngày 14/10/2026. Giữ nguyên dữ liệu và công tắc đang có. Worker CLI mỗi phút `VynxVpsOrderWorker` đã cài, thử qua Task Scheduler đạt LastTaskResult=0; hàng chờ rỗng nên không gửi email hoặc duyệt giao dịch thật trong smoke test. Tự duyệt tài chính Meow là tính năng riêng, vẫn OFF.
 
 Lỗi ảnh: `buyvps.php` gọi HTTP về `/libs/mails/notification` sau khi checkout đã hoàn tất. Request mua có thể hết 30 giây và trả lỗi dù tiền/dịch vụ đã lưu. Không thanh toán lại chỉ vì email lỗi; kiểm tra lịch sử trước.
 
@@ -29,7 +29,7 @@ php backend/jobs/cron/vps/orders.php
 
 Windows: `scripts/install-vps-order-worker.ps1 -PhpPath <đường-dẫn-PHP> -ProjectRoot <thư-mục-web>` đăng ký task riêng `VynxVpsOrderWorker` mỗi phút, chạy khi không có phiên đăng nhập tương tác. Cần quyền đăng ký task SYSTEM; dùng `-WhatIf` để kiểm tra trước. Không kill PHP/MySQL/Caddy hoặc restart web. Script từ chối ghi đè task cùng tên có lệnh khác.
 
-Linux: lập lịch CLI mỗi phút bằng tài khoản dịch vụ được phép đọc cấu hình website và truy cập database, không phải qua HTTP. Chỉ bật công tắc không có nghĩa worker đã được cài hoặc đang hoạt động; cần xác minh lịch và log sau triển khai. Chưa thử lịch chạy thực tế trên VPS trong đợt local này.
+Linux: lập lịch CLI mỗi phút bằng tài khoản dịch vụ được phép đọc cấu hình website và truy cập database, không phải qua HTTP. Chỉ bật công tắc không có nghĩa worker đã được cài hoặc đang hoạt động; cần xác minh lịch và log sau triển khai. Production Windows đã thử lịch thực tế thành công; chưa thử cron Linux.
 
 ## Chống trùng và lỗi
 

@@ -43,7 +43,7 @@ Migration mới: `backend/migrations/20261013_vps_local_catalog.sql`, thêm cộ
 
 Đã cài ở local ngày 13/10: đủ 6 gói, bảng checkout/cấp phát/đối soát/hàng chờ/email đã có. Số lượng user, tổng số dư, số hóa đơn/tổng tiền và số dịch vụ trước/sau giữ nguyên. Backup hoàn tất ở `C:/Users/PC/.codex/private/vynx-local-catalog-20261013-174748-4cd20767/catalog-before.json`; backup ban đầu trước khi thay catalog ở thư mục `vynx-local-catalog-20261013-174431-2f98cf60` cùng vị trí riêng.
 
-**Chưa deploy production, chưa commit/push.** Khi deploy cần kiểm tra trạng thái migration/config và backup trên server riêng; không chạy script local này ở server. Không tự đổi công tắc nhà cung cấp/duyệt đơn trên production đang có người dùng hoạt động.
+**Đã commit/push và deploy production lúc 00:11 ngày 14/10/2026**, runtime `ed6b305b`, sau backup và kiểm tra migration/config trên server riêng. Catalog live kiểm chứng có sáu gói; user/ví/hóa đơn/VPS cũ giữ nguyên. Không chạy script local trên server và không tự đổi công tắc nhà cung cấp/duyệt đơn. Chi tiết backup và giới hạn kiểm thử trong `notes/PROGRESS_LOG.md`.
 
 ## Kiểm thử
 

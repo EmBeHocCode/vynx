@@ -1,6 +1,6 @@
 # Meow-AI: tài chính Vynx có kiểm soát
 
-Ngày cập nhật: 13/10/2026. Trạng thái: mã nguồn và kiểm thử cục bộ; chưa triển khai/bật tự duyệt production.
+Ngày cập nhật: 14/10/2026. Trạng thái: mã nguồn và migration đã triển khai production trong runtime `ed6b305b`; tự duyệt vẫn OFF, không cài worker tài chính và chưa cấp proof key riêng. Trang đọc/kiểm soát quyền đã có; chưa cho phép thao tác cần bằng chứng khi thiếu khóa. Không dùng khóa bridge thay khóa tài chính.
 
 ## Mục lục
 
