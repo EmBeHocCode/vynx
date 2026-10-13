@@ -1,5 +1,11 @@
 # Progress Log
 
+## 2026-10-13 16:46 (Asia/Saigon): Rule SSH đã cập nhật, kết nối vẫn bị reset khi xác thực
+
+- Người dùng gửi ảnh NSG đúng digital-shop-server: SSH TCP 22 Allow, priority 310, source 1.52.181.89/32. Main kết nối digital-shop và chạy whoami thành công một lần, trả digital-shop-se\\azureuser. Cổng 22 không còn bị timeout bởi rule IP cũ.
+- Hai lượt audit checksum chỉ đọc và một lượt SSH debug tiếp theo đều bị reset trước khi hoàn tất xác thực. Debug xác nhận TCP, trao đổi khóa và host key đúng; ngắt ngay sau SSH2_MSG_SERVICE_ACCEPT. Dừng thử sau ba lần liên tiếp, không giả định SSH đã ổn định. Chưa có kết quả audit, chưa upload/cài file, chưa backup source đợt này; database/config/source production chưa bị thay đổi bởi đợt deploy thống kê.
+- Kiểm tra đường đọc thông qua Azure CLI: account metadata cũ đọc được nhưng lệnh truy cập Azure API lỗi PersistenceDecryptionError / WinError -2146893813. Không xóa token cache, logout/login hoặc thay cấu hình SSH để né xác thực. Cần đọc log OpenSSH mới trên VPS qua RDP hoặc Azure Run command trước khi xác định nguyên nhân reset. Helper audit riêng chỉ đọc source/checksum, không đụng SQL.
+
 ## 2026-10-13 16:33 (Asia/Saigon): Đã commit/push thống kê máy chủ, deploy chờ kết nối SSH
 
 - Theo yêu cầu commit + deploy, commit đúng 16 file của thống kê máy chủ/dashboard/tests/tài liệu: 48f2b8e8b8b7b81a1e637c1c9d7c2425e40f16a8. Đã push origin/main và đối chiếu ls-remote khớp. Không gom các file bản đồ hạ tầng preview chưa hoàn tất, không có config/env/secret/SQL trong commit. Chạy lại test service đạt 15/15; HTTP/Playwright regression 9/9 đã đạt trước commit.
