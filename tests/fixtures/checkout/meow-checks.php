@@ -94,6 +94,7 @@ foreach (['messages','rename','archive','send'] as $action) {
 }
 fixture_check('Bot rename own conversation',$botPost(['action'=>'rename','id'=>$botChat,'title'=>'Meow riêng'])[0]===200);
 fixture_check('Bot archive own conversation',$botPost(['action'=>'archive','id'=>$botChat])[0]===200);
+require $source . '/tests/fixtures/checkout/finance-checks.php';
 fixture_request($bot,$url.'/home');
 fixture_check('Remember login still redirects bot to own dashboard',curl_getinfo($bot,CURLINFO_HTTP_CODE)===303 && str_contains(fixture_request($bot,$url.'/cpanel/meow-ai'),'meow-account-shell'));
 $admin->query("UPDATE users SET banned=1 WHERE id=$botId");

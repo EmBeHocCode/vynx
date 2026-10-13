@@ -68,6 +68,11 @@ function sepay_apply_payment($db, string $transactionId, int $userId, float $amo
                     throw new RuntimeException('Cannot update total received');
                 }
             }
+            // Only this successful backend settlement can mint a confirmation receipt.
+            if (preg_match('/^[a-f0-9]{64,128}$/D', (string)getenv('VYNX_AI_FINANCE_PROOF_KEY'))) {
+                require_once __DIR__ . '/ai_finance.php';
+                if (vynx_ai_finance_ready($db)) vynx_ai_finance_issue($db, 'payment', (string)$invoiceId, 'confirm');
+            }
             return ['received' => $received, 'invoice_id' => $invoiceId, 'notify' => $received > 0, 'user' => $user, 'message' => $received > 0 ? 'Payment credited' : 'Wallet debt paid'];
         });
     } finally {

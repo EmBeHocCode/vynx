@@ -1,6 +1,6 @@
 #meow-admin { min-width: 0; }
 .meow-account-shell .main-content { margin: 0; padding: 0 16px 16px; }
-.meow-account-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 28px; border-bottom: 1px solid var(--bs-border-color, #dce0e5); }
+.meow-account-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--bs-border-color, #dce0e5); }
 .meow-account-header img { border-radius: 50%; object-fit: cover; }
 .meow-account-header .btn { width: 40px; height: 40px; padding: 10px; }
 .meow-account-shell .meow-workspace { height: min(760px, calc(100dvh - 190px)); }

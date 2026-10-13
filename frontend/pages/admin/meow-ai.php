@@ -1,6 +1,6 @@
 <?php
 $title = 'Meow-AI';
-$pageStyles = ['/assets/css/meow-ai-admin.css?v=2'];
+$pageStyles = ['/assets/css/meow-ai-admin.css?v=3'];
 require_once dirname(__DIR__, 3) . '/backend/bootstrap/init.php';
 $canManage = ($data_user['level'] ?? '') === 'admin';
 require_once dirname(__DIR__, 2) . '/layouts/' . (vynx_is_ai_account($data_user ?? []) ? 'ai' : 'admin') . '/header.php';
@@ -10,6 +10,7 @@ $escape = static function ($value) { return htmlspecialchars((string)$value, ENT
 <main class="main-content app-content"><div class="container-fluid">
     <div class="d-flex align-items-center justify-content-between my-4 gap-2 flex-wrap">
         <h1 class="page-title fs-18 mb-0">Meow-AI</h1>
+        <a class="btn btn-alt-secondary" href="<?= $escape(vynx_url('/cpanel/meow-finance')) ?>"><i class="ri-bank-card-line me-1"></i>Tài chính</a>
         <div class="d-flex align-items-center gap-2"><span id="meow-connection" class="text-muted" role="status">Chưa kiểm tra kết nối</span><button id="meow-check" class="btn btn-alt-secondary" type="button" title="Kiểm tra kết nối" aria-label="Kiểm tra kết nối"><i class="ri-refresh-line"></i></button></div>
     </div>
     <section id="meow-admin" data-endpoint="<?= $escape(vynx_url('/model/admin/meow-ai')) ?>" data-csrf="<?= $escape(generate_csrf_token()) ?>">

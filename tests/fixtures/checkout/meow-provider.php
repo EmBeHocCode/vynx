@@ -10,7 +10,7 @@ $data = json_decode(file_get_contents('php://input'), true);
 $support = is_array($data) && ($data['integration'] ?? '') === 'vynx_support_v1';
 $valid = is_array($data) && ($support
     ? (($data['role'] ?? '') === 'staff' && ($data['actor'] ?? '') === 'customer' && preg_match('/^vynx-support-[a-f0-9]{64}$/D', $data['sessionId'] ?? '') && count($data['context'] ?? []) === 5)
-    : (($data['integration'] ?? '') === 'vynx_admin_v1' && ($data['role'] ?? '') === 'manager' && ($data['actor'] ?? '') === 'admin' && preg_match('/^vynx-admin-[a-f0-9]{32}$/D', $data['sessionId'] ?? '') && count($data['context'] ?? []) === 4));
+    : (($data['integration'] ?? '') === 'vynx_admin_v1' && ($data['role'] ?? '') === 'manager' && ($data['actor'] ?? '') === 'admin' && preg_match('/^vynx-admin-[a-f0-9]{32}$/D', $data['sessionId'] ?? '') && count($data['context'] ?? []) === 5 && is_array($data['context']['finance'] ?? null)));
 if (!$valid) {
     http_response_code(400); echo json_encode(['success'=>false]); exit;
 }

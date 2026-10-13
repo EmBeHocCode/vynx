@@ -132,6 +132,8 @@ RewriteRule ^model/admin/hosting/handmade$ backend/controllers/admin/addhandmade
 RewriteRule ^cpanel/home$ frontend/pages/admin/index.php [L]
 RewriteRule ^cpanel/meow-ai$ frontend/pages/admin/meow-ai.php [L]
 RewriteRule ^model/admin/meow-ai$ backend/controllers/admin/meow_ai.php [L]
+RewriteRule ^cpanel/meow-finance$ frontend/pages/admin/meow-finance.php [L]
+RewriteRule ^model/admin/meow-finance$ backend/controllers/admin/meow_finance.php [L]
 RewriteRule ^model/admin/server-metrics$ backend/controllers/admin/server_metrics.php [L]
 RewriteRule ^cpanel/database/export$ backend/controllers/admin/database_export.php [L]
 RewriteRule ^cpanel/logs$ frontend/pages/admin/history/logs.php [L]

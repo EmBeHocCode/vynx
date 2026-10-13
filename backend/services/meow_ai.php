@@ -161,11 +161,13 @@ function vynx_ai_send($db, array $user, array $post): array
         return (int)$db->get_row_safe('SELECT LAST_INSERT_ID() AS id')['id'];
     });
     try {
+        require_once __DIR__ . '/ai_finance.php';
+        $finance = vynx_ai_finance_context($db,$user);
         $reply = vynx_ai_bridge_request($config, 'POST', '', [
             'integration' => 'vynx_admin_v1', 'sessionId' => 'vynx-admin-' . $id,
             'actor' => 'admin', 'role' => 'manager', 'responseMode' => 'chat', 'fast' => $settings['fast'],
             'message' => $message,
-            'context' => ['site' => 'VynxCloud', 'surface' => 'admin-dashboard', 'permissions' => ['chat_only'], 'live_data_available' => false],
+            'context' => ['site' => 'VynxCloud', 'surface' => 'admin-dashboard', 'permissions' => ['chat_only'], 'live_data_available' => $finance['available'], 'finance'=>$finance],
         ], $settings['timeout']);
         if (($reply['sessionId'] ?? '') !== 'vynx-admin-' . $id || ($reply['role'] ?? '') !== 'manager') throw new RuntimeException('Bot trả sai phạm vi hội thoại.');
         $text = vynx_ai_text($reply['reply'] ?? null, 32000);

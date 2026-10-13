@@ -12,7 +12,10 @@ $aiEscape = static fn($value) => htmlspecialchars((string)$value, ENT_QUOTES | E
     <script src="/assets/js/theme.js?v=1"></script>
     <link rel="stylesheet" href="/assets/back-end/css/dashmix.min-5.9.css">
     <link rel="stylesheet" href="/assets/css/vynx-shadcn.css?v=1">
-    <link rel="stylesheet" href="/assets/css/meow-ai-admin.css?v=2">
+    <?php foreach (array_unique(array_merge(['/assets/css/meow-ai-admin.css?v=3'],$pageStyles ?? [])) as $aiStyle): ?>
+    <?php if (is_string($aiStyle) && str_starts_with($aiStyle,'/assets/css/')): ?>
+    <link rel="stylesheet" href="<?= $aiEscape(vynx_url($aiStyle)) ?>">
+    <?php endif; endforeach; ?>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css">
 </head>
 <body class="meow-account-shell">
@@ -23,6 +26,8 @@ $aiEscape = static fn($value) => htmlspecialchars((string)$value, ENT_QUOTES | E
         <span class="badge bg-secondary">AI Bot</span>
     </div>
     <nav class="d-flex gap-2" aria-label="Tài khoản">
+        <a href="<?= $aiEscape(vynx_url('/cpanel/meow-ai')) ?>" class="btn btn-alt-secondary" aria-label="Hội thoại" title="Hội thoại"><i class="ri-chat-3-line"></i></a>
+        <a href="<?= $aiEscape(vynx_url('/cpanel/meow-finance')) ?>" class="btn btn-alt-secondary" aria-label="Tài chính" title="Tài chính"><i class="ri-bank-card-line"></i></a>
         <button type="button" class="btn btn-alt-secondary" data-theme-toggle aria-label="Đổi giao diện sáng tối" title="Đổi giao diện sáng tối"><i class="ri-contrast-2-line"></i></button>
         <a href="/logout" class="btn btn-alt-secondary" aria-label="Đăng xuất" title="Đăng xuất"><i class="ri-logout-box-r-line"></i></a>
     </nav>

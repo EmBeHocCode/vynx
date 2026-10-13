@@ -76,6 +76,8 @@ try {
         fixture_sql($admin, $source . '/backend/migrations/20261013_support_ai_duty.sql');
         fixture_sql($admin, $source . '/backend/migrations/20261013_meow_bot_account.sql');
         fixture_sql($admin, $source . '/backend/migrations/20261013_meow_bot_account.sql');
+        fixture_sql($admin, $source . '/backend/migrations/20261013_ai_finance.sql');
+        fixture_sql($admin, $source . '/backend/migrations/20261013_ai_finance.sql');
     }
     $admin->query('CREATE TABLE test_provider_calls (id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, operation VARCHAR(20), params TEXT, scenario VARCHAR(30)) ENGINE=InnoDB');
     $admin->query('CREATE TABLE operation_locks (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, operation_key VARCHAR(120) NOT NULL UNIQUE, operation VARCHAR(50) NOT NULL, user_id INT NOT NULL, payload_hash CHAR(64) NOT NULL, status VARCHAR(20) NOT NULL, response_json MEDIUMTEXT, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, expires_at DATETIME NOT NULL) ENGINE=InnoDB');
@@ -112,6 +114,8 @@ try {
         if ($meowOnly) {
             copy($source . '/frontend/pages/admin/meow-ai.php', $root . '/frontend/pages/admin/meow-ai.php');
             copy($source . '/backend/controllers/admin/meow_ai.php', $root . '/backend/controllers/admin/meow_ai.php');
+            copy($source . '/frontend/pages/admin/meow-finance.php', $root . '/frontend/pages/admin/meow-finance.php');
+            copy($source . '/backend/controllers/admin/meow_finance.php', $root . '/backend/controllers/admin/meow_finance.php');
         }
         if ($serverMetrics) {
             copy($source . '/frontend/pages/admin/index.php', $root . '/frontend/pages/admin/index.php');
@@ -129,6 +133,7 @@ try {
     $url = 'http://' . $address;
     $env = getenv(); $env['VYNX_HTTP_TEST_DATABASE'] = $name; $env['VYNX_HTTP_TEST_ROOT'] = $root; $env['VYNX_HTTP_TEST_SOURCE'] = $source;
     if ($meowOnly) {
+        $env['VYNX_AI_FINANCE_PROOF_KEY'] = str_repeat('a',64);
         $socket = stream_socket_server('tcp://127.0.0.1:0', $errno, $error);
         $meowAddress = stream_socket_get_name($socket, false); fclose($socket);
         $env['VYNX_MEOW_API_URL'] = 'http://' . $meowAddress . '/api/web-chat';

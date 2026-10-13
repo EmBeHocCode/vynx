@@ -18,6 +18,8 @@
 
 Tài liệu bổ sung: [Tài khoản Meow-AI: đăng nhập, quyền riêng và danh tính chat hỗ trợ](notes/MEOW_AI_ACCOUNT.md).
 
+Tài chính AI có kiểm soát: [hạn mức, bằng chứng, quyền, worker và kiểm thử](notes/MEOW_AI_FINANCE.md). Tự duyệt mặc định **tắt**; mã nguồn có chức năng không có nghĩa production đã được bật. [Nhật ký tài chính AI](notes/MEOW_AI_FINANCE_LOG.md).
+
 1. [Tổng quan đề tài](#tong-quan)
 2. [Phạm vi và trạng thái thực tế](#pham-vi)
 3. [Vai trò và quyền hạn](#vai-tro)
@@ -90,15 +92,15 @@ Hệ thống dùng PHP thuần theo hướng module tăng dần. Apache nhận U
 | Forum | ✅ | Nhóm bảng <code>forum_*</code> | Bài, reply, reaction, chat, online, notification |
 | Chính sách | ✅ | <code>legal_documents</code>, <code>legal_acceptances</code> | Version hóa và audit đồng ý |
 | Admin dashboard | ✅ | Dữ liệu nghiệp vụ | Role là <code>level = admin</code> |
-| AI chatbot | 🗺️ | Chưa có code/table AI | Mới là thiết kế trong <code>ROADMAP.md</code> |
-| Automated tests | 🗺️ | Chưa có | Hiện có lint, route audit và smoke test |
+| AI chatbot | MVP | Có bridge Meow, chat admin, hỗ trợ ngoài ca và danh tính bot riêng | Mở rộng tool/knowledge còn theo roadmap; tài chính tự duyệt là opt-in có bằng chứng |
+| Automated tests | MVP | Có integration/HTTP và browser cho auth, checkout, hỗ trợ và Meow/tài chính | Chưa bao phủ toàn bộ nghiệp vụ; kết quả tài chính xem tài liệu liên kết ở đầu README |
 
 ### Ngoài phạm vi hiện tại
 
 - Vynx không tự xây hypervisor/datacenter; cấp VPS phụ thuộc provider.
 - Vynx không phải ngân hàng/cổng thẻ; chỉ gửi request và nhận callback.
-- Chưa có chatbot AI, knowledge base AI hoặc AI tool gọi dữ liệu khách hàng.
-- Chưa có queue worker, CI/CD và integration/E2E suite hoàn chỉnh.
+- Đã có bridge/chat Meow và danh tính bot có quyền giới hạn. Knowledge base đồng bộ toàn shop và tool quản trị tổng quát chưa hoàn thành; tài chính chỉ chạy qua verifier/executor được giới hạn riêng.
+- Chưa có queue tổng quát và CI/CD hoàn chỉnh. Đã có worker tài chính CLI opt-in và các suite integration/HTTP/browser theo module; chưa bao phủ toàn hệ thống.
 - Chưa production-ready cho tới khi xử lý các rủi ro ở phần 12.
 
 [↑ Mục lục](#muc-luc)
@@ -977,7 +979,7 @@ Không chạy provider/payment thật trong audit mặc định vì có thể ph
 | P0 | TLS provider | VPS/Agency tắt verify peer |
 | P1 | <code>/features</code> | Target page chưa tồn tại |
 | P1 | Admin withdraw controller | Target file chưa tồn tại |
-| P1 | Automated tests | Chưa có integration/E2E |
+| P1 | Automated tests | Đã có integration/HTTP/browser theo module; tiếp tục tăng coverage và CI |
 | P2 | RBAC | Chỉ customer/admin |
 | P2 | Service lifecycle | Chưa có grace/retention chung |
 
@@ -989,7 +991,7 @@ Không chạy provider/payment thật trong audit mặc định vì có thể ph
 4. Operations: config, structured log, cron health, backup và staging.
 5. AI Support MVP: knowledge + read-only context + human handoff, sau các gate trên.
 
-Chi tiết ở [ROADMAP.md](ROADMAP.md). AI trong roadmap là kế hoạch, không phải tính năng đang chạy.
+Chi tiết ở [ROADMAP.md](ROADMAP.md). Các mục AI nâng cao trong roadmap chưa đồng nghĩa tính năng đã deploy; bridge/chat và các gate tài chính xem tài liệu Meow phía trên.
 
 [↑ Mục lục](#muc-luc)
 
@@ -1004,7 +1006,7 @@ Chi tiết ở [ROADMAP.md](ROADMAP.md). AI trong roadmap là kế hoạch, khô
 
 ### English summary
 
-Vynx is a PHP/MySQL commerce and customer-console platform for Cloud VPS, Hosting and Cronjob services. It includes a marketing landing page, authentication and 2FA, wallet top-ups, provider-backed ordering, service operations, tickets, synchronized guest support chat, a database-backed forum, unified notifications, legal-consent audit trails and an administrator console. AI support is a roadmap item and is not currently implemented.
+Vynx is a PHP/MySQL commerce and customer-console platform for Cloud VPS, Hosting and Cronjob services. It includes a marketing landing page, authentication and 2FA, wallet top-ups, provider-backed ordering, service operations, tickets, synchronized guest support chat, a database-backed forum, unified notifications, legal-consent audit trails and an administrator console. Meow chat bridges and a restricted bot identity are implemented. Financial automation is opt-in, proof-bound and disabled until reviewed and installed; broader AI tools and knowledge sync remain roadmap work.
 
 ### License
 

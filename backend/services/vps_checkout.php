@@ -137,6 +137,13 @@ function vps_checkout_review($db, string $key): array
 function vps_checkout_settle($db, string $key, int $userId, bool $success, array $response, ?callable $save = null, ?callable $validate = null): array
 {
     return $db->transaction(function () use ($db, $key, $userId, $success, $response, $save, $validate) {
+        return vps_checkout_settle_locked($db, $key, $userId, $success, $response, $save, $validate);
+    });
+}
+
+// The caller must own an InnoDB transaction; finance audit and settlement commit together.
+function vps_checkout_settle_locked($db, string $key, int $userId, bool $success, array $response, ?callable $save = null, ?callable $validate = null): array
+{
         $user = $db->get_row_safe('SELECT `money` FROM `users` WHERE `id` = ? FOR UPDATE', [$userId]);
         $order = $db->get_row_safe('SELECT * FROM `vps_checkout` WHERE `operation_key` = ? AND `user_id` = ? FOR UPDATE', [$key, $userId]);
         if (!$order || !$user) {
@@ -171,7 +178,6 @@ function vps_checkout_settle($db, string $key, int $userId, bool $success, array
             throw new RuntimeException('Cannot finalize VPS checkout');
         }
         return $response;
-    });
 }
 
 function vps_checkout_execute($db, string $key, int $userId, callable $provider, callable $save, array $successResponse): array

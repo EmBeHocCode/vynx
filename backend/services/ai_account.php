@@ -9,8 +9,8 @@ function vynx_is_ai_account(array $user): bool
 function vynx_ai_account_route(string $path, string $method): string
 {
     if ($method === 'GET' && in_array($path, ['/', '/home', '/cpanel', '/login'], true)) return 'redirect';
-    if ($method === 'GET' && in_array($path, ['/cpanel/meow-ai', '/logout'], true)) return 'allow';
-    if (in_array($method, ['GET', 'POST'], true) && $path === '/model/admin/meow-ai') return 'allow';
+    if ($method === 'GET' && in_array($path, ['/cpanel/meow-ai', '/cpanel/meow-finance', '/logout'], true)) return 'allow';
+    if (in_array($method, ['GET', 'POST'], true) && in_array($path, ['/model/admin/meow-ai','/model/admin/meow-finance'],true)) return 'allow';
     return 'deny';
 }
 
