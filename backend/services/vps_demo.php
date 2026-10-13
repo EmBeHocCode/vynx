@@ -5,10 +5,19 @@ class VynxDemoVpsAPI
     private $db;
     public function __construct($db) { $this->db = $db; }
 
+    public function getCatalog(): array
+    {
+        // Compatibility until the additive local catalog migration is installed.
+        $filter = $this->db->get_row_safe("SHOW COLUMNS FROM `tbl_cloudvps_packages` LIKE 'local_catalog'")
+            ? '`local_catalog` = 1' : '`product_id` IN (900001,900002,900003)';
+        return $this->db->get_list_safe('SELECT * FROM `tbl_cloudvps_packages` WHERE ' . $filter . ' ORDER BY `product_id`');
+    }
+
     public function getProducts($type = 'vps'): array
     {
         $plans = [];
-        foreach ($this->db->get_list_safe('SELECT * FROM `tbl_cloudvps_packages` WHERE `product_id` IN (900001,900002,900003) AND `status` = 1 ORDER BY `product_id`') as $row) {
+        foreach ($this->getCatalog() as $row) {
+            if ((int)$row['status'] !== 1) continue;
             $pricing = [];
             foreach (['monthly' => 1, 'twomonthly' => 2, 'quarterly' => 3, 'semi_annually' => 6, 'annually' => 12, 'biennially' => 24, 'triennially' => 36] as $key => $months) {
                 $pricing[$key] = ['amount' => (float)$row['price_1_month'] * $months, 'billing_cycle' => $months . ' Tháng'];

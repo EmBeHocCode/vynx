@@ -226,6 +226,16 @@ function showMessage(message, type = 'info') {
                         <label>CCCD</label>
                         <input type="text" id="cccd" name="cccd" placeholder="12 số CCCD" required autocomplete="off" inputmode="numeric" maxlength="12">
                     </div>
+
+                    <div class="form-group">
+                        <label>Địa chỉ liên hệ</label>
+                        <input type="text" id="address" name="address" placeholder="Số nhà, phường/xã, tỉnh/thành" required autocomplete="street-address" maxlength="255">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Địa chỉ thường trú</label>
+                        <input type="text" id="permanent_address" name="permanent_address" placeholder="Nơi thường trú theo giấy tờ" required autocomplete="street-address" maxlength="255">
+                    </div>
                 </div>
 
                 <?php if ($captchaEnabled): ?>
@@ -327,6 +337,8 @@ $(document).ready(function() {
                 name: $('#name').val().trim(),
                 phone: $('#phone').val().trim(),
                 cccd: $('#cccd').val().trim(),
+                address: $('#address').val().trim(),
+                permanent_address: $('#permanent_address').val().trim(),
                 accept_policies: $('#accept_policies').is(':checked') ? 1 : 0,
                 captcha: getCaptchaResponse()
             },

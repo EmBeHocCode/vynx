@@ -18,10 +18,10 @@ $lastSidebarMessageId = (int)($lastSidebarMessage['id'] ?? 0);
                 <p class="forum-empty-compact">Chưa có thành viên hoạt động trong 5 phút gần đây.</p>
             <?php else : ?>
                 <?php foreach ($sidebar['online_users'] as $onlineUser) : ?>
-                    <div class="forum-online-user">
-                        <span class="forum-avatar forum-avatar-sm">
+                    <?php $onlineFrame = user_avatar_frame_url($onlineUser); ?>
+                    <a class="forum-online-user forum-profile-link" href="<?= htmlspecialchars(vynx_profile_url_for_viewer($onlineUser['id'], $currentUser['id']), ENT_QUOTES, 'UTF-8') ?>">
+                        <span class="forum-avatar forum-avatar-sm<?= $onlineFrame !== '' ? ' has-avatar-frame' : '' ?>">
                             <img src="<?= htmlspecialchars(user_avatar_url($onlineUser), ENT_QUOTES, 'UTF-8') ?>" alt="">
-                            <?php $onlineFrame = user_avatar_frame_url($onlineUser); ?>
                             <?php if ($onlineFrame !== '') : ?>
                                 <img class="forum-avatar-frame" src="<?= htmlspecialchars($onlineFrame, ENT_QUOTES, 'UTF-8') ?>" alt="" aria-hidden="true">
                             <?php endif; ?>
@@ -31,7 +31,7 @@ $lastSidebarMessageId = (int)($lastSidebarMessage['id'] ?? 0);
                             <strong><?= htmlspecialchars(forum_display_name($onlineUser), ENT_QUOTES, 'UTF-8') ?></strong>
                             <small><?= ($onlineUser['level'] ?? '') === 'admin' ? 'Quản trị viên' : 'Thành viên' ?></small>
                         </span>
-                    </div>
+                    </a>
                 <?php endforeach; ?>
             <?php endif; ?>
         </div>
@@ -100,7 +100,7 @@ $lastSidebarMessageId = (int)($lastSidebarMessage['id'] ?? 0);
             <?php else : ?>
                 <?php foreach ($sidebar['messages'] as $message) : ?>
                     <div class="forum-chat-message<?= (int)$message['sender_id'] === (int)$currentUser['id'] ? ' is-mine' : '' ?>" data-message-id="<?= (int)$message['id'] ?>">
-                        <strong><?= htmlspecialchars(forum_display_name($message), ENT_QUOTES, 'UTF-8') ?></strong>
+                        <a class="forum-profile-link" href="<?= htmlspecialchars(vynx_profile_url_for_viewer($message['sender_id'], $currentUser['id']), ENT_QUOTES, 'UTF-8') ?>"><strong><?= htmlspecialchars(forum_display_name($message), ENT_QUOTES, 'UTF-8') ?></strong></a>
                         <p><?= nl2br(htmlspecialchars($message['message'], ENT_QUOTES, 'UTF-8')) ?></p>
                         <time datetime="<?= htmlspecialchars($message['created_at'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(forum_time_label($message['created_at']), ENT_QUOTES, 'UTF-8') ?></time>
                     </div>

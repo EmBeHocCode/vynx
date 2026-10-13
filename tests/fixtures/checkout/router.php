@@ -108,6 +108,11 @@ if (preg_match('~^/customer/history/vps/dashboard/(\d+)$~D', $path, $match)) {
     require $root . '/frontend/pages/vps/dashboard.php';
     exit;
 }
+if (preg_match('~^/(?:user|profile)/(\d+)$~D', $path, $match)) {
+    $_GET['id'] = $match[1];
+    require $root . '/frontend/pages/public-profile.php';
+    exit;
+}
 if (isset($routes[$path])) {
     // Apache serving an app in a subfolder reports the parent as DOCUMENT_ROOT.
     if ($path === '/cpanel/home') $_SERVER['DOCUMENT_ROOT'] = dirname($root);

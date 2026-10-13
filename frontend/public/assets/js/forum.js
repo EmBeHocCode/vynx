@@ -147,8 +147,10 @@
         var row = document.createElement('div');
         row.className = 'forum-chat-message' + (message.is_mine ? ' is-mine' : '');
         row.dataset.messageId = String(messageId);
-        var sender = document.createElement('strong');
-        sender.textContent = message.sender_name || 'Thành viên Vynx';
+        var sender = document.createElement('a');
+        sender.className = 'forum-profile-link';
+        sender.href = profileUrl(message.sender_id);
+        sender.innerHTML = '<strong>' + escapeHtml(message.sender_name || 'Thành viên Vynx') + '</strong>';
         var content = document.createElement('p');
         content.textContent = message.message || '';
         var time = document.createElement('time');
@@ -192,6 +194,14 @@
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#039;');
+    }
+
+    function profileUrl(userId) {
+        var id = Number(userId) || 0;
+        if (id > 0 && String(id) === currentUserId) {
+            return resolveUrl('/customer/profile');
+        }
+        return resolveUrl('/user/' + id);
     }
 
     function isCommentDescendant(commentElement, ancestorId) {
@@ -252,9 +262,9 @@
         }
 
         article.innerHTML =
-            '<span class="forum-avatar forum-avatar-sm">' + avatar + '</span>' +
+            '<a class="forum-avatar forum-avatar-sm forum-profile-link' + (comment.frame_url ? ' has-avatar-frame' : '') + '" href="' + escapeHtml(profileUrl(comment.user_id)) + '">' + avatar + '</a>' +
             '<div class="forum-comment-content">' +
-                '<div class="forum-comment-head"><span><strong>' + escapeHtml(comment.author_display) + '</strong>' + adminLabel + '</span>' +
+                '<div class="forum-comment-head"><span><a class="forum-profile-link" href="' + escapeHtml(profileUrl(comment.user_id)) + '"><strong>' + escapeHtml(comment.author_display) + '</strong></a>' + adminLabel + '</span>' +
                 '<time datetime="' + escapeHtml(comment.created_at) + '">' + escapeHtml(comment.time_label) + '</time></div>' +
                 content +
             '</div>';

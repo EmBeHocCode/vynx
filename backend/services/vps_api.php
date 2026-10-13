@@ -9,7 +9,7 @@ class TdhostAPI {
 
     public function __construct(?string $provider = null) {
         global $db;
-        $mode = $provider ?? ($db->site('vps_provider_mode') ?: 'live');
+        $mode = $provider ?? ($db->site('vps_external_enabled') === '0' ? 'demo' : ($db->site('vps_provider_mode') ?: 'live'));
         if (!in_array($mode, ['live', 'demo'], true)) throw new RuntimeException('Chế độ VPS không hợp lệ.');
         $this->demo = $mode === 'demo' ? new VynxDemoVpsAPI($db) : null;
         $this->apiUrl = $db->site('vps_api_url') ? $db->site('vps_api_url') : (defined('TDHOST_API_URL') ? TDHOST_API_URL : 'https://sunihost.com/api/v1/cloudvps/');
@@ -17,6 +17,10 @@ class TdhostAPI {
     }
 
     private function request($endpoint, $method = 'GET', $data = []) {
+        global $db;
+        if ($db->site('vps_external_enabled') === '0') {
+            return ['error'=>1,'status'=>'error','outcome'=>'rejected','message'=>'Kết nối nhà cung cấp VPS đang tắt.'];
+        }
         $ch = curl_init();
         
         $url = rtrim($this->apiUrl, '/') . '/' . ltrim($endpoint, '/');

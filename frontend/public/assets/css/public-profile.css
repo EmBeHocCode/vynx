@@ -1,0 +1,258 @@
+.public-profile-page {
+    --profile-bg: var(--background, #f6f7fb);
+    --profile-surface: var(--card, #ffffff);
+    --profile-soft: var(--muted, #f8fafc);
+    --profile-border: var(--border, #e5e7eb);
+    --profile-text: var(--foreground, #111827);
+    --profile-muted: var(--muted-foreground, #6b7280);
+    --profile-accent: var(--primary, #e11d48);
+    --profile-shadow: color-mix(in srgb, var(--foreground, #111827) 7%, transparent);
+    --profile-radius: 16px;
+    min-height: calc(100vh - 112px);
+    background: var(--profile-bg);
+    color: var(--profile-text);
+}
+
+.public-profile-shell {
+    max-width: 920px;
+    margin: 0 auto;
+}
+
+.public-profile-hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 20px;
+    align-items: center;
+    padding: 24px;
+    border: 1px solid var(--profile-border);
+    border-radius: var(--profile-radius);
+    background: var(--profile-surface);
+    box-shadow: 0 10px 24px var(--profile-shadow);
+}
+
+.public-profile-identity {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    min-width: 0;
+}
+
+.public-profile-avatar {
+    position: relative;
+    flex: 0 0 82px;
+    width: 82px;
+    height: 82px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--profile-border);
+    border-radius: 50%;
+    background: var(--profile-soft);
+    box-shadow: none;
+}
+
+.public-profile-avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+}
+
+.public-profile-avatar.has-avatar-frame {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+.public-profile-avatar.has-avatar-frame > img:first-child {
+    border-radius: 0;
+    object-fit: contain;
+}
+
+.public-profile-avatar .ticket-avatar-frame,
+.public-profile-avatar .forum-avatar-frame {
+    position: absolute;
+    inset: -14%;
+    width: 128%;
+    height: 128%;
+    max-width: none;
+    pointer-events: none;
+    object-fit: contain;
+}
+
+.public-profile-avatar.has-avatar-frame .ticket-avatar-frame,
+.public-profile-avatar.has-avatar-frame .forum-avatar-frame {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.public-profile-name h1 {
+    margin: 0;
+    color: var(--profile-text);
+    font-size: clamp(1.35rem, 2.8vw, 1.75rem);
+    font-weight: 760;
+    letter-spacing: 0;
+    line-height: 1.18;
+}
+
+.public-profile-name p {
+    margin: 4px 0 0;
+    color: var(--profile-muted);
+    font-size: 0.94rem;
+}
+
+.public-profile-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.public-profile-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 5px 10px;
+    color: var(--profile-text);
+    background: var(--profile-soft);
+    border: 1px solid var(--profile-border);
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 650;
+}
+
+.public-profile-badge i {
+    color: var(--profile-accent);
+}
+
+.public-profile-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.public-profile-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 8px 14px;
+    color: var(--profile-text);
+    background: var(--profile-surface);
+    border: 1px solid var(--profile-border);
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: border-color 160ms ease, color 160ms ease, background-color 160ms ease;
+}
+
+.public-profile-button:hover {
+    color: var(--profile-accent);
+    background: color-mix(in srgb, var(--profile-accent) 9%, var(--profile-surface));
+    border-color: color-mix(in srgb, var(--profile-accent) 35%, var(--profile-border));
+}
+
+.public-profile-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+}
+
+.public-profile-card {
+    padding: 16px;
+    border: 1px solid var(--profile-border);
+    border-radius: 14px;
+    background: var(--profile-surface);
+    box-shadow: none;
+}
+
+.public-profile-card span {
+    color: var(--profile-muted);
+    font-size: 0.75rem;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+.public-profile-card strong {
+    display: block;
+    margin-top: 6px;
+    color: var(--profile-text);
+    font-size: 1.45rem;
+    font-weight: 780;
+}
+
+.public-profile-private {
+    margin-top: 14px;
+    padding: 16px;
+    color: var(--profile-muted);
+    border: 1px solid var(--profile-border);
+    border-radius: 14px;
+    background: var(--profile-surface);
+    box-shadow: none;
+}
+
+.public-profile-private strong {
+    color: var(--profile-text);
+    font-weight: 720;
+}
+
+.public-profile-private i {
+    color: var(--profile-accent);
+}
+
+.forum-profile-link,
+.ticket-profile-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.forum-profile-link:hover,
+.ticket-profile-link:hover {
+    color: var(--bs-primary, #ec2aa4);
+}
+
+@media (max-width: 768px) {
+    .public-profile-hero {
+        grid-template-columns: 1fr;
+        gap: 16px;
+        padding: 18px;
+        border-radius: 14px;
+    }
+
+    .public-profile-identity {
+        align-items: flex-start;
+        gap: 13px;
+    }
+
+    .public-profile-avatar {
+        flex-basis: 68px;
+        width: 68px;
+        height: 68px;
+    }
+
+    .public-profile-actions {
+        justify-content: stretch;
+    }
+
+    .public-profile-button {
+        flex: 1 1 160px;
+        border-radius: 10px;
+    }
+
+    .public-profile-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .public-profile-card,
+    .public-profile-private {
+        padding: 14px;
+        border-radius: 12px;
+    }
+}

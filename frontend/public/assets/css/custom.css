@@ -374,3 +374,13 @@
 .btn-light-primary:hover {
     background-color: rgba(4, 169, 245, 0.15) !important;
 }
+.forum-profile-link,
+.ticket-profile-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.forum-profile-link:hover,
+.ticket-profile-link:hover {
+    color: var(--primary, #ec2aa4);
+}

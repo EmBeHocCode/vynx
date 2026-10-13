@@ -13,6 +13,7 @@ $clients = [];
 $demo = in_array('--demo', $argv, true);
 $serverMetrics = in_array('--server-metrics-only', $argv, true);
 $meowOnly = in_array('--meow-only', $argv, true);
+$profileOnly = in_array('--profile-only', $argv, true);
 
 function fixture_copy_tree(string $from, string $to): void
 {
@@ -68,8 +69,13 @@ try {
     fixture_sql($admin, $source . '/backend/migrations/20261007_auth_security_sessions.sql');
     fixture_sql($admin, $source . '/backend/migrations/20261007_vps_checkout.sql');
     fixture_sql($admin, $source . '/backend/migrations/20261007_vps_demo.sql');
+    fixture_sql($admin, $source . '/backend/migrations/20261013_vps_local_catalog.sql');
+    fixture_sql($admin, $source . '/backend/migrations/20261013_profile_gate_public_profile.sql');
+    fixture_sql($admin, $source . '/backend/migrations/20261013_profile_gate_public_profile.sql');
+    fixture_sql($admin, $source . '/backend/migrations/20261013_vps_local_catalog.sql');
     fixture_sql($admin, $source . '/backend/migrations/20261007_vps_reconciliation.sql');
-    if ($meowOnly) {
+    if (in_array('--vps-orders', $argv, true)) fixture_sql($admin, $source . '/backend/migrations/20261013_vps_order_workflow.sql');
+    if ($meowOnly || $profileOnly) {
         fixture_sql($admin, $source . '/backend/migrations/20260903_create_forum.sql');
         fixture_sql($admin, $source . '/backend/migrations/20261013_meow_admin_chat.sql');
         fixture_sql($admin, $source . '/backend/migrations/20261013_meow_admin_chat.sql');
@@ -86,7 +92,7 @@ try {
     $stmt = $admin->prepare('INSERT INTO options (`key`, `value`) VALUES (?, ?)');
     foreach ($settings as $key => $value) { $stmt->bind_param('ss', $key, $value); $stmt->execute(); }
     if ($demo) {
-        if (in_array('--settings-only', $argv, true) || $serverMetrics || $meowOnly) fixture_copy_tree($source . '/frontend/public/assets/css', $root . '/frontend/public/assets/css');
+        if (in_array('--settings-only', $argv, true) || $serverMetrics || $meowOnly || $profileOnly) fixture_copy_tree($source . '/frontend/public/assets/css', $root . '/frontend/public/assets/css');
         mkdir($root . '/frontend/pages/admin/system', 0700, true);
         copy($source . '/frontend/pages/admin/system/settings.php', $root . '/frontend/pages/admin/system/settings.php');
         $admin->query("UPDATE options SET value = 'demo' WHERE `key` = 'vps_provider_mode'");
@@ -98,14 +104,17 @@ try {
         $username = 'checkout-demo-' . $id; $email = $username . '@example.invalid'; $money = $id === 2 ? 100 : 1000000; $level = $demo && $id === 8 ? 'admin' : 'user'; $now = date('Y-m-d H:i:s');
         $stmt->bind_param('isssiss', $id, $username, $hash, $email, $money, $level, $now); $stmt->execute();
     }
+    $admin->query("UPDATE users SET name='Fixture User',phone='0900000000',cccd=LPAD(id,12,'0'),address='Fixture contact address',permanent_address='Fixture permanent address'");
     foreach (['backend/bootstrap', 'backend/services', 'frontend/layouts', 'frontend/components', 'frontend/pages/auth', 'frontend/pages/vps', 'frontend/pages/legal', 'frontend/public/assets/js'] as $directory) fixture_copy_tree($source . '/' . $directory, $root . '/' . $directory);
     mkdir($root . '/vendor', 0700);
     copy($source . '/tests/fixtures/checkout/autoload.php', $root . '/vendor/autoload.php');
     mkdir($root . '/backend/controllers/client', 0700, true);
     foreach (['login', 'buyvps', 'renewvps', 'upgradevps', 'actionvps', 'notifications', 'legal_acceptance'] as $controller) copy($source . '/backend/controllers/client/' . $controller . '.php', $root . '/backend/controllers/client/' . $controller . '.php');
-    if ($meowOnly) {
+    if ($meowOnly || $profileOnly) {
         foreach (['frontend/pages/account','frontend/pages/home'] as $directory) fixture_copy_tree($source . '/' . $directory, $root . '/' . $directory);
         foreach (['updateinfo','updateavatar','updatepassword'] as $controller) copy($source . '/backend/controllers/client/' . $controller . '.php', $root . '/backend/controllers/client/' . $controller . '.php');
+        copy($source . '/frontend/pages/public-profile.php', $root . '/frontend/pages/public-profile.php');
+        copy($source . '/error-404.html', $root . '/error-404.html');
     }
     if ($demo) {
         mkdir($root . '/frontend/public/assets/back-end/ckeditor', 0700, true);
@@ -159,7 +168,9 @@ try {
         usleep(100000);
     }
     curl_close($health);
-    if ($meowOnly) {
+    if ($profileOnly) {
+        require $source . '/tests/fixtures/checkout/profile-checks.php';
+    } elseif ($meowOnly) {
         if (!$demo) throw new RuntimeException('Meow fixture requires --demo');
         require $source . '/tests/fixtures/checkout/meow-checks.php';
     } elseif ($serverMetrics) {
@@ -190,7 +201,8 @@ try {
     }
     fixture_check('Đăng nhập thật bằng 9 tài khoản giả và trang đặt VPS tải được', true);
     if ($demo) {
-        require $source . '/tests/fixtures/checkout/demo-checks.php';
+        if (in_array('--vps-orders', $argv, true)) require $source . '/tests/fixtures/checkout/order-workflow-checks.php';
+        else require $source . '/tests/fixtures/checkout/demo-checks.php';
     } else {
     $buy = static function (int $user, string $key, array $extra = []) use ($tokens) { return array_replace(['csrf_token' => $tokens[$user], 'package_id' => 1, 'os_id' => 1, 'billing_cycle' => 1, 'accept_policies' => 1, 'server_name' => 'test-vps', 'cpu' => 0, 'ram' => 0, 'disk' => 0, 'idempotency_key' => $key], $extra); };
     $scenario = static function (string $value) use ($admin) { $s = $admin->prepare("UPDATE options SET value = ? WHERE `key` = 'fixture_scenario'"); $s->bind_param('s', $value); $s->execute(); };

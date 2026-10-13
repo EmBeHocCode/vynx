@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/vps_coupon.php';
 
 class VpsCheckoutException extends RuntimeException {}
 
@@ -61,16 +62,18 @@ function vps_checkout_balance_log($db, int $userId, int $before, int $change, st
     }
 }
 
-function vps_checkout_prepare($db, string $key, int $userId, $amount, string $description, string $operation, int $resourceId, string $payloadHash, array $context = []): array
+function vps_checkout_prepare($db, string $key, int $userId, $amount, string $description, string $operation, int $resourceId, string $payloadHash, array $context = [], ?callable $reserve = null): array
 {
     $amount = vps_checkout_amount($amount);
-    return $db->transaction(function () use ($db, $key, $userId, $amount, $description, $operation, $resourceId, $payloadHash, $context) {
+    return $db->transaction(function () use ($db, $key, $userId, $amount, $description, $operation, $resourceId, $payloadHash, $context, $reserve) {
         vps_checkout_require_engines($db);
         $user = $db->get_row_safe('SELECT `money`, `banned` FROM `users` WHERE `id` = ? FOR UPDATE', [$userId]);
         if (!$user || (int)$user['banned'] !== 0) {
             throw new VpsCheckoutException('Tài khoản không thể thực hiện giao dịch.');
         }
-        $existing = $db->get_row_safe('SELECT * FROM `vps_checkout` WHERE `operation_key` = ? FOR UPDATE', [$key]);
+        // The user row serializes reservations; locking a missing key adds gap locks
+        // that can deadlock two users competing for the last coupon usage.
+        $existing = $db->get_row_safe('SELECT * FROM `vps_checkout` WHERE `operation_key` = ?', [$key]);
         if ($existing) {
             if ((int)$existing['user_id'] !== $userId || !hash_equals($existing['payload_hash'], $payloadHash)) {
                 throw new VpsCheckoutException('Mã giao dịch không khớp dữ liệu. Vui lòng tải lại trang.');
@@ -81,6 +84,7 @@ function vps_checkout_prepare($db, string $key, int $userId, $amount, string $de
         if ($db->get_row_safe("SELECT `operation_key` FROM `vps_checkout` WHERE `user_id` = ? AND `status` IN ('reserved','sending','review') LIMIT 1", [$userId])) {
             throw new VpsCheckoutException('Bạn có giao dịch VPS đang xử lý hoặc chờ đối soát. Vui lòng liên hệ hỗ trợ.');
         }
+        if ($reserve) $reserve($db);
         if ((int)$user['money'] < $amount || !$db->query_safe('UPDATE `users` SET `money` = `money` - ? WHERE `id` = ? AND `money` >= ? AND `banned` = 0', [$amount, $userId, $amount])) {
             throw new VpsCheckoutException('Số dư không đủ. Giao dịch chưa được gửi đến nhà cung cấp.');
         }
@@ -167,6 +171,8 @@ function vps_checkout_settle_locked($db, string $key, int $userId, bool $success
                 throw new RuntimeException('Cannot refund VPS reservation');
             }
             vps_checkout_balance_log($db, $userId, (int)$user['money'], $amount, 'Hoàn tiền VPS - hóa đơn #' . $order['invoice_id']);
+            $context = json_decode((string)($order['request_json'] ?? ''), true);
+            if (!empty($context['payload']['coupon'])) vynx_vps_coupon_release($db, $userId, $key);
         }
         if (!$db->update_safe('tbl_invoices', ['status' => $success ? 'paid' : 'cancelled'], '`id` = ? AND `user_id` = ? AND `status` = ?', [(int)$order['invoice_id'], $userId, 'unpaid'])) {
             throw new RuntimeException('Cannot finalize VPS invoice');

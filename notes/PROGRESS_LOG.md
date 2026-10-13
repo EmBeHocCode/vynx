@@ -1,5 +1,52 @@
 # Progress Log
 
+## 2026-10-13: Kiểm kê toàn bộ bản ghép trước commit/deploy
+
+- Đối chiếu ảnh và nhật ký hai phiên phụ: Meow trên AWS/HTTPS và tài khoản bot ban đầu đã triển khai; tài chính AI, Console dùng chung và danh tính chat cần đồng bộ runtime mới lên Vynx. Profile/địa chỉ/quyền riêng tư/avatar cùng checkout/catalog/coupon/hàng chờ-email còn thay đổi chưa commit.
+- Bổ sung fixture hồ sơ đầy đủ cho kiểm thử checkout cũ; thêm HTTP profile kiểm tra riêng tư, chuyển về hồ sơ của mình, 404, CSRF và chặn mua khi thiếu hồ sơ trước khi thay ví/hóa đơn. Route profile mới dùng redirect HTTP thay vì trang trắng chờ JavaScript.
+- PHP lint 190 file đạt. Checkout/catalog Playwright 55/55; duyệt đơn/email mock 22/22; tài chính 68/68; profile HTTP 15/15 và browser 16/16. Đợt browser đầu cần sửa đường dẫn thư viện Playwright/mốc chờ animation trong môi trường test, không bỏ qua kiểm tra lỗi.
+- Triển khai theo allowlist và checksum; backup source/database ngoài webroot; không import schema hoặc dump local lên production. Giữ config/startup/env/avatar runtime, tiền và lịch sử người dùng. AI tự duyệt tài chính tiếp tục OFF; không cài worker tài chính hoặc tạo VM lab.
+- Bản đồ hạ tầng/preview chưa được chốt không thuộc release; 187 thumbnail bị xóa ở local chưa rõ chủ ý nên không commit hoặc xóa theo trên VPS. Thư viện frame 190 ảnh PNG vẫn đủ và có fallback khi thiếu thumbnail.
+- Trạng thái tại mục này: kiểm thử và chuẩn bị, chưa xác nhận commit/push/deploy bản ghép. Kết quả cuối sẽ ghi thành mục riêng sau kiểm chứng production.
+
+## 2026-10-13: Bổ sung frame ảnh còn thiếu lên production
+
+- Theo yêu cầu chỉ thêm file chưa có: inventory Azure xác nhận local 190 ảnh, production 187; chỉ thiếu a188.png, a189.png và a190.png. Đã tải đúng ba file này vào C:/Sites/VynxCloud/frontend/public/assets/images/frame, dùng copy không ghi đè kể cả khi có upload đồng thời.
+- SSH digital-shop bị reset; dùng Azure Run Command đã được cấp quyền. Chuyển ZIP chỉ chứa ba ảnh công khai và manifest qua đường ACME tĩnh sẵn có trên AWS; không đổi nginx, restart dịch vụ, sửa bot hoặc gửi credential trong gói. Kiểm tra SHA-256 ZIP trước đọc, chỉ chấp nhận bốn entry cố định không có đường dẫn con; kiểm tra hash/size từng ảnh trước và sau copy. Đã xóa ZIP chuyển tiếp ở AWS /tmp và thư mục ACME ngay sau hoàn tất.
+- Báo cáo FRAME_UPLOAD_OK: Added a188/a189/a190, ExistingPreserved=187, ConfigUnchanged=true, Total=190. Ba URL HTTPS /assets/images/frame/a188.png, a189.png và a190.png trả HTTP 200, SHA-256 nội dung tải về khớp local. Catalog frame source local dùng glob a*.png, không giới hạn cứng 187; chưa thao tác lưu avatar bằng tài khoản khách để thử.
+- Không deploy thay đổi checkout/catalog/bot đang local; không sửa database, tiền, user, config hoặc ảnh cũ. Không commit/push trong lượt này. Helper/manifest riêng: C:/Users/PC/.codex/private/vynx-frame-upload-20261013; báo cáo server ngoài webroot C:/Sites/VynxCloud-secrets/frame-upload-07ca5bd334854937b0e2e65828851749/report.json.
+
+## 2026-10-13: Catalog VPS nội bộ 6 gói, coupon và tự khởi tạo sau thanh toán
+
+- Theo chủ dự án: giữ chọn cấu hình/chu kỳ/OS, áp mã nếu có, thanh toán ví rồi hiển thị dịch vụ đã mua; Windows lab/remote thật để sau. Catalog lấy từ cột local_catalog trong database thay vì ba ID cố định; seed 6 gói Basic/Standard/Plus/Pro/Business/Elite, bỏ Demo khỏi tên mặc định. Admin sửa tên/giá/cấu hình/bật tắt, không ghi đè giá/custom name/status của gói cũ. Checkout/lịch sử/dashboard vẫn ghi rõ SSH/RDP thật chưa được cấp; không giả máy thật hoặc đổi provider của dịch vụ đã mua.
+- Thêm báo giá coupon tại endpoint checkout hiện có với auth/CSRF, tính giá ở backend. Áp mã không trừ ví/tiêu lượt; đổi cấu hình/mã xóa báo giá cũ, lệch tổng tiền đã xác nhận bị chặn. Giữ lượt coupon cùng transaction ví/hóa đơn; thanh toán lặp không tiêu hai lần, từ chối/đối soát hoàn tiền trả tiền và lượt một lần. Dùng bảng coupon hiện có, mức giảm 0–100% không bao gồm hai đầu; không tự tạo mã trên database ứng dụng. Đơn chưa rõ kết quả giữ tiền/lượt chờ đối soát.
+- Kiểm thử cạnh tranh lượt mã cuối phát hiện gap lock operation key chưa tồn tại và đọc snapshot coupon cũ: reservation dùng khóa hàng user hiện có để tuần tự hóa, không khóa gap lookup; đọc coupon dưới locking read và thống nhất thứ tự khóa coupon/usage khi hoàn tiền. Thêm hai index lookup coupon usage. Kiểm thử hai kết nối đạt khi chạy lại sau sửa; giữ nguyên các phần tài chính/AI của phiên khác.
+- Database local thiếu các bảng checkout/cấp phát/đối soát/hàng chờ/email; đã chạy các migration VPS bổ sung bằng script CLI chỉ dành local, không import schema/reset DB. Đủ 6 gói; local tắt provider/tắt duyệt tay để tự khởi tạo ngay. Backup catalog/công tắc/schema ngoài webroot: C:/Users/PC/.codex/private/vynx-local-catalog-20261013-174748-4cd20767/catalog-before.json, bản trước thay catalog ở thư mục vynx-local-catalog-20261013-174431-2f98cf60. Count user/invoice/service và tổng số dư/tổng hóa đơn trước/sau không đổi. Hai lượt helper guard ban đầu dừng trước SQL vì hiểu nhầm ON DELETE RESTRICT là lệnh DELETE; đã sửa guard để từ chối câu lệnh phá dữ liệu và cascade, lượt apply cuối hoàn tất. Không sửa database production.
+- Kết quả cuối: HTTP/Playwright 55/55 (1440/390/320px, mã đúng/sai, checkout, đồng bộ admin, hồi quy gia hạn/nâng cấp/đối soát); coupon đồng thời/hoàn tiền 2/2; checkout/ví 41/41; duyệt đơn/email mock 22/22. Ảnh desktop/mobile đã xem trực tiếp. Database thử chỉ dùng fixture riêng và dọn sau chạy. Tài liệu tiếng Việt notes/CATALOG_VPS_NOI_BO.md; chưa tạo VM, nối nhà cung cấp, RDP thật, gửi email thật, commit/push/deploy. Giữ forum, persona Meow-AI, LittleCloud và các thay đổi không liên quan.
+
+## 2026-10-13: Chuẩn bị Windows lab offline và kế hoạch đồ án, không tạo máy tính phí
+
+- Người dùng chọn chỉ chuẩn bị cấu hình, chưa tạo tài nguyên tính phí; làm trong main, không giao sang ZALO-BotChat. Giữ nguyên VPS web, database, tài khoản và các thay đổi của phiên khác.
+- Đã chuẩn bị ARM template riêng: Windows Server 2022 Gen2, B2als v2 2 vCPU/4 GiB, Standard SSD 128 GiB, mạng/IP riêng, RDP chỉ từ một IPv4 /32, rule outbound chặn IP production được cung cấp. Rule một IP không phải chứng nhận cô lập toàn bộ production. SecureString không có mật khẩu mặc định/output mật khẩu. Lịch tắt 22:00 giờ Việt Nam chỉ nằm trong mẫu và nhắm lab; tag 24/01/2027 không tự xóa tài nguyên.
+- Preview chỉ đọc local, không gọi Azure; kiểm thử `tests/windows-lab-config.ps1` đạt 18/18. Chưa Azure validation/what-if/deployment, kiểm thử image/RDP thật hoặc adapter cấp tài khoản Windows. Không có VM lab, lịch tắt hoặc worker production được cài trong lượt này; không commit/push/deploy.
+- Tài liệu tiếng Việt `notes/KE_HOACH_WINDOWS_LAB_DO_AN.md` ghi kế hoạch tới giữa kỳ 14/11, hoàn thiện 13/12, nộp quyển 28/12, bảo vệ 18–20/01 và sửa 21–24/01. Dự toán snapshot 13/10: 15,21 USD/tháng ở 8 giờ/tuần, 54,42 USD/tháng nếu bật cả tháng; chưa thuế/I/O/egress/RDS, không phải trần hóa đơn. Chưa duyệt ngân sách hoặc giấy phép.
+- Đã tạo một heartbeat `theo-d-i-n-vynx-v-vps-lab` trong main, thứ Hai 09:00 giờ Việt Nam tới 31/01/2027; chỉ đọc và thông báo khi cần hành động, im lặng khi không có thay đổi. Không tự tạo/tắt/xóa cloud, deploy hoặc sửa DB; chạy local phụ thuộc máy/app. Đã mở lại thẻ automation để kiểm tra, không tạo trùng.
+
+## 2026-10-13: Chọn Windows RDP lab trên Azure, chờ duyệt chi phí
+
+- Người dùng xác nhận Windows Remote Desktop, chưa có lab, đồng ý dùng Azure hiện có. Chưa coi đây là phê duyệt chi phí/giấy phép; chưa tạo VM, IP, disk, network, tài khoản Windows hoặc lịch chạy.
+- Kiểm tra Azure chỉ đọc: web VM ở southeastasia, Standard_B2ats_v2; quota vùng 2/6 vCPU, Basv2 2/10. Phương án lab Standard_B2als_v2 có 2 vCPU/4 GiB, hạn chế zone 2 nhưng không bị chặn toàn vùng trong phản hồi SKU. Không chọn B2s cũ bị NotAvailableForSubscription toàn vùng. Chưa xác minh capacity lúc tạo hoặc credit còn lại.
+- Azure Retail Prices API trả Windows B2als v2 0,0564 USD/giờ, SSD E10 LRS 9,60 USD/tháng, IPv4 Standard 0,005 USD/giờ. Dự toán 730 giờ là 54,422 USD/tháng cho ba mục, chưa thuế/I/O/egress/RDS. Chỉ deallocate giảm compute; disk/IP có thể vẫn tính phí. RDS cho khách cần licensing riêng, không dùng hai phiên quản trị làm quyền desktop thương mại.
+- Đã cập nhật kế hoạch tiếng Việt trong notes/VPS_DUYET_DON_VA_EMAIL.md. Lượt này chỉ đọc Azure/API giá và sửa tài liệu; không deploy, migration, restart hoặc thay đổi dữ liệu/config production. Chờ người dùng chọn ngân sách và chạy 24/24 hay chỉ khi demo trước khi tạo tài nguyên tính phí.
+
+## 2026-10-13: Duyệt đơn VPS và sửa timeout email checkout, chỉ local
+
+- Lỗi ảnh nằm ở email sau mua: `buyvps.php` tự gọi HTTP về mẫu thư rồi gửi SMTP trong request checkout, có thể vượt 30 giây sau khi ví/dịch vụ đã lưu. Đã thay bằng outbox chỉ giữ mã đơn, render mẫu cục bộ và gửi bằng worker CLI có timeout/giới hạn retry. Email lỗi không sửa trạng thái thanh toán hoặc số dư. Chưa xác minh SMTP thật; không đảm bảo email đúng một lần nếu SMTP nhận thư rồi worker crash.
+- Trong Cloud VPS → Cấu hình đã thêm công tắc kết nối nhà cung cấp, chờ duyệt sau giữ tiền và Meow-AI tự duyệt. Tắt provider chọn catalog Demo cho đơn mới và chặn request Live, không đổi nguồn của dịch vụ cũ. Đơn chờ giữ tiền một lần, hóa đơn chưa `paid`; admin duyệt với CSRF/xác nhận, khách chỉ xem đơn của mình. Đơn mơ hồ/crash cần đối soát, không tự gửi lại hoặc tự hoàn tiền. Bot dùng danh tính `meow-ai` đang hoạt động, không phụ thuộc ca trực hỗ trợ hoặc LLM đoán ảnh chuyển khoản.
+- Migration `20261013_vps_order_workflow.sql` chỉ thêm hai bảng InnoDB, thử chạy lặp trên database tạm. Worker/script lịch mỗi phút có đường dẫn linh hoạt, CLI-only; chưa đăng ký task thật. Hàng chờ mã hóa tham số cấp phát, xóa payload khi hoàn tất hoặc được worker đồng bộ kết quả đối soát đã kết thúc. Không tạo tài khoản hệ điều hành, đổi mật khẩu quản trị, cấu hình firewall hoặc restart dịch vụ.
+- Chủ dự án đã chọn **VPS lab riêng** để cấp SSH/RDP thật bằng tài khoản riêng; không dùng VPS chứa source/database làm sản phẩm remote. Chưa tạo/cấu hình lab hoặc tích hợp adapter. Demo vẫn chỉ mô phỏng, không có máy thật. Không giao việc qua Chat-ZALO đang bận và không thay persona Meow-AI, forum hay LittleCloud.
+- Kiểm thử local: unit luồng mới 22/22; HTTP + Playwright 16/16 với sáng/tối 1440/390/320px; HTTP demo hồi quy 41/41; các kiểm tra `vps-checkout.php` đạt, gồm ví đồng thời. PHP lint, PowerShell parse và diff-check đạt. Dùng user/database/email giả riêng; các database thử được dọn. Tài liệu tiếng Việt: `notes/VPS_DUYET_DON_VA_EMAIL.md`. Chưa commit/push/deploy, chạy migration trên database ứng dụng, bật công tắc production hoặc sửa dữ liệu người dùng. Giữ nguyên các thay đổi tài chính/chat/bản đồ của phiên khác.
+
 ## 2026-10-13 19:24 (Asia/Saigon): Deploy Meow-AI HTTPS và ca trực Vynx
 
 - Chủ dự án xác nhận dùng ai.vynxcloud.me và đã thêm DNS A tới AWS. HTTPS cấp thành công; bridge chỉ mở POST /api/web-chat và GET /api/web-chat/capabilities, giới hạn IP Vynx và máy local hiện tại, xác thực bearer; không public API env/settings/dashboard. Chứng chỉ có hook reload nginx sau gia hạn. Gói cài tạm có TLS, allowlist, basic auth riêng; route tải gói đã đóng sau cài.
@@ -8,6 +55,40 @@
 - Test chạy lại: Meow 15/15, PHP unit 19/19, admin HTTP 26/26, support AI HTTP 21/21, hồi quy support 65/65, widget JS 19/19, forum/menu pass. Test HTTPS authenticated capabilities đạt, giả nâng quyền support bị trả 400, thiếu bearer 401, API env và route tải gói 404. Hai lượt model thật từ VPS Vynx trả đúng manager/staff qua meow-ai-groq-fallback; chưa chứng nhận Gemini đang khỏe.
 - Kiểm tra độc lập Azure: SourceMatchesCommit/ConfigUnchanged/StartupLoadsBridgeEnv/BackupExists đều true, PHP task Running, đủ sáu bảng và dispatch một dòng, DEPLOYMENT_OK. Trang chủ HTTPS 200, API admin khách 401; trang admin khách chỉ trả redirect về trang chủ. Chưa tự bấm UI bằng phiên admin production/local vì công cụ browser thiếu token; cần chủ dự án refresh và kiểm tra kết nối/check-in/out. Không stress-test hoặc bật AI tự trả lời khách.
 - Backup đợt Vynx: C:/Sites/VynxCloud-secrets/meow-integration-20261013-17cee88b/. Log/test/helper riêng: C:/Users/PC/.codex/private/vynx-meow-deploy-20261013/. Rollback giữ các bảng/bộ nhớ, tắt AI trước; không xóa dữ liệu để hoàn tác source.
+
+## 2026-10-13 18:53 (Asia/Saigon): Ca trực Check-in/Check-out và AI trong khung hỗ trợ
+
+- Xác nhận cuối: support HTTP regression sau tích hợp ca trực đạt 65/65, gồm guest/account ownership, CSRF, tiếp tục/đóng/xóa, thông báo, reply/end race qua kết nối độc lập. Fixture đã dọn DB và filesystem; không còn tiến trình test cần giữ. Toàn bộ phần triển khai/test local đã hoàn tất; production vẫn chưa triển khai.
+
+- Theo chủ dự án: dùng chung khung hỗ trợ, trạng thái vào/ra ca toàn shop. Đã thêm nút Check-in/Check-out trong trang Meow admin; nếu còn người trực thì dùng nhân viên, không còn ai trực thì AI khi cấu hình hỗ trợ được bật. Trạng thái và log ca lưu server, không phụ thuộc tab. Chỉ admin hợp lệ có quyền này; chưa cấp role nhân viên mới, chưa lịch giờ hành chính tự động.
+- Khách vẫn gửi vào ticket/reply/notification cũ; bổ sung `ai_reply` xác thực cùng visit/session/guest token/CSRF. Job có namespace ngẫu nhiên, giới hạn 30 lượt/phút toàn shop, không tự retry. AI được ghi rõ tên Meow-AI. Lỗi bot giữ tin khách để đội ngũ xử lý. Check-in trong khi bot chờ, tin mới, ticket đóng hoặc end/delete đều chặn câu trả lời cũ; không tái tạo ticket đã xóa.
+- Meow local bổ sung `vynx_support_v1`: role staff cố định, không history SQLite/memory chung/executor, xóa cache model tạm sau lượt. Vynx gửi tối đa 12 tin gần nhất từ đúng ticket, không tự gửi thông tin liên hệ/account/đơn/ví. User tự nhập thông tin nhạy cảm vẫn cần chính sách quyền riêng tư trước production.
+- Kết quả đã hoàn tất: Meow 15/15 unit/policy/mock Hono API; bundle chat build pass; PHP unit 19/19; admin HTTP/Playwright 27/27 (8 viewport/theme, check-in/out, rename Enter, reload, archive, tắt bot, XSS); support AI HTTP/Playwright 22/22 (desktop/mobile, ca trực nhiều người, ownership, CSRF, lỗi bot, race check-in/end). JS widget regression 19/19; forum/menu và console route pass; PHP syntax/diff-check pass. Bộ support HTTP cũ 65/65 đã pass trước ca trực, đang chạy xác nhận cuối sau ca trực, không gộp thành kết quả cuối ở mốc này.
+- Hai migration chỉ chạy trong database tạm, kiểm tra chạy lặp; DB/thư mục fixture đã dọn sau từng lượt. Tài liệu `notes/MEOW_AI_INTEGRATION.md` ghi rõ contract, cấu hình server, phạm vi và rollback. Chưa commit/push/deploy đợt này, chưa HTTPS/allowlist Vynx→AWS, chưa test model thật hoặc data/executor production. Không sửa ZALO, config.php/env, tiền/tài khoản/dữ liệu production hay thay đổi có sẵn của task khác.
+
+## 2026-10-13 18:28 (Asia/Saigon): Meow-AI admin integration, chỉ local
+
+- Đã thêm trang `/cpanel/meow-ai`, API PHP `/model/admin/meow-ai`, menu theo layout/theme/notification Vynx, không iframe hay đổi session sang JWT. Bật/tắt, timeout, giới hạn tin, fast mode, kiểm tra kết nối, tạo/đổi tên Enter/lưu trữ và đọc hội thoại theo tài khoản.
+- Migration riêng tạo hai bảng hội thoại/tin nhắn; không auto-migrate, không chạy SQL trên database ứng dụng thật. Backend áp quyền admin/banned, CSRF, ownership, rate limit, khóa lượt gửi, timeout và kiểm tra JSON. Không expose key, URL nội bộ, cookie bot hoặc context tài khoản; AI render bằng textContent.
+- Đã bổ sung chế độ `vynx_admin_v1` ở Meow local: chỉ history theo session, bỏ bộ nhớ dùng chung và LittleCloud executor. Vynx yêu cầu capability trước chat, chỉ nhận HTTPS public hoặc HTTP loopback test, giữ xác minh TLS, không redirect/retry tự động.
+- Kiểm thử đã có: 19/19 unit PHP, 8/8 unit auth/policy Meow, build bundle bot thành công, regression support chat 65/65, admin forum/menu pass. HTTP/UI đang chạy lượt xác nhận cuối sau khi sửa fixture rate-window và đồng bộ chờ refresh danh sách khi lưu trữ; chưa tuyên bố lượt cuối hoàn tất ở mốc này.
+- Tài liệu phạm vi/contract/cấu hình/migration/rollback: `notes/MEOW_AI_INTEGRATION.md`. Chưa có context nghiệp vụ/live data, executor Vynx hay chat AI khách. Chờ chủ dự án chọn tab AI riêng hoặc khung hỗ trợ chung. Chưa commit/push thay đổi đợt này, chưa deploy AWS/Azure, chưa thiết lập HTTPS Meow/allowlist Vynx hoặc kiểm thử provider thật. Các thay đổi bản đồ và tài liệu RAM có sẵn được giữ nguyên.
+
+## 2026-10-13: Main truy cập trực tiếp VPS, có đường quản trị Azure dự phòng
+
+- Ảnh người dùng xác nhận không có dịch vụ Spooler/WSearch; không có gì để tắt ở hai mục này. Chưa dừng dịch vụ hoặc thay cấu hình RAM/MySQL.
+- SSH lần đầu kết nối TCP/trao đổi khóa và xác nhận host key đúng nhưng bị reset trước xác thực. Azure CLI cũ lỗi giải mã token; tạo phiên đăng nhập riêng ngoài source tại C:/Users/PC/.codex/private/vynx-azure-admin, người dùng tự xác nhận đăng nhập Microsoft. Không xóa cache cũ, không đưa token/mật khẩu/mã đăng nhập vào Git.
+- Azure API xác nhận đúng digital-shop-server trong DIGITAL-SHOP-RG. Hai lệnh Run Command chỉ đọc trạng thái/log/config SSH và tài khoản. sshd chạy Automatic dưới LocalSystem; azureuser được bật. OpenSSH/Admin ghi lỗi get_user_token và ga_init cho azureuser; chưa xác định nguyên nhân gốc, không kết luận do RAM hoặc firewall.
+- Thử SSH sau đó thành công: whoami trả digital-shop-se\\azureuser; lượt lệnh tiếp theo xác nhận hostname digital-shop-se, thư mục C:/Sites/VynxCloud tồn tại, sshd Running và RAM khả dụng 94.704 KiB trên tổng 1.047.428 KiB. Không coi hai lượt thành công là chứng minh SSH đã ổn định lâu dài.
+- Main có thể chạy lệnh trực tiếp qua SSH khi kết nối hoạt động, hoặc qua Azure Run Command với phiên được người dùng cấp quyền. Không sửa config/key/user/firewall, không restart sshd/VPS/web/database, không chạy SQL/migration/deploy trong lượt này. Các thay đổi và file bản đồ preview có sẵn được giữ nguyên; chưa commit tài liệu lượt này.
+
+## 2026-10-13 17:46 (Asia/Saigon): Kiểm tra RAM production, chưa sửa cấu hình hoặc resize
+
+- Ảnh admin người dùng gửi xác nhận mục thống kê đã render số thật trên production: Windows, CPU 1%, 1 nhân/2 luồng, RAM 922,5/1.022,9 MB (90,2%), 78 tiến trình và uptime. Đây là xác nhận bằng ảnh của người dùng, không phải agent tự thao tác các control trong phiên admin.
+- Người dùng chạy inspect-ram.ps1 qua RDP; report lúc 17:43 đã ghi về máy local và được đọc trực tiếp. Windows Server 2022 Datacenter Azure Edition nhìn thấy 1.022,88 MB RAM, ba mẫu còn 66–73,18 MB, dùng 92,85–93,55%. Bộ nhớ cam kết khoảng 2.451–2.455 MB; pagefile đang dùng 941 MB, peak 1.859 MB; một mẫu có PagesOutputPerSecond=9173. Chỉ khoảng 7 giây mẫu, không kết luận paging liên tục/leak hay dùng kết quả này để giải thích chắc chắn lỗi SSH.
+- PHP khoảng 9,08 MB working set; Caddy tổng 31,94 MB. MySQL 11,45 MB working set nhưng 460,78 MB private committed; không nhầm bộ nhớ cam kết với RAM vật lý. Defender 118,23 MB working set; script chẩn đoán tự dùng 72,74 MB trong lúc đo và đã kết thúc. Dữ liệu phù hợp với thiếu dư địa RAM cho máy Windows 1 GB, chưa chứng minh PHP leak. Không tắt Defender/agent, kill tiến trình, restart, sửa SQL/config hoặc resize.
+- Script chẩn đoán riêng ngoài Git kiểm tra 3 mẫu OS/counters, working set/private commit, nhóm web/console và pagefile, không đọc command line/secret; PowerShell parse/guard biến readonly đạt. Report riêng: C:/Users/PC/.codex/private/vynx-server-metrics/server-ram-report.json. Tổng hợp tiếng Việt tại notes/KIEM_TRA_RAM_VPS.md và cập nhật bằng chứng ảnh trong notes/THONG_KE_MAY_CHU.md.
+- Hướng tiếp theo cần người dùng chọn: giữ gói và kiểm tra cấu hình database thực tế để tối ưu có giới hạn, hoặc cân nhắc nâng RAM sau khi kiểm tra giá/quota/downtime. Chưa thực hiện thay đổi nào, không áp cấu hình mẫu lên database đang có người dùng. Các file bản đồ preview vẫn giữ nguyên.
 
 ## 2026-10-13 17:35 (Asia/Saigon): Thống kê máy chủ đã deploy qua RDP, checksum và HTTPS đạt
 
@@ -378,3 +459,40 @@
 - Added independent marker motion without changing layout: one-time pulse rings when markers appear, subtle status-light blinking, active marker highlight and active connector brightness animation.
 - Kept the section as real UI/SVG overlays rather than a flattened image. The reference image was used only for composition/color direction; no third-party map artwork or data-center branding was copied into the preview.
 - Verification: `node --check frontend/public/assets/js/infrastructure-map-preview.js` passed; edited map/marker SVG files parse as XML; browser preview at `http://localhost/vynx_v1.1.0/infrastructure-map-preview.html?v=recolor-animation-20261010a` shows 4 markers, 4 status signals, 4 connectors, active connector in Vynx pink, visible marker/signal animation and no horizontal overflow at the checked desktop viewport. No landing integration, backend change, deploy or commit was performed.
+## 2026-10-13 22:54 (Asia/Saigon): Profile Gate And Public Profile
+
+- Added profile-completion rules for checkout: VPS, Hosting and Cronjob purchases now require full name, email, phone, CCCD, contact address and permanent address before payment can continue.
+- Added `address`, `permanent_address` and `profile_visibility` to the user schema, runtime schema guard and migration SQL so existing local databases can self-update when the app starts.
+- Updated registration and account profile forms to collect/save the new address fields and let users switch their public profile between public/private.
+- Added `/user/{id}` and `/profile/{id}` public profile routes with a safe public view that hides email, phone, CCCD, address, balance and order history.
+- Linked forum authors, comments, online users, forum chat messages and ticket reply sender names to the public profile when a real user id is available. PHP lint passed for edited PHP files and `node --check` passed for `forum.js`.
+
+## 2026-10-13 23:08 (Asia/Saigon): Minimal Public Profile UI
+
+- Simplified the public profile stylesheet to match a cleaner console-style profile card: white surface, light border, smaller avatar, tighter badges and compact stat cards.
+- Removed colorful radial gradients, glow blobs, heavy shadows and oversized hero typography from the public profile page. Existing public/private behavior and hidden sensitive fields are unchanged.
+- Verification: `C:\xampp\php\php.exe -l frontend\pages\public-profile.php` passed.
+## 2026-10-13 23:17 (Asia/Saigon): Own Profile Routing
+
+- Added a shared profile URL helper so links to the current logged-in user open `/customer/profile`, while links to other users keep opening the public profile page.
+- Updated forum posts, comments, online users, forum chat messages, customer ticket replies, admin ticket replies and realtime JS-rendered messages to use the same own-profile/public-profile routing behavior.
+- Added a guard on the public profile page so opening `/user/{own_id}` or `/profile/{own_id}` redirects to the private account profile. Other users still see only the safe public profile view.
+- Verification: PHP lint passed for the edited profile/forum/ticket files, and `node --check frontend\public\assets\js\forum.js` passed.
+
+## 2026-10-13 23:25 (Asia/Saigon): Visible Public Profile Toggle
+
+- Moved the public/private profile control into the visible "Thông tin cơ bản" card on the account profile page, next to the "Hồ sơ công khai" row.
+- Kept the existing update endpoint and save button behavior: changing the dropdown is saved through the current "Lưu thay đổi" profile form.
+- Added compact responsive styling so the control stacks cleanly on mobile. PHP lint passed for `frontend\pages\account\index.php`.
+
+## 2026-10-13 23:34 (Asia/Saigon): Avatar Frame Alignment
+
+- Standardized framed avatar rendering across public profile, forum, online user list, realtime forum comments and support/admin ticket chat.
+- Added `has-avatar-frame` markers where a frame exists, then prevented those avatars from being clipped into an extra circle or overlaid with offset frame sizing. The avatar and APNG/PNG frame now share the same visual canvas, closer to the private profile editor preview.
+- Verification: PHP lint passed for edited public profile/forum/ticket views, and `node --check frontend\public\assets\js\forum.js` passed.
+
+## 2026-10-13 23:41 (Asia/Saigon): Public Profile Dark Mode
+
+- Updated the public profile stylesheet to use the shared Vynx theme tokens for background, card, text, border, muted text and primary accent colors.
+- Removed fixed light-only surfaces from the public profile page so dark mode no longer shows a large white content block above a dark empty area. The page now fills the available console height with the active theme background.
+- Verification: `C:\xampp\php\php.exe -l frontend\pages\public-profile.php` passed.

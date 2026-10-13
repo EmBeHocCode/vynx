@@ -15,7 +15,11 @@ $email = Anti_xss($_POST['email']);
 $name = trim(Anti_xss($_POST['name'] ?? ''));
 $phone = normalize_phone_number(Anti_xss($_POST['phone'] ?? ''));
 $cccd = preg_replace('/\D+/', '', Anti_xss($_POST['cccd'] ?? ''));
+$address = trim(Anti_xss($_POST['address'] ?? ''));
+$permanentAddress = trim(Anti_xss($_POST['permanent_address'] ?? ''));
 $nameLength = function_exists('mb_strlen') ? mb_strlen($name, 'UTF-8') : strlen($name);
+$addressLength = function_exists('mb_strlen') ? mb_strlen($address, 'UTF-8') : strlen($address);
+$permanentAddressLength = function_exists('mb_strlen') ? mb_strlen($permanentAddress, 'UTF-8') : strlen($permanentAddress);
 $acceptPolicies = isset($_POST['accept_policies']) ? (string)$_POST['accept_policies'] : '';
 $Cuser = "/^[A-Za-z0-9_.]{3,32}$/";
 $ipRegister = myip();
@@ -58,6 +62,10 @@ if ($acceptPolicies !== '1') {
     echo JsonMsg('error', 'CCCD phải gồm 12 chữ số');
 } elseif ($db->num_rows_safe("SELECT * FROM `users` WHERE `cccd` = ?", [$cccd]) > 0) {
     echo JsonMsg('error', 'CCCD này đã tồn tại trên hệ thống');
+} elseif ($address === '' || $addressLength < 5 || $addressLength > 255) {
+    echo JsonMsg('error', 'Vui lòng nhập địa chỉ liên hệ hợp lệ');
+} elseif ($permanentAddress === '' || $permanentAddressLength < 5 || $permanentAddressLength > 255) {
+    echo JsonMsg('error', 'Vui lòng nhập địa chỉ thường trú hợp lệ');
 } elseif (empty($username)) {
     echo JsonMsg('error', 'Vui lòng điền tên đăng nhập');
 } elseif (!preg_match($Cuser, $username)) {
@@ -86,6 +94,9 @@ if ($acceptPolicies !== '1') {
         'email' => $email,
         'phone' => $phone,
         'cccd' => $cccd,
+        'address' => $address,
+        'permanent_address' => $permanentAddress,
+        'profile_visibility' => 'public',
         'device'=>(string)($_SERVER['HTTP_USER_AGENT'] ?? ''),
         'ip' => myip(),
         'ref_id'        => !empty($_SESSION['ref']) ? $_SESSION['ref'] : 0,

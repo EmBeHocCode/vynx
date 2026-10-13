@@ -17,6 +17,7 @@ if (!isset($_POST["csrf_token"]) || $_POST["csrf_token"] != $_SESSION["csrf_toke
 if (!$user) {
     die(JsonMsg('error', 'Vui lòng đăng nhập để tiếp tục!'));
 }
+vynx_require_complete_profile_for_checkout($data_user);
 
 if ((string)($_POST['accept_policies'] ?? '') !== '1') {
     die(JsonMsg('error', 'Vui lòng đồng ý Chính sách dịch vụ và Chính sách thanh toán trước khi đặt hàng.'));

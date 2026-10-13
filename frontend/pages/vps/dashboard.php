@@ -83,7 +83,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
         </div>
 
         <?php if (($row['provider'] ?? 'live') === 'demo'): ?>
-        <div class="alert alert-warning mb-4" role="status">VPS mô phỏng · Không có máy chủ thật hoặc kết nối SSH.</div>
+        <div class="alert alert-warning mb-4" role="status">Dịch vụ đã khởi tạo trong hệ thống; chưa có máy chủ hoặc kết nối SSH/RDP thật.</div>
         <?php endif; ?>
 
         <?php if ($is_expired): ?>

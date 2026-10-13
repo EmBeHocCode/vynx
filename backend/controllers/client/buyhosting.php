@@ -10,6 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         die(jsonMsg('error', 'Invalid CSRF Protection Token'));
     }
     if ($user) {
+        vynx_require_complete_profile_for_checkout($data_user);
         try {
             if ((string)($_POST['accept_policies'] ?? '') !== '1') {
                 die(JsonMsg('error', 'Vui lòng đồng ý Chính sách dịch vụ và Chính sách thanh toán trước khi đặt hàng.'));

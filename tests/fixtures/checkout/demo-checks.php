@@ -29,7 +29,7 @@ $result = fixture_json($clients[1], $url . '/model/renew/vps', $renew);
 fixture_check('Gia hạn demo giữ công thức hiện tại: 93.000đ gồm gói và tài nguyên thêm', $result['status'] === 'success' && fixture_row($admin, 'SELECT money FROM users WHERE id=1')['money'] == 808000);
 $history = fixture_request($clients[1], $url . '/customer/history/vps');
 $dashboard = fixture_request($clients[1], $url . '/customer/history/vps/dashboard/' . $vps['id']);
-fixture_check('Lịch sử và dashboard ghi rõ mô phỏng, không có máy chủ thật', str_contains($history, 'VPS mô phỏng') && str_contains($dashboard, 'Không có máy chủ thật') && !str_contains($history . $dashboard, '<b>Warning</b>') && !str_contains($history . $dashboard, 'Fatal error:'));
+fixture_check('Lịch sử và dashboard ghi rõ chưa có kết nối remote thật', str_contains($history, 'Chưa cấp kết nối SSH/RDP thật') && str_contains($dashboard, 'chưa có máy chủ hoặc kết nối SSH/RDP thật') && !str_contains($history . $dashboard, '<b>Warning</b>') && !str_contains($history . $dashboard, 'Fatal error:'));
 $admin->query("UPDATE options SET value='live' WHERE `key`='vps_provider_mode'");
 $renew['idempotency_key'] = 'demo-renew-after-mode-switch';
 $result = fixture_json($clients[1], $url . '/model/renew/vps', $renew);
@@ -62,4 +62,5 @@ $result = fixture_json($clients[8], $url . '/model/admin/action/vps', array_repl
 fixture_check('Admin mở khóa demo hoạt động', $result['status'] === 'success' && fixture_row($admin, 'SELECT state FROM vps_demo_allocations')['state'] === 'running');
 $result = fixture_json($clients[8], $url . '/model/admin/action/vps', array_replace($adminAction, ['action' => 'delete']));
 fixture_check('Admin hủy demo vẫn giữ dịch vụ và hóa đơn, không xóa lịch sử', $result['status'] === 'success' && fixture_row($admin, 'SELECT status FROM tbl_cloudvps WHERE user_id=1')['status'] === 'terminated' && fixture_row($admin, 'SELECT COUNT(*) AS n FROM tbl_invoices WHERE user_id=1')['n'] == 4);
+require __DIR__ . '/local-catalog-checks.php';
 require __DIR__ . '/reconciliation-checks.php';

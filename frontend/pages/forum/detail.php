@@ -10,11 +10,11 @@ $post = $forumData['post'];
                 <article class="forum-detail-card">
                     <header class="forum-detail-header">
                         <div class="forum-detail-author">
-                            <span class="forum-avatar">
+                            <a class="forum-avatar forum-profile-link<?= $post['frame_url'] !== '' ? ' has-avatar-frame' : '' ?>" href="<?= htmlspecialchars(vynx_profile_url_for_viewer($post['user_id'], $forumData['current_user']['id']), ENT_QUOTES, 'UTF-8') ?>" aria-label="Xem hồ sơ <?= htmlspecialchars($post['author_display'], ENT_QUOTES, 'UTF-8') ?>">
                                 <img src="<?= htmlspecialchars($post['avatar_url'], ENT_QUOTES, 'UTF-8') ?>" alt="">
                                 <?php if ($post['frame_url'] !== '') : ?><img class="forum-avatar-frame" src="<?= htmlspecialchars($post['frame_url'], ENT_QUOTES, 'UTF-8') ?>" alt="" aria-hidden="true"><?php endif; ?>
-                            </span>
-                            <div><strong><?= htmlspecialchars($post['author_display'], ENT_QUOTES, 'UTF-8') ?></strong><span><?= htmlspecialchars($post['time_label'], ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars($post['category_name'], ENT_QUOTES, 'UTF-8') ?></span></div>
+                            </a>
+                            <div><a class="forum-profile-link" href="<?= htmlspecialchars(vynx_profile_url_for_viewer($post['user_id'], $forumData['current_user']['id']), ENT_QUOTES, 'UTF-8') ?>"><strong><?= htmlspecialchars($post['author_display'], ENT_QUOTES, 'UTF-8') ?></strong></a><span><?= htmlspecialchars($post['time_label'], ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars($post['category_name'], ENT_QUOTES, 'UTF-8') ?></span></div>
                         </div>
                         <div class="forum-detail-labels">
                             <?php if ((int)$post['is_pinned'] === 1) : ?><span class="forum-pinned-label"><i class="ri-pushpin-2-line"></i> Đã ghim</span><?php endif; ?>
@@ -46,7 +46,7 @@ $post = $forumData['post'];
                 <section class="forum-comments" id="comments">
                     <div class="forum-comments-heading"><div><span class="forum-kicker">Thảo luận</span><h2 data-forum-comment-count><?= (int)$post['comment_count'] ?> bình luận</h2></div></div>
                     <form class="forum-comment-form" data-forum-comment-form>
-                        <span class="forum-avatar forum-avatar-sm">
+                        <span class="forum-avatar forum-avatar-sm<?= $forumData['current_user']['frame_url'] !== '' ? ' has-avatar-frame' : '' ?>">
                             <img src="<?= htmlspecialchars($forumData['current_user']['avatar_url'], ENT_QUOTES, 'UTF-8') ?>" alt="">
                             <?php if ($forumData['current_user']['frame_url'] !== '') : ?><img class="forum-avatar-frame" src="<?= htmlspecialchars($forumData['current_user']['frame_url'], ENT_QUOTES, 'UTF-8') ?>" alt="" aria-hidden="true"><?php endif; ?>
                         </span>

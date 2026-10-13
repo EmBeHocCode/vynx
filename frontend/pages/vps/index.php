@@ -461,6 +461,13 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                             </div>
                             
                             <div class="border-t border-slate-100 pt-4 mb-4">
+                                <label for="vpsCoupon" class="block text-sm font-semibold text-slate-700 mb-2">Mã giảm giá</label>
+                                <div class="flex gap-2 mb-2">
+                                    <input id="vpsCoupon" type="text" maxlength="64" class="form-control" autocomplete="off">
+                                    <button id="applyVpsCouponButton" type="button" class="btn btn-outline-primary" style="flex-shrink:0" onclick="applyVpsCoupon()"><i class="ri-price-tag-3-line" aria-hidden="true"></i> Áp dụng</button>
+                                </div>
+                                <p id="vpsCouponStatus" class="text-sm mb-3" role="status" aria-live="polite"></p>
+                                <div id="vpsDiscountRow" class="flex justify-between text-sm mb-2 hidden"><span>Giảm giá:</span><span id="vpsDiscountAmount"></span></div>
                                 <div class="flex justify-between align-items-center mb-3">
                                     <span class="text-base font-bold text-slate-800">Tổng cộng:</span>
                                     <span class="text-xl font-extrabold text-red-600" id="summarySubtotal">
@@ -476,7 +483,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                             <?php if ($vpsApi->isDemo()): ?>
                             <label for="acceptDemo" class="flex items-start gap-2.5 mb-4 text-sm leading-5 cursor-pointer">
                                 <input type="checkbox" id="acceptDemo" class="mt-0.5 shrink-0">
-                                <span>Tôi xác nhận mua VPS mô phỏng, không có máy chủ thật. Thanh toán vẫn trừ số dư ví.</span>
+                                <span>Dịch vụ hiện được khởi tạo trong hệ thống, chưa cấp kết nối SSH/RDP thật. Tôi đồng ý thanh toán bằng số dư ví.</span>
                             </label>
                             <?php endif; ?>
                              
@@ -506,6 +513,40 @@ let addonCpuPrice = <?= $db->site('vps_addon_cpu_price') ?: 30000 ?>;
 let addonRamPrice = <?= $db->site('vps_addon_ram_price') ?: 20000 ?>;
 let addonDiskPrice = <?= $db->site('vps_addon_disk_price') ?: 10000 ?>;
 let pendingVpsOrderKey = null;
+let appliedVpsCoupon = null;
+let vpsCouponRevision = 0;
+
+function resetVpsCoupon() {
+    vpsCouponRevision++;
+    appliedVpsCoupon = null;
+    $('#vpsDiscountRow').addClass('hidden');
+    $('#vpsCouponStatus').text('');
+}
+
+async function applyVpsCoupon() {
+    resetVpsCoupon();
+    totalPayment();
+    const revision = vpsCouponRevision;
+    const button = document.getElementById('applyVpsCouponButton');
+    const code = $('#vpsCoupon').val().trim();
+    if (!code) return;
+    button.disabled = true;
+    $('#vpsCouponStatus').text('Đang kiểm tra mã…');
+    try {
+        const result = await $.ajax({url:'/model/order/vps',method:'POST',dataType:'JSON',timeout:15000,data:{
+            action:'quote',csrf_token:csrf_token,package_id:<?= $package_id ?>,
+            os_id:$('#os_id').val(),billing_cycle:selectedMonths,accept_policies:1,
+            cpu:$('#cpu').val(),ram:$('#ram').val(),disk:$('#disk').val(),coupon:code
+        }});
+        if (revision !== vpsCouponRevision) return;
+        if (result.status !== 'success') throw new Error(result.msg || 'Không áp dụng được mã.');
+        appliedVpsCoupon = result.quote;
+        $('#vpsCouponStatus').text('Đã áp dụng mã ' + result.quote.code);
+        totalPayment();
+    } catch (error) {
+        if (revision === vpsCouponRevision) $('#vpsCouponStatus').text(error.message || 'Chưa kiểm tra được mã. Vui lòng thử lại.');
+    } finally { button.disabled = false; }
+}
 
 function makeOperationKey(prefix) {
     const randomPart = window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2);
@@ -519,6 +560,7 @@ $(document).ready(function () {
         $(this).addClass('active-select');
         selectedMonths = parseInt($(this).data('month'));
         currentPrice = parseFloat($(this).data('price'));
+        resetVpsCoupon();
         const cycleText = $(this).data('cycle');
         updateSummary(cycleText);
     });
@@ -553,6 +595,7 @@ $(document).ready(function () {
         const input = $('#' + targetId);
         let val = parseInt(input.val()) || 0;
         input.val(val + 1);
+        resetVpsCoupon();
         totalPayment();
     });
 
@@ -562,9 +605,13 @@ $(document).ready(function () {
         let val = parseInt(input.val()) || 0;
         if (val > 0) {
             input.val(val - 1);
+            resetVpsCoupon();
             totalPayment();
         }
     });
+
+    $('#vpsCoupon').on('input', function () { resetVpsCoupon(); totalPayment(); });
+    $('#cpu,#ram,#disk').on('input change', function () { resetVpsCoupon(); totalPayment(); });
 
     // Trigger default selections
     const firstCycle = $('.payment-cycle').first();
@@ -601,7 +648,11 @@ function totalPayment() {
     const totalCost = currentPrice + addonTotal;
     
     // Update total display
-    $('#summarySubtotal').text(formatter.format(totalCost) + ' VNĐ');
+    $('#summarySubtotal').text(formatter.format(appliedVpsCoupon ? appliedVpsCoupon.total : Math.ceil(totalCost)) + ' VNĐ');
+    if (appliedVpsCoupon) {
+        $('#vpsDiscountRow').removeClass('hidden');
+        $('#vpsDiscountAmount').text('-' + formatter.format(appliedVpsCoupon.discount) + ' VNĐ');
+    }
     
     // Update summary badge on the expander header
     if (cpuVal > 0 || ramVal > 0 || diskVal > 0) {
@@ -625,6 +676,10 @@ function updateSummary(cycleText = '1 Tháng') {
 }
 
 function confirmAction(id) {
+    if ($('#vpsCoupon').val().trim() && !appliedVpsCoupon) {
+        showMessage('Vui lòng áp dụng mã giảm giá hoặc xóa mã trước khi thanh toán.', 'warning');
+        return;
+    }
     const os_id = document.getElementById('os_id').value;
     if (!os_id) {
         showMessage('Vui lòng chọn hệ điều hành!', 'error');
@@ -638,7 +693,7 @@ function confirmAction(id) {
     }
     const demoCheckbox = document.getElementById('acceptDemo');
     if (demoCheckbox && !demoCheckbox.checked) {
-        showMessage('Vui lòng xác nhận đây là VPS mô phỏng và thanh toán vẫn trừ số dư ví.', 'warning');
+        showMessage('Vui lòng xác nhận dịch vụ chưa có kết nối SSH/RDP thật trước khi thanh toán.', 'warning');
         demoCheckbox.focus();
         return;
     }
@@ -666,8 +721,8 @@ const createOrder = async (package_id, os_id) => {
 
     Swal.fire({
         icon: "info",
-        title: "Đang khởi tạo VPS!",
-        html: "Quá trình này có thể mất tới 1-3 phút. Vui lòng không đóng trang!",
+        title: <?= json_encode($db->site('vps_order_manual_approval')==='1'?'Đang gửi đơn VPS':'Đang khởi tạo dịch vụ',JSON_UNESCAPED_UNICODE|JSON_HEX_TAG) ?>,
+        text: "Đang xử lý yêu cầu. Vui lòng không gửi lại thanh toán.",
         timerProgressBar: true,
         allowOutsideClick: false,
         allowEscapeKey: false,
@@ -693,6 +748,8 @@ const createOrder = async (package_id, os_id) => {
             disk: parseInt($('#disk').val()) || 0,
             accept_policies: $('#acceptPolicies').is(':checked') ? 1 : 0,
             accept_demo: $('#acceptDemo').is(':checked') ? 1 : 0,
+            coupon: appliedVpsCoupon ? appliedVpsCoupon.code : '',
+            expected_total: appliedVpsCoupon ? String(appliedVpsCoupon.total) : '',
             idempotency_key: pendingVpsOrderKey
         },
         success: function(result) {
@@ -700,7 +757,7 @@ const createOrder = async (package_id, os_id) => {
             if (result.status === 'success') {
                 Swal.fire({
                     icon: 'success',
-                    title: 'Đăng ký VPS thành công!',
+                    title: result.fulfillment_status === 'pending' ? 'Đơn đang chờ duyệt' : 'Đăng ký VPS thành công!',
                     text: result.msg,
                     allowOutsideClick: true,
                     confirmButtonText: 'Xem lịch sử'

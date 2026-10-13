@@ -88,6 +88,8 @@ $rules = [
     '#^home$#' => 'frontend/pages/home/index.php',
     '#^forum$#' => 'backend/controllers/forum/index.php',
     '#^forum/post/([0-9]+)$#' => 'backend/controllers/forum/detail.php?id=$1',
+    '#^user/([0-9]+)$#' => 'frontend/pages/public-profile.php?id=$1',
+    '#^profile/([0-9]+)$#' => 'frontend/pages/public-profile.php?id=$1',
     '#^login/google$#' => 'backend/controllers/client/google.php',
     '#^login$#' => 'frontend/pages/auth/login.php',
     '#^forgot-password$#' => 'frontend/pages/auth/forgot-password.php',

@@ -35,6 +35,12 @@ if ($ip) {
 
 $list = $db->get_list("SELECT * FROM `tbl_cloudvps` WHERE $where ORDER BY `id` DESC LIMIT $from, $limit");
 $total = $db->num_rows("SELECT id FROM `tbl_cloudvps` WHERE $where");
+$queuedOrders=[];
+if ($db->get_row_safe("SHOW TABLES LIKE 'vps_order_queue'")) {
+    $queuedOrders=$db->get_list_safe("SELECT c.invoice_id,c.amount,q.status,q.created_at FROM vps_order_queue q
+        JOIN vps_checkout c ON c.operation_key=q.operation_key WHERE c.user_id=? AND q.status IN ('pending','dispatching','review')
+        AND c.status NOT IN ('paid','refunded') ORDER BY q.created_at DESC LIMIT 20",[(int)$data_user['id']]);
+}
 
 // Lấy danh sách tên OS và Package để hiển thị cho đẹp
 $vpsApi = new TdhostAPI();
@@ -59,6 +65,17 @@ if (isset($pkg_data['error']) && $pkg_data['error'] == 0 && isset($pkg_data['dat
 <body data-pc-preset="preset-1" data-pc-sidebar-theme="dark" data-pc-sidebar-caption="true" data-pc-direction="ltr" data-pc-theme="dark">
 <div class="pc-container">
     <div class="pc-content vynx-page service-history-page vps-history-page">
+        <?php if ($queuedOrders): ?>
+        <section class="mb-4" aria-labelledby="pending-vps-title">
+            <h2 id="pending-vps-title" class="fs-18">Đơn đang chờ cấp phát</h2>
+            <div class="table-responsive"><table class="table"><thead><tr><th>Hóa đơn</th><th>Tiền đang giữ</th><th>Ngày tạo</th><th>Trạng thái</th></tr></thead><tbody>
+            <?php foreach ($queuedOrders as $queued): ?>
+                <tr><td>#<?= (int)$queued['invoice_id'] ?></td><td><?= number_format((float)$queued['amount'],0,',','.') ?>đ</td><td><?= htmlspecialchars($queued['created_at'],ENT_QUOTES,'UTF-8') ?></td>
+                    <td><?= $queued['status']==='pending'?'Chờ duyệt cấp phát':($queued['status']==='dispatching'?'Đang cấp phát':'Cần đối soát; không thanh toán lại') ?></td></tr>
+            <?php endforeach; ?>
+            </tbody></table></div>
+        </section>
+        <?php endif; ?>
 
         <style>
             .history-card {
@@ -224,7 +241,7 @@ if (isset($pkg_data['error']) && $pkg_data['error'] == 0 && isset($pkg_data['dat
                                             <div class="d-flex align-items-center">
                                                 <div class="service-icon-box"><i class="bx bx-cloud"></i></div>
                                                 <div class="fw-bold text-dark"><?= htmlspecialchars($pkg_name) ?></div>
-                                                <?php if (($vps['provider'] ?? 'live') === 'demo'): ?><small class="text-warning ms-2">VPS mô phỏng · Không có máy chủ thật</small><?php endif; ?>
+                                                <?php if (($vps['provider'] ?? 'live') === 'demo'): ?><small class="text-warning ms-2">Chưa cấp kết nối SSH/RDP thật</small><?php endif; ?>
                                             </div>
                                         </td>
                                         <td><div class="badge bg-light text-dark border"><i class="bx bx-layer me-1"></i><?= htmlspecialchars($os_name) ?></div></td>

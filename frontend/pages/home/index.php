@@ -166,7 +166,6 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                 </div>
                                 <div class="plan-info">
                                     <div class="vps-name"><?= htmlspecialchars(strtoupper($vps['name'])) ?></div>
-                                    <?php if (($vps['provider'] ?? 'live') === 'demo'): ?><small class="text-warning">VPS mô phỏng · Thanh toán bằng số dư ví</small><?php endif; ?>
                                     <div class="vps-price"><?= format_cash($price_sell) ?> <span class="vps-price-period">VNĐ/tháng</span></div>
                                 </div>
                             </div>

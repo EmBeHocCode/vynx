@@ -356,6 +356,12 @@
     border-radius: 50%;
 }
 
+.forum-avatar.has-avatar-frame > img:first-child {
+    border: 0;
+    border-radius: 0;
+    object-fit: contain;
+}
+
 .forum-avatar-frame {
     position: absolute;
     z-index: 2;
@@ -364,6 +370,12 @@
     height: 126%;
     object-fit: contain;
     pointer-events: none;
+}
+
+.forum-avatar.has-avatar-frame .forum-avatar-frame {
+    inset: 0;
+    width: 100%;
+    height: 100%;
 }
 
 .forum-presence-dot {

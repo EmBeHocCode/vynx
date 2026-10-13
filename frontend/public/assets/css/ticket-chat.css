@@ -131,6 +131,29 @@
     background: var(--card) !important;
 }
 
+.ticket-detail-page .ticket-avatar.has-avatar-frame,
+.admin-ticket-detail-page .ticket-avatar.has-avatar-frame,
+.admin-ticket-detail-page .ticket-profile-avatar.has-avatar-frame {
+    border-color: transparent !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.ticket-detail-page .ticket-avatar.has-avatar-frame > img:not(.ticket-avatar-frame),
+.admin-ticket-detail-page .ticket-avatar.has-avatar-frame > img:not(.ticket-avatar-frame),
+.admin-ticket-detail-page .ticket-profile-avatar.has-avatar-frame > img:not(.ticket-avatar-frame) {
+    border-radius: 0 !important;
+    object-fit: contain !important;
+}
+
+.ticket-detail-page .ticket-avatar.has-avatar-frame .ticket-avatar-frame,
+.admin-ticket-detail-page .ticket-avatar.has-avatar-frame .ticket-avatar-frame,
+.admin-ticket-detail-page .ticket-profile-avatar.has-avatar-frame .ticket-avatar-frame {
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+}
+
 .ticket-detail-page .ticket-reply-footer,
 .admin-ticket-detail-page .ticket-reply-footer,
 .ticket-detail-page .ticket-closed-footer {

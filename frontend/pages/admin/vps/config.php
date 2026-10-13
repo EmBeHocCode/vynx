@@ -2,14 +2,25 @@
 $title = 'Cấu hình API VPS';
 require_once(realpath($_SERVER['DOCUMENT_ROOT']) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER['DOCUMENT_ROOT']) . '/frontend/layouts/admin/sidebar.php');
+require_once dirname(__DIR__,4) . '/backend/services/vps_order_workflow.php';
+
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['vps_settings_action'] ?? '') === 'approve') {
+    try {
+        if (($data_user['level']??'')!=='admin' || !is_string($_POST['csrf_token']??null)
+            || empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'],$_POST['csrf_token'])
+            || ($_POST['confirmed']??'')!=='1' || !is_string($_POST['operation_key']??null)) {
+            throw new VpsCheckoutException('Cần xác nhận đơn và phiên CSRF hợp lệ.');
+        }
+        $result=vynx_vps_orders_approve($db,$data_user,$_POST['operation_key']);
+        vynx_admin_feedback_redirect($result['msg'],'success');
+    } catch (Throwable $error) {
+        vynx_admin_feedback_redirect(vps_checkout_error($error),'error');
+    }
+}
 
 $vpsConfigFailed = false;
-$vpsDemoIds = [900001, 900002, 900003];
-$vpsDemoDefaults = [
-    900001 => ['name' => 'VPS Demo Basic', 'price_1_month' => '30000', 'cpu' => '1', 'ram' => '1', 'disk' => '20', 'status' => '1'],
-    900002 => ['name' => 'VPS Demo Standard', 'price_1_month' => '60000', 'cpu' => '2', 'ram' => '2', 'disk' => '40', 'status' => '1'],
-    900003 => ['name' => 'VPS Demo Plus', 'price_1_month' => '120000', 'cpu' => '4', 'ram' => '4', 'disk' => '80', 'status' => '1'],
-];
+$vpsDemoDefaults = array_column((new VynxDemoVpsAPI($db))->getCatalog(), null, 'product_id');
+$vpsDemoIds = array_keys($vpsDemoDefaults);
 
 $vpsRequireScalar = static function (array $source, string $key): string {
     if (!array_key_exists($key, $source) || !is_string($source[$key])) {
@@ -34,12 +45,30 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['vps_settings_ac
         }
 
         $settings = [];
+        foreach (['vps_external_enabled','vps_order_manual_approval','vps_order_auto_approve'] as $key) {
+            if (!array_key_exists($key,$_POST)) continue;
+            $flag=$vpsRequireScalar($_POST,$key);
+            if (!in_array($flag,['0','1'],true)) throw new InvalidArgumentException('Trạng thái bật/tắt không hợp lệ.');
+            $settings[$key]=$flag;
+        }
+        if (($settings['vps_order_manual_approval']??'0')==='1' || ($settings['vps_order_auto_approve']??'0')==='1') {
+            if (!vynx_vps_orders_ready($db)) throw new InvalidArgumentException('Cần chạy migration hàng chờ VPS trước khi bật duyệt đơn.');
+        }
+        if (($settings['vps_order_auto_approve']??'0')==='1') {
+            if (!$db->get_row_safe("SHOW TABLES LIKE 'vynx_ai_bot_accounts'")
+                || !$db->get_row_safe("SELECT u.id FROM vynx_ai_bot_accounts b JOIN users u ON u.id=b.user_id WHERE b.bot_key='meow-ai' AND u.level='ai_bot' AND u.banned=0")) {
+                throw new InvalidArgumentException('Chưa có tài khoản Meow-AI hoạt động để tự duyệt.');
+            }
+        }
         if (array_key_exists('vps_provider_mode', $_POST)) {
             $mode = $vpsRequireScalar($_POST, 'vps_provider_mode');
             if (!in_array($mode, ['live', 'demo'], true)) {
                 throw new InvalidArgumentException('Chế độ VPS không hợp lệ.');
             }
             $settings['vps_provider_mode'] = $mode;
+        }
+        if (isset($settings['vps_external_enabled'])) {
+            $settings['vps_provider_mode']=$settings['vps_external_enabled']==='1'?'live':'demo';
         }
         if (array_key_exists('vps_api_url', $_POST)) {
             $apiUrl = $vpsRequireScalar($_POST, 'vps_api_url');
@@ -70,11 +99,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['vps_settings_ac
         $plans = [];
         foreach ($vpsDemoIds as $productId) {
             $prefix = 'demo_' . $productId . '_';
+            if (!array_key_exists($prefix . 'price', $_POST)) continue;
+            $name = array_key_exists($prefix . 'name', $_POST)
+                ? $vpsRequireScalar($_POST, $prefix . 'name') : $vpsDemoDefaults[$productId]['name'];
+            if ($name === '' || mb_strlen($name, 'UTF-8') > 100) throw new InvalidArgumentException('Tên gói phải từ 1 đến 100 ký tự.');
             $plans[$productId] = [
-                'price_1_month' => $vpsRequireInteger($vpsRequireScalar($_POST, $prefix . 'price'), 0, 1000000000, 'Giá gói demo'),
-                'cpu' => $vpsRequireInteger($vpsRequireScalar($_POST, $prefix . 'cpu'), 1, 128, 'CPU gói demo'),
-                'ram' => $vpsRequireInteger($vpsRequireScalar($_POST, $prefix . 'ram'), 1, 1024, 'RAM gói demo'),
-                'disk' => $vpsRequireInteger($vpsRequireScalar($_POST, $prefix . 'disk'), 10, 16384, 'Dung lượng gói demo'),
+                'name' => $name,
+                'price_1_month' => $vpsRequireInteger($vpsRequireScalar($_POST, $prefix . 'price'), 1, 1000000000, 'Giá gói'),
+                'cpu' => $vpsRequireInteger($vpsRequireScalar($_POST, $prefix . 'cpu'), 1, 128, 'CPU gói'),
+                'ram' => $vpsRequireInteger($vpsRequireScalar($_POST, $prefix . 'ram'), 1, 1024, 'RAM gói'),
+                'disk' => $vpsRequireInteger($vpsRequireScalar($_POST, $prefix . 'disk'), 10, 16384, 'Dung lượng gói'),
                 'status' => isset($_POST[$prefix . 'status']) ? 1 : 0,
             ];
         }
@@ -99,13 +133,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['vps_settings_ac
             foreach ($plans as $productId => $plan) {
                 $existingPlan = $db->get_row_safe('SELECT `id` FROM `tbl_cloudvps_packages` WHERE `product_id` = ? LIMIT 1 FOR UPDATE', [$productId]);
                 if (!$existingPlan) {
-                    throw new RuntimeException('Chưa có gói VPS demo. Vui lòng chạy migration VPS demo trước.');
+                    throw new RuntimeException('Chưa có gói VPS. Vui lòng kiểm tra migration catalog.');
                 }
                 if (!$db->update_safe('tbl_cloudvps_packages', $plan, '`product_id` = ?', [$productId])) {
-                    $currentPlan = $db->get_row_safe('SELECT `price_1_month`, `cpu`, `ram`, `disk`, `status` FROM `tbl_cloudvps_packages` WHERE `product_id` = ? LIMIT 1', [$productId]);
+                    $currentPlan = $db->get_row_safe('SELECT `name`, `price_1_month`, `cpu`, `ram`, `disk`, `status` FROM `tbl_cloudvps_packages` WHERE `product_id` = ? LIMIT 1', [$productId]);
                     foreach ($plan as $field => $value) {
                         if (!$currentPlan || (string)$currentPlan[$field] !== (string)$value) {
-                            throw new RuntimeException('Không thể lưu gói VPS demo.');
+                            throw new RuntimeException('Không thể lưu gói VPS.');
                         }
                     }
                 }
@@ -145,7 +179,7 @@ if (!in_array($vpsMode, ['live', 'demo'], true)) {
 }
 
 $vpsStoredPlans = [];
-foreach ($db->get_list_safe('SELECT `product_id`, `name`, `price_1_month`, `cpu`, `ram`, `disk`, `status` FROM `tbl_cloudvps_packages` WHERE `product_id` IN (900001, 900002, 900003) ORDER BY `product_id`') as $row) {
+foreach ((new VynxDemoVpsAPI($db))->getCatalog() as $row) {
     $vpsStoredPlans[(int)$row['product_id']] = $row;
 }
 $vpsPlanValue = static function (int $productId, string $field) use ($vpsStoredPlans, $vpsDemoDefaults, $vpsConfigFailed): string {
@@ -155,6 +189,13 @@ $vpsPlanValue = static function (int $productId, string $field) use ($vpsStoredP
     }
     return (string)($vpsStoredPlans[$productId][$field] ?? $vpsDemoDefaults[$productId][$field]);
 };
+$vpsQueueReady=vynx_vps_orders_ready($db);
+$vpsQueuePage=max(1,(int)(is_scalar($_GET['page']??null)?$_GET['page']:1));
+$vpsQueueTotal=$vpsQueueReady?(int)($db->get_row_safe("SELECT COUNT(*) AS n FROM vps_order_queue q JOIN vps_checkout c ON c.operation_key=q.operation_key WHERE q.status IN ('pending','dispatching','review') AND c.status NOT IN ('paid','refunded')")['n']??0):0;
+$vpsQueuePage=min($vpsQueuePage,max(1,(int)ceil($vpsQueueTotal/20)));
+$vpsQueueRows=$vpsQueueReady?$db->get_list_safe("SELECT q.operation_key,q.status,q.created_at,c.invoice_id,c.amount,u.username
+    FROM vps_order_queue q JOIN vps_checkout c ON c.operation_key=q.operation_key JOIN users u ON u.id=c.user_id
+    WHERE q.status IN ('pending','dispatching','review') AND c.status NOT IN ('paid','refunded') ORDER BY q.created_at,q.operation_key LIMIT 20 OFFSET ?",[($vpsQueuePage-1)*20]):[];
 ?>
 <div class="main-content app-content">
     <div class="container-fluid">
@@ -171,12 +212,12 @@ $vpsPlanValue = static function (int $productId, string $field) use ($vpsStoredP
                 <div class="card-body">
                     <div class="row g-3">
                         <div class="col-lg-4">
-                            <label class="form-label" for="vps-provider-mode">Chế độ vận hành</label>
-                            <select id="vps-provider-mode" name="vps_provider_mode" class="form-select">
-                                <option value="live" <?= $vpsMode === 'live' ? 'selected' : '' ?>>Live — API nhà cung cấp thật</option>
-                                <option value="demo" <?= $vpsMode === 'demo' ? 'selected' : '' ?>>Demo — mô phỏng cho đồ án</option>
-                            </select>
-                            <div class="form-text">Mặc định là Live. Demo không gọi API VPS bên ngoài.</div>
+                            <input type="hidden" name="vps_external_enabled" value="0">
+                            <div class="form-check form-switch">
+                                <input id="vps-provider-mode" name="vps_external_enabled" value="1" type="checkbox" class="form-check-input" role="switch" <?= $vpsOptionValue('vps_external_enabled',$vpsMode==='live'?'1':'0')==='1'?'checked':'' ?>>
+                                <label class="form-check-label" for="vps-provider-mode">Kết nối nhà cung cấp VPS</label>
+                            </div>
+                            <div class="form-text">Tắt: khởi tạo dịch vụ nội bộ, chưa cấp SSH/RDP thật. Bật: cấp phát qua API riêng bên dưới.</div>
                         </div>
                         <div class="col-lg-8">
                             <label class="form-label" for="vps-api-url">API URL</label>
@@ -197,10 +238,27 @@ $vpsPlanValue = static function (int $productId, string $field) use ($vpsStoredP
             </div>
 
             <div class="card custom-card">
-                <div class="card-header"><div class="card-title">Gói VPS demo</div></div>
+                <div class="card-header"><div class="card-title">Xác nhận và cấp phát đơn VPS</div></div>
+                <div class="card-body">
+                    <input type="hidden" name="vps_order_manual_approval" value="0">
+                    <div class="form-check form-switch mb-3">
+                        <input id="vps-manual-approval" name="vps_order_manual_approval" type="checkbox" value="1" role="switch" class="form-check-input" <?= $vpsOptionValue('vps_order_manual_approval','0')==='1'?'checked':'' ?>>
+                        <label class="form-check-label" for="vps-manual-approval">Chờ duyệt sau khi giữ tiền từ ví</label>
+                    </div>
+                    <input type="hidden" name="vps_order_auto_approve" value="0">
+                    <div class="form-check form-switch">
+                        <input id="vps-auto-approve" name="vps_order_auto_approve" type="checkbox" value="1" role="switch" class="form-check-input" <?= $vpsOptionValue('vps_order_auto_approve','0')==='1'?'checked':'' ?>>
+                        <label class="form-check-label" for="vps-auto-approve">Meow-AI tự duyệt đơn 24/24</label>
+                    </div>
+                    <?php if (!$vpsQueueReady): ?><p class="text-warning mt-3 mb-0">Chưa cài hàng chờ duyệt đơn.</p><?php endif; ?>
+                </div>
+            </div>
+
+            <div class="card custom-card">
+                <div class="card-header"><div class="card-title">Catalog VPS nội bộ</div></div>
                 <div class="card-body">
                     <div class="alert alert-info border-0" role="note">
-                        Ba gói dưới đây chỉ dùng khi chọn chế độ Demo. Việc lưu yêu cầu migration VPS demo đã được chạy.
+                        Các gói được quản lý trong database, dùng khi tắt kết nối nhà cung cấp. Chưa cấp máy chủ hoặc SSH/RDP thật.
                     </div>
                     <div class="table-responsive">
                         <table class="table text-nowrap align-middle table-hover">
@@ -214,7 +272,7 @@ $vpsPlanValue = static function (int $productId, string $field) use ($vpsStoredP
                                 $statusChecked = $vpsConfigFailed ? isset($_POST[$statusKey]) : $vpsPlanValue($productId, 'status') === '1';
                             ?>
                                 <tr>
-                                    <td><strong><?= $vpsEscape($planName) ?></strong><div class="text-muted fs-12">#<?= $productId ?></div></td>
+                                    <td><input class="form-control" type="text" name="demo_<?= $productId ?>_name" value="<?= $vpsEscape($vpsPlanValue($productId, 'name')) ?>" maxlength="100" required aria-label="Tên gói #<?= $productId ?>"><div class="text-muted fs-12">#<?= $productId ?></div></td>
                                     <td><input class="form-control" type="number" min="0" max="1000000000" step="1" name="demo_<?= $productId ?>_price" value="<?= $vpsEscape($vpsPlanValue($productId, 'price_1_month')) ?>" required></td>
                                     <td><input class="form-control" type="number" min="1" max="128" step="1" name="demo_<?= $productId ?>_cpu" value="<?= $vpsEscape($vpsPlanValue($productId, 'cpu')) ?>" required></td>
                                     <td><input class="form-control" type="number" min="1" max="1024" step="1" name="demo_<?= $productId ?>_ram" value="<?= $vpsEscape($vpsPlanValue($productId, 'ram')) ?>" required></td>
@@ -232,6 +290,29 @@ $vpsPlanValue = static function (int $productId, string $field) use ($vpsStoredP
                 <i class="ri-save-line me-1"></i> Lưu cấu hình
             </button>
         </form>
+        <?php if ($vpsQueueRows): ?>
+        <section class="mb-4" aria-labelledby="vps-pending-orders">
+            <h2 id="vps-pending-orders" class="fs-18">Đơn chờ cấp phát</h2>
+            <div class="table-responsive">
+                <table class="table align-middle"><thead><tr><th>Hóa đơn</th><th>Tài khoản</th><th>Giữ tiền</th><th>Ngày tạo</th><th>Trạng thái</th><th>Xử lý</th></tr></thead><tbody>
+                <?php foreach ($vpsQueueRows as $row): ?>
+                    <tr><td>#<?= (int)$row['invoice_id'] ?></td><td><?= $vpsEscape($row['username']) ?></td><td><?= number_format((float)$row['amount'],0,',','.') ?>đ</td>
+                        <td><?= $vpsEscape($row['created_at']) ?></td><td><?= $row['status']==='pending'?'Chờ duyệt':($row['status']==='dispatching'?'Đang cấp phát':'Cần đối soát') ?></td>
+                        <td><?php if ($row['status']==='pending'): ?>
+                            <form method="POST">
+                                <input type="hidden" name="vps_settings_action" value="approve">
+                                <input type="hidden" name="operation_key" value="<?= $vpsEscape($row['operation_key']) ?>">
+                                <input type="hidden" name="csrf_token" value="<?= $vpsEscape(generate_csrf_token()) ?>">
+                                <div class="form-check mb-2"><input type="checkbox" name="confirmed" value="1" class="form-check-input" id="approve-<?= (int)$row['invoice_id'] ?>" required><label class="form-check-label" for="approve-<?= (int)$row['invoice_id'] ?>">Xác nhận cấp phát</label></div>
+                                <button class="btn btn-primary btn-sm" type="submit"><i class="ri-check-line me-1"></i>Duyệt đơn</button>
+                            </form>
+                        <?php else: ?><a href="/cpanel/vps/reconciliation">Đối soát</a><?php endif; ?></td></tr>
+                <?php endforeach; ?>
+                </tbody></table>
+            </div>
+            <?= pagination('/cpanel/vps/config?',($vpsQueuePage-1)*20,$vpsQueueTotal,20) ?>
+        </section>
+        <?php endif; ?>
     </div>
 </div>
 <?php require_once(realpath($_SERVER['DOCUMENT_ROOT']) . '/frontend/layouts/admin/footer.php'); ?>

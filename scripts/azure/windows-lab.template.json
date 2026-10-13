@@ -1,0 +1,142 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "location": { "type": "string", "defaultValue": "southeastasia", "allowedValues": ["southeastasia"] },
+    "vmName": { "type": "string", "defaultValue": "vynx-lab-win", "minLength": 3, "maxLength": 15 },
+    "adminUsername": { "type": "string", "defaultValue": "vynxlabadmin", "minLength": 5, "maxLength": 20 },
+    "adminPassword": { "type": "secureString", "minLength": 12 },
+    "adminIpv4": { "type": "string", "minLength": 7, "maxLength": 15 },
+    "protectedWebIpv4": { "type": "string", "minLength": 7, "maxLength": 15 }
+  },
+  "variables": {
+    "vmSize": "Standard_B2als_v2",
+    "networkName": "[concat(parameters('vmName'), '-vnet')]",
+    "nicName": "[concat(parameters('vmName'), '-nic')]",
+    "nsgName": "[concat(parameters('vmName'), '-nsg')]",
+    "ipName": "[concat(parameters('vmName'), '-ip')]",
+    "tags": { "project": "VynxCloud", "purpose": "isolated-student-lab", "costMode": "on-demand", "reviewAfter": "2027-01-24" }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Network/networkSecurityGroups",
+      "apiVersion": "2024-05-01",
+      "name": "[variables('nsgName')]",
+      "location": "[parameters('location')]",
+      "tags": "[variables('tags')]",
+      "properties": {
+        "securityRules": [
+          {
+            "name": "AllowRdpFromApprovedHost",
+            "properties": {
+              "priority": 100, "direction": "Inbound", "access": "Allow", "protocol": "Tcp",
+              "sourcePortRange": "*", "destinationPortRange": "3389",
+              "sourceAddressPrefix": "[concat(parameters('adminIpv4'), '/32')]", "destinationAddressPrefix": "*"
+            }
+          },
+          {
+            "name": "DenyOtherInbound",
+            "properties": {
+              "priority": 200, "direction": "Inbound", "access": "Deny", "protocol": "*",
+              "sourcePortRange": "*", "destinationPortRange": "*", "sourceAddressPrefix": "*", "destinationAddressPrefix": "*"
+            }
+          },
+          {
+            "name": "DenyLabToProductionWeb",
+            "properties": {
+              "priority": 100, "direction": "Outbound", "access": "Deny", "protocol": "*",
+              "sourcePortRange": "*", "destinationPortRange": "*", "sourceAddressPrefix": "*",
+              "destinationAddressPrefix": "[concat(parameters('protectedWebIpv4'), '/32')]"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.Network/virtualNetworks",
+      "apiVersion": "2024-05-01",
+      "name": "[variables('networkName')]",
+      "location": "[parameters('location')]",
+      "tags": "[variables('tags')]",
+      "properties": {
+        "addressSpace": { "addressPrefixes": ["10.83.0.0/16"] },
+        "subnets": [{ "name": "lab", "properties": { "addressPrefix": "10.83.1.0/24" } }]
+      }
+    },
+    {
+      "type": "Microsoft.Network/publicIPAddresses",
+      "apiVersion": "2024-05-01",
+      "name": "[variables('ipName')]",
+      "location": "[parameters('location')]",
+      "tags": "[variables('tags')]",
+      "sku": { "name": "Standard" },
+      "properties": { "publicIPAllocationMethod": "Static", "publicIPAddressVersion": "IPv4" }
+    },
+    {
+      "type": "Microsoft.Network/networkInterfaces",
+      "apiVersion": "2024-05-01",
+      "name": "[variables('nicName')]",
+      "location": "[parameters('location')]",
+      "tags": "[variables('tags')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/networkSecurityGroups', variables('nsgName'))]",
+        "[resourceId('Microsoft.Network/virtualNetworks', variables('networkName'))]",
+        "[resourceId('Microsoft.Network/publicIPAddresses', variables('ipName'))]"
+      ],
+      "properties": {
+        "enableIPForwarding": false,
+        "networkSecurityGroup": { "id": "[resourceId('Microsoft.Network/networkSecurityGroups', variables('nsgName'))]" },
+        "ipConfigurations": [{
+          "name": "primary",
+          "properties": {
+            "privateIPAllocationMethod": "Dynamic",
+            "subnet": { "id": "[resourceId('Microsoft.Network/virtualNetworks/subnets', variables('networkName'), 'lab')]" },
+            "publicIPAddress": { "id": "[resourceId('Microsoft.Network/publicIPAddresses', variables('ipName'))]" }
+          }
+        }]
+      }
+    },
+    {
+      "type": "Microsoft.Compute/virtualMachines",
+      "apiVersion": "2024-03-01",
+      "name": "[parameters('vmName')]",
+      "location": "[parameters('location')]",
+      "tags": "[variables('tags')]",
+      "dependsOn": ["[resourceId('Microsoft.Network/networkInterfaces', variables('nicName'))]"],
+      "properties": {
+        "hardwareProfile": { "vmSize": "[variables('vmSize')]" },
+        "priority": "Regular",
+        "storageProfile": {
+          "imageReference": { "publisher": "MicrosoftWindowsServer", "offer": "WindowsServer", "sku": "2022-datacenter-g2", "version": "latest" },
+          "osDisk": { "createOption": "FromImage", "diskSizeGB": 128, "caching": "ReadWrite", "managedDisk": { "storageAccountType": "StandardSSD_LRS" } },
+          "dataDisks": []
+        },
+        "osProfile": {
+          "computerName": "[parameters('vmName')]",
+          "adminUsername": "[parameters('adminUsername')]",
+          "adminPassword": "[parameters('adminPassword')]",
+          "windowsConfiguration": { "provisionVMAgent": true, "enableAutomaticUpdates": true }
+        },
+        "networkProfile": { "networkInterfaces": [{ "id": "[resourceId('Microsoft.Network/networkInterfaces', variables('nicName'))]" }] },
+        "diagnosticsProfile": { "bootDiagnostics": { "enabled": false } }
+      }
+    },
+    {
+      "type": "Microsoft.DevTestLab/schedules",
+      "apiVersion": "2018-09-15",
+      "name": "[concat('shutdown-computevm-', parameters('vmName'))]",
+      "location": "[parameters('location')]",
+      "tags": "[variables('tags')]",
+      "dependsOn": ["[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]"],
+      "properties": {
+        "status": "Enabled",
+        "taskType": "ComputeVmShutdownTask",
+        "dailyRecurrence": { "time": "2200" },
+        "timeZoneId": "SE Asia Standard Time",
+        "notificationSettings": { "status": "Disabled", "timeInMinutes": 30 },
+        "targetResourceId": "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]"
+      }
+    }
+  ],
+  "outputs": { "labVmId": { "type": "string", "value": "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]" } }
+}

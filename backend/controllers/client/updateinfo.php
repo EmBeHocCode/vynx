@@ -36,7 +36,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $name = trim(Anti_xss($_POST['name'] ?? ''));
             $phone = normalize_phone_number(Anti_xss($_POST['phone'] ?? ''));
             $cccd = preg_replace('/\D+/', '', Anti_xss($_POST['cccd'] ?? ''));
+            $address = trim(Anti_xss($_POST['address'] ?? ''));
+            $permanentAddress = trim(Anti_xss($_POST['permanent_address'] ?? ''));
+            $profileVisibility = (string)($_POST['profile_visibility'] ?? 'public') === 'private' ? 'private' : 'public';
             $nameLength = function_exists('mb_strlen') ? mb_strlen($name, 'UTF-8') : strlen($name);
+            $addressLength = function_exists('mb_strlen') ? mb_strlen($address, 'UTF-8') : strlen($address);
+            $permanentAddressLength = function_exists('mb_strlen') ? mb_strlen($permanentAddress, 'UTF-8') : strlen($permanentAddress);
             if (time() - $data_user['time_session'] < 60) {
                 die(JsonMsg('error', 'Vui lòng thử lại sau 60 giây'));
             }
@@ -63,11 +68,20 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             if ($db->num_rows_safe("SELECT * FROM `users` WHERE `cccd` = ? AND `id` != ?", [$cccd, $data_user['id']]) > 0) {
                 die(JsonMsg('error', 'CCCD này đã tồn tại trên hệ thống'));
             }
+            if ($address === '' || $addressLength < 5 || $addressLength > 255) {
+                die(JsonMsg('error', 'Vui lòng nhập địa chỉ liên hệ hợp lệ'));
+            }
+            if ($permanentAddress === '' || $permanentAddressLength < 5 || $permanentAddressLength > 255) {
+                die(JsonMsg('error', 'Vui lòng nhập địa chỉ thường trú hợp lệ'));
+            }
             $isUpdate = $db->update_safe("users", array(
                 'name' => $name,
                 'email' => $email,
                 'phone' => $phone,
                 'cccd' => $cccd,
+                'address' => $address,
+                'permanent_address' => $permanentAddress,
+                'profile_visibility' => $profileVisibility,
                 'time_session' => time()
             ), " `id` = ? ", [$data_user['id']]);
             if ($isUpdate) {

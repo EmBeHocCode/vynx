@@ -53,7 +53,7 @@ $pagination = $forumData['pagination'];
 
                 <form class="forum-composer" data-forum-composer hidden>
                     <div class="forum-composer-user">
-                        <span class="forum-avatar">
+                        <span class="forum-avatar<?= $forumData['current_user']['frame_url'] !== '' ? ' has-avatar-frame' : '' ?>">
                             <img src="<?= htmlspecialchars($forumData['current_user']['avatar_url'], ENT_QUOTES, 'UTF-8') ?>" alt="">
                             <?php if ($forumData['current_user']['frame_url'] !== '') : ?><img class="forum-avatar-frame" src="<?= htmlspecialchars($forumData['current_user']['frame_url'], ENT_QUOTES, 'UTF-8') ?>" alt="" aria-hidden="true"><?php endif; ?>
                         </span>
@@ -80,13 +80,13 @@ $pagination = $forumData['pagination'];
                     <?php else : ?>
                         <?php foreach ($posts as $post) : ?>
                             <article class="forum-post-card<?= (int)$post['is_pinned'] === 1 ? ' is-pinned' : '' ?>">
-                                <span class="forum-avatar">
+                                <a class="forum-avatar forum-profile-link<?= $post['frame_url'] !== '' ? ' has-avatar-frame' : '' ?>" href="<?= htmlspecialchars(vynx_profile_url_for_viewer($post['user_id'], $forumData['current_user']['id']), ENT_QUOTES, 'UTF-8') ?>" aria-label="Xem hồ sơ <?= htmlspecialchars($post['author_display'], ENT_QUOTES, 'UTF-8') ?>">
                                     <img src="<?= htmlspecialchars($post['avatar_url'], ENT_QUOTES, 'UTF-8') ?>" alt="">
                                     <?php if ($post['frame_url'] !== '') : ?><img class="forum-avatar-frame" src="<?= htmlspecialchars($post['frame_url'], ENT_QUOTES, 'UTF-8') ?>" alt="" aria-hidden="true"><?php endif; ?>
-                                </span>
+                                </a>
                                 <div class="forum-post-body">
                                     <div class="forum-post-meta">
-                                        <span><strong><?= htmlspecialchars($post['author_display'], ENT_QUOTES, 'UTF-8') ?></strong> · <time datetime="<?= htmlspecialchars($post['created_at'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($post['time_label'], ENT_QUOTES, 'UTF-8') ?></time></span>
+                                        <span><a class="forum-profile-link" href="<?= htmlspecialchars(vynx_profile_url_for_viewer($post['user_id'], $forumData['current_user']['id']), ENT_QUOTES, 'UTF-8') ?>"><strong><?= htmlspecialchars($post['author_display'], ENT_QUOTES, 'UTF-8') ?></strong></a> · <time datetime="<?= htmlspecialchars($post['created_at'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($post['time_label'], ENT_QUOTES, 'UTF-8') ?></time></span>
                                         <span class="forum-category-badge"><?= htmlspecialchars($post['category_name'], ENT_QUOTES, 'UTF-8') ?></span>
                                     </div>
                                     <a class="forum-post-title" href="/forum/post/<?= (int)$post['id'] ?>"><?= htmlspecialchars($post['title'], ENT_QUOTES, 'UTF-8') ?></a>

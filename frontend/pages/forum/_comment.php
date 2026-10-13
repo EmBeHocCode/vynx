@@ -2,13 +2,13 @@
 $commentDepth = isset($commentDepth) ? min(3, (int)$commentDepth) : 0;
 ?>
 <article class="forum-comment<?= $commentDepth > 0 ? ' is-reply' : '' ?>" data-comment-id="<?= (int)$comment['id'] ?>" data-parent-id="<?= (int)($comment['parent_id'] ?? 0) ?>" style="--comment-depth: <?= $commentDepth ?>">
-    <span class="forum-avatar forum-avatar-sm">
+    <a class="forum-avatar forum-avatar-sm forum-profile-link<?= $comment['frame_url'] !== '' ? ' has-avatar-frame' : '' ?>" href="<?= htmlspecialchars(vynx_profile_url_for_viewer($comment['user_id'], $forumData['current_user']['id']), ENT_QUOTES, 'UTF-8') ?>" aria-label="Xem hồ sơ <?= htmlspecialchars($comment['author_display'], ENT_QUOTES, 'UTF-8') ?>">
         <img src="<?= htmlspecialchars($comment['avatar_url'], ENT_QUOTES, 'UTF-8') ?>" alt="">
         <?php if ($comment['frame_url'] !== '') : ?><img class="forum-avatar-frame" src="<?= htmlspecialchars($comment['frame_url'], ENT_QUOTES, 'UTF-8') ?>" alt="" aria-hidden="true"><?php endif; ?>
-    </span>
+    </a>
     <div class="forum-comment-content">
         <div class="forum-comment-head">
-            <span><strong><?= htmlspecialchars($comment['author_display'], ENT_QUOTES, 'UTF-8') ?></strong><?php if (($comment['level'] ?? '') === 'admin') : ?><b class="forum-admin-label">Admin</b><?php endif; ?></span>
+            <span><a class="forum-profile-link" href="<?= htmlspecialchars(vynx_profile_url_for_viewer($comment['user_id'], $forumData['current_user']['id']), ENT_QUOTES, 'UTF-8') ?>"><strong><?= htmlspecialchars($comment['author_display'], ENT_QUOTES, 'UTF-8') ?></strong></a><?php if (($comment['level'] ?? '') === 'admin') : ?><b class="forum-admin-label">Admin</b><?php endif; ?></span>
             <time datetime="<?= htmlspecialchars($comment['created_at'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($comment['time_label'], ENT_QUOTES, 'UTF-8') ?></time>
         </div>
         <?php if ((int)$comment['is_deleted'] === 1) : ?>

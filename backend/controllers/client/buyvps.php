@@ -6,6 +6,8 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
 require_once $__vynxRoot . '/backend/services/vps_checkout.php';
+require_once $__vynxRoot . '/backend/services/vps_order_mail.php';
+require_once $__vynxRoot . '/backend/services/vps_order_workflow.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     die(JsonMsg('error', 'Invalid request method'));
@@ -17,6 +19,9 @@ if (!isset($_POST["csrf_token"]) || $_POST["csrf_token"] != $_SESSION["csrf_toke
 
 if (!$user) {
     die(JsonMsg('error', 'Vui lòng đăng nhập để tiếp tục!'));
+}
+if (($_POST['action'] ?? '') !== 'quote') {
+    vynx_require_complete_profile_for_checkout($data_user);
 }
 try {
     vps_checkout_account_lock($db, (int)$data_user['id']);
@@ -50,10 +55,14 @@ if (!$package_id || !$os_id || !$billing_cycle) {
 
 // Gọi API lấy giá gốc
 $vpsApi = new TdhostAPI();
-if ($vpsApi->isDemo() && (string)($_POST['accept_demo'] ?? '') !== '1') {
-    die(JsonMsg('error', 'VPS này chỉ là mô phỏng, không có máy chủ thật. Vui lòng xác nhận trước khi thanh toán bằng số dư ví.'));
+if ($vpsApi->isDemo() && ($_POST['action'] ?? '') !== 'quote' && (string)($_POST['accept_demo'] ?? '') !== '1') {
+    die(JsonMsg('error', 'Dịch vụ chưa cấp kết nối SSH/RDP thật. Vui lòng xác nhận trước khi thanh toán bằng số dư ví.'));
 }
 $products = $vpsApi->getProducts('vps');
+$manualApproval = $db->site('vps_order_manual_approval') === '1';
+if ($manualApproval && !vynx_vps_orders_ready($db)) {
+    die(JsonMsg('error', 'Hàng chờ cấp phát chưa sẵn sàng. Chưa trừ tiền; vui lòng liên hệ quản trị viên.'));
+}
 
 $current_product = null;
 if (isset($products['error']) && $products['error'] == 0 && !empty($products['data'])) {
@@ -109,6 +118,16 @@ $price_total += $addon_total;
 
 try {
     $price_total = vps_checkout_amount($price_total);
+    if (isset($_POST['coupon']) && !is_string($_POST['coupon'])) throw new VpsCheckoutException('Mã giảm giá không hợp lệ.');
+    $quote = vynx_vps_coupon_quote($db, (int)$data_user['id'], (string)($_POST['coupon'] ?? ''), $price_total, ($_POST['action'] ?? '') === 'quote');
+    $price_total = $quote['total'];
+    if (($_POST['action'] ?? '') !== 'quote' && $quote['code'] !== '' && isset($_POST['expected_total'])
+        && (!is_string($_POST['expected_total']) || !ctype_digit($_POST['expected_total']) || (int)$_POST['expected_total'] !== $price_total)) {
+        throw new VpsCheckoutException('Giá hoặc mã giảm giá đã thay đổi. Vui lòng áp lại mã trước khi thanh toán.');
+    }
+    if (($_POST['action'] ?? '') === 'quote') {
+        die(json_encode(['status' => 'success', 'msg' => 'Đã áp dụng mã giảm giá.', 'quote' => $quote], JSON_UNESCAPED_UNICODE));
+    }
 } catch (Throwable $exception) {
     die(JsonMsg('error', vps_checkout_error($exception)));
 }
@@ -146,6 +165,8 @@ $operationPayload = [
     'disk' => $disk,
     'price_total' => (string)$price_total
 ];
+// Keep existing no-coupon operation fingerprints compatible with earlier checkouts.
+if ($quote['code'] !== '') $operationPayload['coupon'] = $quote['code'];
 $operationKey = operation_request_key('buy_vps', (int)$data_user['id'], $operationPayload, 900);
 $apiParams['operation_key'] = $operationKey;
 $operationState = operation_begin($db, 'buy_vps', $operationKey, (int)$data_user['id'], $operationPayload, 900);
@@ -162,8 +183,15 @@ try {
         'buy', 0, operation_payload_hash($operationPayload), [
             'version' => 1, 'provider' => $vpsApi->isDemo() ? 'demo' : 'live', 'payload' => $operationPayload,
             'start_date' => time(), 'end_date' => time() + $billing_cycle * 30 * 86400,
-        ]);
+        ], function ($db) use ($data_user, $operationKey, $quote) {
+            vynx_vps_coupon_reserve($db, (int)$data_user['id'], $operationKey, $quote);
+        });
     vps_checkout_replay($state);
+    if ($manualApproval) {
+        $response = vynx_vps_orders_enqueue($db, $operationKey, (int)$data_user['id'], $apiParams);
+        operation_finish($db, $operationKey, 'success', $response);
+        die(json_encode($response, JSON_UNESCAPED_UNICODE));
+    }
     $response = vps_checkout_execute($db, $operationKey, (int)$data_user['id'],
         function () use ($vpsApi, $apiParams) { return $vpsApi->createOrder($apiParams); },
         function ($db, $result) use ($data_user, $os_id, $package_id, $billing_cycle, $cpu, $ram, $disk_gb, &$api_ip, &$api_password) {
@@ -180,7 +208,7 @@ try {
                 throw new RuntimeException('Cannot persist purchased VPS');
             }
         },
-        ['status' => 'success', 'msg' => $vpsApi->isDemo() ? 'Đã tạo VPS mô phỏng. Không có máy chủ thật hoặc kết nối SSH.' : 'VPS đã được khởi tạo thành công! Vui lòng chờ 1-3 phút để HĐH cài đặt xong.']);
+        ['status' => 'success', 'msg' => $vpsApi->isDemo() ? 'Đã khởi tạo dịch vụ thành công. Xem thông tin trong Cloud VPS đã mua; kết nối SSH/RDP thật chưa được cấp.' : 'VPS đã được khởi tạo thành công! Vui lòng chờ 1-3 phút để HĐH cài đặt xong.']);
 } catch (Throwable $exception) {
     $response = ['status' => 'error', 'msg' => vps_checkout_error($exception)];
 }
@@ -188,27 +216,7 @@ operation_finish($db, $operationKey, $response['status'] === 'success' ? 'succes
 if ($response['status'] === 'success') {
     insert_log($data_user['id'], 'Khởi tạo Cloud VPS (' . $current_product['name'] . ') thành công!');
 
-    if ($db->site('pass_email_smtp') != '' && $db->site('email_smtp') != '') {
-        $body = 'Cảm ơn bạn đã tin tưởng và sử dụng dịch vụ tại ' . $db->site('title') . '.<br><br>';
-        $body .= '<b>Thông tin máy chủ Cloud VPS của bạn:</b><br>';
-        if ($vpsApi->isDemo()) $body .= '<b>VPS mô phỏng, không có máy chủ thật. IP và mật khẩu dưới đây không dùng để SSH.</b><br>';
-        $body .= '- Gói dịch vụ: <b>' . $current_product['name'] . '</b><br>';
-        $body .= '- IP Address: <b>' . $api_ip . '</b><br>';
-        $body .= '- Mật khẩu root: <b>' . $api_password . '</b><br>';
-        $body .= '- Chu kỳ: <b>' . $billing_cycle . ' tháng</b><br><br>';
-        $body .= 'Vui lòng bảo mật thông tin đăng nhập này. Trân trọng!';
-
-        $chu_de = 'Thông tin Khởi tạo Cloud VPS mới - ' . $db->site('title');
-        
-        // Fix session deadlock
-        session_write_close();
-        
-        $content = file_get_contents(DOMAIN . '/libs/mails/notification', false, stream_context_create($arrContextOptions ?? []));
-        $content = str_replace('{title}', 'Khởi tạo Cloud VPS thành công', $content);
-        $content = str_replace('{content}', $body, $content);
-        $bcc = $db->site('title');
-        sendCSM($data_user['email'], $data_user['username'], $chu_de, $content, $bcc);
-    }
+    vynx_vps_mail_enqueue($db, $operationKey);
 
 }
 die(json_encode($response, JSON_UNESCAPED_UNICODE));

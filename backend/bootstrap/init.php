@@ -85,7 +85,7 @@ if (!function_exists('vynx_rewrite_root_urls')) {
             return $html;
         }
 
-        $routes = 'assets|upload|model|login|register|forgot-password|reset-password|logout|home|forum|customer|cpanel|hosting|vps|deposit|card|policies|features|cronjob|api|cron|libs|reffer|verify|chinh-sach-bao-mat';
+        $routes = 'assets|upload|model|login|register|forgot-password|reset-password|logout|home|forum|user|profile|customer|cpanel|hosting|vps|deposit|card|policies|features|cronjob|api|cron|libs|reffer|verify|chinh-sach-bao-mat';
         $html = preg_replace_callback(
             '~\b([a-z0-9_-]+)=([\'"])/(?!/)(?:(' . $routes . ')([^\'"]*)?)\2~i',
             static function (array $match): string {
@@ -140,6 +140,7 @@ require_once $projectRoot . '/backend/services/db.php'; // Database
 require_once $projectRoot . '/backend/services/session.php'; // Session
 require_once $projectRoot . '/backend/services/classdb.php'; // Session
 require_once $projectRoot . '/backend/services/functions.php'; // Base functions
+require_once $projectRoot . '/backend/services/profile.php';
 require_once $projectRoot . '/backend/services/auth_security.php';
 require_once $projectRoot . '/backend/services/ai_account.php';
 require_once $projectRoot . '/backend/services/card_topup.php';
@@ -221,6 +222,15 @@ if (!function_exists('vynx_ensure_runtime_schema')) {
             }
             if (!vynx_column_exists($db, 'users', 'cccd')) {
                 $db->query("ALTER TABLE `users` ADD COLUMN `cccd` VARCHAR(20) DEFAULT NULL AFTER `phone`");
+            }
+            if (!vynx_column_exists($db, 'users', 'address')) {
+                $db->query("ALTER TABLE `users` ADD COLUMN `address` VARCHAR(255) DEFAULT NULL AFTER `cccd`");
+            }
+            if (!vynx_column_exists($db, 'users', 'permanent_address')) {
+                $db->query("ALTER TABLE `users` ADD COLUMN `permanent_address` VARCHAR(255) DEFAULT NULL AFTER `address`");
+            }
+            if (!vynx_column_exists($db, 'users', 'profile_visibility')) {
+                $db->query("ALTER TABLE `users` ADD COLUMN `profile_visibility` ENUM('public','private') NOT NULL DEFAULT 'public' AFTER `avatar`");
             }
             if (!vynx_column_exists($db, 'users', 'last_activity_at')) {
                 $db->query("ALTER TABLE `users` ADD COLUMN `last_activity_at` DATETIME NULL AFTER `noti_extend`");

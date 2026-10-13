@@ -92,8 +92,9 @@ if (!function_exists('ticket_reply_avatar_url')) {
                                 <?php $isOwn = !$reply['is_admin']; ?>
                                 <?php $avatarUrl = ticket_reply_avatar_url($reply); ?>
                                 <?php $frameUrl = $avatarUrl !== '' ? user_avatar_frame_url($reply) : ''; ?>
+                                <?php $senderProfileUrl = !empty($reply['user_id']) ? vynx_profile_url_for_viewer($reply['user_id'], $data_user['id']) : ''; ?>
                                 <div class="ticket-message <?= $isOwn ? 'is-own' : 'is-peer' ?>" data-reply-id="<?= (int)$reply['id'] ?>">
-                                    <div class="ticket-avatar<?= $avatarUrl !== '' ? ' has-image' : '' ?>">
+                                    <div class="ticket-avatar<?= $avatarUrl !== '' ? ' has-image' : '' ?><?= $frameUrl !== '' ? ' has-avatar-frame' : '' ?>">
                                         <?php if ($avatarUrl !== ''): ?>
                                             <img src="<?= htmlspecialchars($avatarUrl, ENT_QUOTES, 'UTF-8') ?>" alt="Ảnh đại diện <?= htmlspecialchars(ticket_reply_sender_name($reply), ENT_QUOTES, 'UTF-8') ?>">
                                             <?php if ($frameUrl !== ''): ?><img class="ticket-avatar-frame" src="<?= htmlspecialchars($frameUrl, ENT_QUOTES, 'UTF-8') ?>" alt="" aria-hidden="true"><?php endif; ?>
@@ -105,7 +106,11 @@ if (!function_exists('ticket_reply_avatar_url')) {
                                         <div class="ticket-bubble-meta">
                                             <span class="ticket-bubble-sender">
                                                 <strong><?= $isOwn ? 'Bạn' : 'Hỗ trợ viên' ?></strong>
-                                                <small><?= htmlspecialchars(ticket_reply_sender_name($reply), ENT_QUOTES, 'UTF-8') ?></small>
+                                                <?php if ($senderProfileUrl !== ''): ?>
+                                                    <a class="ticket-profile-link" href="<?= htmlspecialchars($senderProfileUrl, ENT_QUOTES, 'UTF-8') ?>"><small><?= htmlspecialchars(ticket_reply_sender_name($reply), ENT_QUOTES, 'UTF-8') ?></small></a>
+                                                <?php else: ?>
+                                                    <small><?= htmlspecialchars(ticket_reply_sender_name($reply), ENT_QUOTES, 'UTF-8') ?></small>
+                                                <?php endif; ?>
                                             </span>
                                             <span class="ticket-bubble-time"><?= date('H:i d/m/Y', strtotime($reply['created_at'])) ?></span>
                                         </div>
@@ -166,12 +171,25 @@ function escapeTicketHtml(value) {
         .replace(/'/g, '&#039;');
 }
 
+function ticketProfileUrl(userId) {
+    const id = Number(userId) || 0;
+    if (id > 0 && id === <?= (int)$data_user['id'] ?>) {
+        const ownPath = '/customer/profile';
+        return window.vynxUrl ? window.vynxUrl(ownPath) : ownPath;
+    }
+    const path = '/user/' + id;
+    return window.vynxUrl ? window.vynxUrl(path) : path;
+}
+
 function ticketReplyHtml(reply) {
     const isOwn = Number(reply.is_admin) === 0;
     const roleLabel = isOwn ? 'Bạn' : 'Hỗ trợ viên';
     const icon = isOwn ? 'ri-user-3-line' : 'ri-customer-service-2-line';
     const message = escapeTicketHtml(reply.message).replace(/\n/g, '<br>');
     const senderName = escapeTicketHtml(reply.sender_name || 'Người dùng Vynx');
+    const senderNameMarkup = Number(reply.user_id || 0) > 0
+        ? `<a class="ticket-profile-link" href="${escapeTicketHtml(ticketProfileUrl(reply.user_id))}"><small>${senderName}</small></a>`
+        : `<small>${senderName}</small>`;
     const avatarUrl = String(reply.avatar_url || '');
     const frameUrl = String(reply.frame_url || '');
     const avatarContent = avatarUrl
@@ -180,10 +198,10 @@ function ticketReplyHtml(reply) {
 
     return `
         <div class="ticket-message ${isOwn ? 'is-own' : 'is-peer'}" data-reply-id="${Number(reply.id)}">
-            <div class="ticket-avatar ${avatarUrl ? 'has-image' : ''}">${avatarContent}</div>
+            <div class="ticket-avatar ${avatarUrl ? 'has-image' : ''}${frameUrl ? ' has-avatar-frame' : ''}">${avatarContent}</div>
             <div class="ticket-bubble">
                 <div class="ticket-bubble-meta">
-                    <span class="ticket-bubble-sender"><strong>${roleLabel}</strong><small>${senderName}</small></span>
+                    <span class="ticket-bubble-sender"><strong>${roleLabel}</strong>${senderNameMarkup}</span>
                     <span class="ticket-bubble-time">${escapeTicketHtml(reply.created_at_label || reply.created_at)}</span>
                 </div>
                 <div class="ticket-bubble-text">${message}</div>

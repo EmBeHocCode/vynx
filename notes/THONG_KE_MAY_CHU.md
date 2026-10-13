@@ -38,6 +38,8 @@ Windows đã kiểm tra với chỉ số hệ điều hành thật trên máy lo
 
 Đã commit/push `48f2b8e8` và triển khai 9 file runtime lên VynxCloud qua RDP lúc **17:32 ngày 13/10/2026, giờ Việt Nam**. Checksum source, backup ngoài webroot và hash config đều đạt. Không chạy SQL/migration/import/restore, không sửa dữ liệu khách hoặc cấu hình.
 
-HTTPS trang chủ/login đạt; API thống kê trả JSON 401 với no-store/nosniff cho khách; CSS/JS đang phục vụ khớp checksum commit. Collector thật sau cài trả đủ CPU/RAM/nhân/luồng/tiến trình/uptime dưới tài khoản RDP. **Chưa kiểm tra giao diện hoặc collector bằng phiên admin production thật**; mở Admin → Dashboard → Máy chủ web để xác nhận hiển thị trong phiên của người dùng.
+HTTPS trang chủ/login đạt; API thống kê trả JSON 401 với no-store/nosniff cho khách; CSS/JS đang phục vụ khớp checksum commit. Collector thật sau cài trả đủ CPU/RAM/nhân/luồng/tiến trình/uptime dưới tài khoản RDP. **Ảnh admin người dùng gửi lúc 17:38 ngày 13/10 xác nhận giao diện production đã hiển thị chỉ số**; agent chưa tự thao tác nút cập nhật hoặc checkbox trong phiên admin thật.
+
+RAM cao đã được đọc báo cáo riêng, không sửa phần trăm để che cảnh báo: xem [Kết quả kiểm tra RAM VPS](KIEM_TRA_RAM_VPS.md). Máy chỉ có khoảng 1 GB RAM; chưa thay cấu hình database hoặc resize.
 
 Backup source đợt thành công: `C:/Sites/VynxCloud-secrets/metrics-retry-c86f8f30f7204ee7aa2ee1b67e43c584/`. Các lần thử trước đã hoàn tác source và không thay database; không dùng lại gói backup cũ để ghi đè dữ liệu đang hoạt động.

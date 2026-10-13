@@ -1,0 +1,51 @@
+<?php
+
+function vynx_vps_coupon_quote($db, int $userId, string $code, int $subtotal, bool $checkAvailable = true, bool $lock = false): array
+{
+    $code = trim($code);
+    if ($code === '') return ['code' => '', 'subtotal' => $subtotal, 'discount' => 0, 'total' => $subtotal];
+    if (strlen($code) > 64) throw new VpsCheckoutException('Mã giảm giá không hợp lệ.');
+    $rows = $db->get_list_safe('SELECT * FROM tbl_coupons WHERE code = ? LIMIT 2' . ($lock ? ' FOR UPDATE' : ''), [$code]);
+    if (count($rows) !== 1) throw new VpsCheckoutException('Mã giảm giá không tồn tại hoặc bị trùng.');
+    $coupon = $rows[0];
+    if ((float)$coupon['discount'] <= 0 || (float)$coupon['discount'] >= 100
+        || $subtotal < (int)$coupon['min'] || $subtotal > (int)$coupon['max']) {
+        throw new VpsCheckoutException('Mã giảm giá không áp dụng cho giá trị đơn này (mức giảm phải dưới 100%).');
+    }
+    if ($checkAvailable && ((int)$coupon['used'] >= (int)$coupon['amount']
+        || $db->get_row_safe('SELECT id FROM tbl_coupon_used WHERE coupon_id = ? AND user_id = ? LIMIT 1', [(int)$coupon['id'], $userId]))) {
+        throw new VpsCheckoutException('Mã giảm giá đã hết lượt hoặc tài khoản đã sử dụng.');
+    }
+    $total = vps_checkout_amount($subtotal * (1 - (float)$coupon['discount'] / 100));
+    return ['id' => (int)$coupon['id'], 'code' => $coupon['code'], 'subtotal' => $subtotal,
+        'percent' => (float)$coupon['discount'], 'discount' => $subtotal - $total, 'total' => $total];
+}
+
+// Called inside the same transaction as the wallet reservation, never in a quote request.
+function vynx_vps_coupon_reserve($db, int $userId, string $key, array $quote): void
+{
+    if (empty($quote['id'])) return;
+    foreach (['tbl_coupons', 'tbl_coupon_used'] as $table) {
+        $row = $db->get_row_safe('SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', [$table]);
+        if (strtoupper((string)($row['ENGINE'] ?? '')) !== 'INNODB') throw new VpsCheckoutException('Mã giảm giá chưa sẵn sàng. Chưa trừ tiền.');
+    }
+    $coupon = $db->get_row_safe('SELECT * FROM tbl_coupons WHERE id = ? FOR UPDATE', [$quote['id']]);
+    $fresh = vynx_vps_coupon_quote($db, $userId, $quote['code'], $quote['subtotal'], true, true);
+    if (!$coupon || $fresh !== $quote) throw new VpsCheckoutException('Mã giảm giá đã thay đổi. Vui lòng áp lại mã.');
+    if (!$db->query_safe('UPDATE tbl_coupons SET used = used + 1 WHERE id = ? AND used < amount', [$quote['id']])
+        || !$db->insert_safe('tbl_coupon_used', ['coupon_id' => $quote['id'], 'user_id' => $userId,
+            'trans_id' => 'vps:' . $key, 'createdate' => date('Y-m-d H:i:s')])) {
+        throw new RuntimeException('Cannot reserve VPS coupon');
+    }
+}
+
+function vynx_vps_coupon_release($db, int $userId, string $key): void
+{
+    $usage = $db->get_row_safe('SELECT * FROM tbl_coupon_used WHERE trans_id = ? AND user_id = ? LIMIT 1', ['vps:' . $key, $userId]);
+    if (!$usage) return;
+    $db->get_row_safe('SELECT id FROM tbl_coupons WHERE id = ? FOR UPDATE', [(int)$usage['coupon_id']]);
+    if (!$db->query_safe('UPDATE tbl_coupons SET used = used - 1 WHERE id = ? AND used > 0', [(int)$usage['coupon_id']])
+        || !$db->query_safe('DELETE FROM tbl_coupon_used WHERE id = ? AND trans_id = ?', [(int)$usage['id'], 'vps:' . $key])) {
+        throw new RuntimeException('Cannot release refunded VPS coupon');
+    }
+}

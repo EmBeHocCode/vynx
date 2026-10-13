@@ -232,6 +232,34 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
     .info-list-item:last-child {
         border-bottom: none;
     }
+    .profile-visibility-item {
+        align-items: flex-start;
+        gap: 14px;
+    }
+    .profile-visibility-control {
+        width: min(100%, 260px);
+    }
+    .profile-visibility-control .modern-input {
+        min-height: 40px;
+        padding: 8px 12px;
+        font-size: 0.88rem;
+    }
+    .profile-visibility-help {
+        display: block;
+        margin-top: 6px;
+        color: var(--muted-foreground, #64748b);
+        font-size: 0.76rem;
+        line-height: 1.35;
+    }
+    @media (max-width: 575.98px) {
+        .profile-visibility-item {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .profile-visibility-control {
+            width: 100%;
+        }
+    }
     .avatar-editor-modal .modal-dialog {
         max-width: 520px;
     }
@@ -525,6 +553,24 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                                 <span class="text-muted">CCCD</span>
                                                 <span class="fw-semibold text-dark"><?= htmlspecialchars($data_user['cccd'] ?? 'Chưa cập nhật') ?></span>
                                             </div>
+                                            <div class="info-list-item">
+                                                <span class="text-muted">Địa chỉ liên hệ</span>
+                                                <span class="fw-semibold text-dark text-end"><?= htmlspecialchars($data_user['address'] ?? 'Chưa cập nhật') ?></span>
+                                            </div>
+                                            <div class="info-list-item">
+                                                <span class="text-muted">Địa chỉ thường trú</span>
+                                                <span class="fw-semibold text-dark text-end"><?= htmlspecialchars($data_user['permanent_address'] ?? 'Chưa cập nhật') ?></span>
+                                            </div>
+                                            <div class="info-list-item profile-visibility-item">
+                                                <span class="text-muted">Hồ sơ công khai</span>
+                                                <span class="profile-visibility-control">
+                                                    <select id="input_profile_visibility" name="profile_visibility" class="form-select modern-input" aria-label="Chọn chế độ hồ sơ công khai">
+                                                        <option value="public"<?= (($data_user['profile_visibility'] ?? 'public') !== 'private') ? ' selected' : '' ?>>Công khai</option>
+                                                        <option value="private"<?= (($data_user['profile_visibility'] ?? 'public') === 'private') ? ' selected' : '' ?>>Riêng tư</option>
+                                                    </select>
+                                                    <small class="profile-visibility-help">Người khác chỉ thấy hồ sơ công khai tối giản. Email, SĐT, CCCD, địa chỉ, số dư và đơn hàng luôn được ẩn.</small>
+                                                </span>
+                                            </div>
                                             <?php endif; ?>
                                             <div class="info-list-item">
                                                 <span class="text-muted">Ngày tham gia</span>
@@ -552,6 +598,14 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                             <div class="mb-3">
                                                 <label class="form-label text-muted small fw-semibold">CCCD</label>
                                                 <input type="text" id="input_cccd" name="cccd" class="form-control modern-input" value="<?= htmlspecialchars($data_user['cccd'] ?? '') ?>" required placeholder="12 số CCCD" inputmode="numeric" maxlength="12">
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label text-muted small fw-semibold">Địa chỉ liên hệ</label>
+                                                <input type="text" id="input_address" name="address" class="form-control modern-input" value="<?= htmlspecialchars($data_user['address'] ?? '') ?>" required placeholder="Số nhà, phường/xã, tỉnh/thành" maxlength="255">
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label text-muted small fw-semibold">Địa chỉ thường trú</label>
+                                                <input type="text" id="input_permanent_address" name="permanent_address" class="form-control modern-input" value="<?= htmlspecialchars($data_user['permanent_address'] ?? '') ?>" required placeholder="Nơi thường trú theo giấy tờ" maxlength="255">
                                             </div>
                                             <?php endif; ?>
                                             <button type="submit" id="btnChangeMail" class="btn btn-primary premium-btn w-100">
@@ -1190,7 +1244,10 @@ $(document).ready(function() {
         Object.assign(fields, {
             email: $("#input_new_email").val().trim(),
             phone: $("#input_phone").val().trim(),
-            cccd: $("#input_cccd").val().trim()
+            cccd: $("#input_cccd").val().trim(),
+            address: $("#input_address").val().trim(),
+            permanent_address: $("#input_permanent_address").val().trim(),
+            profile_visibility: $("#input_profile_visibility").val()
         });
         <?php endif; ?>
         $.ajax({
