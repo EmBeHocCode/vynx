@@ -7,6 +7,9 @@ function meow_check(string $name, bool $passed): void {
     ++$checks; echo 'PASS: ' . $name . PHP_EOL;
 }
 $admin = ['id'=>8, 'level'=>'admin'];
+$bot = ['id'=>10, 'level'=>'ai_bot'];
+meow_check('Bot role allows chat but not management', vynx_ai_access('GET',$bot,[],'')===200 && vynx_ai_action_access($bot,'create','POST') && !vynx_ai_action_access($bot,'settings','POST') && !vynx_ai_action_access($bot,'check_in','POST') && !vynx_ai_action_access($bot,'check_out','POST'));
+meow_check('Bot route policy is fail closed',vynx_ai_account_route('/cpanel/meow-ai','GET')==='allow' && vynx_ai_account_route('/home','GET')==='redirect' && vynx_ai_account_route('/cpanel/settings','GET')==='deny' && vynx_ai_account_route('/model/admin/meow-ai','DELETE')==='deny' && vynx_ai_account_route('/cpanel/meow-ai/../settings','GET')==='deny' && vynx_ai_account_route('/%63panel/meow-ai','GET')==='deny');
 meow_check('Guest 401 và khách 403', vynx_ai_access('GET', [], [], '') === 401 && vynx_ai_access('GET', ['id'=>9,'level'=>'user'], [], '') === 403);
 meow_check('Admin khóa bị chặn', vynx_ai_access('GET', $admin + ['banned'=>1], [], '') === 403);
 meow_check('CSRF sai/rỗng/array bị chặn', vynx_ai_access('POST', $admin, ['csrf_token'=>'wrong'], 'valid') === 403 && vynx_ai_access('POST', $admin, ['csrf_token'=>[]], 'valid') === 403 && vynx_ai_access('POST', $admin, ['csrf_token'=>''], '') === 403);

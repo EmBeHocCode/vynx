@@ -52,13 +52,61 @@ for ($i=0;$i<6;$i++) { $rateInsert->bind_param('s', $id); $rateInsert->execute()
 $admin->query("UPDATE vynx_ai_messages SET created_at=NOW() WHERE speaker='user'");
 fixture_check('Rate limit theo tài khoản trả 429', $post(['action'=>'send','id'=>$id,'message'=>'rate-limit'])[0] === 429);
 $admin->query("UPDATE vynx_ai_messages SET created_at=DATE_SUB(NOW(), INTERVAL 2 MINUTE)");
+// Provision/login the restricted account using the same helpers as deployment.
+foreach (['DATABASE'=>$name,'ROOT'=>$root,'SOURCE'=>$source] as $key=>$value) putenv('VYNX_HTTP_TEST_'.$key.'='.$value);
+require_once $root . '/config.php';
+require_once $source . '/backend/services/db.php';
+require_once $source . '/backend/services/ai_account.php';
+require_once $source . '/backend/services/admin_user_security.php';
+$fixtureDb = new DB();
+$botPassword = 'Synthetic-Meow-Account-123!';
+$admin->query("INSERT INTO users (username,level) VALUES ('meow-ai','user')");
+try { vynx_ai_account_provision($fixtureDb,$botPassword); fixture_check('Provision collision fails safely',false); }
+catch (RuntimeException $e) { fixture_check('Provision collision fails safely', (int)$admin->query("SELECT COUNT(*) FROM users WHERE username='meow-ai' AND level='user'")->fetch_row()[0]===1); }
+$admin->query("DELETE FROM users WHERE username='meow-ai'");
+$botId = vynx_ai_account_provision($fixtureDb,$botPassword);
+fixture_check('Provision is idempotent and never resets password', vynx_ai_account_provision($fixtureDb,'Another-Synthetic-Password-123!')===$botId && password_verify($botPassword,$admin->query("SELECT password FROM users WHERE id=$botId")->fetch_row()[0]));
+admin_user_save($fixtureDb,$botId,['level'=>'admin','token'=>'privileged-token','email'=>'bot@example.invalid','money'=>1000,'banned'=>0],'');
+$botRow=$admin->query("SELECT * FROM users WHERE id=$botId")->fetch_assoc();
+fixture_check('Generic user save cannot promote or finance bot', $botRow['level']==='ai_bot' && $botRow['token']===null && $botRow['email']===null && (int)$botRow['money']===0);
+$clients[$botId]=curl_init(); curl_setopt_array($clients[$botId],[CURLOPT_COOKIEFILE=>'',CURLOPT_USERAGENT=>'Vynx-Bot-Fixture']);
+$bot=$clients[$botId];
+$html=fixture_request($bot,$url.'/login'); preg_match('/var csrf_token = "([^"]+)"/',$html,$match);
+$login=fixture_json($bot,$url.'/model/login',['csrf_token'=>$match[1],'username'=>'meow-ai','password'=>$botPassword,'remember'=>'1']);
+fixture_check('Bot password login redirects to dedicated dashboard',($login['status']??'')==='success' && ($login['redirect']??'')==='/cpanel/meow-ai');
+$html=fixture_request($bot,$url.'/cpanel/meow-ai'); preg_match('/data-csrf="([^"]+)"/',$html,$match); $botCsrf=$match[1]??'';
+fixture_check('Bot dashboard omits admin config, shifts and business navigation',$botCsrf!=='' && str_contains($html,'meow-account-shell') && !str_contains($html,'id="meow-shift"') && !str_contains($html,'id="meow-settings-form"') && !str_contains($html,'Warning'));
+$botPost=static fn(array $fields) => $request($bot,$fields+['csrf_token'=>$botCsrf]);
+$botState=$request($bot,['action'=>'state'],false)[1];
+fixture_check('Bot state does not disclose attendance/settings',$botState['can_manage']===false && !isset($botState['duty'],$botState['settings']['timeout'],$botState['settings']['support_enabled']));
+foreach (['settings','check_in','check_out','unknown'] as $action) fixture_check('Bot cannot '.$action,$botPost(['action'=>$action,'enabled'=>'0'])[0]===403);
+foreach (['/cpanel/vps/config','/cpanel/settings','/customer/history/vps','/model/order/vps','/model/action/vps','/model/admin/vps/reconcile','/model/notifications'] as $route) {
+    fixture_request($bot,$url.$route,str_starts_with($route,'/model/')?['csrf_token'=>$botCsrf]:null);
+    fixture_check('Bot route denied '.$route,curl_getinfo($bot,CURLINFO_HTTP_CODE)===403);
+}
+fixture_check('Bot missing CSRF denied',$request($bot,['action'=>'create'])[0]===403);
+fixture_check('Bot connection check allowed',$botPost(['action'=>'connection'])[0]===200);
+$botChat=$botPost(['action'=>'create'])[1]['id'];
+fixture_check('Bot can chat within own scope',$botPost(['action'=>'send','id'=>$botChat,'message'=>'Tư vấn an toàn'])[0]===200);
+foreach (['messages','rename','archive','send'] as $action) {
+    $response=$action==='messages'?$request($bot,['action'=>$action,'id'=>$id],false):$botPost(['action'=>$action,'id'=>$id,'title'=>'hack','message'=>'hack']);
+    fixture_check('Bot ownership '.$action,$response[0]===404);
+}
+fixture_check('Bot rename own conversation',$botPost(['action'=>'rename','id'=>$botChat,'title'=>'Meow riêng'])[0]===200);
+fixture_check('Bot archive own conversation',$botPost(['action'=>'archive','id'=>$botChat])[0]===200);
+fixture_request($bot,$url.'/home');
+fixture_check('Remember login still redirects bot to own dashboard',curl_getinfo($bot,CURLINFO_HTTP_CODE)===303 && str_contains(fixture_request($bot,$url.'/cpanel/meow-ai'),'meow-account-shell'));
+$admin->query("UPDATE users SET banned=1 WHERE id=$botId");
+fixture_check('Locked bot cannot open dashboard/API',$request($bot,['action'=>'state'],false)[0]!==200);
+$admin->query("UPDATE users SET banned=0 WHERE id=$botId");
+$fixtureDb->dis_connect();
 $other = str_repeat('b', 32);
 $admin->query("INSERT INTO vynx_ai_conversations VALUES ('$other', 7, 'Hội thoại riêng', 0, NOW(), NOW())");
 foreach (['messages', 'rename', 'archive', 'send'] as $action) {
     $response = $action === 'messages' ? $request($clients[8], ['action'=>$action,'id'=>$other], false) : $post(['action'=>$action,'id'=>$other,'title'=>'hack','message'=>'hack']);
     fixture_check('Ownership: không ' . $action . ' hội thoại admin khác', $response[0] === 404);
 }
-fixture_check('Lưu trữ không xóa chat/không gọi delete remote', $post(['action'=>'archive','id'=>$id])[0] === 200 && (int)$admin->query('SELECT COUNT(*) FROM vynx_ai_messages')->fetch_row()[0] === 11 && $request($clients[8], ['action'=>'messages','id'=>$id], false)[0] === 404);
+fixture_check('Lưu trữ không xóa chat/không gọi delete remote', $post(['action'=>'archive','id'=>$id])[0] === 200 && (int)$admin->query("SELECT COUNT(*) FROM vynx_ai_messages WHERE conversation_id='$id'")->fetch_row()[0] === 11 && $request($clients[8], ['action'=>'messages','id'=>$id], false)[0] === 404);
 // Populate realistic long sidebars and histories for responsive browser verification.
 $previewId = str_repeat('c', 32);
 $admin->query("INSERT INTO vynx_ai_conversations VALUES ('$previewId', 8, 'Hội thoại kiểm thử giao diện', 0, NOW(), NOW())");

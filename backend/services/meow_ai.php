@@ -1,12 +1,21 @@
 <?php
+require_once __DIR__ . '/ai_account.php';
 
 function vynx_ai_access(string $method, array $user, array $post, string $csrf): int
 {
     if (empty($user['id'])) return 401;
-    if (($user['level'] ?? '') !== 'admin' || !empty($user['banned'])) return 403;
+    if (!in_array($user['level'] ?? '', ['admin', 'ai_bot'], true) || !empty($user['banned'])) return 403;
     if (!in_array($method, ['GET', 'POST'], true)) return 405;
     if ($method === 'POST' && ($csrf === '' || !is_string($post['csrf_token'] ?? null) || !hash_equals($csrf, $post['csrf_token']))) return 403;
     return 200;
+}
+
+function vynx_ai_action_access(array $user, string $action, string $method): bool
+{
+    if (($user['level'] ?? '') === 'admin') return true;
+    if (!vynx_is_ai_account($user)) return false;
+    return $method === 'GET' ? in_array($action, ['state', 'list', 'messages'], true)
+        : ($method === 'POST' && in_array($action, ['connection', 'create', 'send', 'rename', 'archive'], true));
 }
 
 function vynx_ai_text($value, int $limit): string

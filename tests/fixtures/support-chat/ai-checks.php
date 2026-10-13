@@ -1,4 +1,7 @@
 <?php
+putenv('VYNX_HTTP_TEST_DATABASE='.$name); putenv('VYNX_HTTP_TEST_ROOT='.$root); putenv('VYNX_HTTP_TEST_SOURCE='.$source);
+require_once $root.'/config.php'; require_once $source.'/backend/services/db.php'; require_once $source.'/backend/services/ai_account.php';
+$accountDb=new DB(); $botId=vynx_ai_account_provision($accountDb,'Synthetic-Support-Bot-123!'); $accountDb->dis_connect();
 $operator=sc_client(); $oc=sc_login($operator,$url,8);
 $adminEndpoint=$url.'/model/admin/meow-ai';
 $operate=static fn(string $action,array $extra=[]) => sc_json($operator,$adminEndpoint,array_replace(['action'=>$action,'csrf_token'=>$oc],$extra));
@@ -9,7 +12,7 @@ $guest=sc_client(); $csrf=sc_token($guest,$url); $guestToken=bin2hex(random_byte
 $reply=(int)sc_row("SELECT MAX(id) AS id FROM tbl_ticket_replies WHERE ticket_id=$ticket")['id'];
 $ai=sc_chat($guest,$csrf,$visit,$guestToken,'ai_reply',['reply_id'=>$reply]);
 sc_require(!empty($ai['ai_delivered']),'Off duty: guest receives AI reply in existing ticket');
-sc_check('AI is explicitly named and not a fake admin user',($ai['replies'][0]['sender_name']??'')==='Meow-AI' && (int)($ai['replies'][0]['is_own']??1)===0 && sc_row("SELECT user_id FROM tbl_ticket_replies WHERE ticket_id=$ticket ORDER BY id DESC LIMIT 1")['user_id']===null);
+sc_check('AI sender is dedicated restricted account',($ai['replies'][0]['sender_name']??'')==='Meow-AI' && (int)($ai['replies'][0]['is_own']??1)===0 && (int)sc_row("SELECT user_id FROM tbl_ticket_replies WHERE ticket_id=$ticket ORDER BY id DESC LIMIT 1")['user_id']===$botId && sc_row("SELECT level FROM users WHERE id=$botId")['level']==='ai_bot');
 $payload=json_decode(file_get_contents($root.'/support-ai-payload.json'),true);
 sc_check('Minimal public context: no guest email/name/account/DB credentials',!str_contains(json_encode($payload),'guest@example.invalid') && !str_contains(json_encode($payload),'Synthetic Guest') && ($payload['context']['live_data_available']??null)===false && $payload['role']==='staff');
 $count=sc_count('tbl_ticket_replies',"ticket_id=$ticket");
@@ -60,6 +63,12 @@ sc_chat($fresh,$freshCsrf,$freshVisit,$freshGuest,'bootstrap');
 $sent=sc_chat($fresh,$freshCsrf,$freshVisit,$freshGuest,'send',['message'=>'__failure']);
 $result=sc_chat($fresh,$freshCsrf,$freshVisit,$freshGuest,'ai_reply',['reply_id'=>$sent['reply']['id']]);
 sc_check('Bot unavailable: message preserved and clear fallback status',!empty($result['ai_unavailable']) && sc_count('tbl_ticket_replies','ticket_id='.(int)$sent['ticket_id'])===1);
+$admin->query("UPDATE users SET banned=1 WHERE id=$botId");
+usleep(1100000);
+$blocked=sc_chat($fresh,$freshCsrf,$freshVisit,$freshGuest,'send',['message'=>'Tài khoản bot đang khóa']);
+$result=sc_chat($fresh,$freshCsrf,$freshVisit,$freshGuest,'ai_reply',['reply_id'=>$blocked['reply']['id']]);
+sc_check('Locked bot identity never falls back to anonymous sender',!empty($result['ai_unavailable']) && empty($result['ai_delivered']) && sc_count('tbl_ticket_replies','ticket_id='.(int)$sent['ticket_id'])===2);
+$admin->query("UPDATE users SET banned=0 WHERE id=$botId");
 // One checked-out operator cannot override another active operator.
 $admin->query("UPDATE users SET level='admin' WHERE id=7"); vynx_support_shift($fixtureDb,7,'check_in');
 $state=$operate('check_out'); sc_check('Other operator still checked in keeps human mode',($state['duty']['mode']??'')==='human');

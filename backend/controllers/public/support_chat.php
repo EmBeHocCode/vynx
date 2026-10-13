@@ -174,7 +174,7 @@ try {
         catch (Throwable $error) { error_log('Support AI unavailable: '.get_class($error)); }
         $result = support_chat_visit($db,$visitToken,$identity,'ai_reply',$validCsrf,static function ($db,$ticket,$visit) use ($job,$text) {
             $delivered = vynx_support_ai_commit($db,$ticket,$visit,$job,$text);
-            return ['ticket_id'=>$ticket?(int)$ticket['id']:null,'ticket_status'=>$ticket['status'] ?? null,'ai_unavailable'=>$text===null,'ai_delivered'=>$delivered,'replies'=>$ticket?support_chat_fetch_replies($db,(int)$ticket['id'],$job['id']):[]];
+            return ['ticket_id'=>$ticket?(int)$ticket['id']:null,'ticket_status'=>$ticket['status'] ?? null,'ai_unavailable'=>$text===null || (!$delivered && !vynx_ai_account_identity($db)),'ai_delivered'=>$delivered,'replies'=>$ticket?support_chat_fetch_replies($db,(int)$ticket['id'],$job['id']):[]];
         });
     }
     unset($result['job']);

@@ -1,0 +1,29 @@
+<?php
+if (!vynx_is_ai_account($data_user ?? []) || !empty($data_user['banned'])) { http_response_code(403); exit; }
+$aiEscape = static fn($value) => htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+?>
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Meow-AI · VynxCloud</title>
+    <script src="/assets/js/theme.js?v=1"></script>
+    <link rel="stylesheet" href="/assets/back-end/css/dashmix.min-5.9.css">
+    <link rel="stylesheet" href="/assets/css/vynx-shadcn.css?v=1">
+    <link rel="stylesheet" href="/assets/css/meow-ai-admin.css?v=2">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css">
+</head>
+<body class="meow-account-shell">
+<header class="meow-account-header">
+    <div class="d-flex align-items-center gap-2">
+        <img src="/assets/images/avt.png" width="36" height="36" alt="">
+        <strong><?= $aiEscape($data_user['name'] ?: 'Meow-AI') ?></strong>
+        <span class="badge bg-secondary">AI Bot</span>
+    </div>
+    <nav class="d-flex gap-2" aria-label="Tài khoản">
+        <button type="button" class="btn btn-alt-secondary" data-theme-toggle aria-label="Đổi giao diện sáng tối" title="Đổi giao diện sáng tối"><i class="ri-contrast-2-line"></i></button>
+        <a href="/logout" class="btn btn-alt-secondary" aria-label="Đăng xuất" title="Đăng xuất"><i class="ri-logout-box-r-line"></i></a>
+    </nav>
+</header>

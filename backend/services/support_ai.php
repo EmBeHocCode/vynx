@@ -77,11 +77,11 @@ function vynx_support_ai_commit($db, ?array $ticket, array $visit, array $job, ?
     $stored = $db->get_row_safe('SELECT status,visit_hash,UNIX_TIMESTAMP(created_at) AS started FROM vynx_support_ai_jobs WHERE source_reply_id=? FOR UPDATE', [$job['id']]);
     if (!$stored || $stored['status'] !== 'pending' || !hash_equals($stored['visit_hash'],$visit['token_hash'])) return false;
     $latest = $db->get_row_safe('SELECT id FROM tbl_ticket_replies WHERE ticket_id=? ORDER BY id DESC LIMIT 1', [$job['ticket_id']]);
-    $deliver = $text !== null && (int)$stored['started'] >= time()-90 && (int)$dispatch['revision'] === $job['revision'] && vynx_support_duty($db)['mode'] === 'ai' && (int)($latest['id'] ?? 0) === $job['id'];
+    $bot = vynx_ai_account_identity($db);
+    $deliver = $bot !== null && $text !== null && (int)$stored['started'] >= time()-90 && (int)$dispatch['revision'] === $job['revision'] && vynx_support_duty($db)['mode'] === 'ai' && (int)($latest['id'] ?? 0) === $job['id'];
     $db->query_safe('UPDATE vynx_support_ai_jobs SET status=?,updated_at=NOW() WHERE source_reply_id=?', [$deliver?'done':($text===null?'failed':'cancelled'),$job['id']]);
     if (!$deliver) return false;
-    // NULL sender identifies AI without creating a fake privileged user account.
-    $db->query_safe("INSERT INTO tbl_ticket_replies (ticket_id,user_id,message,is_admin,created_at) VALUES (?,NULL,?,1,NOW())", [$job['ticket_id'],$text]);
+    $db->query_safe("INSERT INTO tbl_ticket_replies (ticket_id,user_id,message,is_admin,created_at) VALUES (?,?,?,1,NOW())", [$job['ticket_id'],(int)$bot['id'],$text]);
     $db->query_safe('UPDATE tbl_tickets SET updated_at=NOW() WHERE id=?', [$job['ticket_id']]);
     return true;
 }

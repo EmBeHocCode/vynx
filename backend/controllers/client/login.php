@@ -79,7 +79,7 @@ if (empty($username)) {
     echo json_encode([
         'status' => 'success',
         'msg' => 'Đăng nhập thành công!',
-        'redirect' => '/home',
+        'redirect' => vynx_is_ai_account($users) ? '/cpanel/meow-ai' : '/home',
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     
 }

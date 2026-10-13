@@ -238,7 +238,7 @@ $listUsers = $db->get_list("SELECT * FROM `users` WHERE $where $order_by LIMIT $
                                             <td class="text-end">
                                                 <span class="badge bg-primary-gradient"><?= format_cash($row['money'] ?? 0) ?>đ</span>
                                             </td>
-                                            <td class="text-center"><?=$row['level'] == 'admin' ? '<span class="badge bg-success">Admin</span>':'<span class="badge bg-danger">Không</span>'?></td>
+                                            <td class="text-center"><?=$row['level'] == 'admin' ? '<span class="badge bg-success">Admin</span>':($row['level'] == 'ai_bot' ? '<span class="badge bg-secondary">AI Bot</span>':'<span class="badge bg-danger">Không</span>')?></td>
                                             <td class="text-center"><?=$row['banned'] == 1 ?'<span class="badge bg-danger">Banned</span>':'<span class="badge bg-success">Active</span>'?></td>
                                             <td class="text-center"><?= $row['provider'] == "google" ? 'Google' : 'Tài khoản' ?></td>
                                             <td><span><?= $row['create_date'] ?></span></td>

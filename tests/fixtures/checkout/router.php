@@ -52,6 +52,7 @@ $routes = [
     '/model/admin/server-metrics' => '/backend/controllers/admin/server_metrics.php',
     '/login' => '/frontend/pages/auth/login.php',
     '/model/login' => '/backend/controllers/client/login.php',
+    '/logout' => '/frontend/pages/auth/logout.php',
     '/vps' => '/frontend/pages/vps/index.php',
     '/customer/history/vps' => '/frontend/pages/vps/history.php',
     '/model/order/vps' => '/backend/controllers/client/buyvps.php',
@@ -68,10 +69,15 @@ $routes = [
     '/policies/consent' => '/frontend/pages/legal/consent.php',
 ];
 if ($path === '/home') {
+    require $root . '/backend/bootstrap/init.php';
     require $root . '/config.php';
     $connection = new mysqli('localhost', username, password, database);
     $mode = $connection->query("SELECT value FROM options WHERE `key`='vps_provider_mode' LIMIT 1")->fetch_row()[0] ?? 'live';
     header('Location: /vps?package=' . ($mode === 'demo' ? '900001' : '1')); exit;
+}
+if ($path === '/') {
+    require $root . '/backend/bootstrap/init.php';
+    echo 'Isolated logged-out home'; exit;
 }
 if (preg_match('~^/customer/history/vps/dashboard/(\d+)$~D', $path, $match)) {
     $_GET['id'] = $match[1];

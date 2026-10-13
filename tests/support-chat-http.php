@@ -182,7 +182,10 @@ try {
     sc_sql($admin, $source . '/backend/migrations/20260903_create_forum.sql');
     for ($pass=0; $pass<2; $pass++) foreach (['20260913_add_landing_support_chat.sql', '20261007_auth_security_sessions.sql', '20261010_support_chat_visits.sql'] as $migration) sc_sql($admin, $source . '/backend/migrations/' . $migration);
     sc_check('All three migrations can run twice', true);
-    if ($supportAi) for ($pass=0;$pass<2;$pass++) sc_sql($admin,$source.'/backend/migrations/20261013_support_ai_duty.sql');
+    if ($supportAi) for ($pass=0;$pass<2;$pass++) {
+        sc_sql($admin,$source.'/backend/migrations/20261013_support_ai_duty.sql');
+        sc_sql($admin,$source.'/backend/migrations/20261013_meow_bot_account.sql');
+    }
     $visitTables = array_filter(array_column($admin->query('SHOW TABLES')->fetch_all(), 0), static fn($table) => preg_match('/^[a-z0-9_]*support_chat_visits$/D', $table));
     if (count($visitTables) !== 1) throw new RuntimeException('Expected one support_chat_visits table');
     $visitTable = array_values($visitTables)[0];

@@ -53,6 +53,7 @@
         const data = await request('state');
         settings = data.settings;
         storageReady = data.storage_ready;
+        if (data.can_manage) {
         el('enabled').checked = settings.enabled;
         el('fast').checked = settings.fast;
         el('support-enabled').checked = settings.support_enabled;
@@ -63,6 +64,7 @@
         el('duty-status').textContent = !data.duty.storage_ready ? 'Ca trực: chưa cài migration' : (data.duty.staff_count > 0 ? 'Nhân viên trực: ' + data.duty.staff_count : (data.duty.mode === 'ai' ? 'Ngoài ca trực · Meow-AI hỗ trợ' : 'Ngoài ca trực · AI đang tắt'));
         el('timeout').value = settings.timeout;
         el('limit').value = settings.max_message;
+        }
         if (!storageReady) notice('Chưa cài bảng lưu hội thoại.', true);
         else if (!data.configured) notice('Chưa cấu hình URL HTTPS và API key phía server.', true);
         controls();
@@ -104,7 +106,7 @@
         selected = id; el('rename-form').hidden = true; controls();
         await list(); await loadMessages();
     }
-    const handle = (id, event, fn) => el(id).addEventListener(event, async (e) => { e.preventDefault(); try { await fn(e); } catch (error) { notice(error.message, true); } });
+    const handle = (id, event, fn) => el(id)?.addEventListener(event, async (e) => { e.preventDefault(); try { await fn(e); } catch (error) { notice(error.message, true); } });
     handle('check', 'click', async () => {
         el('check').disabled = true;
         try { const data = await request('connection', {}); el('connection').textContent = data.message; }

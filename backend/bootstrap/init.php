@@ -141,6 +141,7 @@ require_once $projectRoot . '/backend/services/session.php'; // Session
 require_once $projectRoot . '/backend/services/classdb.php'; // Session
 require_once $projectRoot . '/backend/services/functions.php'; // Base functions
 require_once $projectRoot . '/backend/services/auth_security.php';
+require_once $projectRoot . '/backend/services/ai_account.php';
 require_once $projectRoot . '/backend/services/card_topup.php';
 require_once $projectRoot . '/backend/services/notifications.php';
 require_once $projectRoot . '/backend/services/idempotency.php';
@@ -372,6 +373,7 @@ if ($user) {
                 $data_user = [];
                 $user = '';
             }
+            vynx_ai_account_guard($data_user);
             // Presence is stored in the database; throttle writes while keeping
             // the five-minute online window accurate.
             $lastActivitySync = (int)($_SESSION['last_activity_sync'] ?? 0);

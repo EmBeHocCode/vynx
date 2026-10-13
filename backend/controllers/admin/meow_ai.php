@@ -20,6 +20,11 @@ if ($access !== 200) {
 $owner = (int)$data_user['id'];
 $actor = $data_user;
 $action = $method === 'GET' ? (string)($_GET['action'] ?? 'state') : (string)($_POST['action'] ?? '');
+if (!vynx_ai_action_access($actor, $action, $method)) {
+    http_response_code(403);
+    echo json_encode(['status'=>'error','message'=>'Quyền Meow-AI không cho phép thao tác này.'], JSON_UNESCAPED_UNICODE);
+    exit;
+}
 // Avoid holding the login session lock during the network timeout.
 if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
 try {
@@ -27,7 +32,10 @@ try {
     $db->query('SET NAMES utf8mb4');
     $ready = vynx_ai_storage_ready($db);
     if ($action === 'state' && $method === 'GET') {
-        $result = ['status' => 'success', 'settings' => vynx_ai_settings($db), 'configured' => vynx_ai_bridge_config()['ready'], 'storage_ready' => $ready, 'duty'=>vynx_support_duty($db,$owner)];
+        $settings = vynx_ai_settings($db);
+        $manage = ($actor['level'] ?? '') === 'admin';
+        $result = ['status' => 'success', 'can_manage'=>$manage, 'settings' => $manage ? $settings : array_intersect_key($settings, array_flip(['enabled','max_message'])), 'configured' => vynx_ai_bridge_config()['ready'], 'storage_ready' => $ready];
+        if ($manage) $result['duty'] = vynx_support_duty($db,$owner);
     } elseif (in_array($action,['check_in','check_out'],true) && $method === 'POST') {
         vynx_support_shift($db,$owner,$action);
         $result = ['status'=>'success','duty'=>vynx_support_duty($db,$owner)];

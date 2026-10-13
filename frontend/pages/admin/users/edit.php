@@ -21,6 +21,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !admin_user_csrf_valid($
     vynx_admin_feedback_redirect('Phiên xác thực không hợp lệ. Vui lòng tải lại trang.', 'error');
 }
 
+if (vynx_is_ai_account($user) && (isset($_POST['btnCongTien']) || isset($_POST['btnTruTien']))) {
+    vynx_admin_feedback_redirect('Tài khoản bot không sử dụng ví hoặc số dư.', 'error');
+}
+
 if (isset($_POST['btnCongTien']) && $data_user['level'] == 'admin') {
     $value = Anti_xss($_POST['amount']);
     $ghichu = Anti_xss($_POST['reason']);
@@ -200,7 +204,7 @@ if (isset($_POST['btnSaveUser']) && $data_user['level'] == 'admin') {
                                     <label>Địa chỉ Email <span class="text-danger">*</span></label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-light"><i class="bx bx-envelope"></i></span>
-                                        <input type="email" class="form-control" value="<?= $user['email'] ?>" name="email" required>
+                                        <input type="email" class="form-control" value="<?= $user['email'] ?>" name="email" <?= vynx_is_ai_account($user) ? 'readonly' : 'required' ?>>
                                     </div>
                                 </div>
                                 <div class="col-12 form-group-custom">
@@ -209,13 +213,13 @@ if (isset($_POST['btnSaveUser']) && $data_user['level'] == 'admin') {
                                         <span class="input-group-text bg-light"><i class="bx bx-lock-alt"></i></span>
                                         <input type="text" class="form-control" placeholder="Để trống nếu không muốn đổi mật khẩu" name="password">
                                     </div>
-                                    <small class="text-muted mt-1 d-block"><i>Mật khẩu khi nhập sẽ tự động mã hóa dạng SHA1 trước khi lưu vào cơ sở dữ liệu.</i></small>
+                                    <small class="text-muted mt-1 d-block"><i>Mật khẩu được băm an toàn trước khi lưu vào cơ sở dữ liệu.</i></small>
                                 </div>
                                 <div class="col-12 form-group-custom">
                                     <label>Access Token API <span class="text-danger">*</span></label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-light"><i class="bx bx-key"></i></span>
-                                        <input type="text" class="form-control font-monospace" value="<?= $user['token'] ?>" name="token" required>
+                                        <input type="text" class="form-control font-monospace" value="<?= $user['token'] ?>" name="token" <?= vynx_is_ai_account($user) ? 'readonly' : 'required' ?>>
                                     </div>
                                 </div>
                             </div>
@@ -233,6 +237,7 @@ if (isset($_POST['btnSaveUser']) && $data_user['level'] == 'admin') {
                                 <div class="col-md-6 form-group-custom">
                                     <label>Nhóm quyền (Admin Role)</label>
                                     <select class="form-select" name="level">
+                                        <?php if (vynx_is_ai_account($user)): ?><option value="ai_bot" selected>Meow-AI (quyền riêng)</option><?php endif; ?>
                                         <option <?= $user['level'] == 'member' ? 'selected' : '' ?> value="member">Khách hàng (Member)</option>
                                         <option <?= $user['level'] == 'admin' ? 'selected' : '' ?> value="admin">Quản trị viên (Super Admin)</option>
                                     </select>

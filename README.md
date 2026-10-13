@@ -16,6 +16,8 @@
 <a id="muc-luc"></a>
 ## Mục lục
 
+Tài liệu bổ sung: [Tài khoản Meow-AI: đăng nhập, quyền riêng và danh tính chat hỗ trợ](notes/MEOW_AI_ACCOUNT.md).
+
 1. [Tổng quan đề tài](#tong-quan)
 2. [Phạm vi và trạng thái thực tế](#pham-vi)
 3. [Vai trò và quyền hạn](#vai-tro)

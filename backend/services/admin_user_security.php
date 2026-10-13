@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/auth_security.php';
+require_once __DIR__ . '/ai_account.php';
 
 function admin_user_password($value, bool $required = false): string
 {
@@ -26,8 +27,15 @@ function admin_user_save($db, int $userId, array $changes, string $newPassword):
         ]);
     }
     $db->transaction(function () use ($db, $userId, $changes, $newPassword) {
-        if (!$db->get_row_safe('SELECT `id` FROM `users` WHERE `id` = ? FOR UPDATE', [$userId])) {
+        $target = $db->get_row_safe('SELECT `id`, `level` FROM `users` WHERE `id` = ? FOR UPDATE', [$userId]);
+        if (!$target) {
             throw new RuntimeException('User no longer exists');
+        }
+        if (vynx_is_ai_account($target)) {
+            // Admin may lock/reset the bot, but generic user forms cannot promote it.
+            $changes = array_intersect_key($changes, array_flip(['banned','login_attempts','password','time_session','otp','token_password','password_reset_digest','password_reset_requested_at','password_reset_expires_at']));
+        } elseif (($changes['level'] ?? '') === 'ai_bot') {
+            throw new InvalidArgumentException('Bot accounts must be provisioned separately');
         }
         $updated = $db->update_safe('users', $changes, '`id` = ?', [$userId]);
         if ($newPassword !== '') {
