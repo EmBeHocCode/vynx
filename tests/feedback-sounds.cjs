@@ -23,6 +23,7 @@ function element(classes, text = '') {
 const document = {
     documentElement: {},
     addEventListener: (name, fn) => events[name] = fn,
+    querySelector: () => null,
     querySelectorAll: () => []
 };
 const window = {
@@ -84,3 +85,22 @@ modal.classList.add('show');
 emit(modal);
 assert.equal(played.length, beforeModal + 2);
 console.log('PASS: explicit announcement modal is silent while hidden and cues on each opening');
+
+for (const hasExistingControl of [true, false]) {
+    let ready;
+    const generated = [];
+    const theme = {
+        className: 'btn vynx-theme-toggle', classList: {contains: () => false},
+        parentElement: {matches: () => false}, before: button => generated.push(button)
+    };
+    const testDocument = {
+        documentElement: {}, addEventListener: (name, fn) => { if (name === 'DOMContentLoaded') ready = fn; },
+        querySelector: () => hasExistingControl ? {} : null,
+        querySelectorAll: selector => selector === '[data-theme-toggle], [data-landing-theme-toggle]' ? [theme] : [],
+        createElement: () => ({setAttribute() {}, appendChild() {}})
+    };
+    vm.runInNewContext(fs.readFileSync(require.resolve('../frontend/public/assets/js/feedback-sounds.js'), 'utf8'), {window: {...window}, document: testDocument});
+    ready();
+    assert.equal(generated.length, hasExistingControl ? 0 : 1);
+}
+console.log('PASS: existing template sound control is not duplicated; other pages still get a control');
