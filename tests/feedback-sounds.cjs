@@ -99,7 +99,8 @@ for (const hasExistingControl of [true, false]) {
         querySelectorAll: selector => selector === '[data-theme-toggle], [data-landing-theme-toggle]' ? [theme] : [],
         createElement: () => ({setAttribute() {}, appendChild() {}})
     };
-    vm.runInNewContext(fs.readFileSync(require.resolve('../frontend/public/assets/js/feedback-sounds.js'), 'utf8'), {window: {...window}, document: testDocument});
+    const testWindow = {VynxSounds: window.VynxSounds, alert: () => {}, MutationObserver: window.MutationObserver};
+    vm.runInNewContext(fs.readFileSync(require.resolve('../frontend/public/assets/js/feedback-sounds.js'), 'utf8'), {window: testWindow, document: testDocument});
     ready();
     assert.equal(generated.length, hasExistingControl ? 0 : 1);
 }
