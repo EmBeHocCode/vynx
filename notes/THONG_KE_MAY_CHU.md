@@ -32,4 +32,12 @@ Chạy `php tests/server-metrics.php` và `php tests/checkout-http.php --demo --
 
 Bộ HTTP tạo database và phiên giả riêng, không dùng database đang hoạt động. Thêm `--browser` với biến `VYNX_TEST_NODE` và `VYNX_TEST_PLAYWRIGHT` trỏ tới Node/Playwright đã cài để kiểm tra desktop/tablet/mobile, hai theme và các trạng thái API.
 
-Windows đã kiểm tra với chỉ số hệ điều hành thật trên máy local. Linux đã kiểm tra parser và collector bằng dữ liệu `/proc` giả; chưa kiểm tra trên một VPS Linux thật. Chưa triển khai tính năng này lên production.
+Windows đã kiểm tra với chỉ số hệ điều hành thật trên máy local và PHP CLI của VPS. Linux đã kiểm tra parser và collector bằng dữ liệu `/proc` giả; chưa kiểm tra trên một VPS Linux thật.
+
+## Trạng thái triển khai
+
+Đã commit/push `48f2b8e8` và triển khai 9 file runtime lên VynxCloud qua RDP lúc **17:32 ngày 13/10/2026, giờ Việt Nam**. Checksum source, backup ngoài webroot và hash config đều đạt. Không chạy SQL/migration/import/restore, không sửa dữ liệu khách hoặc cấu hình.
+
+HTTPS trang chủ/login đạt; API thống kê trả JSON 401 với no-store/nosniff cho khách; CSS/JS đang phục vụ khớp checksum commit. Collector thật sau cài trả đủ CPU/RAM/nhân/luồng/tiến trình/uptime dưới tài khoản RDP. **Chưa kiểm tra giao diện hoặc collector bằng phiên admin production thật**; mở Admin → Dashboard → Máy chủ web để xác nhận hiển thị trong phiên của người dùng.
+
+Backup source đợt thành công: `C:/Sites/VynxCloud-secrets/metrics-retry-c86f8f30f7204ee7aa2ee1b67e43c584/`. Các lần thử trước đã hoàn tác source và không thay database; không dùng lại gói backup cũ để ghi đè dữ liệu đang hoạt động.

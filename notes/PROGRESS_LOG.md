@@ -1,5 +1,13 @@
 # Progress Log
 
+## 2026-10-13 17:35 (Asia/Saigon): Thống kê máy chủ đã deploy qua RDP, checksum và HTTPS đạt
+
+- Báo cáo RDP lúc 17:32:19 xác nhận commit runtime 48f2b8e8 đã cài thành công: ExitCode=0, SuccessMarker=true, DeploymentVerified=true, ConfigUnchanged=true, AllInstalled=true, BackupsVerified=true. Đã đọc report trực tiếp trên máy local, không chỉ dựa vào ảnh. Cả 9 file khớp checksum manifest, dependency/config được guard và PHP lint đạt trên VPS. Lỗi HOME ở lần cũ đã được sửa trong helper; dòng lỗi cũ còn trên console không phải kết quả lần mới.
+- Backup source/checksum/manifest/stage nằm ngoài webroot tại C:/Sites/VynxCloud-secrets/metrics-retry-c86f8f30f7204ee7aa2ee1b67e43c584/. Không nhập/khôi phục dump, không chạy SQL/migration, không thay config hoặc dữ liệu khách/số dư. Không restart VPS/sshd/dịch vụ, không deploy bản đồ preview.
+- Preflight và collector sau cài dưới tài khoản RDP đều status ok. Mẫu sau cài: CPU 2%, 1 nhân/2 luồng, RAM tổng 1072566272 byte, dùng 992014336 byte (92,5%), 81 tiến trình. Đây là một mẫu tại thời điểm cài, không phải thông số cố định hay chứng nhận collector dưới tài khoản web.
+- Smoke HTTPS độc lập từ local đạt 6/6: trang chủ và login 200, không lỗi PHP; GET /model/admin/server-metrics trả JSON 401/no-store/nosniff khi không đăng nhập; khách truy cập /cpanel/home chỉ nhận script chuyển về / theo guard hiện có, không được render dashboard; /assets/css/server-metrics.css và /assets/js/server-metrics.js trả 200 với SHA-256 đúng commit. Không đăng nhập giả hoặc tạo phiên/user trong production.
+- Report riêng ngoài Git: rdp-deploy-report.json và live-verification.json trong C:/Users/PC/.codex/private/vynx-server-metrics/. Service local đã chạy lại 15/15; HTTP/Playwright riêng trước commit đạt 9/9. Chưa kiểm tra UI admin hoặc collector qua phiên admin production thật; người dùng cần mở dashboard để xem. Chưa kiểm tra Linux VPS thật. Commit/push tính năng và deploy runtime đã hoàn tất; SSH Windows vẫn chưa được sửa, nhưng không còn chặn bản triển khai này.
+
 ## 2026-10-13 17:28 (Asia/Saigon): Collector đạt khi thử lại; sửa lỗi biến HOME trong helper cài
 
 - Đọc trực tiếp báo cáo RDP người dùng đã chạy lúc 17:24: preflight collector đạt, CPU 0% hợp lệ, 1 nhân/2 luồng và RAM có dữ liệu thật. Lượt cài sau đó dừng ở smoke trang chủ do helper của main gán $home, trùng biến $HOME chỉ đọc của PowerShell (không phân biệt hoa/thường). Đây là lỗi helper cài, không phải lỗi source web, quyền Windows hay database.
