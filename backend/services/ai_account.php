@@ -8,10 +8,36 @@ function vynx_is_ai_account(array $user): bool
 
 function vynx_ai_account_route(string $path, string $method): string
 {
-    if ($method === 'GET' && in_array($path, ['/', '/home', '/cpanel', '/login'], true)) return 'redirect';
-    if ($method === 'GET' && in_array($path, ['/cpanel/meow-ai', '/cpanel/meow-finance', '/logout'], true)) return 'allow';
+    if ($method === 'GET' && in_array($path, ['/', '/cpanel', '/login'], true)) return 'redirect';
+    if ($method === 'GET' && in_array($path, ['/home', '/customer/profile', '/customer/log', '/customer/balance',
+        '/cpanel/meow-ai', '/cpanel/meow-finance', '/logout', '/policies/terms', '/policies/privacy',
+        '/policies/service', '/policies/payment-refund', '/policies/support', '/policies/consent'], true)) return 'allow';
+    if ($method === 'POST' && in_array($path, ['/model/update/info', '/model/update/avatar', '/model/update/password',
+        '/model/notifications', '/model/legal/accept'], true)) return 'allow';
     if (in_array($method, ['GET', 'POST'], true) && in_array($path, ['/model/admin/meow-ai','/model/admin/meow-finance'],true)) return 'allow';
     return 'deny';
+}
+
+function vynx_ai_account_update_name($db, array $user, array $input): void
+{
+    if (($input['action'] ?? null) !== 'changeInfo' || array_diff(array_keys($input), ['action', 'csrf_token', 'name'])) {
+        throw new InvalidArgumentException('Bot chỉ được sửa tên hiển thị tại đây.');
+    }
+    $name = $input['name'] ?? null;
+    if (!is_string($name) || !preg_match('/^[^<>\x00-\x1F\x7F]{2,80}$/uD', trim($name))) {
+        throw new InvalidArgumentException('Tên hiển thị phải có 2-80 ký tự, không chứa mã HTML.');
+    }
+    $db->transaction(static function ($db) use ($user, $name) {
+        $row = $db->get_row_safe('SELECT id,level,banned,name FROM users WHERE id=? FOR UPDATE', [(int)($user['id'] ?? 0)]);
+        $identity = vynx_ai_account_identity($db);
+        if (!$row || !empty($row['banned']) || $row['level'] !== 'ai_bot' || !$identity || (int)$identity['id'] !== (int)$row['id']) {
+            throw new DomainException('Danh tính bot không hợp lệ.');
+        }
+        if (($row['name'] ?? '') === trim($name)) return;
+        if (!$db->query_safe('UPDATE users SET name=? WHERE id=?', [trim($name), (int)$row['id']])) {
+            throw new RuntimeException('Không thể lưu tên hiển thị.');
+        }
+    });
 }
 
 function vynx_ai_account_guard(array $user): void
@@ -24,7 +50,7 @@ function vynx_ai_account_guard(array $user): void
     while (ob_get_level() > 0) ob_end_clean();
     header('Cache-Control: no-store, private');
     if ($policy === 'redirect') {
-        header('Location: ' . vynx_url('/cpanel/meow-ai'), true, 303);
+        header('Location: ' . vynx_url('/home'), true, 303);
     } else {
         http_response_code(403);
         header('Content-Type: application/json; charset=UTF-8');

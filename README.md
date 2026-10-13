@@ -16,7 +16,7 @@
 <a id="muc-luc"></a>
 ## Mục lục
 
-Tài liệu bổ sung: [Tài khoản Meow-AI: đăng nhập, quyền riêng và danh tính chat hỗ trợ](notes/MEOW_AI_ACCOUNT.md).
+Tài liệu bổ sung: [Tài khoản Meow-AI: Console/Hồ sơ dùng chung, đăng nhập, quyền riêng và danh tính chat hỗ trợ](notes/MEOW_AI_ACCOUNT.md). Vào Console không nâng bot thành admin hoặc mở quyền mua/nạp tiền. [Nhật ký Console/Hồ sơ](notes/MEOW_AI_CONSOLE_LOG.md).
 
 Tài chính AI có kiểm soát: [hạn mức, bằng chứng, quyền, worker và kiểm thử](notes/MEOW_AI_FINANCE.md). Tự duyệt mặc định **tắt**; mã nguồn có chức năng không có nghĩa production đã được bật. [Nhật ký tài chính AI](notes/MEOW_AI_FINANCE_LOG.md).
 

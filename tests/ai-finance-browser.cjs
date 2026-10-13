@@ -16,7 +16,7 @@ fs.mkdirSync(output, { recursive: true });
             await page.goto(args['--url'] + '/login');
             await page.locator('#username').fill(username); await page.locator('#password').fill(password);
             await page.locator('#btnLoginPage').click();
-            await page.waitForURL(role === 'bot' ? '**/cpanel/meow-ai' : '**/vps?package=900001');
+            await page.waitForURL(role === 'bot' ? '**/home' : '**/vps?package=900001', { timeout: 30000 });
             await page.goto(args['--url'] + '/cpanel/meow-finance');
             await page.locator('#finance-mode').filter({ hasText: 'tắt' }).waitFor();
             assert.equal(await page.locator('#finance-policy-form').count(), role === 'admin' ? 1 : 0);

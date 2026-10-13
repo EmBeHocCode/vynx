@@ -73,14 +73,14 @@ $clients[$botId]=curl_init(); curl_setopt_array($clients[$botId],[CURLOPT_COOKIE
 $bot=$clients[$botId];
 $html=fixture_request($bot,$url.'/login'); preg_match('/var csrf_token = "([^"]+)"/',$html,$match);
 $login=fixture_json($bot,$url.'/model/login',['csrf_token'=>$match[1],'username'=>'meow-ai','password'=>$botPassword,'remember'=>'1']);
-fixture_check('Bot password login redirects to dedicated dashboard',($login['status']??'')==='success' && ($login['redirect']??'')==='/cpanel/meow-ai');
+fixture_check('Bot password login redirects to the existing user Console',($login['status']??'')==='success' && ($login['redirect']??'')==='/home');
 $html=fixture_request($bot,$url.'/cpanel/meow-ai'); preg_match('/data-csrf="([^"]+)"/',$html,$match); $botCsrf=$match[1]??'';
 fixture_check('Bot dashboard omits admin config, shifts and business navigation',$botCsrf!=='' && str_contains($html,'meow-account-shell') && !str_contains($html,'id="meow-shift"') && !str_contains($html,'id="meow-settings-form"') && !str_contains($html,'Warning'));
 $botPost=static fn(array $fields) => $request($bot,$fields+['csrf_token'=>$botCsrf]);
 $botState=$request($bot,['action'=>'state'],false)[1];
 fixture_check('Bot state does not disclose attendance/settings',$botState['can_manage']===false && !isset($botState['duty'],$botState['settings']['timeout'],$botState['settings']['support_enabled']));
 foreach (['settings','check_in','check_out','unknown'] as $action) fixture_check('Bot cannot '.$action,$botPost(['action'=>$action,'enabled'=>'0'])[0]===403);
-foreach (['/cpanel/vps/config','/cpanel/settings','/customer/history/vps','/model/order/vps','/model/action/vps','/model/admin/vps/reconcile','/model/notifications'] as $route) {
+foreach (['/cpanel/vps/config','/cpanel/settings','/customer/history/vps','/model/order/vps','/model/action/vps','/model/admin/vps/reconcile','/model/update/features','/deposit','/customer/security'] as $route) {
     fixture_request($bot,$url.$route,str_starts_with($route,'/model/')?['csrf_token'=>$botCsrf]:null);
     fixture_check('Bot route denied '.$route,curl_getinfo($bot,CURLINFO_HTTP_CODE)===403);
 }
@@ -95,8 +95,9 @@ foreach (['messages','rename','archive','send'] as $action) {
 fixture_check('Bot rename own conversation',$botPost(['action'=>'rename','id'=>$botChat,'title'=>'Meow riêng'])[0]===200);
 fixture_check('Bot archive own conversation',$botPost(['action'=>'archive','id'=>$botChat])[0]===200);
 require $source . '/tests/fixtures/checkout/finance-checks.php';
+require $source . '/tests/fixtures/checkout/bot-console-checks.php';
 fixture_request($bot,$url.'/home');
-fixture_check('Remember login still redirects bot to own dashboard',curl_getinfo($bot,CURLINFO_HTTP_CODE)===303 && str_contains(fixture_request($bot,$url.'/cpanel/meow-ai'),'meow-account-shell'));
+fixture_check('Remember login uses the shared Console, not a separate bot page',curl_getinfo($bot,CURLINFO_HTTP_CODE)===200 && str_contains(fixture_request($bot,$url.'/home'),'class="vynx-home"') && !str_contains(fixture_request($bot,$url.'/home'),'id="meow-console"'));
 $admin->query("UPDATE users SET banned=1 WHERE id=$botId");
 fixture_check('Locked bot cannot open dashboard/API',$request($bot,['action'=>'state'],false)[0]!==200);
 $admin->query("UPDATE users SET banned=0 WHERE id=$botId");
@@ -122,5 +123,6 @@ if (in_array('--browser', $argv, true)) {
     $browser = proc_open($command, [0=>['pipe','r'],1=>STDOUT,2=>STDERR], $pipes, $source, null, ['bypass_shell'=>true]);
     fclose($pipes[0]); fixture_check('Playwright desktop/mobile và thao tác chat', proc_close($browser) === 0);
 }
+require $source . '/tests/fixtures/checkout/bot-password-checks.php';
 $admin->query("UPDATE users SET banned=1 WHERE id=8");
 fixture_check('Admin bị khóa không được truy cập', $request($clients[8], ['action'=>'state'], false)[0] !== 200);

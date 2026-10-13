@@ -6,7 +6,7 @@ Ngày cập nhật: 13/10/2026, múi giờ Asia/Ho_Chi_Minh.
 
 - Dùng trang đăng nhập Vynx hiện có, tên tài khoản `meow-ai`.
 - Mật khẩu sinh ngẫu nhiên, lưu riêng ngoài webroot và Git; không có mật khẩu mặc định trong source.
-- Đăng nhập thành công đi thẳng `/cpanel/meow-ai`, kể cả khôi phục phiên bằng cookie ghi nhớ.
+- Đăng nhập thành công vào `/home`, dùng Console có sẵn như tài khoản user. Menu Tài khoản vẫn có Hồ sơ, nhật ký, biến động số dư; mục Nghiệp vụ Meow-AI thêm Hội thoại và Tài chính. Cookie ghi nhớ giữ nguyên quyền giới hạn.
 - Production vẫn yêu cầu CAPTCHA theo cấu hình đăng nhập chung; không có ngoại lệ bỏ CAPTCHA cho bot.
 - Vai trò `ai_bot`, **không phải admin**. Bot chạy tự động bằng API key server-side, không dùng mật khẩu dashboard để gọi API.
 
@@ -16,10 +16,31 @@ Ngày cập nhật: 13/10/2026, múi giờ Asia/Ho_Chi_Minh.
 | --- | --- |
 | Kiểm tra kết nối Meow-AI | Đọc/đổi cấu hình shop hoặc API key |
 | Tạo, đọc, đổi tên, lưu trữ hội thoại của chính tài khoản | Đọc/sửa hội thoại của admin khác |
-| Chat với Meow-AI, lịch sử lưu backend | Xem thông tin khách, đơn hàng, VPS, thanh toán, ví |
+| Chat với Meow-AI, lịch sử lưu backend | Truy cập toàn bộ hồ sơ khách, đơn hàng hoặc thao tác VPS |
+| Console, Hồ sơ, avatar/khung, tên hiển thị, đổi mật khẩu của chính bot | Tạo API token, đổi IP API, sửa role/ví/định danh người khác qua hồ sơ |
+| Nhật ký, biến động số dư và thông báo của chính bot | Mua dịch vụ, nạp tiền, rút affiliate hoặc cấu hình provider |
+| Trang tài chính chuyên biệt theo policy và bằng chứng | Bỏ qua hạn mức, bằng chứng, ca trực hoặc tự đổi policy tài chính |
 | Đổi giao diện sáng/tối, đăng xuất | Check-in/Check-out thay chủ shop/nhân viên |
 
 Backend bootstrap chặn route ngoài danh sách cho phép; API Meow kiểm tra quyền thao tác, CSRF và chủ sở hữu hội thoại. Không chỉ ẩn nút trên giao diện. Form sửa thành viên không thể nâng quyền hoặc cấp API token cho bot; chủ shop vẫn có thể khóa tài khoản, đổi mật khẩu (thu hồi các phiên đăng nhập).
+
+## Console và Hồ sơ
+
+| Đường dẫn | Chức năng |
+| --- | --- |
+| `/home` | Console Vynx hiện có, cùng page/layout/theme với user; xem danh mục nhưng không hiện nút mua cho bot, không cấp phát dịch vụ |
+| `/customer/profile` | Đổi tên hiển thị, crop/tải avatar, chọn khung, đổi mật khẩu; không bắt bot nhập email/điện thoại/CCCD |
+| `/customer/log`, `/customer/balance` | Chỉ lịch sử của tài khoản đăng nhập; ID khách gửi qua query không đổi phạm vi |
+| `/cpanel/meow-ai` | Chat riêng, có lối vào Console và Hồ sơ |
+| `/cpanel/meow-finance` | Lớp tài chính riêng, xem [quyền, bằng chứng và hạn mức](MEOW_AI_FINANCE.md) |
+
+API sửa tên bot chỉ chấp nhận `action=changeInfo`, `name`, `csrf_token`. Backend kiểm tra lại mapping và trạng thái tài khoản, không nhận user ID/role/token/số tiền từ trình duyệt. API tạo token hoặc đổi IP cũ vẫn không được mở cho bot. Tên có 2-80 ký tự, không nhận mã HTML/control character.
+
+Không tạo Console/Hồ sơ mới cho bot. Hồ sơ giữ bố cục menu tài khoản bên trái và form bên phải hiện có. Khác biệt nằm ở chức vụ `ai_bot`, mục nghiệp vụ và quyền backend, không phải một ứng dụng giao diện riêng. Các trang chat/tài chính có sẵn vẫn phục vụ nghiệp vụ tương ứng; tái sử dụng Console không cấp toàn quyền admin.
+
+Mật khẩu bot mới phải giữ mức 20-128 byte như lúc provision, cần mật khẩu hiện tại và CSRF; đổi thành công thu hồi các phiên/cookie ghi nhớ, sau đó đăng nhập lại. Không mở trang/API bảo mật cũ dùng API token hoặc liên kết Telegram cho bot. Avatar/khung dùng API upload hiện có, giữ kiểm tra MIME/kích thước và lưu vào thư mục local/server, không đưa ảnh tải lên vào Git.
+
+Bản mở Console/Hồ sơ ngày 13/10/2026 là thay đổi source local; chưa triển khai production. Không đổi persona/memory của Meow, không bật tự duyệt tài chính.
 
 ## Danh tính trong chat hỗ trợ
 
@@ -31,7 +52,9 @@ flowchart LR
     Shift -->|Không, AI đã bật| Bridge[Backend gọi Meow-AI qua HTTPS]
     Bridge --> Guard[Kiểm tra ca trực, ticket, lượt gửi và tài khoản bot]
     Guard --> Reply[Lưu trả lời với user_id của meow-ai]
-    Login[Đăng nhập meow-ai] --> Own[Dashboard riêng: chỉ hội thoại của bot]
+    Login[Đăng nhập meow-ai] --> Console[Console Vynx có sẵn]
+    Console --> Profile[Hồ sơ tài khoản bot]
+    Console --> Own[Nghiệp vụ: hội thoại của bot và tài chính có guard]
 ```
 
 `vynx_ai_bot_accounts` ánh xạ bot `meow-ai` tới một dòng `users`; FK ngăn xóa nhầm tài khoản đang được đăng ký. Các phản hồi hỗ trợ mới dùng user_id thật, không tạo admin giả. Phản hồi cũ có sender NULL được giữ nguyên. Nếu tài khoản bot thiếu/khóa, hệ thống không gửi dưới một danh tính khác và giữ nguyên tin khách.
@@ -62,4 +85,4 @@ node --test tests/support-chat-client.cjs
 
 Browser test cần Playwright và Chromium/Edge, tùy chọn `VYNX_TEST_NODE`/`VYNX_TEST_PLAYWRIGHT`. Kiểm tra desktop/mobile, sáng/tối, giới hạn quyền, CSRF, sở hữu, đăng xuất, lưu lịch sử, danh tính trả lời và Check-in/Check-out.
 
-Xem [nhật ký triển khai và kết quả kiểm chứng](MEOW_AI_ACCOUNT_DEPLOY_LOG.md).
+Xem [nhật ký triển khai tài khoản](MEOW_AI_ACCOUNT_DEPLOY_LOG.md) và [nhật ký Console/Hồ sơ dùng chung](MEOW_AI_CONSOLE_LOG.md).

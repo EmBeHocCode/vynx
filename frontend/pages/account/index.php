@@ -38,6 +38,7 @@ $currentAvatarFrameUrl = user_avatar_frame_url($data_user);
 $currentAvatarFrameId = user_avatar_frame_id($data_user);
 
 $title = "Trung tâm tài khoản";
+$isBotProfile = vynx_is_ai_account($data_user);
 require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.php');
 ?>
 
@@ -473,7 +474,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                     <input type="file" id="avatarInput" name="avatar_source" accept="image/jpeg,image/png,image/webp" hidden>
                                     <h5 class="text-center fw-bold text-dark mb-1"><?= htmlspecialchars($data_user['username']) ?></h5>
                                     <p class="text-center text-muted mb-2">
-                                        <?= $data_user['level'] === 'admin' ? '<span class="badge bg-danger rounded-pill px-3">Quản trị viên</span>' : '<span class="badge bg-primary rounded-pill px-3">Thành viên</span>' ?>
+                                        <?= $data_user['level'] === 'admin' ? '<span class="badge bg-danger rounded-pill px-3">Quản trị viên</span>' : '<span class="badge bg-primary rounded-pill px-3">' . ($isBotProfile ? 'AI Bot' : 'Thành viên') . '</span>' ?>
                                     </p>
                                     <div class="avatar-upload-controls text-center mb-4">
                                         <div id="avatarUploadHelp" class="visually-hidden" aria-live="polite"></div>
@@ -508,9 +509,10 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                                 <span class="fw-bold">#<?= $data_user['id'] ?></span>
                                             </div>
                                             <div class="info-list-item">
-                                                <span class="text-muted">Tên thật</span>
+                                                <span class="text-muted"><?= $isBotProfile ? 'Tên hiển thị' : 'Tên thật' ?></span>
                                                 <span class="fw-semibold text-dark"><?= htmlspecialchars($data_user['name'] ?: 'Chưa cập nhật') ?></span>
                                             </div>
+                                            <?php if (!$isBotProfile): ?>
                                             <div class="info-list-item">
                                                 <span class="text-muted">Email hiện tại</span>
                                                 <span class="fw-semibold text-dark"><?= htmlspecialchars($data_user['email']) ?></span>
@@ -523,6 +525,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                                 <span class="text-muted">CCCD</span>
                                                 <span class="fw-semibold text-dark"><?= htmlspecialchars($data_user['cccd'] ?? 'Chưa cập nhật') ?></span>
                                             </div>
+                                            <?php endif; ?>
                                             <div class="info-list-item">
                                                 <span class="text-muted">Ngày tham gia</span>
                                                 <span class="fw-semibold text-dark"><?= htmlspecialchars($data_user['create_date']) ?></span>
@@ -534,9 +537,10 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                         </h6>
                                         <form method="POST" id="formChangeMail">
                                             <div class="mb-3">
-                                                <label class="form-label text-muted small fw-semibold">Tên thật</label>
+                                                <label class="form-label text-muted small fw-semibold"><?= $isBotProfile ? 'Tên hiển thị' : 'Tên thật' ?></label>
                                                 <input type="text" id="input_real_name" name="name" class="form-control modern-input" value="<?= htmlspecialchars($data_user['name'] ?? '') ?>" required placeholder="Nhập họ và tên...">
                                             </div>
+                                            <?php if (!$isBotProfile): ?>
                                             <div class="mb-3">
                                                 <label class="form-label text-muted small fw-semibold">Địa chỉ Email mới</label>
                                                 <input type="email" id="input_new_email" name="new_email" class="form-control modern-input" value="<?= htmlspecialchars($data_user['email']) ?>" required placeholder="Nhập email của bạn...">
@@ -549,6 +553,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                                 <label class="form-label text-muted small fw-semibold">CCCD</label>
                                                 <input type="text" id="input_cccd" name="cccd" class="form-control modern-input" value="<?= htmlspecialchars($data_user['cccd'] ?? '') ?>" required placeholder="12 số CCCD" inputmode="numeric" maxlength="12">
                                             </div>
+                                            <?php endif; ?>
                                             <button type="submit" id="btnChangeMail" class="btn btn-primary premium-btn w-100">
                                                 <i class="bx bx-save me-1"></i> Lưu thay đổi
                                             </button>
@@ -575,7 +580,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                                         <span class="input-group-text bg-white border-end-0 text-muted"><i class="bx bx-lock"></i></span>
                                                         <input type="password" id="input_new_password" name="input_new_password" class="form-control modern-input border-start-0 ps-0" required placeholder="••••••••">
                                                     </div>
-                                                    <small class="text-primary"><i class="bx bx-check-shield"></i> Tối thiểu 8 ký tự, gồm chữ hoa, thường và số</small>
+                                                    <small class="text-primary"><i class="bx bx-check-shield"></i> <?= $isBotProfile ? 'Mật khẩu bot: 20–128 byte; nên dùng mật khẩu ngẫu nhiên.' : 'Tối thiểu 8 ký tự, gồm chữ hoa, thường và số' ?></small>
                                                 </div>
                                                 <div class="mb-4">
                                                     <label class="form-label text-muted small fw-semibold">Xác nhận mật khẩu mới</label>
@@ -1147,7 +1152,10 @@ $("#formChangePassword").on("submit", function(e) {
         success: function(result) {
             if (result.status == 'success') {
                 showMessage('Đổi mật khẩu thành công', 'success');
-                setTimeout(() => location.reload(), 1200);
+                setTimeout(() => {
+                    const path = result.redirect || '/login';
+                    location.href = window.vynxUrl ? window.vynxUrl(path) : path;
+                }, 1200);
             } else {
                 showMessage(result.msg || 'Đổi mật khẩu thất bại. Vui lòng kiểm tra lại.', 'error');
             }
@@ -1173,18 +1181,23 @@ $(document).ready(function() {
             .html('<i class="bx bx-loader-circle bx-spin"></i> Đang xử lý...')
             .prop('disabled', true);
 
+        const fields = {
+            csrf_token: csrf_token,
+            action: 'changeInfo',
+            name: $("#input_real_name").val().trim()
+        };
+        <?php if (!$isBotProfile): ?>
+        Object.assign(fields, {
+            email: $("#input_new_email").val().trim(),
+            phone: $("#input_phone").val().trim(),
+            cccd: $("#input_cccd").val().trim()
+        });
+        <?php endif; ?>
         $.ajax({
             url: "/model/update/info",
             method: "POST",
             dataType: "json", 
-            data: {
-                csrf_token: csrf_token, 
-                action: "changeInfo",   
-                name: $("#input_real_name").val().trim(),
-                email: $("#input_new_email").val().trim(),
-                phone: $("#input_phone").val().trim(),
-                cccd: $("#input_cccd").val().trim()
-            },
+            data: fields,
             success: function(result) {
                 if (result.status === 'success') {
                     showMessage('Cập nhật thông tin thành công', 'success');

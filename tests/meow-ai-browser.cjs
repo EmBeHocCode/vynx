@@ -10,6 +10,8 @@ fs.mkdirSync(output, { recursive: true });
     const browser = await chromium.launch({ headless: true, channel: 'msedge' });
     try {
         const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+        page.setDefaultTimeout(30000);
+        page.setDefaultNavigationTimeout(30000);
         const errors = []; page.on('pageerror', error => errors.push(error.message));
         await page.goto(args['--url'] + '/login');
         await page.locator('#username').fill('checkout-demo-8');
@@ -80,12 +82,36 @@ fs.mkdirSync(output, { recursive: true });
         await page.locator('#meow-notice').filter({hasText:'Đã lưu'}).waitFor();
         const botContext = await browser.newContext({viewport:{width:1440,height:1000}});
         const botPage = await botContext.newPage();
+        botPage.setDefaultTimeout(30000);
+        botPage.setDefaultNavigationTimeout(30000);
         const botErrors=[]; botPage.on('pageerror',error=>botErrors.push(error.message));
         await botPage.goto(args['--url']+'/login');
         await botPage.locator('#username').fill('meow-ai');
         await botPage.locator('#password').fill('Synthetic-Meow-Account-123!');
         await botPage.locator('#btnLoginPage').click();
-        await botPage.waitForURL('**/cpanel/meow-ai');
+        await botPage.waitForURL('**/home');
+        await botPage.locator('.vynx-home').waitFor();
+        assert.equal(await botPage.locator('#meow-console').count(),0);
+        if (await botPage.locator('[data-console-policy-gate]').count()) {
+            await botPage.waitForFunction(()=>!document.querySelector('[data-policy-checkbox]')?.disabled);
+            await botPage.locator('[data-policy-checkbox]').check();
+            const accepted=botPage.waitForResponse(response=>response.url().endsWith('/model/legal/accept') && response.request().method()==='POST');
+            await botPage.locator('[data-policy-submit]').click();
+            assert.equal((await (await accepted).json()).status,'success');
+            await botPage.locator('[data-console-policy-gate]').waitFor({state:'detached'});
+        }
+        assert.equal(await botPage.locator('.pc-sidebar .pc-hasmenu').count(),1);
+        assert.equal(await botPage.locator('.pc-sidebar a[href="/deposit"], .pc-sidebar a[href="/hosting"], .pc-sidebar a[href="/cpanel/home"]').count(),0);
+        assert.equal(await botPage.locator('.vynx-home .btn-vps-buy, .vynx-home a[href^="/hosting/"]').count(),0);
+        for (const theme of ['light','dark']) {
+            await botPage.evaluate(value=>window.VynxTheme.apply(value,false),theme);
+            for (const [label,width,height] of [['desktop',1440,1000],['tablet',768,1024],['mobile',390,844],['narrow',320,740]]) {
+                await botPage.setViewportSize({width,height});
+                await botPage.screenshot({path:path.join(output,`bot-console-${theme}-${label}.png`)});
+                assert.ok(await botPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+            }
+        }
+        await botPage.goto(args['--url']+'/cpanel/meow-ai');
         await botPage.locator('#meow-new').waitFor({state:'visible'});
         assert.equal(await botPage.locator('#meow-settings-form, #meow-shift, #sidebar').count(),0);
         await botPage.locator('#meow-new').click();
@@ -101,6 +127,66 @@ fs.mkdirSync(output, { recursive: true });
                 assert.ok(await botPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
             }
         }
+        await botPage.getByRole('link',{name:'Console',exact:true}).click();
+        await botPage.locator('.vynx-home').waitFor();
+        if (await botPage.locator('[data-console-policy-gate]').count()) {
+            await botPage.waitForFunction(()=>!document.querySelector('[data-policy-checkbox]')?.disabled);
+            await botPage.locator('[data-policy-checkbox]').check();
+            const accepted=botPage.waitForResponse(response=>response.url().endsWith('/model/legal/accept') && response.request().method()==='POST');
+            await botPage.locator('[data-policy-submit]').click();
+            assert.equal((await (await accepted).json()).status,'success');
+            await botPage.locator('[data-console-policy-gate]').waitFor({state:'detached'});
+        }
+        assert.equal(await botPage.locator('.pc-sidebar a[href="/deposit"], .pc-sidebar a[href="/hosting"], .pc-sidebar a[href="/cpanel/home"]').count(),0);
+        await botPage.locator('.pc-header').getByRole('link',{name:'Mở menu tài khoản'}).click();
+        await botPage.getByRole('link',{name:'Chi tiết tài khoản',exact:true}).click();
+        await botPage.locator('#formChangeMail').waitFor();
+        assert.equal(await botPage.locator('#input_new_email, #input_phone, #input_cccd').count(),0);
+        assert.equal(await botPage.locator('.account-sidebar').count(),1);
+        assert.equal(await botPage.locator('.account-menu a[href="/customer/profile"]').count(),1);
+        assert.match(await botPage.locator('#formChangePassword').innerText(),/20–128 byte/);
+        for (const theme of ['light','dark']) {
+            await botPage.evaluate(value=>window.VynxTheme.apply(value,false),theme);
+            for (const [label,width,height] of [['desktop',1440,1000],['tablet',768,1024],['mobile',390,844],['narrow',320,740]]) {
+                await botPage.setViewportSize({width,height});
+                await botPage.screenshot({path:path.join(output,`bot-profile-${theme}-${label}.png`)});
+                assert.ok(await botPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+                assert.ok(await botPage.evaluate(()=>{
+                    const card=document.querySelector('.profile-card').getBoundingClientRect();
+                    const sidebar=document.querySelector('.pc-sidebar')?.getBoundingClientRect();
+                    return card.left>=0 && card.right<=innerWidth && (innerWidth<1024 || !sidebar || card.left>=sidebar.right);
+                }));
+                assert.ok(await botPage.evaluate(()=>{
+                    const account=document.querySelector('.account-sidebar').getBoundingClientRect();
+                    const sidebar=document.querySelector('.pc-sidebar')?.getBoundingClientRect();
+                    return account.left>=0 && account.right<=innerWidth && (innerWidth<1024 || !sidebar || account.left>=sidebar.right);
+                }));
+            }
+        }
+        await botPage.setViewportSize({width:1440,height:1000});
+        await botPage.locator('#input_real_name').fill('Meow browser test');
+        const nameSaved=botPage.waitForResponse(response=>response.url().endsWith('/model/update/info') && response.request().method()==='POST');
+        await botPage.locator('#btnChangeMail').click();
+        assert.equal((await (await nameSaved).json()).status,'success');
+        await botPage.waitForFunction(()=>document.querySelector('#btnChangeMail')?.disabled===false);
+        await botPage.reload();
+        await botPage.locator('#input_real_name').waitFor();
+        assert.equal(await botPage.locator('#input_real_name').inputValue(),'Meow browser test');
+        const imageData=await botPage.evaluate(()=>{
+            const canvas=document.createElement('canvas'); canvas.width=128;canvas.height=128;
+            const ctx=canvas.getContext('2d');ctx.fillStyle='#269c80';ctx.fillRect(0,0,128,128);
+            return canvas.toDataURL('image/png').split(',')[1];
+        });
+        await botPage.locator('#avatarInput').setInputFiles({name:'test-avatar.png',mimeType:'image/png',buffer:Buffer.from(imageData,'base64')});
+        await botPage.locator('#avatarEditorModal').waitFor({state:'visible'});
+        const avatarSaved=botPage.waitForResponse(response=>response.url().endsWith('/model/update/avatar') && response.request().method()==='POST');
+        await botPage.locator('#avatarEditorSave').click();
+        const avatarResult=await (await avatarSaved).json();assert.equal(avatarResult.status,'success');
+        await botPage.locator('#avatarEditorModal').waitFor({state:'hidden'});
+        assert.match(await botPage.locator('#profileAvatar').getAttribute('src'),/\/upload\/avatars\/avatar-/);
+        await botPage.reload();
+        assert.match(await botPage.locator('#profileAvatar').getAttribute('src'),/\/upload\/avatars\/avatar-/);
+        console.log('PASS: Bot Console/profile, responsive themes, own name and avatar save/reload');
         const denied=await botPage.goto(args['--url']+'/cpanel/settings'); assert.equal(denied.status(),403);
         await botPage.goto(args['--url']+'/cpanel/meow-ai');
         await botPage.locator('.meow-message[data-speaker=assistant]').waitFor();

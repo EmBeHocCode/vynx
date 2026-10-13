@@ -6,10 +6,14 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    if (!isset($_POST["csrf_token"]) || $_POST["csrf_token"] != $_SESSION["csrf_token"]) {
+    if (!is_string($_POST['csrf_token'] ?? null) || !is_string($_SESSION['csrf_token'] ?? null)
+        || $_SESSION['csrf_token'] === '' || !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])) {
         die(jsonMsg('error', 'Invalid CSRF Protection Token'));
     }
     if ($user) {
+        foreach (['current_password', 'new_password', 'confirm_password'] as $field) {
+            if (!is_string($_POST[$field] ?? null)) die(JsonMsg('error', 'Mật khẩu không hợp lệ'));
+        }
         $current_password = (string)($_POST['current_password'] ?? '');
         $new_password = (string)($_POST['new_password'] ?? '');
         $confirm_password = (string)($_POST['confirm_password'] ?? '');
@@ -18,6 +22,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
         if (strlen($new_password) < 6 || strlen($confirm_password) < 6) {
             die(JsonMsg('error', 'Mật khẩu phải từ 6 ký tự trở lên'));
+        }
+        if (vynx_is_ai_account($data_user) && (strlen($new_password) < 20 || strlen($new_password) > 128 || str_contains($new_password, "\0"))) {
+            die(JsonMsg('error', 'Mật khẩu bot phải có 20-128 byte.'));
         }
         if (!hash_equals($new_password, $confirm_password)) {
             die(JsonMsg('error', 'Xác nhận mật khẩu không chính xác'));

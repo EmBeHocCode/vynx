@@ -6,6 +6,7 @@ $consolePolicySessionNonce = '';
 $consolePolicyChallenge = '';
 $consolePolicyNextPath = legal_safe_redirect((string)($_SERVER['REQUEST_URI'] ?? '/home'));
 $isConsoleAuthenticated = !empty($user) && is_array($data_user ?? null) && !empty($data_user['id']);
+$isBotConsole = $isConsoleAuthenticated && vynx_is_ai_account($data_user);
 
 if ($isConsoleAuthenticated) {
     $consolePolicyDocuments = legal_get_active_documents($db, ['terms', 'privacy']);
@@ -1648,6 +1649,7 @@ if ($isConsoleAuthenticated) {
                         <span class="pc-mtext">Trang Chủ</span>
                     </a>
                 </li>
+                <?php if (!$isBotConsole): ?>
                 <li class="pc-item">
                     <a href="/forum" class="pc-link" data-notification-menu="forum">
                         <span class="pc-micon"><i class="ri-discuss-line"></i></span>
@@ -1723,6 +1725,7 @@ if ($isConsoleAuthenticated) {
                         <span class="pc-mtext fw-bold">Affiliate Program</span>
                     </a>
                 </li>
+                <?php endif; ?>
 
                 <?php if ($isConsoleAuthenticated) : ?>
                 <li class="pc-item pc-caption"><label>TÀI KHOẢN</label></li>
@@ -1736,7 +1739,9 @@ if ($isConsoleAuthenticated) {
                         <li class="pc-item"><a class="pc-link" href="/customer/profile">Thông tin cá nhân</a></li>
                         <li class="pc-item"><a class="pc-link" href="/customer/balance">Biến động số dư</a></li>
                         <li class="pc-item"><a class="pc-link" href="/customer/log">Nhật ký hoạt động</a></li>
+                        <?php if (!$isBotConsole): ?>
                         <li class="pc-item"><a class="pc-link" href="/customer/security">Thiết lập bảo mật</a></li>
+                        <?php endif; ?>
                         <?php if (($data_user['level'] ?? '') === 'admin') : ?>
                         <li class="pc-item"><a class="pc-link" href="/cpanel/home" target="_blank">Admin Panel</a></li>
                         <?php endif; ?>
@@ -1744,7 +1749,13 @@ if ($isConsoleAuthenticated) {
                 </li>
                 <?php endif; ?>
 
+                <?php if ($isBotConsole): ?>
+                <li class="pc-item pc-caption"><label>NGHIỆP VỤ MEOW-AI</label></li>
+                <li class="pc-item"><a href="/cpanel/meow-ai" class="pc-link"><span class="pc-micon"><i class="ri-chat-3-line"></i></span><span class="pc-mtext">Hội thoại</span></a></li>
+                <li class="pc-item"><a href="/cpanel/meow-finance" class="pc-link"><span class="pc-micon"><i class="ri-bank-card-line"></i></span><span class="pc-mtext">Tài chính</span></a></li>
+                <?php endif; ?>
 
+                <?php if (!$isBotConsole): ?>
                 <li class="pc-item pc-caption"><label>HỖ TRỢ</label></li>
                 <li class="pc-item">
                     <a href="/customer/ticket" class="pc-link" data-notification-menu="ticket">
@@ -1759,6 +1770,7 @@ if ($isConsoleAuthenticated) {
                         <span class="pc-mtext">Hỗ trợ nhanh</span>
                     </a>
                 </li>
+                <?php endif; ?>
             </ul>
         </div>
     </div>
@@ -1789,21 +1801,25 @@ if ($isConsoleAuthenticated) {
         <!-- Centered Header Widgets to fill empty space -->
         <div class="d-none d-lg-flex flex-grow-1 justify-content-center align-items-center gap-3 mx-4">
             <!-- Active Services Count Badges -->
+            <?php if (!$isBotConsole): ?>
             <a href="/customer/history/vps" class="header-badge-btn vps-btn">
                 <i class="ri-cloud-line" aria-hidden="true"></i> <?= $cnt_vps ?> VPS
             </a>
             <a href="/customer/history/hosting" class="header-badge-btn hosting-btn">
                 <i class="ri-server-line" aria-hidden="true"></i> <?= $cnt_host ?> Hosting
             </a>
+            <?php endif; ?>
             
             <!-- Wallet and Deposit Indicator -->
             <div class="header-wallet-pill">
                 <i class="ri-wallet-3-line wallet-icon" aria-hidden="true"></i>
                 <span class="wallet-label">Số dư:</span>
                 <span class="wallet-amount" data-vynx-balance><?= format_cash($data_user['money']) ?> đ</span>
+                <?php if (!$isBotConsole): ?>
                 <a href="/deposit" class="deposit-btn">
                     <i class="ri-add-line" aria-hidden="true"></i> Nạp tiền
                 </a>
+                <?php endif; ?>
             </div>
         </div>
         <?php else : ?>
@@ -1853,7 +1869,7 @@ if ($isConsoleAuthenticated) {
                                     <?= $data_user['provider'] == 'google' ? htmlspecialchars($data_user['name']) : htmlspecialchars($data_user['username']) ?>
                                 </h6>
                                 <span class="badge <?= ($data_user['level'] ?? '') === 'admin' ? 'bg-light-danger text-danger' : 'bg-light-primary text-primary' ?> py-0.5 px-2 rounded-pill fs-11 mt-1" style="font-size: 10px; display: inline-block;">
-                                    <?= ($data_user['level'] ?? '') === 'admin' ? 'Quản trị viên' : 'Thành viên' ?>
+                                    <?= ($data_user['level'] ?? '') === 'admin' ? 'Quản trị viên' : ($isBotConsole ? 'AI Bot' : 'Thành viên') ?>
                                 </span>
                             </div>
                         </div>
@@ -1869,9 +1885,11 @@ if ($isConsoleAuthenticated) {
                                     <strong class="text-dark" data-vynx-balance style="font-size: 0.88rem;"><?= format_cash($data_user['money']) ?> đ</strong>
                                 </div>
                             </div>
+                            <?php if (!$isBotConsole): ?>
                             <a href="/deposit" class="btn btn-primary btn-sm py-1 px-2.5 d-flex align-items-center gap-1" style="font-size: 0.76rem; border-radius: 8px !important;">
                                 <i class="ri-add-line" aria-hidden="true"></i> Nạp
                             </a>
+                            <?php endif; ?>
                         </div>
 
                         <!-- Dropdown Items -->
@@ -1881,10 +1899,12 @@ if ($isConsoleAuthenticated) {
                                 <span class="account-menu-action-label">Chi tiết tài khoản</span>
                             </a>
                             
+                            <?php if (!$isBotConsole): ?>
                             <a class="dropdown-item account-menu-action account-menu-action--security d-flex align-items-center rounded-3" href="/customer/security">
                                 <i class="ri-shield-check-line account-menu-action-glyph" aria-hidden="true"></i>
                                 <span class="account-menu-action-label">Bảo mật</span>
                             </a>
+                            <?php endif; ?>
                             
                             <?php if (($data_user['level'] ?? '') === 'admin') : ?>
                             <a class="dropdown-item account-menu-action account-menu-action--admin d-flex align-items-center rounded-3" href="/cpanel/home" target="_blank">

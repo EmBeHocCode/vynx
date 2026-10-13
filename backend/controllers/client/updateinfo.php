@@ -5,6 +5,27 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 }
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
+if (vynx_is_ai_account($data_user ?? [])) {
+    header('Content-Type: application/json; charset=UTF-8');
+    header('Cache-Control: no-store, private');
+    $token = $_POST['csrf_token'] ?? null;
+    $expected = $_SESSION['csrf_token'] ?? null;
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !is_string($token) || !is_string($expected) || $expected === '' || !hash_equals($expected, $token)) {
+        http_response_code(403);
+        exit(JsonMsg('error', 'Phiên xác thực không hợp lệ.'));
+    }
+    try {
+        vynx_ai_account_update_name($db, $data_user, $_POST);
+        insert_log((int)$data_user['id'], 'Cập nhật tên hiển thị Meow-AI');
+        exit(JsonMsg('success', 'Đã cập nhật tên hiển thị.'));
+    } catch (InvalidArgumentException | DomainException $error) {
+        http_response_code(400);
+        exit(JsonMsg('error', $error->getMessage()));
+    } catch (Throwable $error) {
+        http_response_code(500);
+        exit(JsonMsg('error', 'Không thể lưu hồ sơ. Vui lòng tải lại trang.'));
+    }
+}
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if (!isset($_POST["csrf_token"]) || $_POST["csrf_token"] != $_SESSION["csrf_token"]) {
         die(jsonMsg('error', 'Invalid CSRF Protection Token'));

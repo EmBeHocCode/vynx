@@ -70,6 +70,7 @@ try {
     fixture_sql($admin, $source . '/backend/migrations/20261007_vps_demo.sql');
     fixture_sql($admin, $source . '/backend/migrations/20261007_vps_reconciliation.sql');
     if ($meowOnly) {
+        fixture_sql($admin, $source . '/backend/migrations/20260903_create_forum.sql');
         fixture_sql($admin, $source . '/backend/migrations/20261013_meow_admin_chat.sql');
         fixture_sql($admin, $source . '/backend/migrations/20261013_meow_admin_chat.sql');
         fixture_sql($admin, $source . '/backend/migrations/20261013_support_ai_duty.sql');
@@ -102,6 +103,10 @@ try {
     copy($source . '/tests/fixtures/checkout/autoload.php', $root . '/vendor/autoload.php');
     mkdir($root . '/backend/controllers/client', 0700, true);
     foreach (['login', 'buyvps', 'renewvps', 'upgradevps', 'actionvps', 'notifications', 'legal_acceptance'] as $controller) copy($source . '/backend/controllers/client/' . $controller . '.php', $root . '/backend/controllers/client/' . $controller . '.php');
+    if ($meowOnly) {
+        foreach (['frontend/pages/account','frontend/pages/home'] as $directory) fixture_copy_tree($source . '/' . $directory, $root . '/' . $directory);
+        foreach (['updateinfo','updateavatar','updatepassword'] as $controller) copy($source . '/backend/controllers/client/' . $controller . '.php', $root . '/backend/controllers/client/' . $controller . '.php');
+    }
     if ($demo) {
         mkdir($root . '/frontend/public/assets/back-end/ckeditor', 0700, true);
         copy($source . '/frontend/public/assets/back-end/ckeditor/config.js', $root . '/frontend/public/assets/back-end/ckeditor/config.js');

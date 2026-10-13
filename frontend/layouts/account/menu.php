@@ -287,22 +287,26 @@ function check_active($path) {
                                                 <i class="ri-user-3-line"></i> Thông tin tài khoản
                                             </a>
                                         </li>
+                                        <?php if (!vynx_is_ai_account($data_user)): ?>
                                         <li class="nav-item">
                                             <a class="nav-link <?= check_active('/customer/security') ?>" href="/customer/security">
                                                 <i class="ri-shield-check-line"></i> Thiết lập bảo mật
                                             </a>
                                         </li>
+                                        <?php endif; ?>
                                     </ul>
                                 </div>
 
                                 <div class="mb-4">
                                     <small class="menu-title">LỊCH SỬ DỊCH VỤ</small>
                                     <ul class="nav flex-column account-menu">
+                                        <?php if (!vynx_is_ai_account($data_user)): ?>
                                         <li class="nav-item">
                                             <a class="nav-link <?= check_active('/customer/ticket') ?>" href="/customer/ticket">
                                                 <i class="ri-customer-service-2-line"></i> Hỗ trợ kỹ thuật
                                             </a>
                                         </li>
+                                        <?php endif; ?>
                                         <li class="nav-item">
                                             <a class="nav-link <?= check_active('/customer/log') ?>" href="/customer/log">
                                                 <i class="ri-history-line"></i> Nhật ký hoạt động
@@ -313,6 +317,7 @@ function check_active($path) {
                                                 <i class="ri-exchange-funds-line"></i> Biến động số dư
                                             </a>
                                         </li>
+                                        <?php if (!vynx_is_ai_account($data_user)): ?>
                                         <li class="nav-item">
                                             <a class="nav-link <?= check_active('/customer/invoice') ?>" href="/customer/invoice">
                                                 <i class="ri-file-list-3-line"></i> Hóa đơn dịch vụ
@@ -338,8 +343,18 @@ function check_active($path) {
                                                 <i class="ri-share-line"></i> Tiếp thị liên kết
                                             </a>
                                         </li>
+                                        <?php endif; ?>
                                     </ul>
                                 </div>
+                                <?php if (vynx_is_ai_account($data_user)): ?>
+                                <div class="mb-4">
+                                    <small class="menu-title">NGHIỆP VỤ MEOW-AI</small>
+                                    <ul class="nav flex-column account-menu">
+                                        <li class="nav-item"><a class="nav-link" href="/cpanel/meow-ai"><i class="ri-chat-3-line"></i> Hội thoại</a></li>
+                                        <li class="nav-item"><a class="nav-link" href="/cpanel/meow-finance"><i class="ri-bank-card-line"></i> Tài chính</a></li>
+                                    </ul>
+                                </div>
+                                <?php endif; ?>
                                 <hr>
 
                                 <a href="/logout" class="logout-link mt-2 text-decoration-none">

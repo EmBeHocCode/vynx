@@ -26,18 +26,21 @@ if (isset($_GET["page"])) {
 }
 $from = ($page - 1) * $limit;
 
-$where = " `user_id` = '" . $data_user["id"] . "' ";
+$where = ' `user_id` = ? ';
+$params = [(int)$data_user['id']];
 $action = "";
 $ip = "";
 $createdate = '';
 
 if (!empty($_GET["action"])) {
     $action = Anti_xss($_GET["action"]);
-    $where .= " AND `action` LIKE \"%{$action}%\" ";
+    $where .= ' AND `action` LIKE ? ';
+    $params[] = '%' . $action . '%';
 }
 if (!empty($_GET["ip"])) {
     $ip = Anti_xss($_GET["ip"]);
-    $where .= " AND `ip` LIKE \"%{$ip}%\" ";
+    $where .= ' AND `ip` LIKE ? ';
+    $params[] = '%' . $ip . '%';
 }
 if (!empty($_GET['purchase_date'])) {
     $createdate = Anti_xss($_GET['purchase_date']);
@@ -45,12 +48,14 @@ if (!empty($_GET['purchase_date'])) {
     if (count($create_date_1) === 2 && $create_date_1[0] != $create_date_1[1]) {
         $start_date = strtotime($create_date_1[0] . ' 00:00:00');
         $end_date = strtotime($create_date_1[1] . ' 23:59:59');
-        $where .= " AND `create_date` >= " . $start_date . " AND `create_date` <= " . $end_date;
+        $where .= ' AND `create_date` >= ? AND `create_date` <= ?';
+        $params[] = $start_date;
+        $params[] = $end_date;
     }
 }
 
-$listDatatable = $db->get_list("SELECT * FROM `logs` WHERE " . $where . " ORDER BY `id` DESC LIMIT " . $from . "," . $limit);
-$totalDatatable = $db->num_rows("SELECT * FROM `logs` WHERE " . $where . " ORDER BY `id` DESC");
+$listDatatable = $db->get_list_safe('SELECT * FROM `logs` WHERE ' . $where . ' ORDER BY `id` DESC LIMIT ?,?', array_merge($params, [$from, $limit]));
+$totalDatatable = $db->num_rows_safe('SELECT id FROM `logs` WHERE ' . $where, $params);
 ?>
 
 <style>

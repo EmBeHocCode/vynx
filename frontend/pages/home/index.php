@@ -133,9 +133,11 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                 </li>
                                 <?= base64_decode($host['description']) ?>
                             </ul>
+                            <?php if (!vynx_is_ai_account($data_user ?? [])): ?>
                             <a href="/hosting/<?= $host['id'] ?>" class="btn btn-primary w-100 mt-auto">
                                 <i class="ri-shopping-bag-3-line" aria-hidden="true"></i> Mua ngay
                             </a>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </div>
@@ -187,9 +189,11 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                     <span class="spec-value">1 IP</span>
                                 </li>
                             </ul>
+                            <?php if (!vynx_is_ai_account($data_user ?? [])): ?>
                             <a href="/vps?package=<?= $vps['id'] ?>" class="btn-vps-buy mt-auto">
                                 <i class="ri-shopping-bag-3-line" aria-hidden="true"></i> Đăng ký ngay
                             </a>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </div>

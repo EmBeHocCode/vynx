@@ -8,6 +8,10 @@ if (!$root || !$source || !preg_match('/^vynx-http-[a-f0-9]{16}$/D', basename($r
 $_SERVER['DOCUMENT_ROOT'] = $root;
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 if ($path === '/__health') { header('Content-Type: text/plain'); exit('checkout-fixture'); }
+if (in_array($path, ['/model/update/features', '/deposit', '/customer/security'], true)) {
+    require $root . '/backend/bootstrap/init.php';
+    http_response_code(404); exit;
+}
 if ($path === '/__control' && ($_SERVER['HTTP_X_VYNX_TEST_CONTROL'] ?? '') === 'fixture') {
     if (($_POST['action'] ?? '') === 'seed-reconciliation') {
         require $root . '/backend/bootstrap/init.php';
@@ -45,6 +49,14 @@ if (str_starts_with($path, '/assets/')) {
         exit;
     }
 }
+if (preg_match('~^/upload/avatars/avatar-[0-9]+(?:-layer-a[1-9][0-9]{0,2})?-[a-f0-9]{32}\.(png|jpg|webp)$~D', $path, $match)) {
+    $file = $root . $path;
+    if (is_file($file)) {
+        header('Content-Type: image/' . ($match[1] === 'jpg' ? 'jpeg' : $match[1]));
+        readfile($file); exit;
+    }
+    http_response_code(404); exit;
+}
 $routes = [
     '/cpanel/home' => '/frontend/pages/admin/index.php',
     '/cpanel/meow-ai' => '/frontend/pages/admin/meow-ai.php',
@@ -67,11 +79,21 @@ $routes = [
     '/cpanel/vps/reconciliation' => '/frontend/pages/admin/vps/reconciliation.php',
     '/model/admin/vps/reconcile' => '/backend/controllers/admin/vps_reconcile.php',
     '/model/notifications' => '/backend/controllers/client/notifications.php',
+    '/customer/profile' => '/frontend/pages/account/index.php',
+    '/customer/log' => '/frontend/pages/account/log.php',
+    '/customer/balance' => '/frontend/pages/account/balance.php',
+    '/model/update/info' => '/backend/controllers/client/updateinfo.php',
+    '/model/update/avatar' => '/backend/controllers/client/updateavatar.php',
+    '/model/update/password' => '/backend/controllers/client/updatepassword.php',
     '/model/legal/accept' => '/backend/controllers/client/legal_acceptance.php',
     '/policies/consent' => '/frontend/pages/legal/consent.php',
 ];
 if ($path === '/home') {
     require $root . '/backend/bootstrap/init.php';
+    if (vynx_is_ai_account($data_user ?? [])) {
+        require $root . '/frontend/pages/home/index.php';
+        exit;
+    }
     require $root . '/config.php';
     $connection = new mysqli('localhost', username, password, database);
     $mode = $connection->query("SELECT value FROM options WHERE `key`='vps_provider_mode' LIMIT 1")->fetch_row()[0] ?? 'live';
