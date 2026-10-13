@@ -1,7 +1,7 @@
 <?php
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
-if (isset($_GET['id']) && $data_user['level'] == 'admin') {
+if (isset($_GET['id']) && vynx_admin_can($data_user, 'services.write')) {
     $id = Anti_xss($_GET['id']);
     $row = $db->get_row("SELECT * FROM `purchased_hosting` WHERE `id` = '" . $id . "'");
     if (!$row) {
@@ -10,7 +10,7 @@ if (isset($_GET['id']) && $data_user['level'] == 'admin') {
 } else {
     new Redirect("/cpanel/hosting/history");
 }
-if (isset($_POST['updateOrder']) && $data_user['level'] == 'admin') {
+if (isset($_POST['updateOrder']) && vynx_admin_can($data_user, 'services.write')) {
     $isUpdate = $db->update("purchased_hosting", [
         'username'     => Anti_xss($_POST['username']),
         'password'     => Anti_xss($_POST['password']),

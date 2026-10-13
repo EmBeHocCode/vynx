@@ -10,7 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     die(JsonMsg('error', 'Invalid request method'));
 }
 
-if (!@$user || $data_user['level'] != 'admin') {
+if (!@$user || !vynx_admin_can($data_user, 'services.write')) {
     die(JsonMsg('error', 'Bạn không có quyền thực hiện thao tác này!'));
 }
 

@@ -8,7 +8,7 @@ require_once $__vynxRoot . '/backend/bootstrap/init.php';
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if ($user) {
         try {
-            if ($data_user['level'] != 'admin') {
+            if (!vynx_admin_can($data_user, 'services.write')) {
                 die(JsonMsg('error', 'Bạn không có quyền truy cập vào trang này'));
             }
             $param = Anti_xss($_POST['param']);

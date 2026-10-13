@@ -25,7 +25,7 @@ body { overflow-x: hidden; }
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    flex: 0 0 auto;
+    flex: 1 1 auto;
     min-width: 0;
     color: var(--sidebar-foreground) !important;
 }
@@ -63,6 +63,10 @@ body { overflow-x: hidden; }
 }
 
 .vynx-admin-sidebar-actions { flex: 0 0 auto; }
+
+@media (min-width: 992px) {
+    #sidebar .vynx-admin-sidebar-actions { display: none !important; }
+}
 
 #sidebar .vynx-admin-sidebar-actions .btn {
     display: inline-flex;
@@ -179,6 +183,42 @@ body { overflow-x: hidden; }
     height: var(--admin-header-height) !important;
     max-width: none !important;
     padding: 0 24px !important;
+}
+
+#page-header .vynx-admin-header-navigation,
+#page-header .vynx-admin-header-actions {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: 6px;
+}
+
+#page-header .vynx-admin-header-actions { margin-left: auto; }
+#page-header .vynx-admin-header-link { white-space: nowrap; }
+
+#page-header .btn-alt-secondary.vynx-admin-header-icon {
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    padding: 0 !important;
+    justify-content: center;
+    border-radius: 7px !important;
+}
+
+@media (max-width: 1599.98px) {
+    #page-header .vynx-admin-header-members { display: none !important; }
+}
+
+@media (max-width: 1199.98px) {
+    #page-header .vynx-admin-header-link-label,
+    #page-header-user-dropdown > span:not(.vynx-admin-header-avatar),
+    #page-header-user-dropdown > i { display: none !important; }
+    #page-header .vynx-admin-header-link { width: 36px; padding: 0 !important; justify-content: center; }
+    #page-header #page-header-user-dropdown { width: 44px; padding: 0 !important; justify-content: center; }
+}
+
+@media (max-width: 575.98px) {
+    #page-header .btn-alt-secondary.vynx-admin-header-search { width: 36px; padding: 0 !important; justify-content: center; }
 }
 
 #page-header .btn-alt-secondary,

@@ -33,7 +33,7 @@ if ($csrfToken === '' || $sessionToken === '' || !hash_equals($sessionToken, $cs
 
 $action = (string)($_POST['action'] ?? 'list');
 $userId = (int)$data_user['id'];
-$isAdmin = (string)($data_user['level'] ?? '') === 'admin';
+$isAdmin = vynx_admin_can($data_user, 'admin.access');
 
 if ($action === 'mark_read') {
     notification_mark_read($db, $userId, max(0, (int)($_POST['notification_id'] ?? 0)));

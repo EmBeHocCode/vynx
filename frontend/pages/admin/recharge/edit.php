@@ -2,7 +2,7 @@
 $title = "Dashboard";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
-if (isset($_GET['id']) && $data_user['level'] == 'admin') {
+if (isset($_GET['id']) && vynx_admin_can($data_user, 'system.write')) {
     $id =  Anti_xss($_GET['id']);
     $row = $db->get_row(" SELECT * FROM `bank` WHERE `id` = '" . $id . "'  ");
     if (!$row) {
@@ -12,7 +12,7 @@ if (isset($_GET['id']) && $data_user['level'] == 'admin') {
     new Redirect('/cpanel/recharge/bank/config');
 }
 
-if (isset($_POST['LuuNganHang']) && $data_user['level'] == 'admin') {
+if (isset($_POST['LuuNganHang']) && vynx_admin_can($data_user, 'system.write')) {
     $isUpdate = $db->update("bank", [
         'short_name'    => strtoupper(Anti_xss($_POST['short_name'])),
         'accountNumber' => Anti_xss($_POST['accountNumber']),

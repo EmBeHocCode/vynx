@@ -1,10 +1,19 @@
 <?php
 require_once __DIR__ . '/ai_account.php';
+require_once __DIR__ . '/profile.php';
+if (is_file(__DIR__ . '/admin_permissions.php')) require_once __DIR__ . '/admin_permissions.php';
+
+function vynx_ai_can(array $user, string $permission): bool
+{
+    if (empty($user['id']) || !empty($user['banned'])) return false;
+    if (function_exists('vynx_admin_can')) return vynx_admin_can($user, $permission);
+    return ($user['level'] ?? '') === 'admin';
+}
 
 function vynx_ai_access(string $method, array $user, array $post, string $csrf): int
 {
     if (empty($user['id'])) return 401;
-    if (!in_array($user['level'] ?? '', ['admin', 'ai_bot'], true) || !empty($user['banned'])) return 403;
+    if ((!vynx_ai_can($user, 'ai.chat') && ($user['level'] ?? '') !== 'ai_bot') || !empty($user['banned'])) return 403;
     if (!in_array($method, ['GET', 'POST'], true)) return 405;
     if ($method === 'POST' && ($csrf === '' || !is_string($post['csrf_token'] ?? null) || !hash_equals($csrf, $post['csrf_token']))) return 403;
     return 200;
@@ -12,8 +21,8 @@ function vynx_ai_access(string $method, array $user, array $post, string $csrf):
 
 function vynx_ai_action_access(array $user, string $action, string $method): bool
 {
-    return ($user['level'] ?? '') === 'admin' && empty($user['banned'])
-        && in_array($method, ['GET', 'POST'], true);
+    if (!vynx_ai_can($user, 'ai.chat') || !in_array($method, ['GET', 'POST'], true)) return false;
+    return $action !== 'settings' || vynx_ai_can($user, 'system.write');
 }
 
 function vynx_ai_text($value, int $limit): string
@@ -85,12 +94,26 @@ function vynx_ai_storage_ready($db): bool
     return (bool)$db->get_row_safe("SHOW TABLES LIKE 'vynx_ai_conversations'") && (bool)$db->get_row_safe("SHOW TABLES LIKE 'vynx_ai_messages'");
 }
 
-function vynx_ai_owned($db, int $owner, $id): array
+function vynx_ai_owned($db, int $owner, $id, ?bool $archived = false): array
 {
     if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/D', $id)) throw new InvalidArgumentException('Hội thoại không hợp lệ.');
-    $row = $db->get_row_safe('SELECT id, title FROM vynx_ai_conversations WHERE id = ? AND owner_id = ? AND archived = 0', [$id, $owner]);
+    $row = $db->get_row_safe('SELECT id, title, archived FROM vynx_ai_conversations WHERE id = ? AND owner_id = ?' . ($archived === null ? '' : ' AND archived = ' . (int)$archived), [$id, $owner]);
     if (!$row) throw new OutOfBoundsException('Không tìm thấy hội thoại của tài khoản này.');
     return $row;
+}
+
+function vynx_ai_chat_identity(array $account, int $viewer): array
+{
+    return ['user_id' => (int)$account['id'], 'name' => trim((string)($account['name'] ?? '')) ?: (string)($account['username'] ?? ''),
+        'avatar_url' => vynx_url(user_avatar_url($account)), 'frame_url' => user_avatar_frame_url($account) === '' ? '' : vynx_url(user_avatar_frame_url($account)),
+        'profile_url' => vynx_url(vynx_profile_url_for_viewer($account['id'], $viewer))];
+}
+
+function vynx_ai_participants($db, array $owner): array
+{
+    $bot = vynx_ai_account_identity($db);
+    return ['user' => vynx_ai_chat_identity($owner, (int)$owner['id']),
+        'assistant' => $bot ? vynx_ai_chat_identity($bot, (int)$owner['id']) : null];
 }
 
 function vynx_ai_rate($db, int $owner): void
@@ -161,16 +184,23 @@ function vynx_ai_send($db, array $user, array $post): array
     });
     try {
         require_once __DIR__ . '/ai_finance.php';
+        require_once __DIR__ . '/ai_private_memory.php';
         $finance = vynx_ai_finance_context($db,$user);
+        $historyRows = $db->get_list_safe("SELECT speaker,content FROM vynx_ai_messages WHERE conversation_id=? AND status='sent' ORDER BY id DESC LIMIT 24", [$id]);
+        $history = array_map(static fn($row) => ['role' => $row['speaker'] === 'user' ? 'user' : 'assistant', 'content' => mb_substr(vynx_ai_memory_text($row['content']), 0, 4000, 'UTF-8')], array_reverse($historyRows));
         $reply = vynx_ai_bridge_request($config, 'POST', '', [
             'integration' => 'vynx_admin_v1', 'sessionId' => 'vynx-admin-' . $id,
             'actor' => 'admin', 'role' => 'manager', 'responseMode' => 'chat', 'fast' => $settings['fast'],
             'message' => $message,
-            'context' => ['site' => 'VynxCloud', 'surface' => 'admin-dashboard', 'permissions' => ['chat_only'], 'live_data_available' => $finance['available'], 'finance'=>$finance],
+            'context' => ['site' => 'VynxCloud', 'surface' => 'admin-dashboard', 'permissions' => ['chat_only'], 'live_data_available' => $finance['available'], 'finance'=>$finance,
+                'private_room' => ['owner_id' => (string)$owner, 'conversation_id' => $id],
+                'private_memory' => vynx_ai_memory_scope($db, $owner), 'history' => $history],
         ], $settings['timeout']);
         if (($reply['sessionId'] ?? '') !== 'vynx-admin-' . $id || ($reply['role'] ?? '') !== 'manager') throw new RuntimeException('Bot trả sai phạm vi hội thoại.');
         $text = vynx_ai_text($reply['reply'] ?? null, 32000);
-        $db->transaction(static function ($db) use ($id, $messageId, $text) {
+        $db->transaction(static function ($db) use ($owner, $id, $messageId, $text) {
+            $db->get_row_safe('SELECT id FROM users WHERE id=? FOR UPDATE', [$owner]);
+            vynx_ai_owned($db, $owner, $id);
             $db->query_safe("UPDATE vynx_ai_messages SET status='sent' WHERE id=?", [$messageId]);
             $db->query_safe("INSERT INTO vynx_ai_messages (conversation_id, speaker, content, status, created_at) VALUES (?, 'assistant', ?, 'sent', NOW())", [$id, $text]);
             $db->query_safe('UPDATE vynx_ai_conversations SET updated_at=NOW() WHERE id=?', [$id]);

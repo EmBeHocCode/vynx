@@ -4,7 +4,12 @@ require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/head
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
 require_once(realpath($_SERVER['DOCUMENT_ROOT']) . '/backend/services/admin_user_security.php');
 
-if (isset($_GET['id']) && $data_user['level'] == 'admin') {
+if (!vynx_admin_can($data_user, 'users.view')) {
+    new Redirect('/cpanel/home');
+    exit;
+}
+
+if (isset($_GET['id'])) {
     $targetId = is_scalar($_GET['id']) ? (string)$_GET['id'] : '';
     $targetId = ctype_digit($targetId) && strlen($targetId) <= 10 && (float)$targetId <= 2147483647 ? (int)$targetId : 0;
     $user = $db->get_row_safe('SELECT * FROM `users` WHERE `id` = ?', [$targetId]);
@@ -17,6 +22,11 @@ if (isset($_GET['id']) && $data_user['level'] == 'admin') {
     exit;
 }
 
+$canEditUser = vynx_admin_can_manage_user($data_user, $user);
+$canFinanceWrite = vynx_admin_can($data_user, 'finance.write') && !vynx_is_ai_account($user);
+$userEditDisabled = $canEditUser ? '' : 'disabled';
+$isProtectedTarget = in_array(vynx_admin_role($user), ['admin', 'ai_bot'], true);
+
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !admin_user_csrf_valid($_POST['csrf_token'] ?? null)) {
     vynx_admin_feedback_redirect('Phiên xác thực không hợp lệ. Vui lòng tải lại trang.', 'error');
 }
@@ -25,7 +35,11 @@ if (vynx_is_ai_account($user) && (isset($_POST['btnCongTien']) || isset($_POST['
     vynx_admin_feedback_redirect('Tài khoản bot không sử dụng ví hoặc số dư.', 'error');
 }
 
-if (isset($_POST['btnCongTien']) && $data_user['level'] == 'admin') {
+if ((isset($_POST['btnCongTien']) || isset($_POST['btnTruTien'])) && !$canFinanceWrite) {
+    vynx_admin_feedback_redirect('Bạn không có quyền điều chỉnh số dư trực tiếp.', 'error');
+}
+
+if (isset($_POST['btnCongTien']) && $canFinanceWrite) {
     $value = Anti_xss($_POST['amount']);
     $ghichu = Anti_xss($_POST['reason']);
     $wallet = Anti_xss($_POST['wallet']);
@@ -41,7 +55,7 @@ if (isset($_POST['btnCongTien']) && $data_user['level'] == 'admin') {
     vynx_admin_feedback_redirect('Cộng tiền thành công!', 'success');
 }
 
-if (isset($_POST['btnTruTien']) && $data_user['level'] == 'admin') {
+if (isset($_POST['btnTruTien']) && $canFinanceWrite) {
     $value = Anti_xss($_POST['amount']);
     $ghichu = Anti_xss($_POST['reason']);
     if ($value <= 0) {
@@ -51,10 +65,13 @@ if (isset($_POST['btnTruTien']) && $data_user['level'] == 'admin') {
     vynx_admin_feedback_redirect('Trừ tiền thành công!', 'success');
 }
 
-if (isset($_POST['btnSaveUser']) && $data_user['level'] == 'admin') {
+if (isset($_POST['btnSaveUser'])) {
+    if (!$canEditUser) {
+        vynx_admin_feedback_redirect('Bạn không có quyền cập nhật tài khoản này.', 'error');
+    }
     try {
     $newPassword = admin_user_password($_POST['password'] ?? '');
-    admin_user_save($db, (int)$user['id'], array(
+    $changes = array(
         'username' => Anti_xss($_POST['username']),
         'level' => Anti_xss($_POST['level']),
         'banned' => Anti_xss($_POST['banned']),
@@ -63,7 +80,8 @@ if (isset($_POST['btnSaveUser']) && $data_user['level'] == 'admin') {
         'status_2fa' => Anti_xss($_POST['status_2fa']),
         'chietkhau' => Anti_xss($_POST['chietkhau']),
         'login_attempts' => 0
-    ), $newPassword);
+    );
+    admin_user_save($db, (int)$user['id'], $changes, $newPassword, $data_user);
     } catch (Throwable $exception) {
         vynx_admin_feedback_redirect('Cập nhật thông tin thất bại', 'error');
     }
@@ -163,12 +181,18 @@ if (isset($_POST['btnSaveUser']) && $data_user['level'] == 'admin') {
             <div class="col-12">
                 <div class="card custom-card">
                     <div class="card-body p-3 d-flex flex-wrap gap-2">
+                        <?php if ($canFinanceWrite): ?>
                         <button type="button" data-bs-toggle="modal" data-bs-target="#modal-addCredit" class="btn btn-success d-flex align-items-center gap-1 shadow-success">
                             <i class="bx bx-plus-circle fs-16"></i> Cộng số dư
                         </button>
                         <button type="button" data-bs-toggle="modal" data-bs-target="#modal-removeCredit" class="btn btn-danger d-flex align-items-center gap-1 shadow-danger">
                             <i class="bx bx-minus-circle fs-16"></i> Trừ số dư
                         </button>
+                        <?php elseif (vynx_admin_can($data_user, 'finance.proposal')): ?>
+                        <span class="badge bg-warning-transparent text-warning border border-warning-subtle px-3 py-2">
+                            Staff chỉ được tạo đề xuất tiền, chưa được cộng/trừ trực tiếp
+                        </span>
+                        <?php endif; ?>
                         <a href="/cpanel/logs?user_id=<?=$user['id']?>" target="_blank" class="btn btn-primary d-flex align-items-center gap-1 shadow-primary">
                             <i class="bx bx-history fs-16"></i> Nhật ký hoạt động
                         </a>
@@ -192,26 +216,35 @@ if (isset($_POST['btnSaveUser']) && $data_user['level'] == 'admin') {
                             <span>Thông tin cơ bản</span>
                         </div>
                         <div class="user-card-body">
+                            <?php if (!$canEditUser): ?>
+                                <div class="alert alert-warning small mb-3">
+                                    Tài khoản này đang ở chế độ chỉ xem. Bạn không có quyền sửa role, khóa tài khoản hoặc đổi thông tin đăng nhập.
+                                </div>
+                            <?php elseif ($isProtectedTarget): ?>
+                                <div class="alert alert-info small mb-3">
+                                    Tài khoản đặc quyền được bảo vệ. Admin tối cao không thể tự hạ quyền hoặc tự khóa chính mình.
+                                </div>
+                            <?php endif; ?>
                             <div class="row">
                                 <div class="col-md-6 form-group-custom">
                                     <label>Tên đăng nhập <span class="text-danger">*</span></label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-light"><i class="bx bx-user"></i></span>
-                                        <input type="text" class="form-control" value="<?= $user['username'] ?>" name="username" required>
+                                        <input type="text" class="form-control" value="<?= $user['username'] ?>" name="username" required <?= $userEditDisabled ?>>
                                     </div>
                                 </div>
                                 <div class="col-md-6 form-group-custom">
                                     <label>Địa chỉ Email <span class="text-danger">*</span></label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-light"><i class="bx bx-envelope"></i></span>
-                                        <input type="email" class="form-control" value="<?= $user['email'] ?>" name="email" <?= vynx_is_ai_account($user) ? 'readonly' : 'required' ?>>
+                                        <input type="email" class="form-control" value="<?= $user['email'] ?>" name="email" <?= vynx_is_ai_account($user) ? 'readonly' : 'required' ?> <?= $userEditDisabled ?>>
                                     </div>
                                 </div>
                                 <div class="col-12 form-group-custom">
                                     <label>Mật khẩu mới</label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-light"><i class="bx bx-lock-alt"></i></span>
-                                        <input type="text" class="form-control" placeholder="Để trống nếu không muốn đổi mật khẩu" name="password">
+                                        <input type="text" class="form-control" placeholder="Để trống nếu không muốn đổi mật khẩu" name="password" <?= $userEditDisabled ?>>
                                     </div>
                                     <small class="text-muted mt-1 d-block"><i>Mật khẩu được băm an toàn trước khi lưu vào cơ sở dữ liệu.</i></small>
                                 </div>
@@ -219,7 +252,7 @@ if (isset($_POST['btnSaveUser']) && $data_user['level'] == 'admin') {
                                     <label>Access Token API <span class="text-danger">*</span></label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-light"><i class="bx bx-key"></i></span>
-                                        <input type="text" class="form-control font-monospace" value="<?= $user['token'] ?>" name="token" <?= vynx_is_ai_account($user) ? 'readonly' : 'required' ?>>
+                                        <input type="text" class="form-control font-monospace" value="<?= $user['token'] ?>" name="token" <?= vynx_is_ai_account($user) ? 'readonly' : 'required' ?> <?= $userEditDisabled ?>>
                                     </div>
                                 </div>
                             </div>
@@ -236,15 +269,17 @@ if (isset($_POST['btnSaveUser']) && $data_user['level'] == 'admin') {
                             <div class="row">
                                 <div class="col-md-6 form-group-custom">
                                     <label>Nhóm quyền (Admin Role)</label>
-                                    <select class="form-select" name="level">
+                                    <select class="form-select" name="level" <?= $userEditDisabled ?>>
                                         <?php if (vynx_is_ai_account($user)): ?><option value="ai_bot" selected>Meow-AI (quyền riêng)</option><?php endif; ?>
                                         <option <?= $user['level'] == 'member' ? 'selected' : '' ?> value="member">Khách hàng (Member)</option>
-                                        <option <?= $user['level'] == 'admin' ? 'selected' : '' ?> value="admin">Quản trị viên (Super Admin)</option>
+                                        <option <?= $user['level'] == 'staff' ? 'selected' : '' ?> value="staff">Nhân viên vận hành (Staff)</option>
+                                        <option <?= $user['level'] == 'sp_admin' ? 'selected' : '' ?> value="sp_admin">SP-Admin</option>
+                                        <option <?= $user['level'] == 'admin' ? 'selected' : '' ?> value="admin">Admin tối cao</option>
                                     </select>
                                 </div>
                                 <div class="col-md-6 form-group-custom">
                                     <label>Trạng thái tài khoản</label>
-                                    <select class="form-select" name="banned">
+                                    <select class="form-select" name="banned" <?= $userEditDisabled ?>>
                                         <option <?= $user['banned'] == '0' ? 'selected' : '' ?> value="0">Đang hoạt động (Live)</option>
                                         <option <?= $user['banned'] == '1' ? 'selected' : '' ?> value="1">Đang bị khóa (Banned)</option>
                                     </select>
@@ -253,12 +288,12 @@ if (isset($_POST['btnSaveUser']) && $data_user['level'] == 'admin') {
                                     <label>Chiết khấu CTV / Đại lý (%)</label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-light"><i class="bx bx-percent"></i></span>
-                                        <input type="text" class="form-control" value="<?= $user['chietkhau'] ?>" name="chietkhau">
+                                        <input type="text" class="form-control" value="<?= $user['chietkhau'] ?>" name="chietkhau" <?= $userEditDisabled ?>>
                                     </div>
                                 </div>
                                 <div class="col-md-6 form-group-custom">
                                     <label>Bảo mật Google 2FA</label>
-                                    <select class="form-select" name="status_2fa">
+                                    <select class="form-select" name="status_2fa" <?= $userEditDisabled ?>>
                                         <option <?= $user['status_2fa'] == 1 ? 'selected' : '' ?> value="1">Bật bảo mật (ON)</option>
                                         <option <?= $user['status_2fa'] == 0 ? 'selected' : '' ?> value="0">Tắt bảo mật (OFF)</option>
                                     </select>
@@ -351,7 +386,9 @@ if (isset($_POST['btnSaveUser']) && $data_user['level'] == 'admin') {
             <div class="card custom-card mt-3">
                 <div class="card-body p-3 d-flex gap-2">
                     <a class="btn btn-alt-secondary px-4 py-2" href="/cpanel/users/list"><i class="bx bx-arrow-back me-1"></i> Quay lại</a>
+                    <?php if ($canEditUser): ?>
                     <button type="submit" class="btn btn-primary px-4 py-2" name="btnSaveUser"><i class="bx bx-save me-1"></i> Lưu thay đổi</button>
+                    <?php endif; ?>
                 </div>
             </div>
         </form>

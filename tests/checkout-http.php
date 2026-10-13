@@ -12,7 +12,9 @@ $checks = [];
 $clients = [];
 $demo = in_array('--demo', $argv, true);
 $serverMetrics = in_array('--server-metrics-only', $argv, true);
-$meowOnly = in_array('--meow-only', $argv, true);
+$privateRoomsOnly = in_array('--private-rooms-only', $argv, true);
+$meowUiOnly = in_array('--meow-ui-only', $argv, true);
+$meowOnly = in_array('--meow-only', $argv, true) || $privateRoomsOnly || $meowUiOnly;
 $profileOnly = in_array('--profile-only', $argv, true);
 
 function fixture_copy_tree(string $from, string $to): void
@@ -79,6 +81,8 @@ try {
         fixture_sql($admin, $source . '/backend/migrations/20260903_create_forum.sql');
         fixture_sql($admin, $source . '/backend/migrations/20261013_meow_admin_chat.sql');
         fixture_sql($admin, $source . '/backend/migrations/20261013_meow_admin_chat.sql');
+        fixture_sql($admin, $source . '/backend/migrations/20261014_ai_private_memory_jobs.sql');
+        fixture_sql($admin, $source . '/backend/migrations/20261014_ai_private_memory_jobs.sql');
         fixture_sql($admin, $source . '/backend/migrations/20261013_support_ai_duty.sql');
         fixture_sql($admin, $source . '/backend/migrations/20261013_support_ai_duty.sql');
         fixture_sql($admin, $source . '/backend/migrations/20261013_meow_bot_account.sql');
@@ -175,7 +179,7 @@ try {
         require $source . '/tests/fixtures/checkout/profile-checks.php';
     } elseif ($meowOnly) {
         if (!$demo) throw new RuntimeException('Meow fixture requires --demo');
-        require $source . '/tests/fixtures/checkout/meow-checks.php';
+        require $source . '/tests/fixtures/checkout/' . ($privateRoomsOnly ? 'private-room-checks.php' : ($meowUiOnly ? 'meow-ui-checks.php' : 'meow-checks.php'));
     } elseif ($serverMetrics) {
         if (!$demo) throw new RuntimeException('Server metrics fixture requires --demo');
         require $source . '/tests/fixtures/checkout/server-metrics-checks.php';

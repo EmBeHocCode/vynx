@@ -7,19 +7,24 @@ $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if ($user) {
-        if ($data_user['level'] != 'admin') {
+        if (!vynx_admin_can($data_user, 'admin.access')) {
             die(JsonMsg('error', 'Bạn không có quyền truy cập vào trang này'));
         }
-        $id = Anti_xss($_POST['id']);
+        $id = is_scalar($_POST['id'] ?? null) ? (string)$_POST['id'] : '';
         $action = Anti_xss($_POST['action']);
-        if (empty($id) || empty($action)) {
+        if ($id === '' || !ctype_digit($id) || strlen($id) > 10 || (int)$id < 1 || empty($action)) {
             die(JsonMsg('error', 'Vui lòng chọn dữ liệu'));
         }
+        $id = (string)(int)$id;
         switch ($action) {
             case 'removeUser':
+                vynx_admin_require($data_user, 'users.delete', true);
                 $check_user = $db->get_row("SELECT * FROM `users` WHERE `id` = {$id}");
                 if (!$check_user) {
                     die(JsonMsg('error', 'Người dùng không tồn tại'));
+                }
+                if (!vynx_admin_can_manage_user($data_user, $check_user, ['delete' => true])) {
+                    die(JsonMsg('error', 'Bạn không có quyền xóa tài khoản này'));
                 }
                 $isRemove = $db->remove("users", " `id` = '$id' ");
                 if ($isRemove) {
@@ -29,6 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 die(JsonMsg('error', 'Đã xảy ra lỗi khi xóa người dùng'));
                 break;
             case 'removeBank':
+                vynx_admin_require($data_user, 'system.write', true);
                 $check_bank = $db->get_row("SELECT * FROM `bank` WHERE `id` = {$id}");
                 if (!$check_bank) {
                     die(JsonMsg('error', 'Ngân hàng không tồn tại'));
@@ -41,6 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 die(JsonMsg('error', 'Đã xảy ra lỗi khi xóa ngân hàng'));
                 break;
             case 'removePost':
+                vynx_admin_require($data_user, 'content.write', true);
                 $post = $db->get_row("SELECT * FROM `posts` WHERE `id` = {$id}");
                 if (!$post) {
                     die(JsonMsg('error', 'Bài viết không tồn tại'));
@@ -54,6 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 die(JsonMsg('error', 'Đã xảy ra lỗi khi xóa bài viết'));
                 break;
             case 'removeCategoryBlog':
+                vynx_admin_require($data_user, 'content.write', true);
                 $check_category = $db->get_row("SELECT * FROM `post_category` WHERE `id` = {$id}");
                 if (!$check_category) {
                     die(JsonMsg('error', 'Chuyên mục không tồn tại'));
@@ -67,6 +75,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 die(JsonMsg('error', 'Đã xảy ra lỗi khi xóa chuyên mục bài viết'));
                 break;
             case 'removePromotion':
+                vynx_admin_require($data_user, 'coupon.write', true);
                 $check_promotions = $db->get_row("SELECT * FROM `promotions` WHERE `id` = {$id}");
                 if (!$check_promotions) {
                     die(JsonMsg('error', 'Mốc khuyến mãi không tồn tại'));
@@ -79,6 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 die(JsonMsg('error', 'Đã xảy ra lỗi khi xóa mốc khuyến mãi'));
                 break;
             case 'removeCoupon':
+                vynx_admin_require($data_user, 'coupon.write', true);
                 $check_coupon = $db->get_row("SELECT * FROM `tbl_coupons` WHERE `id` = {$id}");
                 if (!$check_coupon) {
                     die(JsonMsg('error', 'Mã giảm giá không tồn tại'));
@@ -91,6 +101,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 die(JsonMsg('error', 'Đã xảy ra lỗi khi xóa mã giảm giá'));
                 break;
             case 'removeWHM':
+                vynx_admin_require($data_user, 'services.write', true);
                 $check_server = $db->get_row("SELECT * FROM `whm_info` WHERE `id` = {$id}");
                 if (!$check_server) {
                     die(JsonMsg('error', 'Máy chủ không tồn tại'));
@@ -103,6 +114,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 die(JsonMsg('error', 'Đã xảy ra lỗi khi xóa máy chủ'));
                 break;
             case 'removePackage':
+                vynx_admin_require($data_user, 'services.write', true);
                 $package = $db->get_row("SELECT * FROM hosting_packages WHERE id = {$id}");
                 if (!$package) {
                     die(JsonMsg('error', 'Gói không tồn tại'));

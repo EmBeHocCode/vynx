@@ -1,7 +1,9 @@
 <?php
 require_once __DIR__ . '/meow_ai.php';
+require_once __DIR__ . '/support_ai.php';
 require_once __DIR__ . '/vps_checkout.php';
 require_once __DIR__ . '/vps_reconciliation.php';
+require_once __DIR__ . '/admin_permissions.php';
 
 class VynxAiFinanceDenied extends DomainException {}
 
@@ -29,15 +31,17 @@ function vynx_ai_finance_engines($db): void
     }
 }
 
-function vynx_ai_finance_actor($db, array $actor, bool $lock = false): array
+function vynx_ai_finance_actor($db, array $actor, bool $lock = false, string $permission = 'finance.view'): array
 {
     $row = $db->get_row_safe('SELECT id,level,banned FROM users WHERE id=?' . ($lock ? ' FOR UPDATE' : ''), [(int)($actor['id'] ?? 0)]);
-    if (!$row || !empty($row['banned']) || !in_array($row['level'], ['admin', 'ai_bot'], true)) throw new VynxAiFinanceDenied('Không có quyền tài chính.');
+    if (!$row || !empty($row['banned'])) throw new VynxAiFinanceDenied('Không có quyền tài chính.');
     if ($row['level'] === 'ai_bot') {
         $identity = vynx_ai_account_identity($db);
         if (!$identity || (int)$identity['id'] !== (int)$row['id']) throw new VynxAiFinanceDenied('Danh tính bot không hợp lệ.');
         $policy = $db->get_row_safe('SELECT read_enabled FROM vynx_ai_finance_policy WHERE id=1');
         if (empty($policy['read_enabled'])) throw new VynxAiFinanceDenied('Quyền tài chính của bot đã bị thu hồi.');
+    } elseif (!vynx_admin_can($row, $permission)) {
+        throw new VynxAiFinanceDenied('Không có quyền tài chính.');
     }
     return $row;
 }
@@ -164,7 +168,7 @@ function vynx_ai_finance_propose($db, array $actor, $evidenceId, $nonce): array
     $evidenceId = vynx_ai_finance_id($evidenceId); $nonce = vynx_ai_finance_id($nonce);
     return $db->transaction(static function ($db) use ($actor,$evidenceId,$nonce) {
         vynx_ai_finance_engines($db);
-        $actor = vynx_ai_finance_actor($db,$actor,true);
+        $actor = vynx_ai_finance_actor($db,$actor,true,'finance.proposal');
         $old = $db->get_row_safe('SELECT id,evidence_id FROM vynx_ai_finance_requests WHERE creator_id=? AND nonce=?', [(int)$actor['id'],$nonce]);
         if ($old) {
             if ($old['evidence_id'] !== $evidenceId) throw new VynxAiFinanceDenied('Mã gửi lại không khớp đề nghị.');
@@ -200,7 +204,7 @@ function vynx_ai_finance_configure($db, array $actor, array $input): void
     if ($input['auto_enabled']==='1') vynx_ai_finance_key();
     $db->transaction(static function ($db) use ($actor,$input,$perOrder,$daily) {
         vynx_ai_finance_engines($db);
-        $actor = vynx_ai_finance_actor($db,$actor,true);
+        $actor = vynx_ai_finance_actor($db,$actor,true,'system.write');
         if ($actor['level'] !== 'admin') throw new VynxAiFinanceDenied('Chỉ admin được thay đổi quyền và hạn mức.');
         $db->get_row_safe('SELECT revision FROM vynx_ai_finance_policy WHERE id=1 FOR UPDATE');
         if (!$db->query_safe('UPDATE vynx_ai_finance_policy SET read_enabled=?,auto_enabled=?,per_order_limit=?,daily_limit=?,revision=revision+1 WHERE id=1', [(int)$input['read_enabled'],(int)$input['auto_enabled'],$perOrder,$daily])) throw new RuntimeException('Cannot save finance policy');
@@ -214,10 +218,11 @@ function vynx_ai_finance_decide($db, array $actor, $requestId, string $decision,
     if (!in_array($decision,['approve','reject'],true) || $confirmed !== '1') throw new InvalidArgumentException('Cần xác nhận thao tác tài chính.');
     return $db->transaction(static function ($db) use ($actor,$requestId,$decision) {
         vynx_ai_finance_engines($db);
-        $actor = vynx_ai_finance_actor($db,$actor,true);
+        $actor = vynx_ai_finance_actor($db,$actor,true,'finance.write');
         $request = $db->get_row_safe('SELECT * FROM vynx_ai_finance_requests WHERE id=? FOR UPDATE', [$requestId]);
         if (!$request) throw new VynxAiFinanceDenied('Không tìm thấy đề nghị.');
         $automatic = $actor['level'] === 'ai_bot';
+        if (!$automatic && $actor['level'] !== 'admin') throw new VynxAiFinanceDenied('Chỉ Admin tối cao được duyệt hoặc hủy đề nghị tài chính.');
         if ($automatic && (int)$request['creator_id'] !== (int)$actor['id']) throw new VynxAiFinanceDenied('Bot chỉ được xử lý đề nghị của chính mình.');
         if ($request['status'] === 'executed' && $decision === 'approve') return ['status'=>'success','replayed'=>true];
         if ($request['status'] !== 'pending') throw new VynxAiFinanceDenied('Đề nghị đã kết thúc.');
@@ -240,8 +245,7 @@ function vynx_ai_finance_decide($db, array $actor, $requestId, string $decision,
             if (!$db->get_row_safe("SHOW TABLES LIKE 'vynx_support_dispatch'") || !$db->get_row_safe("SHOW TABLES LIKE 'vynx_support_shifts'")) throw new VynxAiFinanceDenied('Không xác minh được ca trực.');
             // The same row is locked by check-in/out: no offline/approval race.
             if (!$db->get_row_safe('SELECT revision FROM vynx_support_dispatch WHERE id=1 FOR UPDATE')) throw new VynxAiFinanceDenied('Không xác minh được ca trực.');
-            $staff = $db->get_list_safe("SELECT s.user_id FROM vynx_support_shifts s JOIN users u ON u.id=s.user_id WHERE s.active=1 AND u.level='admin' AND COALESCE(u.banned,0)=0 FOR UPDATE");
-            if ($staff) throw new VynxAiFinanceDenied('Admin đang trong ca. Đề nghị phải chờ admin duyệt.');
+            if (vynx_support_has_active_staff($db, true)) throw new VynxAiFinanceDenied('Nhân sự hỗ trợ đang trong ca. Đề nghị phải chờ người trực duyệt.');
             // Locking reads, not a repeatable-read snapshot taken before a concurrent approval.
             $orderSpent = array_sum(array_column($db->get_list_safe("SELECT amount FROM vynx_ai_finance_audit WHERE event='executed' AND automatic=1 AND order_key=? FOR UPDATE", [$evidence['order_key']]), 'amount'));
             $dailySpent = array_sum(array_column($db->get_list_safe("SELECT amount FROM vynx_ai_finance_audit WHERE event='executed' AND automatic=1 AND budget_day=? FOR UPDATE", [$budgetDay]), 'amount'));
@@ -310,7 +314,7 @@ function vynx_ai_finance_tick($db): array
         if (!$db->get_row_safe("SHOW TABLES LIKE '$table'")) throw new VynxAiFinanceDenied('Không xác minh được ca trực.');
     }
     if (!$db->get_row_safe('SELECT id FROM vynx_support_dispatch WHERE id=1')) throw new VynxAiFinanceDenied('Không xác minh được ca trực.');
-    if ($db->get_row_safe("SELECT s.user_id FROM vynx_support_shifts s JOIN users u ON u.id=s.user_id WHERE s.active=1 AND u.level='admin' AND COALESCE(u.banned,0)=0 LIMIT 1")) return $result;
+    if (vynx_support_has_active_staff($db)) return $result;
     // Retry only old, backend-recorded provider rejections, never ambiguous timeouts.
     foreach ($db->get_list_safe("SELECT operation_key,user_id FROM vps_checkout WHERE status='review' AND updated_at<=DATE_SUB(NOW(), INTERVAL 2 MINUTE) ORDER BY updated_at LIMIT 20") as $order) {
         try {

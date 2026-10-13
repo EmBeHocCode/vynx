@@ -9,10 +9,13 @@ header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-store, private');
 header('X-Content-Type-Options: nosniff');
 $method = (string)($_SERVER['REQUEST_METHOD'] ?? '');
-$access = vynx_ai_access($method,$data_user ?? [],$_POST,(string)($_SESSION['csrf_token'] ?? ''));
-if ($access !== 200) {
-    http_response_code($access);
-    if ($access===405) header('Allow: GET, POST');
+$isLoggedIn = !empty($data_user['id']);
+$canOpenFinance = $isLoggedIn && (vynx_admin_can($data_user, 'finance.view') || (($data_user['level'] ?? '') === 'ai_bot'));
+if (!$isLoggedIn || !$canOpenFinance || !in_array($method, ['GET', 'POST'], true)
+    || ($method === 'POST' && ((string)($_SESSION['csrf_token'] ?? '') === '' || !is_string($_POST['csrf_token'] ?? null) || !hash_equals((string)$_SESSION['csrf_token'], $_POST['csrf_token'])))) {
+    $status = !$isLoggedIn ? 401 : (!in_array($method, ['GET', 'POST'], true) ? 405 : 403);
+    http_response_code($status);
+    if ($status===405) header('Allow: GET, POST');
     echo json_encode(['status'=>'error','message'=>'Không có quyền hoặc CSRF không hợp lệ.'],JSON_UNESCAPED_UNICODE); exit;
 }
 $actor = $data_user;

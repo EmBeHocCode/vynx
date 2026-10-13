@@ -1,8 +1,15 @@
 <?php
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
+vynx_admin_require($data_user, 'system.view');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
 
-if (isset($_POST["submit"]) && $data_user['level'] == "admin") {
+if (isset($_POST["submit"])) {
+    if (!vynx_admin_can($data_user, 'system.write')) {
+        vynx_admin_feedback_redirect('Chỉ Admin tối cao được thêm máy chủ WHM.', 'error');
+    }
+    if (!is_string($_POST['csrf_token'] ?? null) || empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])) {
+        vynx_admin_feedback_redirect('Phiên xác thực không hợp lệ. Vui lòng tải lại trang.', 'error');
+    }
 
     $isInsert = $db->insert("whm_info", [
         "ip" => Anti_xss($_POST["ip"]),
@@ -85,17 +92,22 @@ $urlDatatable = pagination(("whm-list&limit=" . $limit . "&shortByDate=" . $shor
             <h1 class="page-name fw-semibold fs-18 mb-0"><i class="fa-solid fa-layer-group"></i> Danh sách máy chủ</h1>
         </div>
         <div class="row">
+            <?php $canWriteWhm = vynx_admin_can($data_user, 'system.write'); ?>
             <div class="col-xl-12">
                 <div class="text-right">
+                    <?php if ($canWriteWhm): ?>
                     <button type="button" id="open-card-hide" class="btn btn-primary btn-sm mb-3">
                         <i class="fa-solid fa-plus"></i> Thêm máy chủ mới
                     </button>
+                    <?php endif; ?>
                 </div>
             </div>
+            <?php if ($canWriteWhm): ?>
             <div class="col-xl-12" id="card-hide" style="display: none;">
                 <div class="card custom-card">
                     <div class="card-body">
                         <form action="" method="POST" enctype="multipart/form-data">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
                             <div class="row mb-4">
                                 <label class="col-sm-4 col-form-label" for="example-hf-email">IP máy chủ:<span class="text-danger">*</span></label>
                                 <div class="col-sm-8">
@@ -121,6 +133,7 @@ $urlDatatable = pagination(("whm-list&limit=" . $limit . "&shortByDate=" . $shor
                     </div>
                 </div>
             </div>
+            <?php endif; ?>
             <div class="col-xl-12">
                 <div class="card custom-card">
                     <div class="card-header justify-content-between">
@@ -189,16 +202,20 @@ $urlDatatable = pagination(("whm-list&limit=" . $limit . "&shortByDate=" . $shor
 
                                             <td class="text-center">
                                                 <div class="form-check form-switch form-check-lg">
-                                                    <input class="form-check-input" type="checkbox" id="status<?php echo $whm["id"]; ?>" value="1" <?php echo $whm["status"] == 1 ? "checked=\"\"" : ""; ?>>
+                                                    <input class="form-check-input" type="checkbox" id="status<?php echo $whm["id"]; ?>" value="1" <?php echo $whm["status"] == 1 ? "checked=\"\"" : ""; ?> <?= !$canWriteWhm ? 'disabled' : '' ?>>
                                                 </div>
                                             </td>
                                             <td>
+                                                <?php if ($canWriteWhm): ?>
                                                 <a type="button" href="/cpanel/hosting/server/edit/<?= $whm["id"] ?>" class="btn btn-sm btn-info" data-bs-toggle="tooltip" title="Chỉnh sửa">
                                                     <i class="fa fa-pencil-alt"></i> Edit
                                                 </a>
                                                 <a type="button" onclick="RemoveRow('<?php echo $whm['id']; ?>')" class="btn btn-sm btn-danger" data-bs-toggle="tooltip" title="Xóa">
                                                     <i class="fas fa-trash"></i> Delete
                                                 </a>
+                                                <?php else: ?>
+                                                <span class="text-muted">Chỉ xem</span>
+                                                <?php endif; ?>
                                             </td>
                                         </tr>
                                     <?php } ?>
@@ -296,6 +313,7 @@ $urlDatatable = pagination(("whm-list&limit=" . $limit . "&shortByDate=" . $shor
     document.addEventListener('DOMContentLoaded', function() {
         var button = document.getElementById('open-card-hide');
         var card = document.getElementById('card-hide');
+        if (!button || !card) return;
 
         // Thêm sự kiện click cho nút button
         button.addEventListener('click', function() {

@@ -4,7 +4,7 @@ require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/head
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
 $price = json_decode($db->site('list_price_bank'), true)['pricing'];
 $prices = json_decode($db->site('list_price_bank'), true);
-if (isset($_POST['btnSaveOption']) && $data_user['level'] == 'admin') {
+if (isset($_POST['btnSaveOption']) && vynx_admin_can($data_user, 'system.write')) {
     $prices['limit'] = Anti_xss($_POST['limit']);
     $prices['pricing']['monthly']['amount'] = Anti_xss($_POST['monthly']);
     $prices['pricing']['twomonthly']['amount'] = Anti_xss($_POST['twomonthly']);

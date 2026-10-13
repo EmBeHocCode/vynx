@@ -3,7 +3,7 @@ $title = "Chỉnh sửa mã giảm giá";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
 
-if (isset($_GET['id']) && $data_user['level'] == 'admin') {
+if (isset($_GET['id']) && vynx_admin_can($data_user, 'coupon.write')) {
     $id = Anti_xss($_GET['id']);
     $row = $db->get_row("SELECT * FROM `tbl_coupons` WHERE `id` = '" . $id . "'");
     if (!$row) {
@@ -15,7 +15,7 @@ if (isset($_GET['id']) && $data_user['level'] == 'admin') {
     exit;
 }
 
-if (isset($_POST['SaveCoupon']) && $data_user['level'] == 'admin') {
+if (isset($_POST['SaveCoupon']) && vynx_admin_can($data_user, 'coupon.write')) {
     $isInsert = $db->update("tbl_coupons", [
         'amount'        => Anti_xss($_POST['amount']),
         'min'           => Anti_xss($_POST['min']),

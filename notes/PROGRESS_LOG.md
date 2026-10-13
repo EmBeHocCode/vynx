@@ -1,5 +1,21 @@
 # Progress Log
 
+## 2026-10-14: Cải thiện giao diện chat Meow-AI trong cpanel, chỉ local
+
+- Chỉnh riêng `frontend/pages/admin/meow-ai.php`, `frontend/public/assets/css/meow-ai-admin.css` và `frontend/public/assets/js/meow-ai-admin.js`: tiêu đề gọn, nhóm trạng thái/kết nối/tài chính rõ ràng, màu theo token cpanel, danh sách hội thoại có tìm kiếm và ngày cập nhật. Giữ nguyên cài đặt, API, phân quyền và chính sách lưu trữ hội thoại.
+- Tin nhắn dùng vùng đọc giới hạn chiều rộng, phân biệt khách/admin với Meow, nhóm theo ngày và giờ gọn kèm tooltip đầy đủ. Thêm sao chép câu trả lời, trạng thái đang trả lời trong luồng chat, đếm ký tự, textarea tự tăng chiều cao, Enter gửi và Shift+Enter xuống dòng; chặn gửi khi đang soạn bằng IME. Nội dung vẫn render bằng `textContent`, không thực thi HTML/Markdown từ bot.
+- Trên mobile, danh sách hội thoại mở thành ngăn riêng, có scrim, Escape, quản lý focus và `inert` vùng chat khi mở; chọn hội thoại đóng ngăn. Desktop giữ hai cột và không hiện nút mở danh sách thừa. Sửa selector/padding riêng để CSS form dùng chung không che chữ ở ô tìm kiếm; không sửa CSS toàn cpanel.
+- Bổ sung kiểm thử trong `tests/meow-ai-browser.cjs`: lọc danh sách/kết quả rỗng, drawer mobile, composer không đè tin, Enter/Shift+Enter, trạng thái chờ và chống gửi trùng, clipboard, ngày/giờ, XSS plaintext, gửi lỗi giữ bản nháp và không giữ tin nhắn lạc quan chưa được lưu. So sánh clipboard chuẩn hóa CRLF/LF do nền tảng Windows; lần đầu 97/98, lần chạy lại cuối cùng **98/98 HTTP/Playwright**, unit `tests/meow-ai.php` **45/45**, PHP/Node lint đạt.
+- Xem ảnh Playwright ở 1440/768/390/320px, sáng/tối, lịch sử dài và hội thoại ngắn; không tràn ngang. Screenshot dữ liệu giả ngoài repo tại `C:/Users/PC/AppData/Local/Temp/vynx-meow-ai-browser/`. Chỉ dùng database/session/bot HTTP giả lập, đã dọn database tạm; không test tin nhắn bằng AI provider thật. Apache local trả 200 cho `/vynx_v1.1.0/login`.
+- Chưa commit/push/deploy. Không sửa Meow-AI, `prompts.ts`/`character.ts`, memory, source LittleCloud, backend nghiệp vụ hoặc dữ liệu production. Giữ nguyên các thumbnail bị xóa và preview hạ tầng chưa chốt của người dùng; giữ ghi chú RAM đã có trong worktree.
+
+## 2026-10-14: Kiểm tra RAM production và thử giảm bộ đệm MyISAM
+
+- Kiểm tra bằng Azure Run Command: Windows VPS có 1.022,9 MB RAM, còn 117,6 MB trong mẫu lúc 02:26 UTC+07, pagefile dùng 928 MB. Defender/Windows/Azure chiếm đáng kể; PHP không trong nhóm 14 tiến trình cao nhất. PowerShell chẩn đoán tự dùng khoảng 72,4 MB và đã thoát; không coi là tiến trình cần kill.
+- Đọc cấu hình/status MariaDB 11.4.9 và thống kê engine, không đọc thông tin khách/secret ra output: 50 bảng InnoDB, 1 bảng MyISAM nhỏ, key buffer 128 MiB, Aria 128 MiB, InnoDB khoảng 127 MiB. Không đồng nhất các kích thước này với RAM vật lý đang dùng.
+- Lưu giá trị hoàn tác ngoài webroot rồi thử `SET GLOBAL key_buffer_size = 8388608`; tài khoản ứng dụng thiếu quyền SUPER, MariaDB từ chối, nên **không áp dụng tối ưu**. Không cấp quyền cao cho web, sửa file cấu hình, restart/resize/tắt dịch vụ hoặc ghi dữ liệu người dùng. Không khẳng định đã dọn RAM hay giải phóng 120 MiB.
+- HTTPS `/login` sau lần thử trả 200 OK lúc 02:33 UTC+07. Cập nhật `notes/KIEM_TRA_RAM_VPS.md`; helper/report riêng ngoài Git. Không commit/deploy source trong yêu cầu này; không đụng LittleCloud hoặc thay đổi không liên quan của người dùng.
+
 ## 2026-10-14: Đã commit/push và deploy thống kê tổng tiền khách nạp
 
 - Commit runtime/kiểm thử/log `99fcf9ca4ff4c0cb4a88ca7ab6a37b238d040943` lúc 02:14:57 UTC+07:00, 10 file; push main và đối chiếu trực tiếp GitHub thành công. Không stage 187 thumbnail bị xóa hoặc preview hạ tầng chưa chốt.
@@ -565,6 +581,25 @@
 - Simplified the public profile stylesheet to match a cleaner console-style profile card: white surface, light border, smaller avatar, tighter badges and compact stat cards.
 - Removed colorful radial gradients, glow blobs, heavy shadows and oversized hero typography from the public profile page. Existing public/private behavior and hidden sensitive fields are unchanged.
 - Verification: `C:\xampp\php\php.exe -l frontend\pages\public-profile.php` passed.
+
+## 2026-10-14: Thu gọn header quản trị
+
+- Bỏ nút sáng/tối khỏi sidebar; cụm đầu sidebar chỉ còn logo/chức vụ và nút đóng menu trên mobile. Nút đóng không còn bị inline style ép hiện trên desktop.
+- Đưa nút sáng/tối sang header chính sau Đơn hàng/Trang chủ. Giữ một nút âm thanh tại header; script không tự tạo thêm khi template đã cung cấp nút. Hành vi sinh nút cho trang không có sẵn control vẫn giữ nguyên.
+- Chuẩn hóa nút icon 36px, gap giữa nhóm và nhãn responsive: màn hình hẹp thu gọn các nút về icon, thống kê header chỉ hiện khi đủ rộng. Không đổi cách tính tiền, quyền hay nghiệp vụ.
+- Kiểm thử isolated `tests/checkout-http.php --demo --server-metrics-only --browser`: 16/16. Xác nhận một nút sound, không có theme/sound trong sidebar, sound/theme toggle hoạt động; logo/chức vụ và toolbar không tràn/chồng ở 1440/768/390/320px, cả sáng/tối. Đã xem screenshot desktop/mobile; PHP lint, JS syntax và `git diff --check` qua. Database tạm đã dọn, không sửa database production. Chưa commit/deploy.
+
+## 2026-10-14: Phòng riêng admin và bộ nhớ Meow-AI
+
+- Phân công Main-Em Mây làm hội thoại/giao diện/tích hợp; Em Mây-SP làm RBAC; Main-Chat-BotZalo làm bộ nhớ Meow. Không sửa LittleCloud/ZALO/forum và không thay persona Gemini.
+- Main thêm tab đang mở/lưu trữ, đổi tên, khôi phục, xóa có xác nhận; backend kiểm tra chủ phòng trên mọi thao tác. Avatar/khung/tên và link hồ sơ lấy từ tài khoản admin/bot thật, chỉ trả trường hiển thị.
+- Tạo hàng đợi `vynx_ai_memory_jobs` chỉ chứa metadata. Archive sync snapshot; restore/delete thu hồi. Allowlist owner+ID+revision lấy từ DB mỗi lượt chat chặn phòng đã xóa khỏi recall ngay khi remote offline. Có retry mỗi 60 giây khi trang mở và worker CLI để scheduler dùng.
+- Migration additive chạy lặp được, đã tạo bảng mới trên database local `tvpslitecom_123`; không reset/import dữ liệu, không chạy trên server. Script migration bắt buộc xác nhận đúng tên database.
+- Kiểm thử main đạt `tests/meow-ai.php` 48/48, HTTP `--private-rooms-only` 37/37, `tests/admin-rbac.php` 9/9, `tests/ai-finance.php` 78/78, `tests/support-ai-rbac.php` 8/8; hồi quy đổi mật khẩu admin cũng qua. Bộ nhớ/policy/API Meow được main chạy độc lập: 43/43 fixture tests. PHP lint cuối 57/57, JS syntax và `git diff --check` qua.
+- Lượt HTTP/browser đầy đủ trước đạt 126/127 và phát hiện race trạng thái UI. Main khóa thao tác khi tải phòng, loại phòng khỏi danh sách ngay khi backend xác nhận archive/restore/delete, và sửa fixture thiếu option bật bot. Lượt browser độc lập cuối `--demo --meow-ui-only` đạt 1/1 toàn luồng: sáng/tối ở 1440/768/390/320px, Enter/Shift+Enter, chống gửi trùng, clipboard/XSS, draft khi lỗi, reload, danh tính, archive/restore/delete, Console/profile bot, chặn tự chat và logout. Database tạm đã được dọn; không gọi model thật.
+- Hoàn thiện RBAC: ca trực tính cả Admin tối cao/SP-Admin/Staff hợp lệ, chặn user khóa/thu hồi quyền trong service; worker tài chính ngoài ca không chạy khi người có quyền đang trực. Các trang hosting/ticket/notification không còn bỏ qua role mới ở điểm đã rà; cấu hình WHM chỉ Admin tối cao được đổi, người chỉ xem không nhận mật khẩu. `admin_user_save` thiếu actor bị chặn ngoài CLI.
+- README bổ sung bảng role, sơ đồ luồng bộ nhớ riêng, migration/worker và mốc công việc local 14/10. Ghi rõ chưa cài proxy/worker production, chưa test model thật; không thay persona hay tự bật policy tài chính. Screenshot fixture ở `C:/Users/PC/AppData/Local/Temp/vynx-meow-ai-browser`.
+- Tài liệu tiếng Việt: `notes/MEOW_PHONG_RIENG.md`, bàn giao RBAC `notes/RBAC_HANDOFF.md`, bộ nhớ `E:/Meow-AI/notes/VYNX_MEMORY_HANDOFF.md`. Chưa commit/deploy; khi deploy phải cập nhật hai service cùng contract và chỉ mở endpoint memory server-to-server cần thiết.
 ## 2026-10-13 23:17 (Asia/Saigon): Own Profile Routing
 
 - Added a shared profile URL helper so links to the current logged-in user open `/customer/profile`, while links to other users keep opening the public profile page.

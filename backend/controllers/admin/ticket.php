@@ -16,7 +16,7 @@ if (!isset($_POST["csrf_token"]) || $_POST["csrf_token"] != $_SESSION["csrf_toke
     die(JsonMsg('error', 'Lỗi xác thực CSRF!'));
 }
 
-if (!@$user || $data_user['level'] != 'admin') {
+if (!@$user || !vynx_admin_can($data_user, 'ticket.write')) {
     die(JsonMsg('error', 'Bạn không có quyền!'));
 }
 

@@ -4,6 +4,8 @@
   if (!root) return;
   const byId = (id) => document.getElementById(id);
   const notice = byId('finance-notice');
+  const canManage = root.dataset.canManage === '1';
+  const canPropose = root.dataset.canPropose === '1';
   const money = (value) => new Intl.NumberFormat('vi-VN').format(Number(value)) + ' VNĐ';
   const labels = { credit: 'Cộng ví', debit: 'Trừ ví', refund: 'Hoàn vào ví', confirm: 'Xác nhận giao dịch', pending: 'Chờ duyệt', executed: 'Đã xử lý', rejected: 'Đã hủy' };
   let busy = false;
@@ -70,7 +72,7 @@
     const { data } = await request('state');
     byId('finance-mode').textContent = Number(data.policy.auto_enabled) ? 'AI tự duyệt ngoài ca: bật' : 'AI tự duyệt ngoài ca: tắt';
     byId('finance-budget').textContent = data.day + ' · ' + money(data.daily_used) + ' / ' + money(data.policy.daily_limit);
-    if (data.can_manage) {
+    if (data.can_manage && canManage) {
       byId('finance-read').checked = Boolean(Number(data.policy.read_enabled));
       byId('finance-auto').checked = Boolean(Number(data.policy.auto_enabled));
       byId('finance-order-limit').value = data.policy.per_order_limit;
@@ -78,11 +80,11 @@
     }
     table(byId('finance-evidence'), ['Đơn/căn cứ', 'Khách #', 'Thao tác', 'Số tiền', 'Đề nghị'], data.evidence, (row) => [
       row.order_key, row.user_id, labels[row.action], money(row.amount),
-      actionButton('add', 'Tạo đề nghị', () => mutate('propose', { evidence_id: row.id, nonce: crypto.randomUUID().replaceAll('-', '') }, `Tạo đề nghị ${labels[row.action]} ${money(row.amount)} cho khách #${row.user_id}, căn cứ ${row.order_key}?`))
+      canPropose ? actionButton('add', 'Tạo đề nghị', () => mutate('propose', { evidence_id: row.id, nonce: crypto.randomUUID().replaceAll('-', '') }, `Tạo đề nghị ${labels[row.action]} ${money(row.amount)} cho khách #${row.user_id}, căn cứ ${row.order_key}?`)) : 'Chỉ xem'
     ]);
     table(byId('finance-requests'), ['Đơn/căn cứ', 'Khách #', 'Thao tác', 'Số tiền', 'Trạng thái', 'Duyệt'], data.requests, (row) => {
       const actions = document.createElement('div'); actions.className = 'finance-actions';
-      if (row.status === 'pending' && Number(row.expires_at) * 1000 > Date.now()) {
+      if (canManage && row.status === 'pending' && Number(row.expires_at) * 1000 > Date.now()) {
         actions.append(actionButton('check', 'Duyệt và thực hiện', () => mutate('approve', { id: row.id }, `${labels[row.action]} ${money(row.amount)} cho khách #${row.user_id}? Số dư lúc preview: ${money(row.balance_before)}. Căn cứ: ${row.order_key}.`)));
         actions.append(actionButton('close', 'Hủy đề nghị', () => mutate('reject', { id: row.id }, 'Hủy đề nghị ' + row.id + '?')));
       }

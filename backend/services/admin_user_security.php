@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/auth_security.php';
 require_once __DIR__ . '/ai_account.php';
+require_once __DIR__ . '/admin_permissions.php';
 
 function admin_user_password($value, bool $required = false): string
 {
@@ -16,8 +17,11 @@ function admin_user_csrf_valid($token): bool
         && hash_equals($_SESSION['csrf_token'], $token);
 }
 
-function admin_user_save($db, int $userId, array $changes, string $newPassword): void
+function admin_user_save($db, int $userId, array $changes, string $newPassword, ?array $actor = null): void
 {
+    if ($actor === null && PHP_SAPI !== 'cli') {
+        throw new DomainException('Authenticated actor is required');
+    }
     $newPassword = admin_user_password($newPassword);
     if ($newPassword !== '') {
         $changes = array_merge($changes, [
@@ -26,10 +30,16 @@ function admin_user_save($db, int $userId, array $changes, string $newPassword):
             'password_reset_requested_at' => null, 'password_reset_expires_at' => null,
         ]);
     }
-    $db->transaction(function () use ($db, $userId, $changes, $newPassword) {
-        $target = $db->get_row_safe('SELECT `id`, `level` FROM `users` WHERE `id` = ? FOR UPDATE', [$userId]);
+    $db->transaction(function () use ($db, $userId, $changes, $newPassword, $actor) {
+        $target = $db->get_row_safe('SELECT `id`, `level`, `banned` FROM `users` WHERE `id` = ? FOR UPDATE', [$userId]);
         if (!$target) {
             throw new RuntimeException('User no longer exists');
+        }
+        if ($actor !== null) {
+            $freshActor = $db->get_row_safe('SELECT `id`, `level`, `banned` FROM `users` WHERE `id` = ? FOR UPDATE', [(int)($actor['id'] ?? 0)]);
+            if (!$freshActor || !vynx_admin_can_manage_user($freshActor, $target, $changes)) {
+                throw new DomainException('Actor cannot manage this user');
+            }
         }
         if (vynx_is_ai_account($target)) {
             // Admin may lock/reset the bot, but generic user forms cannot promote it.

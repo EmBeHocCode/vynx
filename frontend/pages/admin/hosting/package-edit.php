@@ -2,7 +2,7 @@
 $title = "Cập nhật gói hosting";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
-if (isset($_GET['id']) && $data_user['level'] == 'admin') {
+if (isset($_GET['id']) && vynx_admin_can($data_user, 'services.write')) {
     $id = Anti_xss($_GET['id']);
     $row = $db->get_row("SELECT * FROM `hosting_packages` WHERE `id` = '" . $id . "'");
     if (!$row) {
@@ -13,7 +13,7 @@ if (isset($_GET['id']) && $data_user['level'] == 'admin') {
 }
 ?>
 <?php
-if (isset($_POST['editPackage']) && $data_user['level'] == 'admin') {
+if (isset($_POST['editPackage']) && vynx_admin_can($data_user, 'services.write')) {
 
     $package_name = Anti_xss($_POST['package_name']);
     $whm = $db->get_row("SELECT * FROM `whm_info` WHERE `id` = {$row['whm_id']}");

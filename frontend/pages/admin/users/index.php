@@ -5,7 +5,12 @@ require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/side
 require_once(realpath($_SERVER['DOCUMENT_ROOT']) . '/backend/services/admin_user_security.php');
 use PragmaRX\Google2FA\Google2FA;
 $google2fa = new Google2FA();
-if (isset($_POST['AddUser']) && $data_user['level'] == 'admin') {
+$canAddUser = vynx_admin_can($data_user, 'users.write');
+$canDeleteUsers = vynx_admin_can($data_user, 'users.delete');
+if (isset($_POST['AddUser'])) {
+    if (!$canAddUser) {
+        vynx_admin_feedback_redirect('Bạn không có quyền thêm thành viên.', 'error');
+    }
     if (!admin_user_csrf_valid($_POST['csrf_token'] ?? null)) {
         vynx_admin_feedback_redirect('Phiên xác thực không hợp lệ. Vui lòng tải lại trang.', 'error');
     }
@@ -139,7 +144,9 @@ $listUsers = $db->get_list("SELECT * FROM `users` WHERE $where $order_by LIMIT $
                             DANH SÁCH THÀNH VIÊN
                         </div>
                         <div class="d-flex">
+                            <?php if ($canAddUser): ?>
                             <button data-bs-toggle="modal" data-bs-target="#exampleModalScrollable2" class="btn btn-sm btn-primary btn-wave waves-light waves-effect waves-light"><i class="ri-add-line fw-semibold align-middle"></i> Thêm thành viên</button>
+                            <?php endif; ?>
                         </div>
                     </div>
                     <div class="card-body">
@@ -224,10 +231,15 @@ $listUsers = $db->get_list("SELECT * FROM `users` WHERE $where $order_by LIMIT $
                                 <tbody>
                                     <?php $i = 0;
                                     foreach ($listUsers as $row) : ?>
+                                        <?php $canDeleteThisUser = $canDeleteUsers && vynx_admin_can_manage_user($data_user, $row, ['delete' => true]); ?>
                                         <tr>
                                             <td class="text-center">
                                                 <div class="form-check form-check-md d-flex justify-content-center align-items-center">
+                                                    <?php if ($canDeleteThisUser): ?>
                                                     <input type="checkbox" class="form-check-input checkbox_users" data-id="<?= $row['id'] ?>" name="checkbox_users" value="<?= $row['id'] ?>" />
+                                                    <?php else: ?>
+                                                    <span class="text-muted">—</span>
+                                                    <?php endif; ?>
                                                 </div>
                                             </td>
                                             <td><a class="text-primary" href="/cpanel/user/edit/<?= $row['id'] ?>"><?= $row['username'] ?> [ID <?= $row['id'] ?>]</a>
@@ -238,7 +250,19 @@ $listUsers = $db->get_list("SELECT * FROM `users` WHERE $where $order_by LIMIT $
                                             <td class="text-end">
                                                 <span class="badge bg-primary-gradient"><?= format_cash($row['money'] ?? 0) ?>đ</span>
                                             </td>
-                                            <td class="text-center"><?=$row['level'] == 'admin' ? '<span class="badge bg-success">Admin</span>':($row['level'] == 'ai_bot' ? '<span class="badge bg-secondary">AI Bot</span>':'<span class="badge bg-danger">Không</span>')?></td>
+                                            <td class="text-center">
+                                                <?php if (($row['level'] ?? '') === 'admin'): ?>
+                                                    <span class="badge bg-success">Admin tối cao</span>
+                                                <?php elseif (($row['level'] ?? '') === 'sp_admin'): ?>
+                                                    <span class="badge bg-info">SP-Admin</span>
+                                                <?php elseif (($row['level'] ?? '') === 'staff'): ?>
+                                                    <span class="badge bg-warning text-dark">Staff</span>
+                                                <?php elseif (($row['level'] ?? '') === 'ai_bot'): ?>
+                                                    <span class="badge bg-secondary">AI Bot</span>
+                                                <?php else: ?>
+                                                    <span class="badge bg-danger">Không</span>
+                                                <?php endif; ?>
+                                            </td>
                                             <td class="text-center"><?=$row['banned'] == 1 ?'<span class="badge bg-danger">Banned</span>':'<span class="badge bg-success">Active</span>'?></td>
                                             <td class="text-center"><?= $row['provider'] == "google" ? 'Google' : 'Tài khoản' ?></td>
                                             <td><span><?= $row['create_date'] ?></span></td>
@@ -246,18 +270,22 @@ $listUsers = $db->get_list("SELECT * FROM `users` WHERE $where $order_by LIMIT $
                                                 <a href="/cpanel/user/edit/<?= $row['id'] ?>" class="btn btn-sm btn-primary shadow-primary btn-wave me-1" data-bs-toggle="tooltip" title="Edit">
                                                     <i class="ri-edit-2-line align-middle me-1"></i> Edit
                                                 </a>
+                                                <?php if ($canDeleteThisUser): ?>
                                                 <a type="button" onclick="confirmAction(<?= $row['id'] ?>)" class="btn btn-sm btn-danger shadow-danger btn-wave" data-bs-toggle="tooltip" title="Delete">
                                                     <i class="ri-delete-bin-line align-middle me-1"></i> Delete
                                                 </a>
+                                                <?php endif; ?>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>
                                 </tbody>
                                 <tfoot>
                                     <td colspan="9">
+                                        <?php if ($canDeleteUsers): ?>
                                         <div class="btn-list">
                                             <button type="button" onclick="confirmDeleteAccount()" class="btn btn-outline-danger shadow-danger btn-wave btn-sm"><i class="ri-delete-bin-5-line align-middle me-1"></i> XÓA THÀNH VIÊN</button>
                                         </div>
+                                        <?php endif; ?>
                                     </td>
                                 </tfoot>
                             </table>

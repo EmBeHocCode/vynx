@@ -126,13 +126,15 @@ Mốc kiểm chứng: **00:11 ngày 14/10/2026**, không phải dữ liệu giá
 | --- | --- | --- |
 | Guest | Trang công khai/auth, chat nổi bằng mã visit/guest | Không đọc hồ sơ, ví, đơn, ticket hoặc dashboard người khác |
 | User | Console, hồ sơ, dịch vụ/lịch sử của mình, cộng đồng theo quyền | ID từ browser không thay kiểm tra ownership |
-| Admin | Quản trị, cấu hình, đối soát và ca trực | Không cấp mặc định quyền admin cho bot |
+| Admin tối cao (`admin`) | Quản trị, cấu hình, đối soát, duyệt tiền và ca trực | Không cấp mặc định quyền admin cho bot |
+| SP-Admin (`sp_admin`) | Quản trị nghiệp vụ, tài khoản thường, xem hệ thống, đề nghị tiền và ca trực | Không sửa Admin tối cao/bot; Giao diện/Cài đặt chỉ đọc; không tự duyệt tiền |
+| Staff (`staff`) | Dịch vụ, ticket, bài viết, giảm giá, xem thống kê/tài chính và gửi đề nghị tiền | Không sửa tài khoản, cấu hình hệ thống, số dư hoặc tự duyệt đề nghị |
 | `ai_bot` | Landing qua logo, Console/hồ sơ chung, màn hình tài chính theo policy | Không tự chat với Meow, mua/nạp/rút, sửa user, cấu hình provider, xuất SQL hoặc chạy SQL/SSH |
 | Worker CLI | Nghiệp vụ nền có identity/setting backend xác minh | Không phải LLM tự cấp quyền/thực thi lệnh bất kỳ |
 
 `meow-ai` được ánh xạ trong `vynx_ai_bot_accounts`, có mật khẩu riêng sinh an toàn ngoài Git/webroot. Role, khóa tài khoản, route allowlist, CSRF và owner được kiểm tra ở backend, **không chỉ ẩn nút**.
 
-`staff/manager` trong contract Meow là ngữ cảnh tích hợp, không chứng minh Vynx đã có RBAC nhân viên tổng quát. Check-in/Check-out hiện dùng quyền admin. Xem [tài khoản/quyền Meow](notes/MEOW_AI_ACCOUNT.md).
+RBAC mới và phòng riêng/bộ nhớ hội thoại được bổ sung trên **local ngày 14/10, chưa deploy**. Quyền tập trung ở `backend/services/admin_permissions.php`; không tự đổi role tài khoản hiện có. Check-in/Check-out kiểm tra quyền `ticket.write` và tính cả Admin tối cao/SP-Admin/Staff chưa bị khóa. `staff/manager` trong contract Meow vẫn là ngữ cảnh tích hợp, không phải role browser tự cấp. Xem [bàn giao quyền](notes/RBAC_HANDOFF.md).
 
 <a id="kien-truc"></a>
 ## 4. Kiến Trúc Hệ Thống
@@ -325,7 +327,7 @@ Chi tiết: [Catalog/coupon](notes/CATALOG_VPS_NOI_BO.md), [đơn/email](notes/V
 | --- | --- | --- |
 | Chat nổi | Ticket `channel = landing_chat`, reply, `support_chat_visits` | Xóa khi chọn Không hoặc rời trang |
 | Ticket Console/forum | Ticket `console` và bảng `forum_*` | Giữ theo module; không liên quan xóa chat nổi |
-| Chat admin với Meow | `vynx_ai_conversations`, `vynx_ai_messages` theo owner admin | Lưu sau logout/login; archive không phải hard-delete; bot không truy cập tự chat, dữ liệu cũ không bị xóa |
+| Chat admin với Meow | `vynx_ai_conversations`, `vynx_ai_messages` theo chủ phòng | Tạo/đổi tên/lưu trữ/khôi phục/xóa; không đọc phòng người khác, kể cả Admin tối cao; bản mới local |
 
 ### 6.2 Kết thúc chat
 
@@ -374,13 +376,14 @@ sequenceDiagram
     end
 ```
 
-Check-in/Check-out nằm tại **Dashboard home `/cpanel/home`**, là **ca toàn shop**, không phải online của tab. Còn một admin trực thì chưa giao tin mới cho AI. Logout không tự check-out; người vận hành cần kết thúc ca. Chat hỗ trợ hiển thị “Đội ngũ Vynx hỗ trợ” khi có người trực, “Meow-AI hỗ trợ” ngoài ca khi AI đã bật và danh tính bot hợp lệ. Chuyển ca không tự bật AI.
+Check-in/Check-out nằm tại **Dashboard home `/cpanel/home`**, là **ca toàn shop**, không phải online của tab. Còn một người có quyền hỗ trợ trực thì chưa giao tin mới cho AI. Logout không tự check-out; người vận hành cần kết thúc ca. Chat hỗ trợ hiển thị “Đội ngũ Vynx hỗ trợ” khi có người trực, “Meow-AI hỗ trợ” ngoài ca khi AI đã bật và danh tính bot hợp lệ. Chuyển ca không tự bật AI.
 
 ### 6.4 Phạm vi AI thực tế
 
 | Khả năng | Hiện trạng |
 | --- | --- |
-| Chat dashboard | Capability/HTTPS, tạo/đổi tên/archive, ownership, giới hạn lượt/timeout, render text an toàn |
+| Chat dashboard | Capability/HTTPS, phòng riêng theo tài khoản, tên/ảnh/khung/link hồ sơ hai phía, CRUD hội thoại, giới hạn lượt/timeout, render text an toàn |
+| Bộ nhớ hội thoại riêng | Snapshot khi lưu trữ, owner/ID/revision/allowlist, hàng đợi sync/thu hồi; SQLite ngoài source/webroot Meow; mới local |
 | Bot identity | `ai_bot`, Console/hồ sơ chung; hỗ trợ lấy tên/ảnh/khung từ Vynx, không profile Meow server riêng |
 | Ngoài ca | Widget cũ, context theo chat, không tài chính admin; production còn tắt |
 | Nguồn tiền | Lớp tài chính nội bộ riêng với proof/preview/hạn mức/audit; không chuyển ngân hàng hoặc SQL cho model |
@@ -402,6 +405,30 @@ Check-in/Check-out nằm tại **Dashboard home `/cpanel/home`**, là **ca toàn
 
 Xem [bridge/ca trực](notes/MEOW_AI_INTEGRATION.md), [xóa chat](notes/CHAT_HO_TRO_XOA_LICH_SU.md), [bot account](notes/MEOW_AI_ACCOUNT.md), [tài chính](notes/MEOW_AI_FINANCE.md).
 
+### 6.6 Phòng riêng và bộ nhớ hội thoại
+
+```mermaid
+sequenceDiagram
+    participant User as Admin hoặc Staff
+    participant Vynx as Backend Vynx
+    participant Queue as Hàng đợi metadata
+    participant Meow as Meow-AI
+    User->>Vynx: Lưu trữ hội thoại của mình
+    Vynx->>Vynx: Kiểm tra phiên, quyền, CSRF, chủ phòng
+    Vynx->>Queue: ID chủ/phòng, action, revision
+    Vynx->>Meow: Snapshot đã lọc qua API key
+    Meow-->>Vynx: Xác nhận hoặc giữ job chờ retry
+    User->>Vynx: Chat trong phòng riêng
+    Vynx->>Meow: Phòng hiện tại, history, allowlist archive đúng owner
+    Meow-->>Vynx: Câu trả lời, giữ persona hiện có
+    Vynx-->>User: Hiển thị trong phòng riêng
+    User->>Vynx: Khôi phục hoặc xóa hội thoại
+    Vynx->>Vynx: Loại snapshot khỏi allowlist ngay
+    Vynx->>Queue: Job thu hồi; xóa vĩnh viễn có tombstone
+```
+
+Archive chỉ đọc; khôi phục trước khi chat tiếp. Xóa cần xác nhận, không khôi phục từ UI. Meow offline thì job retry còn chờ, không báo đã xóa vật lý remote. Bộ nhớ là truy xuất context, không huấn luyện lại model; không liên quan forum/chat hỗ trợ khách. Chưa test model thật hoặc triển khai proxy/worker production. Xem [cơ chế và điều kiện deploy](notes/MEOW_PHONG_RIENG.md).
+
 <a id="bao-mat"></a>
 ## 7. Bảo Mật Và Dữ Liệu Cá Nhân
 
@@ -420,7 +447,7 @@ Xem [bridge/ca trực](notes/MEOW_AI_INTEGRATION.md), [xóa chat](notes/CHAT_HO_
 
 **CCCD 12 số và kiểm tra định dạng không phải xác minh danh tính thật.** Chưa OCR, đối chiếu giấy tờ, eKYC hoặc xác minh với hệ thống định danh. Không ghi “đã KYC” chỉ vì đủ hồ sơ.
 
-Source còn legacy/chưa audit độc lập toàn hệ thống. Memory AI tương lai không giữ password/hash/token/key/CCCD hoặc chat đã xóa; tách tri thức công khai và dữ liệu riêng tư. Không commit config/env, dump hoặc media cá nhân.
+Source còn legacy/chưa audit độc lập toàn hệ thống. Bộ nhớ riêng lọc dấu hiệu secret/CCCD; bộ lọc không nhận diện được mọi secret không nhãn, nên không gửi credential/giấy tờ vào chat. Snapshot đã xóa không được recall; purge remote có thể chờ retry. Tách tri thức công khai và dữ liệu riêng tư. Không commit config/env, dump hoặc media cá nhân.
 
 <a id="database"></a>
 ## 8. Database Và ERD
@@ -551,6 +578,7 @@ Reaction/notification dùng `target_type/target_id` hoặc `related_type/related
 | 13/10 | `20261013_ai_finance.sql` | Proof/policy/request/audit |
 | 13/10 | `20261013_profile_gate_public_profile.sql` | Địa chỉ/quyền riêng tư |
 | 13/10 | `20261013_vps_order_workflow.sql`, `20261013_vps_local_catalog.sql` | Queue/email/catalog/coupon index |
+| 14/10 | `20261014_ai_private_memory_jobs.sql` | Outbox bộ nhớ chỉ metadata; additive, mới áp dụng local |
 
 Không chạy hàng loạt chỉ theo tên ngày ở production. Một phần migration đã nằm trong schema nền; kiểm tra metadata/dependency: checkout trước đối soát/hàng chờ, mapping/ca trước tài chính. MariaDB DDL không rollback an toàn như DML.
 
@@ -586,7 +614,7 @@ URL tính từ root, local được thêm base path. Nguồn chính: [.htaccess]
 | POST | `/model/action/vps` | Ownership và nguồn provider |
 | POST | `/model/support-chat` | CSRF/session/guest/visit theo action; kết thúc có quyền riêng theo visit |
 | POST | `/model/forum/action` | Quyền và CSRF theo action |
-| GET/POST | `/model/admin/meow-ai` | Chỉ admin; owner, CSRF cho POST; `GET action=duty` phục vụ ca trực Dashboard |
+| GET/POST | `/model/admin/meow-ai` | Admin/SP-Admin/Staff theo `ai.chat`; owner, CSRF cho POST; cấu hình chỉ Admin tối cao; `GET action=duty` phục vụ ca trực Dashboard |
 | GET/POST | `/model/admin/meow-finance` | Policy/proof/identity, CSRF, no-store |
 | GET | `/model/admin/server-metrics` | Admin/no-store; không hostname/IP/command line |
 | POST | `/model/admin/vps/reconcile` | Admin/CSRF/receipt/xác nhận |
@@ -765,6 +793,7 @@ Hash không thay backup. Rollback auth phải giữ helper đọc hash hiện đ
 | `backend/jobs/cron/vps/orders.php` | Đơn pending khi bật, email outbox | CLI mỗi phút đã kiểm tra production |
 | `scripts/install-vps-order-worker.ps1` | Task `VynxVpsOrderWorker` | `-WhatIf`, tránh ghi đè task khác, quyền scheduler |
 | `scripts/process-meow-finance.php` | Bằng chứng tài chính AI | **Chưa cài lịch production**, cần key/policy riêng |
+| `scripts/process-meow-memory.php` | Tối đa 10 job bộ nhớ riêng mỗi lượt | **Chưa cài lịch production**, cần migration và proxy/API Meow cùng contract |
 | `backend/jobs/cron/vps/{expired,remove}.php` | Vòng đời VPS | Theo provider/cấu hình; không cấp RDP lab |
 | `backend/jobs/cron/hosting/{expired,extend,remove}.php` | Vòng đời hosting | Cần provider/lịch kiểm soát |
 | `backend/jobs/cron/bank.php` | Kiểm tra bank legacy | Kiểm tra cấu hình/xác thực, không chạy chồng webhook mù quáng |
@@ -826,6 +855,7 @@ Kết quả ghi nhận release 13–14/10, **không phải mọi suite vừa ch�
 | Meow/Console/tài chính | 91/91 | HTTP/browser/quyền bot |
 | Hỗ trợ/danh tính | 98/98 | HTTP/ownership/ca/xóa |
 | AI finance | 68/68 | Proof/hạn mức/transaction/fixture |
+| Phòng riêng/RBAC/bộ nhớ 14/10 (local) | Meow 48/48; ownership HTTP 37/37; RBAC 9/9; finance 78/78; ca trực 8/8; memory Meow 43/43; browser toàn luồng 1/1 | Bot/provider giả, DB/thư mục tạm riêng; PHP lint 57/57; chưa deploy hoặc test model thật |
 | Đơn/email | 22/22 | Provider/mail giả |
 | Coupon đồng thời | 2/2 | Hai kết nối DB tranh lượt/hoàn |
 | Windows lab | 18/18 | Offline, không VM |
@@ -867,6 +897,14 @@ Lịch sử dưới đây đối chiếu `git log main --date=iso-strict` và [p
 
 ### 15.1 Các mốc tháng 10/2026
 
+## 2026-10-14: Cải thiện giao diện chat Meow-AI trong cpanel, chỉ local
+
+Giai đoạn ban đầu hoàn tất và kiểm thử trên local: bố cục hai cột, tìm hội thoại, ngăn lịch sử mobile, tin nhắn theo ngày/giờ, sao chép câu trả lời, trạng thái đang trả lời, đếm ký tự, Enter/Shift+Enter và giữ bản nháp khi lỗi. Giao diện sáng/tối được kiểm tra ở 1440/768/390/320px; HTTP/Playwright lúc đó đạt 98/98, unit 45/45. Không thay persona hoặc dữ liệu production trong giai đoạn này.
+
+Giai đoạn tiếp theo bổ sung phòng riêng, danh tính hai phía, thêm/đổi tên/lưu trữ/khôi phục/xóa, bộ nhớ owner/revision/allowlist và RBAC. Header cũng được thu gọn: logo/chức vụ không lấn nút, một nút âm thanh, nút sáng/tối tại header chính. Yêu cầu ngày 14/10 chuyển sang commit/deploy đồng bộ Vynx + Meow; kết quả triển khai được ghi riêng sau khi xác minh, không coi tiêu đề lịch sử “chỉ local” là trạng thái runtime mới nhất. Xem [progress log](notes/PROGRESS_LOG.md) và [phòng riêng](notes/MEOW_PHONG_RIENG.md).
+
+### Các mốc đã đối chiếu
+
 | Ngày | Công việc đã ghi nhận | Bằng chứng |
 | --- | --- | --- |
 | 02/10 | Đưa bộ source chạy được lên repo; sửa route, schema runtime, AJAX/asset trong thư mục con và cảnh báo session | `06f4259b`, `b42bbd86`, `e1884857`, `1cce54fb` |
@@ -877,6 +915,7 @@ Lịch sử dưới đây đối chiếu `git log main --date=iso-strict` và [p
 | 10/10 | Landing V2 và hình công nghệ mới; ghép bảo mật, thanh toán, admin và chat; xác nhận triển khai Landing trên VPS | `453310c5`, `22cfe9e1`, `0ac07e76`, `9dd3044b`, `5f6bd143` |
 | 13/10 | Thống kê server; sửa/đối chiếu triển khai; Meow chat admin và ca trực; tài khoản bot giới hạn; tài chính có proof/hạn mức; Console/hồ sơ/danh tính bot; catalog/coupon, hồ sơ riêng tư và luồng đặt VPS/đơn/email | Các commit từ `48f2b8e8` tới `ed6b305b`, [kiểm kê release](notes/KIEM_KE_RELEASE_20261013.md) |
 | 14/10 | Xác nhận release; viết lại README; ca trực Dashboard, nhãn hỗ trợ, logo bot và bỏ bot tự chat. Chỉnh header sidebar, chữ Landing, sửa định dạng tiền hai lần và thống kê tổng tiền khách nạp ngân hàng + thẻ thành công; giữ nguyên DB/config | `e35bd2c7`, `530c867c`, `99fcf9ca`; [tiến độ](notes/PROGRESS_LOG.md) ghi riêng kết quả test/commit/deploy |
+| 14/10 (local) | Phân công ba session: RBAC Admin tối cao/SP-Admin/Staff/Bot, phòng riêng/danh tính/CRUD hội thoại, outbox và bộ nhớ riêng Meow; giữ persona; chưa commit/deploy | [Phòng riêng](notes/MEOW_PHONG_RIENG.md), [RBAC](notes/RBAC_HANDOFF.md), [tiến độ](notes/PROGRESS_LOG.md) |
 
 ### 15.2 Commit tháng 10 đã đối chiếu tới bản runtime này
 

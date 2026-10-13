@@ -3,7 +3,7 @@ $title = "Cấu hình Addon VPS";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
 
-if (isset($_POST['SaveSettings']) && $data_user['level'] == 'admin') {
+if (isset($_POST['SaveSettings']) && vynx_admin_can($data_user, 'services.write')) {
     foreach ($_POST as $key => $value) {
         $db->update("options", array(
             'value' => Anti_xss($value)

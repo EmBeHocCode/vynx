@@ -1,5 +1,6 @@
 <?php
 require dirname(__DIR__) . '/backend/services/meow_ai.php';
+require_once dirname(__DIR__) . '/backend/services/ai_private_memory.php';
 $checks = 0;
 function meow_check(string $name, bool $passed): void {
     global $checks;
@@ -8,6 +9,11 @@ function meow_check(string $name, bool $passed): void {
 }
 $admin = ['id'=>8, 'level'=>'admin'];
 $bot = ['id'=>10, 'level'=>'ai_bot'];
+meow_check('Lọc dữ liệu nhạy cảm trước đồng bộ', !str_contains(vynx_ai_memory_text('mật khẩu abc-secret-123'),'abc-secret-123') && !str_contains(vynx_ai_memory_text('CCCD 123456789012'),'123456789012') && vynx_ai_memory_text('Ưu tiên hỗ trợ VPS') === 'Ưu tiên hỗ trợ VPS');
+meow_check('Chỉ admin tối cao được đổi cấu hình AI', vynx_ai_action_access($admin, 'settings', 'POST') && !vynx_ai_action_access(['id'=>9,'level'=>'user'], 'settings', 'POST'));
+$payload = ['messages'=>array_map(static fn($id)=>['id'=>(string)$id,'speaker'=>'admin','content'=>str_repeat('🌸',4000)], range(1,100))];
+$bounded = vynx_ai_memory_bound($payload);
+meow_check('Snapshot emoji không vượt 512 KiB và giữ tin mới nhất',strlen(json_encode($bounded,JSON_UNESCAPED_UNICODE))<=500000 && end($bounded['messages'])['id']==='100' && count($bounded['messages'])<100);
 meow_check('Bot giữ quyền tài chính chung nhưng không được tự chat', vynx_ai_access('GET',$bot,[],'')===200 && !vynx_ai_action_access($bot,'create','POST') && !vynx_ai_action_access($bot,'state','GET') && vynx_ai_action_access($admin,'send','POST'));
 meow_check('Bot được về Landing, chat cũ chuyển về Console, API tự chat bị chặn',vynx_ai_account_route('/','GET')==='allow' && vynx_ai_account_route('/cpanel/meow-ai','GET')==='redirect' && vynx_ai_account_route('/home','GET')==='allow' && vynx_ai_account_route('/model/admin/meow-ai','GET')==='deny' && vynx_ai_account_route('/model/admin/meow-ai','POST')==='deny' && vynx_ai_account_route('/cpanel/settings','GET')==='deny' && vynx_ai_account_route('/model/admin/meow-ai','DELETE')==='deny' && vynx_ai_account_route('/cpanel/meow-ai/../settings','GET')==='deny' && vynx_ai_account_route('/%63panel/meow-ai','GET')==='deny');
 try { vynx_ai_send(null, $bot, []); meow_check('Service không cho bot gửi tin trực tiếp', false); }

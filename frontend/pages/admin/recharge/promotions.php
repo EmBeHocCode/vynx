@@ -2,7 +2,7 @@
 $title = "Dashboard";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
-if (isset($_POST['AddPromotion']) && $data_user['level'] == 'admin') {
+if (isset($_POST['AddPromotion']) && vynx_admin_can($data_user, 'coupon.write')) {
     $isInsert = $db->insert("promotions", [
         'amount'        => Anti_xss($_POST['amount']),
         'discount'      => Anti_xss($_POST['discount']),

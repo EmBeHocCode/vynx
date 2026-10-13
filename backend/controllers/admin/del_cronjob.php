@@ -6,7 +6,7 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
 
-if ($data_user['level'] != 'admin') {
+if (!vynx_admin_can($data_user, 'services.write')) {
     die(json_encode(['status' => 'error', 'msg' => 'Unauthorized']));
 }
 

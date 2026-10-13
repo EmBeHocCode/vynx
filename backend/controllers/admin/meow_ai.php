@@ -4,6 +4,7 @@ if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 65536) { http_response_code(413); e
 require_once $root . '/backend/bootstrap/init.php';
 require_once $root . '/backend/services/meow_ai.php';
 require_once $root . '/backend/services/support_ai.php';
+require_once $root . '/backend/services/ai_private_memory.php';
 ini_set('display_errors', '0');
 while (ob_get_level() > 0) ob_end_clean();
 header('Content-Type: application/json; charset=UTF-8');
@@ -35,8 +36,8 @@ try {
         $result = ['status'=>'success','duty'=>vynx_support_duty($db,$owner)];
     } elseif ($action === 'state' && $method === 'GET') {
         $settings = vynx_ai_settings($db);
-        $manage = ($actor['level'] ?? '') === 'admin';
-        $result = ['status' => 'success', 'can_manage'=>$manage, 'settings' => $manage ? $settings : array_intersect_key($settings, array_flip(['enabled','max_message'])), 'configured' => vynx_ai_bridge_config()['ready'], 'storage_ready' => $ready];
+        $manage = vynx_ai_can($actor, 'system.write');
+        $result = ['status' => 'success', 'can_manage'=>$manage, 'settings' => $manage ? $settings : array_intersect_key($settings, array_flip(['enabled','max_message'])), 'configured' => vynx_ai_bridge_config()['ready'], 'storage_ready' => $ready, 'participants' => vynx_ai_participants($db, $actor)];
         if ($manage) $result['duty'] = vynx_support_duty($db,$owner);
     } elseif (in_array($action,['check_in','check_out'],true) && $method === 'POST') {
         vynx_support_shift($db,$owner,$action);
@@ -50,9 +51,12 @@ try {
     } else {
         if (!$ready) throw new DomainException('Chưa cài bảng hội thoại. Cần chạy migration đã kiểm thử trước khi sử dụng.');
         if ($action === 'list' && $method === 'GET') {
-            $result = ['status' => 'success', 'conversations' => $db->get_list_safe('SELECT id, title, updated_at FROM vynx_ai_conversations WHERE owner_id=? AND archived=0 ORDER BY updated_at DESC, id DESC LIMIT 50', [$owner])];
+            $archive = $_GET['archived'] ?? '0';
+            if (!is_string($archive) || !in_array($archive, ['0','1'], true)) throw new InvalidArgumentException('Bộ lọc hội thoại không hợp lệ.');
+            $result = ['status' => 'success', 'conversations' => $db->get_list_safe('SELECT id, title, archived, updated_at FROM vynx_ai_conversations WHERE owner_id=? AND archived=? ORDER BY updated_at DESC, id DESC LIMIT 50', [$owner, (int)$archive])];
         } elseif ($action === 'messages' && $method === 'GET') {
-            $conversation = vynx_ai_owned($db, $owner, $_GET['id'] ?? null);
+            $conversation = vynx_ai_owned($db, $owner, $_GET['id'] ?? null, null);
+            $conversation['memory_status'] = vynx_ai_memory_status($db, $owner, $conversation['id']);
             $rows = $db->get_list_safe('SELECT id, speaker, content, status, UNIX_TIMESTAMP(created_at) AS timestamp FROM vynx_ai_messages WHERE conversation_id=? ORDER BY id DESC LIMIT 100', [$conversation['id']]);
             $result = ['status' => 'success', 'conversation' => $conversation, 'messages' => array_reverse($rows)];
         } elseif ($action === 'create' && $method === 'POST') {
@@ -64,18 +68,48 @@ try {
                 $db->query_safe("INSERT INTO vynx_ai_conversations (id, owner_id, title, created_at, updated_at) VALUES (?, ?, 'Hội thoại mới', NOW(), NOW())", [$id, $owner]);
             });
             $result = ['status' => 'success', 'id' => $id];
-        } elseif (in_array($action, ['rename', 'archive'], true) && $method === 'POST') {
-            $db->transaction(static function ($db) use ($owner, $action) {
+        } elseif (in_array($action, ['rename', 'archive', 'restore', 'delete'], true) && $method === 'POST') {
+            if (!vynx_ai_memory_ready($db)) throw new DomainException('Cần cập nhật migration bộ nhớ riêng trước khi sửa hội thoại.');
+            $id = $db->transaction(static function ($db) use ($owner, $action) {
                 $db->get_row_safe('SELECT id FROM users WHERE id=? FOR UPDATE', [$owner]);
-                $conversation = vynx_ai_owned($db, $owner, $_POST['id'] ?? null);
-                if ($action === 'rename') $db->query_safe('UPDATE vynx_ai_conversations SET title=?, updated_at=NOW() WHERE id=? AND owner_id=?', [vynx_ai_text($_POST['title'] ?? null, 120), $conversation['id'], $owner]);
-                else {
-                    $pending = $db->get_row_safe("SELECT id FROM vynx_ai_messages WHERE conversation_id=? AND status='pending' AND created_at >= DATE_SUB(NOW(), INTERVAL 90 SECOND) LIMIT 1", [$conversation['id']]);
-                    if ($pending) throw new OverflowException('Chờ bot trả lời trước khi lưu trữ.');
-                    $db->query_safe('UPDATE vynx_ai_conversations SET archived=1 WHERE id=? AND owner_id=?', [$conversation['id'], $owner]);
+                $conversation = vynx_ai_owned($db, $owner, $_POST['id'] ?? null, $action === 'archive' ? false : ($action === 'restore' ? true : null));
+                $id = $conversation['id'];
+                $pending = $db->get_row_safe("SELECT id FROM vynx_ai_messages WHERE conversation_id=? AND status='pending' AND created_at >= DATE_SUB(NOW(), INTERVAL 90 SECOND) LIMIT 1", [$id]);
+                if ($pending) throw new OverflowException('Chờ bot trả lời trước khi sửa hội thoại.');
+                if ($action === 'rename') {
+                    $db->query_safe('UPDATE vynx_ai_conversations SET title=?, updated_at=NOW() WHERE id=? AND owner_id=?', [vynx_ai_text($_POST['title'] ?? null, 120), $id, $owner]);
+                    if ($conversation['archived']) vynx_ai_memory_enqueue($db, $owner, $id, 'sync');
+                } elseif ($action === 'delete') {
+                    if (($_POST['confirm'] ?? '') !== 'delete') throw new InvalidArgumentException('Cần xác nhận xóa hội thoại.');
+                    vynx_ai_memory_enqueue($db, $owner, $id, 'delete');
+                    $db->query_safe('DELETE FROM vynx_ai_messages WHERE conversation_id=?', [$id]);
+                    $db->query_safe('DELETE FROM vynx_ai_conversations WHERE id=? AND owner_id=?', [$id, $owner]);
+                } else {
+                    if ($action === 'restore') {
+                        $count = $db->get_row_safe('SELECT COUNT(*) AS total FROM vynx_ai_conversations WHERE owner_id=? AND archived=0', [$owner]);
+                        if ((int)$count['total'] >= 50) throw new OverflowException('Tối đa 50 hội thoại đang mở. Hãy lưu trữ hội thoại cũ.');
+                    }
+                    $db->query_safe('UPDATE vynx_ai_conversations SET archived=?,updated_at=NOW() WHERE id=? AND owner_id=?', [$action === 'archive' ? 1 : 0, $id, $owner]);
+                    vynx_ai_memory_enqueue($db, $owner, $id, $action === 'archive' ? 'sync' : 'revoke');
                 }
+                return $id;
             });
-            $result = ['status' => 'success'];
+            vynx_ai_memory_flush($db, $owner, $id);
+            $result = ['status' => 'success', 'memory_status' => vynx_ai_memory_status($db, $owner, $id)];
+        } elseif ($action === 'sync_pending' && $method === 'POST') {
+            if (!vynx_ai_memory_ready($db)) throw new DomainException('Chưa có migration bộ nhớ riêng.');
+            $job = $db->get_row_safe("SELECT conversation_id FROM vynx_ai_memory_jobs WHERE owner_id=? AND status='pending' ORDER BY updated_at LIMIT 1", [$owner]);
+            $result = ['status' => 'success', 'synced' => $job ? vynx_ai_memory_flush($db, $owner, $job['conversation_id']) : true];
+        } elseif ($action === 'sync_memory' && $method === 'POST') {
+            if (!vynx_ai_memory_ready($db)) throw new DomainException('Chưa có migration bộ nhớ riêng.');
+            $conversation = $db->transaction(static function ($db) use ($owner) {
+                $db->get_row_safe('SELECT id FROM users WHERE id=? FOR UPDATE', [$owner]);
+                $conversation = vynx_ai_owned($db, $owner, $_POST['id'] ?? null, true);
+                if (vynx_ai_memory_status($db, $owner, $conversation['id']) === 'none') vynx_ai_memory_enqueue($db, $owner, $conversation['id'], 'sync');
+                return $conversation;
+            });
+            vynx_ai_memory_flush($db, $owner, $conversation['id']);
+            $result = ['status' => 'success', 'memory_status' => vynx_ai_memory_status($db, $owner, $conversation['id'])];
         } elseif ($action === 'send' && $method === 'POST') {
             $result = vynx_ai_send($db, $actor, $_POST);
         } else {

@@ -3,7 +3,7 @@ $root = dirname(__DIR__, 3);
 require_once $root . '/backend/bootstrap/init.php';
 require_once $root . '/backend/services/vps_reconciliation.php';
 header('Content-Type: application/json; charset=UTF-8');
-if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || empty($user) || ($data_user['level'] ?? '') !== 'admin') {
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || empty($user) || !vynx_admin_can($data_user, 'finance.write')) {
     http_response_code(403);
     exit(JsonMsg('error','Bạn không có quyền đối soát.'));
 }

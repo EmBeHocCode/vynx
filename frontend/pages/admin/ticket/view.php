@@ -5,6 +5,7 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 }
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
+vynx_admin_require($data_user, 'ticket.write');
 
 $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 $ticket = $db->get_row("SELECT * FROM `tbl_tickets` WHERE `id` = '$id'");
@@ -13,7 +14,7 @@ if (!$ticket) {
     die("Ticket không tồn tại.");
 }
 
-if (!empty($data_user['id']) && ($data_user['level'] ?? '') === 'admin') {
+if (!empty($data_user['id']) && vynx_admin_can($data_user, 'ticket.write')) {
     $initialTicketNotificationId = (int)($db->get_row_safe(
         "SELECT MAX(id) AS id FROM forum_notifications WHERE user_id = ? AND type = 'ticket_message' AND related_type = 'ticket' AND related_id = ? AND is_read = 0",
         [(int)$data_user['id'], $id]

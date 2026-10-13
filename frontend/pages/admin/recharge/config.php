@@ -21,7 +21,7 @@ $rechargeField = static function (string $key) use ($rechargeValue): string {
     return htmlspecialchars($rechargeValue($key), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 };
 
-if (isset($_POST['ThemNganHang']) && $data_user['level'] == 'admin') {
+if (isset($_POST['ThemNganHang']) && vynx_admin_can($data_user, 'system.write')) {
     $isInsert = $db->insert("bank", [
         'short_name'    => strtoupper(Anti_xss($_POST['short_name'])),
         'accountNumber' => Anti_xss($_POST['accountNumber']),

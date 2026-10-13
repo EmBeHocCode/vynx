@@ -3,7 +3,7 @@ $title = "Quản lý Gói VPS";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
 
-if (isset($_POST['SyncAPI']) && $data_user['level'] == 'admin') {
+if (isset($_POST['SyncAPI']) && vynx_admin_can($data_user, 'services.write')) {
     $vpsApi = new TdhostAPI();
     $pkg_data = $vpsApi->getProducts('vps');
     if (isset($pkg_data['error']) && $pkg_data['error'] == 0 && isset($pkg_data['data'])) {

@@ -4,9 +4,12 @@ require_once(realpath($_SERVER['DOCUMENT_ROOT']) . '/frontend/layouts/admin/head
 require_once(realpath($_SERVER['DOCUMENT_ROOT']) . '/frontend/layouts/admin/sidebar.php');
 require_once dirname(__DIR__,4) . '/backend/services/vps_order_workflow.php';
 
+$canWriteVpsConfig = vynx_admin_can($data_user, 'system.write');
+$canApproveVpsOrders = vynx_admin_can($data_user, 'finance.write');
+
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['vps_settings_action'] ?? '') === 'approve') {
     try {
-        if (($data_user['level']??'')!=='admin' || !is_string($_POST['csrf_token']??null)
+        if (!$canApproveVpsOrders || !is_string($_POST['csrf_token']??null)
             || empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'],$_POST['csrf_token'])
             || ($_POST['confirmed']??'')!=='1' || !is_string($_POST['operation_key']??null)) {
             throw new VpsCheckoutException('Cần xác nhận đơn và phiên CSRF hợp lệ.');
@@ -37,10 +40,9 @@ $vpsRequireInteger = static function (string $value, int $min, int $max, string 
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['vps_settings_action'] ?? '') === 'save') {
     try {
-        $role = (string)($data_user['level'] ?? '');
         $sessionToken = (string)($_SESSION['csrf_token'] ?? '');
         $postedToken = $_POST['csrf_token'] ?? null;
-        if ($role !== 'admin' || $sessionToken === '' || !is_string($postedToken) || !hash_equals($sessionToken, $postedToken)) {
+        if (!$canWriteVpsConfig || $sessionToken === '' || !is_string($postedToken) || !hash_equals($sessionToken, $postedToken)) {
             throw new RuntimeException('Phiên xác thực không hợp lệ. Vui lòng tải lại trang.');
         }
 
@@ -206,6 +208,11 @@ $vpsQueueRows=$vpsQueueReady?$db->get_list_safe("SELECT q.operation_key,q.status
         <form action="" method="POST" autocomplete="off">
             <input type="hidden" name="vps_settings_action" value="save">
             <input type="hidden" name="csrf_token" value="<?= $vpsEscape(generate_csrf_token()) ?>">
+            <?php if (!$canWriteVpsConfig): ?>
+                <div class="alert alert-info">
+                    Cấu hình Cloud VPS đang ở chế độ chỉ đọc. API URL, token và tự duyệt đơn chỉ cho Admin tối cao chỉnh sửa.
+                </div>
+            <?php endif; ?>
 
             <div class="card custom-card">
                 <div class="card-header"><div class="card-title">Nhà cung cấp VPS</div></div>
@@ -214,24 +221,24 @@ $vpsQueueRows=$vpsQueueReady?$db->get_list_safe("SELECT q.operation_key,q.status
                         <div class="col-lg-4">
                             <input type="hidden" name="vps_external_enabled" value="0">
                             <div class="form-check form-switch">
-                                <input id="vps-provider-mode" name="vps_external_enabled" value="1" type="checkbox" class="form-check-input" role="switch" <?= $vpsOptionValue('vps_external_enabled',$vpsMode==='live'?'1':'0')==='1'?'checked':'' ?>>
+                                <input id="vps-provider-mode" name="vps_external_enabled" value="1" type="checkbox" class="form-check-input" role="switch" <?= $vpsOptionValue('vps_external_enabled',$vpsMode==='live'?'1':'0')==='1'?'checked':'' ?> <?= !$canWriteVpsConfig ? 'disabled' : '' ?>>
                                 <label class="form-check-label" for="vps-provider-mode">Kết nối nhà cung cấp VPS</label>
                             </div>
                             <div class="form-text">Tắt: khởi tạo dịch vụ nội bộ, chưa cấp SSH/RDP thật. Bật: cấp phát qua API riêng bên dưới.</div>
                         </div>
                         <div class="col-lg-8">
                             <label class="form-label" for="vps-api-url">API URL</label>
-                            <input id="vps-api-url" type="url" name="vps_api_url" value="<?= $vpsEscape($vpsOptionValue('vps_api_url')) ?>" class="form-control" placeholder="https://provider.example/api/v1/cloudvps/">
+                            <input id="vps-api-url" type="url" name="vps_api_url" value="<?= $vpsEscape($vpsOptionValue('vps_api_url')) ?>" class="form-control" placeholder="https://provider.example/api/v1/cloudvps/" <?= !$canWriteVpsConfig ? 'disabled' : '' ?>>
                             <div class="form-text">Chỉ chấp nhận HTTPS. Để trống để giữ URL hiện tại.</div>
                         </div>
                         <div class="col-lg-8">
                             <label class="form-label" for="vps-api-token">API Token</label>
-                            <input id="vps-api-token" type="password" name="vps_api_token" value="" class="form-control" autocomplete="new-password" placeholder="Để trống để giữ token hiện tại">
+                            <input id="vps-api-token" type="password" name="vps_api_token" value="" class="form-control" autocomplete="new-password" placeholder="Để trống để giữ token hiện tại" <?= !$canWriteVpsConfig ? 'disabled' : '' ?>>
                             <div class="form-text">Token đã lưu không được hiển thị lại trên giao diện.</div>
                         </div>
                         <div class="col-lg-4">
                             <label class="form-label" for="vps-profit-margin">Phần trăm lợi nhuận (%)</label>
-                            <input id="vps-profit-margin" type="number" min="0" max="1000" step="0.01" name="vps_profit_margin_percent" value="<?= $vpsEscape($vpsOptionValue('vps_profit_margin_percent', '0')) ?>" class="form-control">
+                            <input id="vps-profit-margin" type="number" min="0" max="1000" step="0.01" name="vps_profit_margin_percent" value="<?= $vpsEscape($vpsOptionValue('vps_profit_margin_percent', '0')) ?>" class="form-control" <?= !$canWriteVpsConfig ? 'disabled' : '' ?>>
                         </div>
                     </div>
                 </div>
@@ -242,12 +249,12 @@ $vpsQueueRows=$vpsQueueReady?$db->get_list_safe("SELECT q.operation_key,q.status
                 <div class="card-body">
                     <input type="hidden" name="vps_order_manual_approval" value="0">
                     <div class="form-check form-switch mb-3">
-                        <input id="vps-manual-approval" name="vps_order_manual_approval" type="checkbox" value="1" role="switch" class="form-check-input" <?= $vpsOptionValue('vps_order_manual_approval','0')==='1'?'checked':'' ?>>
+                        <input id="vps-manual-approval" name="vps_order_manual_approval" type="checkbox" value="1" role="switch" class="form-check-input" <?= $vpsOptionValue('vps_order_manual_approval','0')==='1'?'checked':'' ?> <?= !$canWriteVpsConfig ? 'disabled' : '' ?>>
                         <label class="form-check-label" for="vps-manual-approval">Chờ duyệt sau khi giữ tiền từ ví</label>
                     </div>
                     <input type="hidden" name="vps_order_auto_approve" value="0">
                     <div class="form-check form-switch">
-                        <input id="vps-auto-approve" name="vps_order_auto_approve" type="checkbox" value="1" role="switch" class="form-check-input" <?= $vpsOptionValue('vps_order_auto_approve','0')==='1'?'checked':'' ?>>
+                        <input id="vps-auto-approve" name="vps_order_auto_approve" type="checkbox" value="1" role="switch" class="form-check-input" <?= $vpsOptionValue('vps_order_auto_approve','0')==='1'?'checked':'' ?> <?= !$canWriteVpsConfig ? 'disabled' : '' ?>>
                         <label class="form-check-label" for="vps-auto-approve">Meow-AI tự duyệt đơn 24/24</label>
                     </div>
                     <?php if (!$vpsQueueReady): ?><p class="text-warning mt-3 mb-0">Chưa cài hàng chờ duyệt đơn.</p><?php endif; ?>
@@ -272,12 +279,12 @@ $vpsQueueRows=$vpsQueueReady?$db->get_list_safe("SELECT q.operation_key,q.status
                                 $statusChecked = $vpsConfigFailed ? isset($_POST[$statusKey]) : $vpsPlanValue($productId, 'status') === '1';
                             ?>
                                 <tr>
-                                    <td><input class="form-control" type="text" name="demo_<?= $productId ?>_name" value="<?= $vpsEscape($vpsPlanValue($productId, 'name')) ?>" maxlength="100" required aria-label="Tên gói #<?= $productId ?>"><div class="text-muted fs-12">#<?= $productId ?></div></td>
-                                    <td><input class="form-control" type="number" min="0" max="1000000000" step="1" name="demo_<?= $productId ?>_price" value="<?= $vpsEscape($vpsPlanValue($productId, 'price_1_month')) ?>" required></td>
-                                    <td><input class="form-control" type="number" min="1" max="128" step="1" name="demo_<?= $productId ?>_cpu" value="<?= $vpsEscape($vpsPlanValue($productId, 'cpu')) ?>" required></td>
-                                    <td><input class="form-control" type="number" min="1" max="1024" step="1" name="demo_<?= $productId ?>_ram" value="<?= $vpsEscape($vpsPlanValue($productId, 'ram')) ?>" required></td>
-                                    <td><input class="form-control" type="number" min="10" max="16384" step="1" name="demo_<?= $productId ?>_disk" value="<?= $vpsEscape($vpsPlanValue($productId, 'disk')) ?>" required></td>
-                                    <td class="text-center"><input class="form-check-input" type="checkbox" name="<?= $statusKey ?>" value="1" <?= $statusChecked ? 'checked' : '' ?> aria-label="Hiển thị <?= $vpsEscape($planName) ?>"></td>
+                                    <td><input class="form-control" type="text" name="demo_<?= $productId ?>_name" value="<?= $vpsEscape($vpsPlanValue($productId, 'name')) ?>" maxlength="100" required aria-label="Tên gói #<?= $productId ?>" <?= !$canWriteVpsConfig ? 'disabled' : '' ?>><div class="text-muted fs-12">#<?= $productId ?></div></td>
+                                    <td><input class="form-control" type="number" min="0" max="1000000000" step="1" name="demo_<?= $productId ?>_price" value="<?= $vpsEscape($vpsPlanValue($productId, 'price_1_month')) ?>" required <?= !$canWriteVpsConfig ? 'disabled' : '' ?>></td>
+                                    <td><input class="form-control" type="number" min="1" max="128" step="1" name="demo_<?= $productId ?>_cpu" value="<?= $vpsEscape($vpsPlanValue($productId, 'cpu')) ?>" required <?= !$canWriteVpsConfig ? 'disabled' : '' ?>></td>
+                                    <td><input class="form-control" type="number" min="1" max="1024" step="1" name="demo_<?= $productId ?>_ram" value="<?= $vpsEscape($vpsPlanValue($productId, 'ram')) ?>" required <?= !$canWriteVpsConfig ? 'disabled' : '' ?>></td>
+                                    <td><input class="form-control" type="number" min="10" max="16384" step="1" name="demo_<?= $productId ?>_disk" value="<?= $vpsEscape($vpsPlanValue($productId, 'disk')) ?>" required <?= !$canWriteVpsConfig ? 'disabled' : '' ?>></td>
+                                    <td class="text-center"><input class="form-check-input" type="checkbox" name="<?= $statusKey ?>" value="1" <?= $statusChecked ? 'checked' : '' ?> aria-label="Hiển thị <?= $vpsEscape($planName) ?>" <?= !$canWriteVpsConfig ? 'disabled' : '' ?>></td>
                                 </tr>
                             <?php endforeach; ?>
                             </tbody>
@@ -286,7 +293,7 @@ $vpsQueueRows=$vpsQueueReady?$db->get_list_safe("SELECT q.operation_key,q.status
                 </div>
             </div>
 
-            <button type="submit" class="btn btn-primary w-100 mb-4">
+            <button type="submit" class="btn btn-primary w-100 mb-4" <?= !$canWriteVpsConfig ? 'disabled' : '' ?>>
                 <i class="ri-save-line me-1"></i> Lưu cấu hình
             </button>
         </form>
@@ -298,7 +305,7 @@ $vpsQueueRows=$vpsQueueReady?$db->get_list_safe("SELECT q.operation_key,q.status
                 <?php foreach ($vpsQueueRows as $row): ?>
                     <tr><td>#<?= (int)$row['invoice_id'] ?></td><td><?= $vpsEscape($row['username']) ?></td><td><?= number_format((float)$row['amount'],0,',','.') ?>đ</td>
                         <td><?= $vpsEscape($row['created_at']) ?></td><td><?= $row['status']==='pending'?'Chờ duyệt':($row['status']==='dispatching'?'Đang cấp phát':'Cần đối soát') ?></td>
-                        <td><?php if ($row['status']==='pending'): ?>
+                        <td><?php if ($row['status']==='pending' && $canApproveVpsOrders): ?>
                             <form method="POST">
                                 <input type="hidden" name="vps_settings_action" value="approve">
                                 <input type="hidden" name="operation_key" value="<?= $vpsEscape($row['operation_key']) ?>">

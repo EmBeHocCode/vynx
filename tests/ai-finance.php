@@ -195,6 +195,17 @@ try {
     $connection->multi_query(file_get_contents(dirname(__DIR__).'/backend/migrations/20261013_ai_finance.sql'));
     do { if ($result=$connection->store_result()) $result->free(); } while ($connection->more_results() && $connection->next_result());
     finance_check('Rerunning migration preserves requests and does not re-enable automation',(int)$db->get_row_safe('SELECT COUNT(*) AS n FROM vynx_ai_finance_requests')['n']===$count);
+    foreach ([7=>'staff',8=>'sp_admin'] as $actorId=>$role) {
+        $db->insert_safe('users',['id'=>$actorId,'username'=>'fixture-'.$role,'name'=>'Fixture','level'=>$role,'money'=>0]);
+        $actor=['id'=>$actorId,'level'=>'admin']; // Never trust a caller's claimed role.
+        finance_check($role.' xem dữ liệu nhưng không có quyền duyệt',vynx_ai_finance_view($db,$actor)['can_manage']===false);
+        $before=$balance(5);
+        $proposal=$propose($issue($invoice(5),'credit',1000),$actor);
+        finance_check($role.' gửi đề nghị không sửa số dư',$balance(5)===$before);
+        finance_denied($role.' không tự duyệt dù giả level admin',static fn()=>$approve($proposal,$actor));
+        finance_denied($role.' không sửa policy',static fn()=>vynx_ai_finance_configure($db,$actor,['read_enabled'=>'1','auto_enabled'=>'1','per_order_limit'=>'1000000','daily_limit'=>'5000000','confirmed'=>'1']));
+        finance_check('Admin tối cao duyệt đề nghị '.$role,$approve($proposal,$human)['status']==='success' && $balance(5)===$before+1000);
+    }
     echo "Result: $checks/$checks passed.\n";
 } finally {
     if ($created && preg_match('/^vynx_test_finance_[a-f0-9]{16}$/D',$name)) $connection->query("DROP DATABASE `$name`");

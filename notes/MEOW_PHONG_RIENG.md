@@ -1,0 +1,47 @@
+# Hội thoại riêng với Meow-AI
+
+## Phân công ngày 14/10/2026
+
+| Session | Phạm vi |
+| --- | --- |
+| Main-Em Mây | Hội thoại Vynx, giao diện danh tính, hàng đợi đồng bộ, kiểm thử tích hợp |
+| Em Mây-SP | Phân quyền admin/SP-Admin/Staff/Bot, backend guards, quản lý tài khoản |
+| Main-Chat-BotZalo | Kho bộ nhớ riêng và API Meow-AI; không sửa ZALO/persona |
+
+## Cơ chế
+
+- Mỗi hội thoại có một chủ phòng lấy từ phiên đăng nhập. Không nhận `owner_id` do browser gửi. Kể cả admin tối cao cũng không đọc/sửa/xóa phòng người khác qua API này.
+- Thêm hội thoại, đổi tên, lưu trữ, khôi phục và xóa vĩnh viễn. Không sửa lại nội dung tin nhắn đã gửi. Phòng lưu trữ chỉ đọc; khôi phục trước khi gửi tiếp.
+- Tên/avatar/khung và đường dẫn hồ sơ lấy từ tài khoản người đăng nhập và tài khoản bot đã được liên kết. Chỉ trả trường hiển thị; không trả email, CCCD, token hay số dư.
+- Chỉ hội thoại lưu trữ được gửi thành snapshot bộ nhớ. Vynx gửi danh sách ID + revision được phép đọc ở mỗi lượt chat; Meow không tự tìm phòng của admin khác.
+- Khôi phục thu hồi snapshot. Xóa xóa tin local và tạo job thu hồi vĩnh viễn; danh sách được phép đọc loại bỏ phòng đó ngay. Tombstone remote chống đồng bộ cũ hồi sinh nội dung.
+
+## Đồng bộ và giới hạn
+
+Hàng đợi `vynx_ai_memory_jobs` chỉ giữ ID chủ/phòng, loại thao tác, revision và trạng thái; không giữ nội dung đã xóa. Khi Meow offline, UI nói rõ đang chờ đồng bộ, không báo thành công giả. Trang mở thử lại mỗi 60 giây và lúc quay lại tab, một job của chính người đang đăng nhập mỗi lần. Worker CLI `scripts/process-meow-memory.php` xử lý tối đa 10 job mỗi lượt để scheduler vận hành cả khi không ai mở trang.
+
+Snapshot: tối đa 100 tin hoàn tất, 4.000 ký tự mỗi tin, dưới 500.000 byte JSON; giữ tin mới nhất. Lịch sử active chat: tối đa 24 tin đã hoàn tất đúng phòng, không tự ghi vào memory. Đây là nhớ bằng context/file, không huấn luyện lại mô hình. Persona hiện có không thay đổi.
+
+Job thu hồi thất bại vẫn tồn tại để thử lại. Nếu server/worker ngừng hoàn toàn, dữ liệu remote chưa bị xóa vật lý; không được tuyên bố đã purge. Dữ liệu đã gửi nhà cung cấp AI không thể thu hồi bằng endpoint nội bộ. Cần bảo vệ backup/ACL kho riêng theo tài liệu Meow.
+
+## Migration và triển khai
+
+Migration `backend/migrations/20261014_ai_private_memory_jobs.sql` chỉ tạo bảng mới, chạy lặp được. Không import schema/reset database.
+
+```powershell
+php scripts/meow-memory-migrate.php --database=TEN_DATABASE
+php scripts/meow-memory-migrate.php --database=TEN_DATABASE --apply
+php scripts/process-meow-memory.php
+```
+
+Đã áp dụng bảng mới trên database local `tvpslitecom_123`; không chạy trên VPS. Khi triển khai cần cập nhật Meow cùng contract `vynxPrivateMemory`, chạy migration đúng database và gắn worker vào scheduler sẵn có. API key chỉ ở backend.
+
+Reverse proxy production hiện chưa công bố đường dẫn bộ nhớ. Cần cho phép đúng `POST`/`DELETE /api/vynx-memory` giữa hai backend với API key; không mở toàn bộ API Meow hoặc cho cookie dashboard thay API key. Chưa cài lịch worker trên server.
+
+Kho riêng Meow là SQLite ở `<home tài khoản chạy service>/.meow-ai/vynx-private-memory/vynx-private-memory.sqlite`, không nằm trong source/webroot. File không được mã hóa toàn bộ; cần quyền filesystem/ACL và bảo vệ backup trước khi deploy. Các test dùng bot giả hoặc provider giả, chưa xác minh phản hồi bằng mô hình thật hay đồng bộ trên production.
+
+Quyền đã chốt: Admin tối cao toàn quyền; SP-Admin quản trị nghiệp vụ nhưng Giao diện/Cài đặt chỉ đọc, không sửa admin tối cao/bot; Staff nghiệp vụ được cấp nhưng tiền chỉ đề nghị duyệt. Không tự đổi role tài khoản hiện có. Chỉ bot account trả lời phía assistant, không tạo màn hình bot tự nói với bot.
+
+Ca trực hỗ trợ tính cả Admin tối cao, SP-Admin và Staff còn quyền, chưa bị khóa. Khi có người trực, chat hỗ trợ chuyển sang người và worker tài chính AI ngoài ca không thực thi. Chính sách tài chính bot cũ vẫn giữ nguyên, không tự bật automation hay tăng hạn mức trong đợt sửa này.
+
+Không áp dụng cơ chế này cho forum hoặc chat hỗ trợ khách; chính sách xóa chat khách trước đây giữ nguyên.

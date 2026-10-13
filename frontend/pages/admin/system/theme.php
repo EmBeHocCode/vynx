@@ -1,9 +1,13 @@
 <?php
 $title = "Cấu hình Giao diện Website";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
+vynx_admin_require($data_user, 'system.view');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
-
-if (isset($_POST['btnSaveOption']) && $data_user['level'] == 'admin') {
+$canWriteTheme = vynx_admin_can($data_user, 'system.write');
+if (isset($_POST['btnSaveOption'])) {
+    if (!$canWriteTheme) {
+        vynx_admin_feedback_redirect('Tài khoản này chỉ được xem giao diện, không được lưu thay đổi.', 'error');
+    }
     $uploadResults = [
         uploadAndSaveOption('logo', 'logo'),
         uploadAndSaveOption('favicon', 'favicon'),
@@ -168,6 +172,11 @@ if (isset($_POST['btnSaveOption']) && $data_user['level'] == 'admin') {
         </div>
 
         <form action="" method="POST" enctype="multipart/form-data">
+            <?php if (!$canWriteTheme): ?>
+                <div class="alert alert-info">
+                    Bạn đang xem giao diện ở chế độ chỉ đọc. Chỉ Admin tối cao được thay đổi ảnh hệ thống.
+                </div>
+            <?php endif; ?>
             <div class="row">
                 <!-- LOGO -->
                 <div class="col-xl-4 col-md-6">
@@ -280,6 +289,11 @@ function previewFile(input, previewId) {
         filenameDisplay.classList.remove('text-success');
     }
 }
+<?php if (!$canWriteTheme): ?>
+document.querySelectorAll('form input, form button[type="submit"], .file-input-wrapper button').forEach(function (field) {
+    field.disabled = true;
+});
+<?php endif; ?>
 </script>
 
 <?php

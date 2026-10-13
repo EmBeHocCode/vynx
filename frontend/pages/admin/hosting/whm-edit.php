@@ -1,17 +1,25 @@
 <?php
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
+vynx_admin_require($data_user, 'system.view');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
+$canWriteWhm = vynx_admin_can($data_user, 'system.write');
 
-if (isset($_GET["id"]) && $data_user['level'] == "admin") {
-    $id = Anti_xss($_GET["id"]);
-    if (!($row = $db->get_row("SELECT * FROM `whm_info` WHERE `id` = '" . $id . "' "))) {
+if (isset($_GET["id"]) && is_scalar($_GET['id']) && ctype_digit((string)$_GET['id'])) {
+    $id = (int)$_GET["id"];
+    if (!($row = $db->get_row_safe("SELECT * FROM `whm_info` WHERE `id` = ? ", [$id]))) {
         new Redirect('/cpanel/hosting/server');
     }
 } else {
     new Redirect('/cpanel/hosting/server');
 }
 
-if (isset($_POST["SaveCategory"]) && $data_user['level'] == "admin") {
+if (isset($_POST["SaveCategory"])) {
+    if (!$canWriteWhm) {
+        vynx_admin_feedback_redirect('Chỉ Admin tối cao được chỉnh sửa máy chủ WHM.', 'error');
+    }
+    if (!is_string($_POST['csrf_token'] ?? null) || empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])) {
+        vynx_admin_feedback_redirect('Phiên xác thực không hợp lệ. Vui lòng tải lại trang.', 'error');
+    }
 
     if (Anti_xss((int)$_POST['status']) > 0) {
         if ($db->num_rows("SELECT * FROM `whm_info` WHERE `status` = 1 AND `id` != '".$row['id']."'") > 0) {
@@ -47,27 +55,28 @@ if (isset($_POST["SaveCategory"]) && $data_user['level'] == "admin") {
                     </div>
                     <div class="card-body">
                         <form action="" method="POST" enctype="multipart/form-data">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
                             <div class="row mb-4">
                                 <div class="col-sm-12">
                                     <div class="mb-4">
                                         <label class="form-label" for="name">IP máy chủ:</label>
                                         <input type="text" class="form-control" value="<?= $row["ip"]; ?>" name="ip"
-                                            placeholder="Nhập IP máy chủ" required>
+                                            placeholder="Nhập IP máy chủ" required <?= !$canWriteWhm ? 'disabled' : '' ?>>
                                     </div>
                                     <div class="mb-4">
                                         <label class="form-label" for="name">Tài khoản:</label>
                                         <input type="text" class="form-control" value="<?= $row["username"]; ?>" name="username"
-                                            placeholder="Nhập tài khoản" required>
+                                            placeholder="Nhập tài khoản" required <?= !$canWriteWhm ? 'disabled' : '' ?>>
                                     </div>
                                     <div class="mb-4">
                                         <label class="form-label" for="name">Mật khẩu:</label>
-                                        <input type="password" class="form-control" value="<?= $row["password"]; ?>" name="password"
-                                            placeholder="Nhập mật khẩu" required>
+                                        <input type="password" class="form-control" value="<?= $canWriteWhm ? htmlspecialchars($row["password"], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') : '••••••••••••'; ?>" name="password"
+                                            placeholder="Nhập mật khẩu" required <?= !$canWriteWhm ? 'disabled' : '' ?>>
                                     </div>
                                    
                                     <div class="mb-4">
                                         <label class="form-label" for="symbol_right">Status:</label>
-                                        <select class="form-control" name="status" required>
+                                        <select class="form-control" name="status" required <?= !$canWriteWhm ? 'disabled' : '' ?>>
                                             <option <?= $row["status"] == 1 ? "selected" : ""; ?> value="1">ON</option>
                                             <option <?= $row["status"] == 0 ? "selected" : ""; ?> value="0">OFF</option>
                                         </select>
@@ -76,7 +85,7 @@ if (isset($_POST["SaveCategory"]) && $data_user['level'] == "admin") {
                             </div>
                             <a type="button" class="btn btn-outline-secondary vynx-secondary-action" href="/cpanel/hosting/server"><i
                                     class="fa fa-fw fa-undo me-1"></i> Quay lại</a>
-                            <button type="submit" name="SaveCategory" class="btn btn-primary"><i
+                            <button type="submit" name="SaveCategory" class="btn btn-primary" <?= !$canWriteWhm ? 'disabled' : '' ?>><i
                                     class="fa fa-fw fa-save me-1"></i> Lưu ngay</button>
                         </form>
                     </div>

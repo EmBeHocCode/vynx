@@ -91,7 +91,9 @@
     document.addEventListener('vynx:sound-preference', updateControls);
     document.addEventListener('DOMContentLoaded', function () {
         watchNotices();
+        const hasSoundControl = Boolean(document.querySelector('[data-vynx-sound-toggle]'));
         document.querySelectorAll('[data-theme-toggle], [data-landing-theme-toggle]').forEach(function (theme) {
+            if (hasSoundControl) return;
             const button = document.createElement('button');
             button.type = 'button';
             button.className = theme.className.replace('vynx-theme-toggle', '').trim();

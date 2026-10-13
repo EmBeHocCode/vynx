@@ -2,7 +2,13 @@
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
 
-if (isset($_POST["submit"]) && $data_user['level'] == "admin") {
+if (isset($_POST["submit"])) {
+    if (!vynx_admin_can($data_user, 'services.write')) {
+        vynx_admin_feedback_redirect('Bạn không có quyền tạo gói hosting.', 'error');
+    }
+    if (!is_string($_POST['csrf_token'] ?? null) || empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])) {
+        vynx_admin_feedback_redirect('Phiên xác thực không hợp lệ. Vui lòng tải lại trang.', 'error');
+    }
     $row = $db->get_row("SELECT * FROM `whm_info` WHERE `status` = 1");
     if (!$row) {
         vynx_admin_feedback_redirect('Hiện chưa có máy chủ WHM!', 'error');
@@ -132,6 +138,7 @@ $urlDatatable = pagination(("whm-list&limit=" . $limit . "&shortByDate=" . $shor
                 <div class="card custom-card">
                     <div class="card-body">
                         <form action="" method="POST" enctype="multipart/form-data">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
                             <div class="row">
                                 <div class="col-md-4 col-lg-4 col-xs-12 mb-2">
                                     <label>Tên gói:</label>

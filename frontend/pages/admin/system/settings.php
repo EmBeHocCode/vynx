@@ -1,13 +1,17 @@
 <?php
 $title = "Cấu hình hệ thống";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
+vynx_admin_require($data_user, 'system.view');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
-
+$canWriteSettings = vynx_admin_can($data_user, 'system.write');
 $settingsFailed = false;
 $isSettingsSave = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST'
     && ($_POST['settings_action'] ?? '') === 'save';
 if ($isSettingsSave) {
     try {
+        if (!$canWriteSettings) {
+            throw new DomainException('Tài khoản này chỉ được xem cài đặt hệ thống, không được lưu thay đổi.');
+        }
         vynx_settings_save($db, $_POST, (string)($data_user['level'] ?? ''), (string)($_SESSION['csrf_token'] ?? ''));
         vynx_admin_feedback_redirect('Lưu thành công!', 'success', '/cpanel/settings?tab=' . urlencode((string)$_POST['settings_group']));
     } catch (Throwable $error) {
@@ -23,6 +27,12 @@ $settingsValue = static function (string $key, string $fallback = '') use ($db, 
     return vynx_settings_form_value($db, $settingsFailed ? $_POST : [], $settingsGroup, $key, $fallback);
 };
 $settingsField = static function (string $key, string $fallback = '') use ($settingsValue): string {
+    return htmlspecialchars($settingsValue($key, $fallback), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+};
+$settingsSecretField = static function (string $key, string $fallback = '') use ($settingsValue, $canWriteSettings): string {
+    if (!$canWriteSettings) {
+        return $settingsValue($key, $fallback) === '' ? '' : '••••••••••••';
+    }
     return htmlspecialchars($settingsValue($key, $fallback), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 };
 ?>
@@ -168,6 +178,11 @@ $settingsField = static function (string $key, string $fallback = '') use ($sett
 
             <!-- Right Content Panels -->
             <div class="col-xl-9 col-lg-8">
+                <?php if (!$canWriteSettings): ?>
+                    <div class="alert alert-info">
+                        Bạn đang xem cấu hình ở chế độ chỉ đọc. Chỉ Admin tối cao được lưu thay đổi hệ thống.
+                    </div>
+                <?php endif; ?>
                 <div class="tab-content border-0 p-0 m-0">
                     <!-- CÀI ĐẶT CHUNG -->
                     <div class="tab-pane fade <?= $settingsGroup === 'general' ? 'show active' : '' ?>" id="cai-dat-chung" role="tabpanel">
@@ -346,7 +361,7 @@ $settingsField = static function (string $key, string $fallback = '') use ($sett
                                             </div>
                                             <div class="form-group-custom">
                                                 <label>SMTP Password (Mật khẩu ứng dụng)</label>
-                                                <input type="password" name="pass_email_smtp" value="<?=$settingsField('pass_email_smtp')?>" class="form-control" placeholder="••••••••••••••••">
+                                                <input type="password" name="pass_email_smtp" value="<?=$settingsSecretField('pass_email_smtp')?>" class="form-control" placeholder="••••••••••••••••">
                                                 <div class="helper-text"><a href="https://help.cmsnt.co/huong-dan/huong-dan-cau-hinh-smtp-vao-website-shopclone7/" target="_blank" class="text-primary fw-semibold"><i class="bx bx-help-circle"></i> Hướng dẫn tích hợp SMTP</a></div>
                                             </div>
                                         </div>
@@ -371,7 +386,7 @@ $settingsField = static function (string $key, string $fallback = '') use ($sett
                                             </div>
                                             <div class="form-group-custom">
                                                 <label>Telegram Token</label>
-                                                <input type="text" name="telegram_token" value="<?=$settingsField('telegram_token')?>" class="form-control" placeholder="Nhập Token của Bot">
+                                                <input type="text" name="telegram_token" value="<?=$settingsSecretField('telegram_token')?>" class="form-control" placeholder="Nhập Token của Bot">
                                             </div>
                                             <div class="form-group-custom">
                                                 <label>Telegram Chat ID (Người nhận thông báo)</label>
@@ -424,7 +439,7 @@ $settingsField = static function (string $key, string $fallback = '') use ($sett
                                             </div>
                                             <div class="form-group-custom">
                                                 <label>reCAPTCHA Secret Key</label>
-                                                <input type="password" name="secret_key" value="<?=$settingsField('secret_key')?>" class="form-control" placeholder="••••••••••••••••">
+                                                <input type="password" name="secret_key" value="<?=$settingsSecretField('secret_key')?>" class="form-control" placeholder="••••••••••••••••">
                                             </div>
                                         </div>
                                     </div>
@@ -519,6 +534,16 @@ $settingsField = static function (string $key, string $fallback = '') use ($sett
     CKEDITOR.replace("notice_home");
     CKEDITOR.replace("page_policy");
     CKEDITOR.replace("popup_home");
+    <?php if (!$canWriteSettings): ?>
+    document.querySelectorAll('.tab-content form input, .tab-content form select, .tab-content form textarea, .tab-content form button[type="submit"]').forEach(function (field) {
+        field.disabled = true;
+    });
+    if (window.CKEDITOR) {
+        Object.keys(CKEDITOR.instances).forEach(function (name) {
+            CKEDITOR.instances[name].setReadOnly(true);
+        });
+    }
+    <?php endif; ?>
 </script>
 
 <?php

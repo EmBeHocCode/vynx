@@ -5,7 +5,7 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 }
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
-if (!@$user || $data_user['level'] != 'admin') {
+if (!@$user || !vynx_admin_can($data_user, 'admin.access')) {
     new Redirect('/');
     exit;
 }
@@ -632,19 +632,19 @@ vynx_admin_feedback_begin();
         <?php require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php'); ?>
         <header id="page-header">
             <div class="content-header">
-                <div class="space-x-1">
-                    <button type="button" class="btn btn-alt-secondary" data-toggle="layout" data-action="sidebar_toggle">
+                <div class="vynx-admin-header-navigation">
+                    <button type="button" class="btn btn-alt-secondary vynx-admin-header-icon" data-toggle="layout" data-action="sidebar_toggle" aria-label="Mở/đóng menu" title="Mở/đóng menu">
                         <i class="fa fa-fw fa-bars"></i>
                     </button>
                     <!-- Search Toggle -->
-                    <button type="button" class="btn btn-alt-secondary" data-toggle="layout" data-action="header_search_on">
+                    <button type="button" class="btn btn-alt-secondary vynx-admin-header-search" data-toggle="layout" data-action="header_search_on" aria-label="Tìm kiếm" title="Tìm kiếm">
                         <i class="fa fa-fw fa-search"></i> <span class="ms-1 d-none d-sm-inline-block">Tìm kiếm</span>
                     </button>
                 </div>
 
                 <!-- Center Section: Quick Stats -->
-                <div class="d-none d-lg-flex flex-grow-1 justify-content-center align-items-center gap-3 mx-4">
-                    <div class="d-flex align-items-center bg-body-light rounded-pill px-3 py-1 border shadow-sm" style="min-width: 150px;">
+                <div class="vynx-admin-header-stats d-none d-xl-flex flex-grow-1 justify-content-center align-items-center gap-2 mx-3">
+                    <div class="vynx-admin-header-members d-flex align-items-center bg-body-light rounded-pill px-3 py-1 border shadow-sm" style="min-width: 150px;">
                         <i class="fa fa-users text-primary me-2"></i>
                         <span class="fs-sm fw-semibold text-muted me-2">Thành viên:</span>
                         <span class="fs-sm fw-bold text-dark ms-auto"><?= number_format(usersTotal()) ?></span>
@@ -656,24 +656,29 @@ vynx_admin_feedback_begin();
                     </div>
                 </div>
 
-                <div class="space-x-1 d-flex align-items-center">
-                    <a href="/cpanel/hosting/history" type="button" class="btn btn-alt-secondary d-none d-sm-inline-block">
-                        <i class="fa fa-shopping-cart me-1"></i> Đơn hàng <span class="badge bg-danger rounded-pill"></span>
+                <div class="vynx-admin-header-actions d-flex align-items-center">
+                    <a href="/cpanel/hosting/history" class="btn btn-alt-secondary vynx-admin-header-link d-none d-sm-inline-flex" aria-label="Đơn hàng" title="Đơn hàng">
+                        <i class="fa fa-shopping-cart" aria-hidden="true"></i> <span class="vynx-admin-header-link-label">Đơn hàng</span>
                     </a>
-                    <a href="/" type="button" class="btn btn-alt-secondary d-none d-sm-inline-block" target="_blank">
-                        <i class="fa fa-globe me-1"></i> Trang chủ
+                    <a href="/" class="btn btn-alt-secondary vynx-admin-header-link d-none d-sm-inline-flex" target="_blank" rel="noopener" aria-label="Trang chủ" title="Trang chủ">
+                        <i class="fa fa-globe" aria-hidden="true"></i> <span class="vynx-admin-header-link-label">Trang chủ</span>
                     </a>
 
+                    <button type="button" class="btn btn-alt-secondary vynx-theme-toggle vynx-admin-header-icon" data-theme-toggle aria-label="Chuyển giao diện" title="Chuyển giao diện sáng/tối">
+                        <i class="ri-sun-line theme-icon-light" aria-hidden="true"></i>
+                        <i class="ri-moon-line theme-icon-dark" aria-hidden="true"></i>
+                    </button>
+
                     <?php
-                    $notificationButtonClass = 'btn btn-alt-secondary';
+                    $notificationButtonClass = 'btn btn-alt-secondary vynx-admin-header-icon';
                     $notificationContext = 'admin';
                     require realpath($_SERVER['DOCUMENT_ROOT']) . '/frontend/components/notification-bell.php';
                     unset($notificationButtonClass, $notificationContext);
                     ?>
-                    <button type="button" class="btn btn-alt-secondary" data-vynx-sound-toggle aria-label="Tắt âm thanh thông báo" title="Tắt âm thanh thông báo" aria-pressed="true"><i class="ri-volume-up-line" aria-hidden="true"></i></button>
+                    <button type="button" class="btn btn-alt-secondary vynx-admin-header-icon" data-vynx-sound-toggle aria-label="Tắt âm thanh thông báo" title="Tắt âm thanh thông báo" aria-pressed="true"><i class="ri-volume-up-line" aria-hidden="true"></i></button>
                     
                     <!-- User Dropdown -->
-                    <div class="dropdown d-inline-block ms-2">
+                    <div class="dropdown d-inline-block">
                         <button type="button" class="btn btn-alt-secondary vynx-admin-user-button" id="page-header-user-dropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                             <span class="vynx-admin-header-avatar avatar-frame-host<?= user_avatar_has_frame($data_user ?? []) ? ' has-avatar-frame' : '' ?>">
                                 <img src="<?= htmlspecialchars(user_avatar_url($data_user ?? []), ENT_QUOTES, 'UTF-8') ?>" class="js-user-avatar<?= user_avatar_has_frame($data_user ?? []) ? ' avatar-with-frame' : '' ?>" alt="Ảnh đại diện tài khoản">

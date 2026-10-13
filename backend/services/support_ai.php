@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/meow_ai.php';
+require_once __DIR__ . '/admin_permissions.php';
 
 function vynx_support_ai_ready($db): bool
 {
@@ -9,13 +10,49 @@ function vynx_support_ai_ready($db): bool
     return true;
 }
 
+function vynx_support_active_staff_count($db, bool $lock = false): int
+{
+    if ($lock) {
+        return count($db->get_list_safe(
+            "SELECT s.user_id
+            FROM vynx_support_shifts s
+            JOIN users u ON u.id=s.user_id
+            WHERE s.active=1
+                AND u.level IN ('admin','sp_admin','staff')
+                AND COALESCE(u.banned,0)=0
+            FOR UPDATE"
+        ));
+    }
+
+    $row = $db->get_row_safe(
+        "SELECT COUNT(*) AS total
+        FROM vynx_support_shifts s
+        JOIN users u ON u.id=s.user_id
+        WHERE s.active=1
+            AND u.level IN ('admin','sp_admin','staff')
+            AND COALESCE(u.banned,0)=0"
+    );
+    return (int)($row['total'] ?? 0);
+}
+
+function vynx_support_has_active_staff($db, bool $lock = false): bool
+{
+    return vynx_support_active_staff_count($db, $lock) > 0;
+}
+
 function vynx_support_duty($db, ?int $owner = null): array
 {
     if (!vynx_support_ai_ready($db)) return ['mode'=>'human', 'staff_count'=>0, 'checked_in'=>false, 'storage_ready'=>false, 'ai_enabled'=>false];
-    $count = $db->get_row_safe("SELECT COUNT(*) AS total FROM vynx_support_shifts s JOIN users u ON u.id=s.user_id WHERE s.active=1 AND u.level='admin' AND COALESCE(u.banned,0)=0");
-    $mine = $owner ? $db->get_row_safe('SELECT active FROM vynx_support_shifts WHERE user_id=?', [$owner]) : [];
+    $staffCount = vynx_support_active_staff_count($db);
+    $mine = [];
+    if ($owner) {
+        $ownerRow = $db->get_row_safe('SELECT id,level,banned FROM users WHERE id=?', [$owner]);
+        if ($ownerRow && vynx_admin_can($ownerRow, 'ticket.write')) {
+            $mine = $db->get_row_safe('SELECT active FROM vynx_support_shifts WHERE user_id=?', [$owner]) ?: [];
+        }
+    }
     $ai = vynx_ai_settings($db)['enabled'] && (string)$db->site('meow_support_ai_enabled') === '1';
-    return ['mode'=>(int)$count['total'] > 0 || !$ai ? 'human' : 'ai', 'staff_count'=>(int)$count['total'], 'checked_in'=>!empty($mine['active']), 'storage_ready'=>true, 'ai_enabled'=>$ai];
+    return ['mode'=>$staffCount > 0 || !$ai ? 'human' : 'ai', 'staff_count'=>$staffCount, 'checked_in'=>!empty($mine['active']), 'storage_ready'=>true, 'ai_enabled'=>$ai];
 }
 
 function vynx_support_shift($db, int $owner, string $action): void
@@ -24,6 +61,10 @@ function vynx_support_shift($db, int $owner, string $action): void
     if (!vynx_support_ai_ready($db)) throw new DomainException('Chưa cài migration ca trực.');
     $db->transaction(static function ($db) use ($owner, $action) {
         $db->get_row_safe('SELECT revision FROM vynx_support_dispatch WHERE id=1 FOR UPDATE');
+        $actor = $db->get_row_safe('SELECT id,level,banned FROM users WHERE id=? FOR UPDATE', [$owner]);
+        if (!$actor || !vynx_admin_can($actor, 'ticket.write')) {
+            throw new DomainException('Tài khoản này không có quyền nhận ca hỗ trợ.');
+        }
         $mine = $db->get_row_safe('SELECT active FROM vynx_support_shifts WHERE user_id=?', [$owner]);
         $active = $action === 'check_in' ? 1 : 0;
         if ((int)($mine['active'] ?? 0) === $active) return;

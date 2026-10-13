@@ -143,6 +143,7 @@ require_once $projectRoot . '/backend/services/functions.php'; // Base functions
 require_once $projectRoot . '/backend/services/profile.php';
 require_once $projectRoot . '/backend/services/auth_security.php';
 require_once $projectRoot . '/backend/services/ai_account.php';
+require_once $projectRoot . '/backend/services/admin_permissions.php';
 require_once $projectRoot . '/backend/services/card_topup.php';
 require_once $projectRoot . '/backend/services/notifications.php';
 require_once $projectRoot . '/backend/services/idempotency.php';

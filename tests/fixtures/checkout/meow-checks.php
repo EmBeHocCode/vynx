@@ -1,4 +1,5 @@
 <?php
+require_once $source . '/backend/services/ai_private_memory.php';
 // Match the bootstrap's Asia/Ho_Chi_Minh connection before seeding timed rows.
 $admin->query("SET time_zone = '+07:00'");
 fixture_check('Fixture rate-window dùng cùng múi giờ với ứng dụng', $admin->query('SELECT @@session.time_zone')->fetch_row()[0] === '+07:00');
@@ -109,11 +110,35 @@ $admin->query("UPDATE users SET banned=0 WHERE id=$botId");
 $fixtureDb->dis_connect();
 $other = str_repeat('b', 32);
 $admin->query("INSERT INTO vynx_ai_conversations VALUES ('$other', 7, 'Hội thoại riêng', 0, NOW(), NOW())");
-foreach (['messages', 'rename', 'archive', 'send'] as $action) {
+foreach (['messages', 'rename', 'archive', 'restore', 'delete', 'sync_memory', 'send'] as $action) {
     $response = $action === 'messages' ? $request($clients[8], ['action'=>$action,'id'=>$other], false) : $post(['action'=>$action,'id'=>$other,'title'=>'hack','message'=>'hack']);
     fixture_check('Ownership: không ' . $action . ' hội thoại admin khác', $response[0] === 404);
 }
-fixture_check('Lưu trữ không xóa chat/không gọi delete remote', $post(['action'=>'archive','id'=>$id])[0] === 200 && (int)$admin->query("SELECT COUNT(*) FROM vynx_ai_messages WHERE conversation_id='$id'")->fetch_row()[0] === 11 && $request($clients[8], ['action'=>'messages','id'=>$id], false)[0] === 404);
+fixture_check('Lưu trữ giữ chat, vẫn xem được phòng riêng', $post(['action'=>'archive','id'=>$id])[0] === 200 && (int)$admin->query("SELECT COUNT(*) FROM vynx_ai_messages WHERE conversation_id='$id'")->fetch_row()[0] === 11 && $request($clients[8], ['action'=>'messages','id'=>$id], false)[0] === 200);
+fixture_check('Bộ nhớ archive đã đồng bộ theo chủ phòng', $request($clients[8], ['action'=>'messages','id'=>$id], false)[1]['conversation']['memory_status'] === 'synced' && fixture_row($admin, "SELECT owner_id,action FROM vynx_ai_memory_jobs WHERE conversation_id='$id'") === ['owner_id'=>'8','action'=>'sync']);
+fixture_check('Allowlist bộ nhớ chỉ lấy archive đã sync của chủ', vynx_ai_memory_scope($fixtureDb = new DB(), 8) === ['conversations'=>[['conversation_id'=>$id,'revision'=>'1']]]);
+$archived = $request($clients[8], ['action'=>'list','archived'=>'1'], false)[1]['conversations'];
+fixture_check('Danh sách lưu trữ không lộ phòng admin khác', count($archived) === 1 && $archived[0]['id'] === $id);
+fixture_check('Bộ lọc array bị chặn', $request($clients[8], ['action'=>'list','archived'=>['1']], false)[0] === 400);
+fixture_check('Phòng lưu trữ không nhận tin mới', $post(['action'=>'send','id'=>$id,'message'=>'archived'])[0] === 404);
+fixture_check('Đổi tên phòng lưu trữ đồng bộ revision mới', $post(['action'=>'rename','id'=>$id,'title'=>'Phòng lưu trữ riêng'])[0] === 200 && (int)fixture_row($admin,"SELECT revision FROM vynx_ai_memory_jobs WHERE conversation_id='$id'")['revision'] === 2);
+fixture_check('Khôi phục thu hồi snapshot cũ', $post(['action'=>'restore','id'=>$id])[0] === 200 && fixture_row($admin,"SELECT action,status FROM vynx_ai_memory_jobs WHERE conversation_id='$id'") === ['action'=>'revoke','status'=>'done']);
+fixture_check('Xóa thiếu xác nhận giữ nguyên nội dung', $post(['action'=>'delete','id'=>$id])[0] === 400 && (int)$admin->query("SELECT COUNT(*) FROM vynx_ai_messages WHERE conversation_id='$id'")->fetch_row()[0] === 11);
+fixture_check('Xóa chỉ phòng của mình, không mất phòng khác', $post(['action'=>'delete','id'=>$id,'confirm'=>'delete'])[0] === 200 && (int)$admin->query("SELECT COUNT(*) FROM vynx_ai_messages WHERE conversation_id='$id'")->fetch_row()[0] === 0 && (int)$admin->query("SELECT COUNT(*) FROM vynx_ai_conversations WHERE id='$other'")->fetch_row()[0] === 1);
+fixture_check('Hàng đợi xóa chỉ chứa metadata, không chứa tin nhắn', fixture_row($admin,"SELECT action,status,revision FROM vynx_ai_memory_jobs WHERE conversation_id='$id'") === ['action'=>'delete','status'=>'done','revision'=>'4'] && $request($clients[8], ['action'=>'messages','id'=>$id], false)[0] === 404);
+fixture_check('Phòng xóa không còn trong allowlist bộ nhớ', vynx_ai_memory_scope($fixtureDb,8) === ['conversations'=>[]]);
+file_put_contents($root . '/memory-offline.flag', 'fixture only');
+$offlineId = $post(['action'=>'create'])[1]['id'];
+$offlineArchive = $post(['action'=>'archive','id'=>$offlineId]);
+fixture_check('Archive khi Meow offline vẫn lưu local, không báo sync giả', $offlineArchive[0] === 200 && $offlineArchive[1]['memory_status'] === 'pending' && vynx_ai_memory_scope($fixtureDb,8) === ['conversations'=>[]]);
+unlink($root . '/memory-offline.flag');
+fixture_check('Thử lại job idempotent sau khi online', $post(['action'=>'sync_pending'])[0] === 200 && $request($clients[8],['action'=>'messages','id'=>$offlineId],false)[1]['conversation']['memory_status'] === 'synced');
+file_put_contents($root . '/memory-offline.flag', 'fixture only');
+fixture_check('Xóa offline chặn recall ngay và giữ job thu hồi', $post(['action'=>'delete','id'=>$offlineId,'confirm'=>'delete'])[1]['memory_status'] === 'pending' && vynx_ai_memory_scope($fixtureDb,8) === ['conversations'=>[]]);
+unlink($root . '/memory-offline.flag');
+fixture_check('Job xóa tiếp tục chạy dù phòng local đã mất', $post(['action'=>'sync_pending'])[0] === 200 && fixture_row($admin,"SELECT action,status FROM vynx_ai_memory_jobs WHERE conversation_id='$offlineId'") === ['action'=>'delete','status'=>'done']);
+$fixtureDb->dis_connect();
+fixture_check('Danh tính chat chỉ chứa trường hiển thị', array_keys($request($clients[8],['action'=>'state'],false)[1]['participants']['user']) === ['user_id','name','avatar_url','frame_url','profile_url']);
 // Populate realistic long sidebars and histories for responsive browser verification.
 $previewId = str_repeat('c', 32);
 $admin->query("INSERT INTO vynx_ai_conversations VALUES ('$previewId', 8, 'Hội thoại kiểm thử giao diện', 0, NOW(), NOW())");
@@ -129,5 +154,17 @@ if (in_array('--browser', $argv, true)) {
     fclose($pipes[0]); fixture_check('Playwright desktop/mobile và thao tác chat', proc_close($browser) === 0);
 }
 require $source . '/tests/fixtures/checkout/bot-password-checks.php';
+foreach (['staff','sp_admin'] as $role) {
+    $admin->query("UPDATE users SET level='$role' WHERE id=9");
+    $page = fixture_request($clients[9],$url.'/cpanel/meow-ai');
+    preg_match('/data-csrf="([^"]+)"/',$page,$match); $roleCsrf=$match[1]??'';
+    fixture_check($role . ' vào phòng riêng nhưng không có editor cài đặt',curl_getinfo($clients[9],CURLINFO_HTTP_CODE)===200 && $roleCsrf!=='' && !str_contains($page,'id="meow-settings-form"'));
+    $rolePost = static fn(array $fields) => $request($clients[9],$fields+['csrf_token'=>$roleCsrf]);
+    fixture_check($role . ' không đổi settings AI', $rolePost(['action'=>'settings','enabled'=>'0'])[0]===403);
+    $privateId=$rolePost(['action'=>'create'])[1]['id']??'';
+    fixture_check($role . ' tạo hội thoại của chính mình', strlen($privateId)===32 && $request($clients[9],['action'=>'messages','id'=>$privateId],false)[0]===200);
+    fixture_check($role . ' không đọc phòng admin dù biết ID', $request($clients[9],['action'=>'messages','id'=>$previewId],false)[0]===404);
+    fixture_check('Admin tối cao cũng không đọc phòng riêng '.$role, $request($clients[8],['action'=>'messages','id'=>$privateId],false)[0]===404);
+}
 $admin->query("UPDATE users SET banned=1 WHERE id=8");
 fixture_check('Admin bị khóa không được truy cập', $request($clients[8], ['action'=>'state'], false)[0] !== 200);

@@ -55,17 +55,36 @@ fs.mkdirSync(output, { recursive: true });
                     return issues;
                 });
                 assert.deepEqual(headerIssues, [], `${theme} ${name}: logo, Admin label and controls fit`);
-                const sound = page.locator('#sidebar [data-vynx-sound-toggle]');
-                assert.equal(await sound.count(), 1);
-                const pressed = await sound.getAttribute('aria-pressed');
-                await sound.click();
-                assert.notEqual(await sound.getAttribute('aria-pressed'), pressed);
-                await sound.click();
                 await page.screenshot({ path: path.join(output, `sidebar-${theme}-${name}.png`) });
                 if (width < 992) {
                     await page.locator('#sidebar [data-action="sidebar_close"]').click();
                     await page.waitForFunction(() => !document.querySelector('#page-container').classList.contains('sidebar-o-xs'));
                 }
+                assert.equal(await page.locator('[data-vynx-sound-toggle]').count(), 1);
+                assert.equal(await page.locator('#sidebar [data-theme-toggle], #sidebar [data-vynx-sound-toggle]').count(), 0);
+                const sound = page.locator('#page-header [data-vynx-sound-toggle]');
+                const pressed = await sound.getAttribute('aria-pressed');
+                await sound.click();
+                assert.notEqual(await sound.getAttribute('aria-pressed'), pressed);
+                await sound.click();
+                const toggle = page.locator('#page-header [data-theme-toggle]');
+                const previousTheme = await page.locator('html').getAttribute('data-theme');
+                await toggle.click();
+                assert.notEqual(await page.locator('html').getAttribute('data-theme'), previousTheme);
+                await toggle.click();
+                const toolbarIssues = await page.locator('#page-header > .content-header').evaluate(header => {
+                    const items = [...header.querySelectorAll('button, a.btn')].filter(node => node.offsetWidth > 0);
+                    return items.flatMap((item, index) => {
+                        const box = item.getBoundingClientRect();
+                        const issues = box.left < 0 || box.right > innerWidth ? ['Outside toolbar'] : [];
+                        for (const other of items.slice(index + 1)) {
+                            const next = other.getBoundingClientRect();
+                            if (box.left < next.right && box.right > next.left && box.top < next.bottom && box.bottom > next.top) issues.push('Overlapping toolbar controls');
+                        }
+                        return issues;
+                    });
+                });
+                assert.deepEqual(toolbarIssues, [], `${theme} ${name}: toolbar fits`);
                 await panel.scrollIntoViewIfNeeded();
                 await page.screenshot({ path: path.join(output, `${theme}-${name}.png`) });
                 assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
