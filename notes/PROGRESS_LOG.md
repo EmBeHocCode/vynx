@@ -1,5 +1,12 @@
 # Progress Log
 
+## 2026-10-13 16:33 (Asia/Saigon): Đã commit/push thống kê máy chủ, deploy chờ kết nối SSH
+
+- Theo yêu cầu commit + deploy, commit đúng 16 file của thống kê máy chủ/dashboard/tests/tài liệu: 48f2b8e8b8b7b81a1e637c1c9d7c2425e40f16a8. Đã push origin/main và đối chiếu ls-remote khớp. Không gom các file bản đồ hạ tầng preview chưa hoàn tất, không có config/env/secret/SQL trong commit. Chạy lại test service đạt 15/15; HTTP/Playwright regression 9/9 đã đạt trước commit.
+- Chuẩn bị gói deploy từ nội dung commit, chỉ 9 file runtime, có manifest SHA-256 và PHP lint. Gói lưu riêng ngoài repo trong C:/Users/PC/.codex/private/vynx-server-metrics/, trạng thái PREPARED_NOT_DEPLOYED. Không sao chép vào webroot khi chưa backup/đối chiếu source VPS.
+- Ba lần SSH BatchMode qua digital-shop đều timeout ở TCP 22 tới 4.193.101.70, trước bước xác thực. DNS vynxcloud.me vẫn trỏ IP này và HTTPS trang chủ trả 200. IP public máy local hiện là 1.52.181.89; rule SSH chỉ cho IP cũ có thể là nguyên nhân nhưng chưa kiểm tra được firewall/NSG, không kết luận do key/user hoặc server đã tắt. Đã hỏi người dùng kiểm tra nguồn SSH 1.52.181.89/32, không mở cho mọi IP.
+- Deploy chưa thực hiện. Không thay file production, không chạy migration/import/SQL, không restart SSH/VPS/dịch vụ, không chuyển Vynx sang AWS của chat khác. Khi SSH vào được phải audit đúng source đang chạy, backup file ngoài webroot và giữ config/database đang hoạt động trước khi cài.
+
 ## 2026-10-13 16:25 (Asia/Saigon): Sửa dashboard lỗi đường dẫn layout trên Apache local
 
 - Ảnh người dùng cho thấy frontend/pages/admin/index.php tìm header trong C:/xampp/htdocs/frontend thay vì thư mục source Vynx. Nguyên nhân: entry dashboard dùng DOCUMENT_ROOT của Apache trước khi header kịp tự nhận thư mục dự án; bộ fixture cũ đã đặt sẵn DOCUMENT_ROOT đúng nên không tái hiện lỗi.
