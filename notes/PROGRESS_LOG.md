@@ -1,5 +1,13 @@
 # Progress Log
 
+## 2026-10-13 17:01 (Asia/Saigon): Audit VPS đạt, chuẩn bị gói deploy qua Remote Desktop
+
+- Sau ảnh người dùng xác nhận Remote Desktop vào được VPS 4.193.101.70, main mở SSH mới và đọc source/checksum thành công. Remote Desktop và SSH là hai đường kết nối riêng; việc RDP hoạt động không chứng minh mọi phiên SSH đều ổn định. Không restart sshd/VPS, đổi tài khoản/key/password hoặc mở rộng firewall.
+- Audit 9 file runtime của commit 48f2b8e8 và 4 dependency đạt. .htaccess trên VPS chỉ khác CRLF/LF so với Git baseline; đã so sánh nội dung byte thực, không bỏ qua thay đổi source chưa được xem xét. Manifest giữ checksum chính xác của source VPS làm guard trước khi thay file, cùng checksum config.php. Các file thống kê mới chưa có trên VPS ở thời điểm audit.
+- Hai lượt publish sau audit đều bị SSH reset, gồm phương án upload/cài gộp trong một kết nối. Không có marker UPLOADED_OUTSIDE_WEBROOT hay DEPLOYMENT_OK; chưa xác nhận cài thành công và dừng thử SSH. Commit tính năng đã push nhưng trạng thái deploy vẫn CHƯA HOÀN TẤT; không ghi nhận backup production đợt này khi chưa có báo cáo cài. Không chạy SQL/migration/import/restore hoặc sửa cấu hình/dữ liệu người dùng.
+- Chuẩn bị helper riêng ngoài Git: allowlist đúng 9 file, PHP lint, guard source/dependency/config, backup ngoài webroot, thay file nguyên tử, rollback riêng source của đợt cài và smoke collector không bootstrap/database. Helper được kiểm tra cú pháp; chưa chạy thành công trên VPS nên chưa chứng nhận collector production hay giao diện admin live.
+- Gói Remote Desktop: C:/Users/PC/.codex/private/vynx-server-metrics/Deploy-ThongKeMayChu-48f2b8e8.zip. Đã giải nén kiểm tra độc lập đủ 9 checksum và 2 helper, SHA-256 f9c4602f274362d6db13d377807841b70476bc34a8d32409008fb5016107f0e9. Không có config/env/SQL/secret/bản đồ preview. Chỉ giải nén/cài trong thư mục riêng dưới C:/Sites/VynxCloud-secrets/, không giải nén trực tiếp vào webroot. Bước tiếp theo là chuyển gói qua RDP rồi chạy helper và kiểm tra kết quả; chưa được coi là deploy.
+
 ## 2026-10-13 16:46 (Asia/Saigon): Rule SSH đã cập nhật, kết nối vẫn bị reset khi xác thực
 
 - Người dùng gửi ảnh NSG đúng digital-shop-server: SSH TCP 22 Allow, priority 310, source 1.52.181.89/32. Main kết nối digital-shop và chạy whoami thành công một lần, trả digital-shop-se\\azureuser. Cổng 22 không còn bị timeout bởi rule IP cũ.
