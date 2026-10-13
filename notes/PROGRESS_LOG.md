@@ -1,5 +1,14 @@
 # Progress Log
 
+## 2026-10-13 19:24 (Asia/Saigon): Deploy Meow-AI HTTPS và ca trực Vynx
+
+- Chủ dự án xác nhận dùng ai.vynxcloud.me và đã thêm DNS A tới AWS. HTTPS cấp thành công; bridge chỉ mở POST /api/web-chat và GET /api/web-chat/capabilities, giới hạn IP Vynx và máy local hiện tại, xác thực bearer; không public API env/settings/dashboard. Chứng chỉ có hook reload nginx sau gia hạn. Gói cài tạm có TLS, allowlist, basic auth riêng; route tải gói đã đóng sau cài.
+- Meow runtime 6ac1900 và Vynx runtime 73cefd4c đã commit/push trước deploy. Backend Meow được cập nhật trên AWS sau backup data/env/settings/source; không thay ZALO, hồ sơ hoặc lịch sử cũ. Vynx deploy 15 file qua Azure Run Command vì SSH không ổn định, backup ngoài webroot; sáu bảng mới cài trên production và local, không import dump hay sửa dữ liệu kinh doanh.
+- Vynx production giữ nguyên checksum config.php, nạp URL/key từ C:/Sites/VynxCloud-secrets/meow-env.cmd bằng startup PHP hiện có. Local XAMPP cấu hình server-only trong apache/conf/extra/vynx-meow-bridge.conf; Apache syntax đạt và graceful restart thành công. Không đưa key lên Git/frontend. Admin chat bật; AI hỗ trợ khách ngoài ca vẫn tắt ở cả hai nơi, chủ shop chủ động bật trong Cài đặt.
+- Test chạy lại: Meow 15/15, PHP unit 19/19, admin HTTP 26/26, support AI HTTP 21/21, hồi quy support 65/65, widget JS 19/19, forum/menu pass. Test HTTPS authenticated capabilities đạt, giả nâng quyền support bị trả 400, thiếu bearer 401, API env và route tải gói 404. Hai lượt model thật từ VPS Vynx trả đúng manager/staff qua meow-ai-groq-fallback; chưa chứng nhận Gemini đang khỏe.
+- Kiểm tra độc lập Azure: SourceMatchesCommit/ConfigUnchanged/StartupLoadsBridgeEnv/BackupExists đều true, PHP task Running, đủ sáu bảng và dispatch một dòng, DEPLOYMENT_OK. Trang chủ HTTPS 200, API admin khách 401; trang admin khách chỉ trả redirect về trang chủ. Chưa tự bấm UI bằng phiên admin production/local vì công cụ browser thiếu token; cần chủ dự án refresh và kiểm tra kết nối/check-in/out. Không stress-test hoặc bật AI tự trả lời khách.
+- Backup đợt Vynx: C:/Sites/VynxCloud-secrets/meow-integration-20261013-17cee88b/. Log/test/helper riêng: C:/Users/PC/.codex/private/vynx-meow-deploy-20261013/. Rollback giữ các bảng/bộ nhớ, tắt AI trước; không xóa dữ liệu để hoàn tác source.
+
 ## 2026-10-13 17:35 (Asia/Saigon): Thống kê máy chủ đã deploy qua RDP, checksum và HTTPS đạt
 
 - Báo cáo RDP lúc 17:32:19 xác nhận commit runtime 48f2b8e8 đã cài thành công: ExitCode=0, SuccessMarker=true, DeploymentVerified=true, ConfigUnchanged=true, AllInstalled=true, BackupsVerified=true. Đã đọc report trực tiếp trên máy local, không chỉ dựa vào ảnh. Cả 9 file khớp checksum manifest, dependency/config được guard và PHP lint đạt trên VPS. Lỗi HOME ở lần cũ đã được sửa trong helper; dòng lỗi cũ còn trên console không phải kết quả lần mới.

@@ -2,8 +2,11 @@
 
 ## Trạng thái
 
-Bản này triển khai **chat quản trị và ca trực hỗ trợ local**, chưa triển khai production. Trang mới:
-`/cpanel/meow-ai`. API nội bộ Vynx: `/model/admin/meow-ai`.
+Bản tích hợp đã triển khai production ngày **13/10/2026, 19:17 (Asia/Saigon)**.
+Trang admin: `https://vynxcloud.me/cpanel/meow-ai`; API nội bộ Vynx:
+`/model/admin/meow-ai`. Chat admin đã bật; AI hỗ trợ khách ngoài ca mặc định tắt
+để chủ shop chủ động bật sau khi kiểm tra. Check-in/Check-out đã có bảng ca trực.
+Local XAMPP cũng đã cài migration và cấu hình bridge ngoài source.
 
 Meow-AI chạy riêng trên AWS. Không cài Node/Bun/model vào VPS Windows 1 GB của
 Vynx. Không iframe dashboard bot và không chuyển Vynx sang JWT.
@@ -37,22 +40,27 @@ sequenceDiagram
 - Session Meow do PHP sinh: `vynx-admin-<32 ký tự hex>`. Trình duyệt không chọn actor, role, integration, permissions hoặc gửi cookie admin Meow.
 - Vùng hội thoại/tin nhắn cuộn riêng. Theme dùng CSS/layout Vynx hiện có. Tin AI dùng `textContent`, không chạy HTML/JavaScript AI trả về.
 
-## Chưa Có
+## Phạm Vi Và Giới Hạn
 
-- Chat AI khách đã được tích hợp local vào widget hỗ trợ cũ theo ca trực, mặc định tắt. Chưa bật production.
+- Chat AI khách đã được tích hợp và deploy vào widget hỗ trợ cũ theo ca trực, nhưng công tắc hỗ trợ ngoài ca production/local còn tắt.
 - Không đọc dữ liệu đơn hàng/ví/ticket/VPS/catalog thật. Context hiện chỉ có tên shop, vị trí dashboard, `chat_only`, `live_data_available=false`.
 - Không thực thi thao tác webshop. Bot không thể nạp ví, xóa user, đổi đơn, chạy SQL hay restart VPS trong chế độ tích hợp này.
 - Không đọc/ghi bộ nhớ dài hạn chung của Meow để tránh lẫn các tài khoản; vẫn giữ history theo từng session. `fast` dùng đường Groq hiện có, không cam kết nhớ history giống đường Gemini.
 - UI hiện lấy 100 tin gần nhất; chưa có tải các tin cũ hơn, khôi phục hội thoại lưu trữ, audit nghiệp vụ hay export.
-- Chưa cấu hình domain/certificate HTTPS của Meow, chưa mở allowlist cho Vynx production, chưa deploy thay đổi này lên AWS/Azure, chưa test AI provider thật qua Vynx.
+- Đã có HTTPS/allowlist và test provider thật từ VPS Vynx. Chưa tự thao tác UI bằng phiên admin production; công cụ browser không có token. Chưa stress-test production.
 
 ## Cấu Hình Server
 
 Secret chỉ nằm trong biến môi trường của **tiến trình PHP**, không nhập vào
 trang admin, không đưa lên frontend/Git. App không tự đọc file `.env`.
 
+Production nạp `C:/Sites/VynxCloud-secrets/meow-env.cmd` từ `run-vynx.cmd`;
+file secret có ACL riêng ngoài webroot. Local XAMPP nạp server env trong
+`C:/xampp/apache/conf/extra/vynx-meow-bridge.conf`, chỉ áp dụng cho thư mục Vynx.
+Các file chứa key không commit. Không đổi `config.php` hay credential database.
+
 ```text
-VYNX_MEOW_API_URL=https://<domain-Meow-có-TLS-hợp-lệ>/api/web-chat
+VYNX_MEOW_API_URL=https://ai.vynxcloud.me/api/web-chat
 VYNX_MEOW_API_KEY=<API_KEY-backend-Meow>
 ```
 
@@ -117,7 +125,14 @@ history để không mất hội thoại. Không xóa bảng hoặc bộ nhớ r
 
 ## Kết Quả Local
 
-- Meow policy/auth/API với model và DB giả: 15/15 pass, bundle backend chat build thành công. Chưa gọi provider thật cho chế độ tích hợp mới.
+### Xác Nhận Triển Khai 13/10/2026
+
+- Runtime Meow `6ac1900`, Vynx `73cefd4c` đã push trước deploy. Đã có backup riêng ngoài webroot và backup bộ nhớ/env Meow; ZALO không thay đổi.
+- HTTPS `ai.vynxcloud.me` xác thực capability và chặn giả nâng quyền chat khách. Hai lượt test model thật từ VPS Vynx trả đúng manager/staff qua `meow-ai-groq-fallback`; không suy ra Gemini đang khỏe.
+- Azure kiểm tra độc lập: source/checksum config khớp, PHP task Running, startup nạp bridge env, đủ sáu bảng, dispatch một dòng, backup tồn tại và trạng thái DEPLOYMENT_OK.
+- Chat admin bật, hỗ trợ khách ngoài ca tắt trên production/local. Chưa tự test UI trong phiên admin thật vì công cụ browser thiếu token; các test UI bên dưới là fixture, không thay thế nghiệm thu production.
+
+- Meow policy/auth/API với model và DB giả: 15/15 pass, bundle backend chat build thành công. Bộ test fixture này không gọi provider thật; kết quả model thật được ghi riêng ở phần triển khai phía trên.
 - PHP validation/security unit: 19/19 pass.
 - Admin HTTP/Playwright: 27/27 pass; ảnh sáng/tối 1440, 768, 390, 320px, scroll nội bộ, đổi tên Enter, reload/history, lưu trữ, bật/tắt, check-in/out, XSS.
 - Support AI HTTP/Playwright: 22/22 pass; đúng khung chat desktop/mobile, guest/session/CSRF, nhiều admin, check-in/end khi đang chờ, lỗi bot không mất tin.
