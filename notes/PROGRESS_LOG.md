@@ -1,5 +1,12 @@
 # Progress Log
 
+## 2026-10-13 17:28 (Asia/Saigon): Collector đạt khi thử lại; sửa lỗi biến HOME trong helper cài
+
+- Đọc trực tiếp báo cáo RDP người dùng đã chạy lúc 17:24: preflight collector đạt, CPU 0% hợp lệ, 1 nhân/2 luồng và RAM có dữ liệu thật. Lượt cài sau đó dừng ở smoke trang chủ do helper của main gán $home, trùng biến $HOME chỉ đọc của PowerShell (không phân biệt hoa/thường). Đây là lỗi helper cài, không phải lỗi source web, quyền Windows hay database.
+- Report xác nhận ConfigUnchanged=true, AllSourceRestored=true và BackupsVerified=true cho 9 file; DeploymentVerified=false. Source đã hoàn tác đúng, không có deploy thành công. Backup mới nằm tại C:/Sites/VynxCloud-secrets/metrics-retry-134ffc52d47a4a5eaaabadaf8fc2611b/. Không chạy SQL/migration/import/restore.
+- Đổi biến helper thành $homeResponse, không thay 9 file runtime của commit 48f2b8e8. Bổ sung kiểm tra AST các phép gán vào biến ReadOnly/Constant và ca hồi quy $home: toàn bộ helper parse/kiểm tra biến đạt. Đây là sửa helper riêng ngoài Git; chưa có báo cáo chạy bản sửa trên VPS.
+- Theo câu hỏi người dùng về tự setup, main thử đúng một audit SSH mới: vẫn Connection reset by 4.193.101.70 port 22, không chạy lệnh cài. Đường RDP chia sẻ file đọc được báo cáo nhưng phiên này không hỗ trợ chạy PowerShell qua thao tác UI Remote. Không giả vờ có quyền điều khiển terminal, không cài thêm agent/tạo quyền truy cập lâu dài hay sửa SSH/security để né lỗi. Đang chờ khởi chạy wrapper RDP đã sửa hoặc đường SSH hoạt động. Deploy vẫn CHƯA HOÀN TẤT.
+
 ## 2026-10-13 17:22 (Asia/Saigon): Cài qua RDP đã hoàn tác đúng; collector VPS đọc được, chuẩn bị thử lại có preflight
 
 - Người dùng bật chia sẻ ổ C qua Remote Desktop và chạy gói cài. PHP lint đạt nhưng bước smoke sau cài báo Live Windows collector unavailable tại deploy.ps1:103; không có DEPLOYMENT_OK. Không coi đây là deploy thành công.
