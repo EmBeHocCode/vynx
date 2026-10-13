@@ -1,5 +1,13 @@
 # Progress Log
 
+## 2026-10-14: Đã commit/push và deploy tùy chỉnh giao diện chat
+
+- Người dùng xác nhận commit/deploy: commit `a13aa01b82d85bd405fb3318684f8359707923e5` gồm 9 file source/test/tài liệu đã push `origin/main`. Không đưa thumbnail đang xóa, preview hạ tầng hoặc ghi chú RAM ngoài phạm vi vào release.
+- Azure audit 4/4 file không xung đột; maintenance tạm dừng order/expire/memory workers, sao lưu SQL 145.972 byte (SHA-256 `5b06f7444d29b88ba5e9f11397e59d4f77c535f3b9c5ad9b2900f6799f93fa76`) và source ở `C:/Sites/VynxCloud-secrets/chat-appearance-release-c33bcf128797469881c23acf9a5d976b` ngoài webroot, ACL SYSTEM/Administrators.
+- Cài đúng `frontend/pages/admin/meow-ai.php`, CSS chat và 2 JS chat/appearance; PHP lint trên VPS đạt. Không migration/import/reset/restore DB, không thay backend hoặc service Meow-AI. Mọi row/hash của 52 bảng cũ giữ nguyên trước mở web, gồm 5 tài khoản; config/startup/env checksum không đổi.
+- Verify 4/4 runtime khớp commit, maintenance=false. Landing/login/register HTTPS 200; 3 CSS/JS public khớp local và 2 API Meow guest trả 401, smoke 5/5. Worker order/expire/memory đã Ready/enabled trở lại, remove vốn disabled giữ nguyên. Không tự bật AI hỗ trợ/tài chính/provider và không gọi model thật.
+- Bộ kiểm thử trước commit: Meow PHP 48/48, browser toàn luồng 1/1 và kiểm thử appearance riêng 3 nhóm đạt; rerun appearance trước commit cũng qua. README/tài liệu cập nhật trạng thái đã deploy; mốc chỉ local phía dưới giữ lại để phân biệt lịch sử phát triển. Commit xác nhận tài liệu không thay runtime.
+
 ## 2026-10-14: Tùy chỉnh giao diện chat và gửi tin tức thì, chỉ local
 
 - Thêm dialog Giao diện chat từ nút bảng màu: preset Theo hệ thống/Sáng/Tối/Linear/Tùy chỉnh, swatch tròn/mã hex cho màu nhấn/nền/chữ, reset và slider lề/khoảng cách tin/cỡ văn bản/avatar/tên. Phạm vi CSS chỉ workspace Meow, không đổi header/sidebar hoặc toàn cpanel. Bỏ cột nội dung 880px khiến chat cách rìa quá xa, mặc định lề 24px; mobile giới hạn lề để giữ vùng đọc.

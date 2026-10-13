@@ -46,10 +46,10 @@ Ca trực hỗ trợ tính cả Admin tối cao, SP-Admin và Staff còn quyền
 
 Không áp dụng cơ chế này cho forum hoặc chat hỗ trợ khách; chính sách xóa chat khách trước đây giữ nguyên.
 
-## Tùy chỉnh giao diện chat, chỉ local ngày 14/10
+## Tùy chỉnh giao diện chat, đã deploy ngày 14/10
 
 Nút bảng màu mở dialog riêng cho mọi tài khoản có quyền chat, không yêu cầu quyền sửa hệ thống. Có preset Theo hệ thống/Sáng/Tối/Linear/Tùy chỉnh; swatch và mã hex cho màu nhấn/nền/chữ; slider lề 8–120 px, chữ 12–22 px, avatar 24–64 px, tên 11–20 px và khoảng cách tin 12–48 px. Mobile giới hạn lề tối đa 24 px để giữ vùng đọc. Không thay đổi header/sidebar hoặc persona Meow.
 
 Thiết lập lưu riêng từng ID tài khoản tại `vynx:meow-appearance:v1:<id>` trong localStorage của origin hiện tại. Chỉ có dữ liệu giao diện, không có chat/token/key; reload và tab cùng origin giữ thiết lập, thiết bị khác không tự đồng bộ. Giá trị đọc vào được kiểm tra hex và giới hạn số; storage hỏng bị bỏ qua, storage bị chặn vẫn áp dụng trong phiên. Nút reset trở về mặc định/theo theme cpanel.
 
-Khi Enter hoặc bấm gửi: xóa ô nhập ngay, đưa bubble tạm với nhãn đang gửi, khóa gửi trùng và hiển thị chờ Meow. Sau phản hồi tải lại lịch sử từ backend, không giữ tin giả. Lỗi trả lại bản nháp; nếu lịch sử cũng không tải được, tin tạm ghi chưa xác nhận và yêu cầu kiểm tra trước khi gửi lại. Không tự retry lệnh gửi hoặc tuyên bố bot đã nhận khi chưa xác nhận. Chưa commit/deploy phần bổ sung này.
+Khi Enter hoặc bấm gửi: xóa ô nhập ngay, đưa bubble tạm với nhãn đang gửi, khóa gửi trùng và hiển thị chờ Meow. Sau phản hồi tải lại lịch sử từ backend, không giữ tin giả. Lỗi trả lại bản nháp; nếu lịch sử cũng không tải được, tin tạm ghi chưa xác nhận và yêu cầu kiểm tra trước khi gửi lại. Không tự retry lệnh gửi hoặc tuyên bố bot đã nhận khi chưa xác nhận. Phần bổ sung đã commit/push `a13aa01b` và deploy 4 file runtime Vynx; không migration hoặc thay service/persona Meow. Kiểm tra CSS/JS public 3/3 khớp source và guest API 2/2 trả 401.

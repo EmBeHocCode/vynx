@@ -14,7 +14,7 @@ VynxCloud là dự án đồ án với ba khu vực: **Landing** giới thiệu 
 | Repository | [EmBeHocCode/vynx](https://github.com/EmBeHocCode/vynx) |
 | Phiên bản trong source | `1.1.0` |
 | Ngày đối chiếu tài liệu | **14/10/2026**, giờ Việt Nam |
-| Runtime đã triển khai gần nhất theo log | Vynx `a6db8b9b` + Meow `f7dfc954`: phòng riêng, RBAC, bộ nhớ hội thoại và header ngày 14/10; source Vynx kế thừa `99fcf9ca` và các patch đã triển khai trước |
+| Runtime đã triển khai gần nhất theo log | Vynx `a13aa01b`: tùy chỉnh giao diện chat và gửi tin tức thì; kế thừa phòng riêng/RBAC `a6db8b9b`. Meow giữ `f7dfc954`, không đổi service/persona trong patch giao diện |
 | Môi trường vận hành | Windows trên Azure, Caddy HTTPS → PHP 8.2 → MariaDB |
 | Môi trường local | XAMPP, Apache, PHP, MariaDB |
 
@@ -431,7 +431,7 @@ sequenceDiagram
 
 Archive chỉ đọc; khôi phục trước khi chat tiếp. Xóa cần xác nhận, không khôi phục từ UI. Meow offline thì job retry còn chờ, không báo đã xóa vật lý remote. Bộ nhớ là truy xuất context, không huấn luyện lại model; không liên quan forum/chat hỗ trợ khách. Proxy/worker production đã triển khai, bridge đồng bộ/xóa snapshot giả đã kiểm tra; chưa test phản hồi model thật trong lượt này. Xem [cơ chế và triển khai](notes/MEOW_PHONG_RIENG.md).
 
-Bổ sung **local ngày 14/10, chưa deploy**: tùy chỉnh riêng chat bằng nút bảng màu, preset Theo hệ thống/Sáng/Tối/Linear, màu nhấn/nền/chữ và thanh chỉnh lề, khoảng cách tin, kích thước chữ/avatar/tên. Thiết lập lưu theo ID tài khoản trong `localStorage` của trình duyệt hiện tại, không đồng bộ sang thiết bị khác và không đổi giao diện toàn cpanel. Enter đưa tin lên chat và xóa ô nhập ngay, hiển thị đang gửi/chờ; lỗi trả lại bản nháp và đối chiếu lịch sử, không tự gửi lại.
+Bổ sung **đã commit/push và deploy ngày 14/10**, Vynx `a13aa01b`: tùy chỉnh riêng chat bằng nút bảng màu, preset Theo hệ thống/Sáng/Tối/Linear, màu nhấn/nền/chữ và thanh chỉnh lề, khoảng cách tin, kích thước chữ/avatar/tên. Thiết lập lưu theo ID tài khoản trong `localStorage` của trình duyệt hiện tại, không đồng bộ sang thiết bị khác và không đổi giao diện toàn cpanel. Enter đưa tin lên chat và xóa ô nhập ngay, hiển thị đang gửi/chờ; lỗi trả lại bản nháp và đối chiếu lịch sử, không tự gửi lại. Cài 4 file runtime, không migration, mọi row/hash của 52 bảng cũ và cấu hình giữ nguyên trước mở web; service/persona Meow không đổi.
 
 <a id="bao-mat"></a>
 ## 7. Bảo Mật Và Dữ Liệu Cá Nhân
