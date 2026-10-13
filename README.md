@@ -14,7 +14,7 @@ VynxCloud là dự án đồ án với ba khu vực: **Landing** giới thiệu 
 | Repository | [EmBeHocCode/vynx](https://github.com/EmBeHocCode/vynx) |
 | Phiên bản trong source | `1.1.0` |
 | Ngày đối chiếu tài liệu | **14/10/2026**, giờ Việt Nam |
-| Runtime đã triển khai gần nhất theo log | `530c867c`: patch ca trực/UI ngày 14/10; nền release `ed6b305b` cùng các commit trước đó |
+| Runtime đã triển khai gần nhất theo log | `99fcf9ca`: sidebar/Landing và thống kê tổng tiền khách nạp ngày 14/10; kế tiếp patch ca trực `530c867c` trên nền release `ed6b305b` |
 | Môi trường vận hành | Windows trên Azure, Caddy HTTPS → PHP 8.2 → MariaDB |
 | Môi trường local | XAMPP, Apache, PHP, MariaDB |
 
@@ -92,6 +92,7 @@ VynxCloud là dự án đồ án với ba khu vực: **Landing** giới thiệu 
 | Nhóm | Chức năng | Điểm cần phân biệt |
 | --- | --- | --- |
 | Tổng quan | Thống kê nghiệp vụ, CPU/RAM, nhân/luồng logic, tiến trình, uptime | Đo máy chạy web, không đo VPS bán; không đọc được thì hiện `—` |
+| Tiền khách nạp | Tổng nạp ngân hàng và thẻ thành công; tổng nạp hôm nay | Dữ liệu database, định dạng đúng một lần; thẻ dùng tiền thực nhận sau phí/ngày xác nhận. Không phải doanh thu bán hàng hay số dư còn lại; cập nhật khi tải trang |
 | Thành viên | Danh sách/tìm/lọc, sửa hồ sơ, khóa, đổi mật khẩu | Bot không được nâng quyền/token qua form thành viên thông thường |
 | Ngân hàng/thẻ | Cấu hình, lịch sử, bộ lọc ngày/user, phân trang | Thẻ vẫn tạm đóng dù có trang cấu hình |
 | VPS | Gói/addon/giá, bật/tắt provider, duyệt tay/bot, đơn chờ, dịch vụ, đối soát | Tắt/bật provider không biến nội bộ thành máy thật |
@@ -830,6 +831,7 @@ Kết quả ghi nhận release 13–14/10, **không phải mọi suite vừa ch�
 | Windows lab | 18/18 | Offline, không VM |
 | Production | Runtime/config/HTTPS/migration/đối chiếu dữ liệu/worker lịch thật | Không tạo user/giao dịch thử, email thật hoặc RDP |
 | Patch ca trực 14/10 | Meow HTTP/browser 97/97, HTTP source cuối 96/96, hỗ trợ AI HTTP/browser 35/35 | Cài 20 file production, checksum đúng; toàn bộ dữ liệu 51 bảng và cấu hình riêng không đổi; **0 migration**, worker giữ trạng thái cũ |
+| Sidebar/Landing/tiền nạp 14/10 | Admin HTTP/browser 16/16; Landing unit 31/31, browser 21 nhóm | Commit `99fcf9ca`; production 6/6 file khớp, 3 file còn thiếu được cài. Truy vấn chỉ đọc xác nhận tổng nạp thực tế; toàn bộ 51 bảng/config không đổi, **0 migration** |
 
 Auth, SePay, checkout wallet và Meow unit cũng đạt theo [kiểm kê](notes/KIEM_KE_RELEASE_20261013.md). Fixture pass không chứng nhận mọi API/SMTP thật hoặc mọi thao tác admin production.
 
@@ -874,12 +876,14 @@ Lịch sử dưới đây đối chiếu `git log main --date=iso-strict` và [p
 | 08/10 | Thêm cấu hình Google Login trong Admin Panel; kiểm tra định dạng/lưu credentials và hướng dẫn thay OAuth client | [Tiến độ ngày 08/10](notes/PROGRESS_LOG.md), phần source ghép vào `0ac07e76` |
 | 10/10 | Landing V2 và hình công nghệ mới; ghép bảo mật, thanh toán, admin và chat; xác nhận triển khai Landing trên VPS | `453310c5`, `22cfe9e1`, `0ac07e76`, `9dd3044b`, `5f6bd143` |
 | 13/10 | Thống kê server; sửa/đối chiếu triển khai; Meow chat admin và ca trực; tài khoản bot giới hạn; tài chính có proof/hạn mức; Console/hồ sơ/danh tính bot; catalog/coupon, hồ sơ riêng tư và luồng đặt VPS/đơn/email | Các commit từ `48f2b8e8` tới `ed6b305b`, [kiểm kê release](notes/KIEM_KE_RELEASE_20261013.md) |
-| 14/10 | Xác nhận release toàn bộ đã kiểm chứng; viết lại README có bảng/sơ đồ; đưa ca trực ra Dashboard, sửa nhãn hỗ trợ, logo bot về Landing và bỏ bot tự chat; patch 20 file đã deploy, giữ nguyên DB/config | `e35bd2c7`, `530c867c`; [tiến độ](notes/PROGRESS_LOG.md) ghi riêng kết quả test/commit/deploy |
+| 14/10 | Xác nhận release; viết lại README; ca trực Dashboard, nhãn hỗ trợ, logo bot và bỏ bot tự chat. Chỉnh header sidebar, chữ Landing, sửa định dạng tiền hai lần và thống kê tổng tiền khách nạp ngân hàng + thẻ thành công; giữ nguyên DB/config | `e35bd2c7`, `530c867c`, `99fcf9ca`; [tiến độ](notes/PROGRESS_LOG.md) ghi riêng kết quả test/commit/deploy |
 
 ### 15.2 Commit tháng 10 đã đối chiếu tới bản runtime này
 
 | Commit | Thời gian Việt Nam | Nội dung |
 | --- | --- | --- |
+| `99fcf9ca` | 14/10/2026 02:14 | Sidebar gọn, hai đoạn chữ Landing mới; tổng tiền khách nạp dữ liệu thật và sửa định dạng tiền, kèm kiểm thử |
+| `c649b56e` | 14/10/2026 | Tài liệu xác nhận deploy ca trực và lịch sử tháng 10 |
 | `530c867c` | 14/10/2026 01:12 | Viết lại README/lịch sử tháng 10; ca trực Dashboard, nhãn hỗ trợ, logo bot và chặn tự chat |
 | `e35bd2c7` | 14/10/2026 00:10 | Ghi nhận triển khai toàn bộ đã kiểm chứng và bảo toàn dữ liệu production |
 | `ed6b305b` | 13/10/2026 23:50 | Hoàn thiện riêng tư hồ sơ và checkout catalog VPS nội bộ |

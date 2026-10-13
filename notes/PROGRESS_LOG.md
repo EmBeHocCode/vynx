@@ -1,5 +1,14 @@
 # Progress Log
 
+## 2026-10-14: Đã commit/push và deploy thống kê tổng tiền khách nạp
+
+- Commit runtime/kiểm thử/log `99fcf9ca4ff4c0cb4a88ca7ab6a37b238d040943` lúc 02:14:57 UTC+07:00, 10 file; push main và đối chiếu trực tiếp GitHub thành công. Không stage 187 thumbnail bị xóa hoặc preview hạ tầng chưa chốt.
+- Deploy source theo commit qua Azure Run Command trên `digital-shop-server`. Audit 6 file runtime không xung đột; chỉ 3 file còn thiếu được thay: `backend/services/classdb.php`, `frontend/layouts/admin/header.php`, `frontend/pages/admin/index.php`. Sidebar/CSS/Landing đã khớp snapshot trước và không ghi lại chỉ vì khác CRLF/LF. Kiểm tra nội dung normalized SHA-256 6/6 khớp, mismatch rỗng; PHP lint server đạt.
+- Backup source/DB riêng ngoài webroot, ACL SYSTEM/Administrators tại `C:/Sites/VynxCloud-secrets/topup-release-e665a87330cc45438cf154fc72131120/`. Dump 142.023 byte, SHA-256 `f4bc125abd6febc8f80a6a240c873a814f0ad6a92e80de58d2339540ed67b558`. Toàn bộ 51 bảng giữ nguyên số dòng/bản băm dữ liệu trước/sau; config/startup/env giữ nguyên. **0 migration/import/restore/reset**. Maintenance=false; task order/expire khôi phục Enabled=true, task remove vốn Disabled vẫn Disabled.
+- Xác minh chỉ đọc trên database thật bằng helper ngoài webroot, không bootstrap/schema guard: tổng tiền khách nạp **530.000đ**, hôm nay **0đ**, múi giờ Asia/Ho_Chi_Minh; đối chiếu riêng SUM ngân hàng và thẻ completed khớp hàm runtime. Không đăng nhập bot/admin để tạo user/đơn/giao dịch thử, không cố định số tiền trong source. Bộ fixture đã đạt 16/16; lint PHP/Node kiểm tra lại trước commit đạt.
+- Chạy lại smoke HTTPS Landing sáng/tối 1440/390/320px: nội dung mới đúng, không tràn ngang/lỗi JavaScript; CSS admin khớp local, login/register 200, guest duty 401. Dùng helper sidebar smoke cũ để xác minh các nội dung không đổi (metadata report giữ ID snapshot trước), release này được xác nhận riêng bằng manifest/report topup. README cập nhật runtime/lịch sử/chức năng theo kết quả; commit tài liệu xác nhận sau deploy không thay runtime.
+- Helper/manifest/release-info local tại `C:/Users/PC/.codex/private/vynx-topup-release-20261014/`; report deploy/backup/source-before trên server trong thư mục private nêu trên. Giữ giới hạn số liệu cập nhật khi tải trang, không quảng cáo realtime.
+
 ## 2026-10-14: Chuẩn bị commit/deploy sidebar, Landing và thống kê tiền nạp
 
 - Commit theo phạm vi hoàn tất: 6 file runtime (sidebar/CSS dùng chung, hai đoạn chữ Landing, header/home admin và thống kê nạp), 3 file kiểm thử và progress log. Không stage thumbnail đã bị xóa, preview hạ tầng, config/env hoặc dữ liệu riêng.
