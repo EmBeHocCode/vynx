@@ -1,5 +1,13 @@
 # Progress Log
 
+## 2026-10-14: Đã commit/push và deploy phòng riêng, RBAC, bộ nhớ Meow-AI
+
+- Theo xác nhận người dùng, ghép toàn bộ phần hoàn tất ở ba session: Vynx `a6db8b9b`, Meow `f7dfc954` đã push. Hai commit fixture âm thanh `49d924a4`/`6b5f4470` bổ sung hồi quy nút sound và sửa khởi tạo test; lượt cuối đạt. Không đưa thumbnail đang bị xóa, preview hạ tầng chưa chốt hoặc ghi chú RAM ngoài phạm vi vào release.
+- Azure Run Command dùng phiên đăng nhập riêng đã có, không tiếp tục mò SSH. Audit 54 file Vynx không xung đột; maintenance pause order/expire, backup SQL 144.086 byte ngoài webroot. Cài 54 file, chỉ chạy migration tạo `vynx_ai_memory_jobs`; mọi row/hash 51 bảng cũ giữ nguyên trước mở web, gồm 5 tài khoản, config/startup/env checksum không đổi. Không reset/import/restore database.
+- Meow build từ source runtime hiện hành + patch, cutover 7 file và dashboard trong maintenance; protected persona/env/settings không đổi. Linux fixture 52/52, runtime/HTTPS 23/23 đạt, API memory chỉ POST/DELETE với key/IP allowlist cũ; kho riêng ngoài webroot 0700/0600. Không restart ZALO hoặc tự bật executor/tài chính.
+- Bridge thật từ Azure sync/delete snapshot giả và kiểm tra RBAC đạt; không gửi dữ liệu khách/gọi model. Cài `VynxMeowMemoryWorker` mỗi phút, tối đa 10 job, không chạy chồng. Mở web lại, Landing/login/register 200; order/expire bật lại, remove giữ disabled. Public assets/guest API 8/8 đạt: 4 file khớp local, 4 API trả 401. Verify cuối 54/54 file khớp, maintenance=false, config không đổi; CLI worker `synced=0, pending=0`, scheduler Ready/enabled.
+- README giữ đúng tiêu đề lịch sử “Cải thiện giao diện chat Meow-AI trong cpanel, chỉ local”, cập nhật riêng runtime/role/bộ nhớ/bảng kiểm thử đã deploy. Chi tiết backup, commit và giới hạn ở `notes/MEOW_RELEASE_20261014.md`; không tuyên bố đã test model thật hoặc mọi thao tác trên dữ liệu khách production.
+
 ## 2026-10-14: Cải thiện giao diện chat Meow-AI trong cpanel, chỉ local
 
 - Chỉnh riêng `frontend/pages/admin/meow-ai.php`, `frontend/public/assets/css/meow-ai-admin.css` và `frontend/public/assets/js/meow-ai-admin.js`: tiêu đề gọn, nhóm trạng thái/kết nối/tài chính rõ ràng, màu theo token cpanel, danh sách hội thoại có tìm kiếm và ngày cập nhật. Giữ nguyên cài đặt, API, phân quyền và chính sách lưu trữ hội thoại.

@@ -34,11 +34,11 @@ php scripts/meow-memory-migrate.php --database=TEN_DATABASE --apply
 php scripts/process-meow-memory.php
 ```
 
-Đã áp dụng bảng mới trên database local `tvpslitecom_123`; không chạy trên VPS. Khi triển khai cần cập nhật Meow cùng contract `vynxPrivateMemory`, chạy migration đúng database và gắn worker vào scheduler sẵn có. API key chỉ ở backend.
+Đã áp dụng bảng mới trên local và production `tvpslitecom_123` ngày 14/10/2026. Vynx `a6db8b9b` + Meow `f7dfc954` cùng contract `vynxPrivateMemory`; chỉ thêm bảng hàng đợi, mọi row/hash 51 bảng cũ giữ nguyên tại bước đối chiếu trước mở web. API key chỉ ở backend.
 
-Reverse proxy production hiện chưa công bố đường dẫn bộ nhớ. Cần cho phép đúng `POST`/`DELETE /api/vynx-memory` giữa hai backend với API key; không mở toàn bộ API Meow hoặc cho cookie dashboard thay API key. Chưa cài lịch worker trên server.
+Reverse proxy production đã cho phép đúng `POST`/`DELETE /api/vynx-memory` giữa hai backend với API key và IP allowlist hiện có; không mở toàn bộ API Meow hoặc cho cookie dashboard thay API key. Scheduled task `VynxMeowMemoryWorker` chạy mỗi phút, tối đa 10 job/lượt, không chạy chồng. Bridge từ Azure đã sync/xóa snapshot giả thành công.
 
-Kho riêng Meow là SQLite ở `<home tài khoản chạy service>/.meow-ai/vynx-private-memory/vynx-private-memory.sqlite`, không nằm trong source/webroot. File không được mã hóa toàn bộ; cần quyền filesystem/ACL và bảo vệ backup trước khi deploy. Các test dùng bot giả hoặc provider giả, chưa xác minh phản hồi bằng mô hình thật hay đồng bộ trên production.
+Kho riêng Meow là SQLite ở `<home tài khoản chạy service>/.meow-ai/vynx-private-memory/vynx-private-memory.sqlite`, không nằm trong source/webroot. Production: `/var/lib/meow-ai/.meow-ai/vynx-private-memory/vynx-private-memory.sqlite`, thư mục 0700/file 0600, owner `meow-ai`. File không được mã hóa toàn bộ; backup riêng root 0700. Đã test đồng bộ trên production bằng snapshot giả, chưa xác minh phản hồi bằng mô hình thật trong lượt này. Xem [release và kiểm chứng](MEOW_RELEASE_20261014.md).
 
 Quyền đã chốt: Admin tối cao toàn quyền; SP-Admin quản trị nghiệp vụ nhưng Giao diện/Cài đặt chỉ đọc, không sửa admin tối cao/bot; Staff nghiệp vụ được cấp nhưng tiền chỉ đề nghị duyệt. Không tự đổi role tài khoản hiện có. Chỉ bot account trả lời phía assistant, không tạo màn hình bot tự nói với bot.
 

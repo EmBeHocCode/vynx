@@ -14,7 +14,7 @@ VynxCloud là dự án đồ án với ba khu vực: **Landing** giới thiệu 
 | Repository | [EmBeHocCode/vynx](https://github.com/EmBeHocCode/vynx) |
 | Phiên bản trong source | `1.1.0` |
 | Ngày đối chiếu tài liệu | **14/10/2026**, giờ Việt Nam |
-| Runtime đã triển khai gần nhất theo log | `99fcf9ca`: sidebar/Landing và thống kê tổng tiền khách nạp ngày 14/10; kế tiếp patch ca trực `530c867c` trên nền release `ed6b305b` |
+| Runtime đã triển khai gần nhất theo log | Vynx `a6db8b9b` + Meow `f7dfc954`: phòng riêng, RBAC, bộ nhớ hội thoại và header ngày 14/10; source Vynx kế thừa `99fcf9ca` và các patch đã triển khai trước |
 | Môi trường vận hành | Windows trên Azure, Caddy HTTPS → PHP 8.2 → MariaDB |
 | Môi trường local | XAMPP, Apache, PHP, MariaDB |
 
@@ -108,6 +108,8 @@ VynxCloud là dự án đồ án với ba khu vực: **Landing** giới thiệu 
 
 Mốc kiểm chứng: **00:11 ngày 14/10/2026**, không phải dữ liệu giám sát trực tiếp mỗi khi đọc README.
 
+Cập nhật **04:50 ngày 14/10/2026**: đã triển khai đồng bộ Vynx `a6db8b9b` và Meow `f7dfc954`. Cài 54 file runtime Vynx, thêm đúng bảng hàng đợi `vynx_ai_memory_jobs`; toàn bộ dữ liệu 51 bảng cũ, 5 tài khoản và cấu hình riêng giữ nguyên tại bước đối chiếu trước mở web. Bộ nhớ riêng đã có proxy HTTPS giới hạn và worker mỗi phút. Các công tắc hỗ trợ/tài chính/provider giữ nguyên, không tự bật quyền tiền. Xem [xác nhận triển khai](notes/MEOW_RELEASE_20261014.md).
+
 | Thành phần | Trạng thái |
 | --- | --- |
 | Source hoàn tất | Đã commit/push/deploy; 1.208 file runtime được đối chiếu, không khác nội dung ngoài khác biệt xuống dòng được chấp nhận |
@@ -134,7 +136,7 @@ Mốc kiểm chứng: **00:11 ngày 14/10/2026**, không phải dữ liệu giá
 
 `meow-ai` được ánh xạ trong `vynx_ai_bot_accounts`, có mật khẩu riêng sinh an toàn ngoài Git/webroot. Role, khóa tài khoản, route allowlist, CSRF và owner được kiểm tra ở backend, **không chỉ ẩn nút**.
 
-RBAC mới và phòng riêng/bộ nhớ hội thoại được bổ sung trên **local ngày 14/10, chưa deploy**. Quyền tập trung ở `backend/services/admin_permissions.php`; không tự đổi role tài khoản hiện có. Check-in/Check-out kiểm tra quyền `ticket.write` và tính cả Admin tối cao/SP-Admin/Staff chưa bị khóa. `staff/manager` trong contract Meow vẫn là ngữ cảnh tích hợp, không phải role browser tự cấp. Xem [bàn giao quyền](notes/RBAC_HANDOFF.md).
+RBAC mới và phòng riêng/bộ nhớ hội thoại đã **commit/push và deploy đồng bộ ngày 14/10**. Quyền tập trung ở `backend/services/admin_permissions.php`; không tự đổi role tài khoản hiện có. Check-in/Check-out kiểm tra quyền `ticket.write` và tính cả Admin tối cao/SP-Admin/Staff chưa bị khóa. `staff/manager` trong contract Meow vẫn là ngữ cảnh tích hợp, không phải role browser tự cấp. Xem [bàn giao quyền](notes/RBAC_HANDOFF.md).
 
 <a id="kien-truc"></a>
 ## 4. Kiến Trúc Hệ Thống
@@ -427,7 +429,7 @@ sequenceDiagram
     Vynx->>Queue: Job thu hồi; xóa vĩnh viễn có tombstone
 ```
 
-Archive chỉ đọc; khôi phục trước khi chat tiếp. Xóa cần xác nhận, không khôi phục từ UI. Meow offline thì job retry còn chờ, không báo đã xóa vật lý remote. Bộ nhớ là truy xuất context, không huấn luyện lại model; không liên quan forum/chat hỗ trợ khách. Chưa test model thật hoặc triển khai proxy/worker production. Xem [cơ chế và điều kiện deploy](notes/MEOW_PHONG_RIENG.md).
+Archive chỉ đọc; khôi phục trước khi chat tiếp. Xóa cần xác nhận, không khôi phục từ UI. Meow offline thì job retry còn chờ, không báo đã xóa vật lý remote. Bộ nhớ là truy xuất context, không huấn luyện lại model; không liên quan forum/chat hỗ trợ khách. Proxy/worker production đã triển khai, bridge đồng bộ/xóa snapshot giả đã kiểm tra; chưa test phản hồi model thật trong lượt này. Xem [cơ chế và triển khai](notes/MEOW_PHONG_RIENG.md).
 
 <a id="bao-mat"></a>
 ## 7. Bảo Mật Và Dữ Liệu Cá Nhân
@@ -855,7 +857,8 @@ Kết quả ghi nhận release 13–14/10, **không phải mọi suite vừa ch�
 | Meow/Console/tài chính | 91/91 | HTTP/browser/quyền bot |
 | Hỗ trợ/danh tính | 98/98 | HTTP/ownership/ca/xóa |
 | AI finance | 68/68 | Proof/hạn mức/transaction/fixture |
-| Phòng riêng/RBAC/bộ nhớ 14/10 (local) | Meow 48/48; ownership HTTP 37/37; RBAC 9/9; finance 78/78; ca trực 8/8; memory Meow 43/43; browser toàn luồng 1/1 | Bot/provider giả, DB/thư mục tạm riêng; PHP lint 57/57; chưa deploy hoặc test model thật |
+| Phòng riêng/RBAC/bộ nhớ 14/10 | Meow 48/48; ownership HTTP 37/37; RBAC 9/9; finance 78/78; ca trực 8/8; memory Meow 43/43; browser toàn luồng 1/1 | Local: bot/provider giả, DB/thư mục tạm riêng; PHP lint 57/57. Đã deploy, chưa test model thật |
+| Deploy phòng riêng 14/10 | Meow Linux fixture 52/52, runtime/HTTPS 23/23; bridge Azure sync/delete/RBAC đạt; public assets và guest API 8/8 | 54 file Vynx, 7 file runtime Meow + build; thêm 1 bảng, mọi row/hash 51 bảng cũ không đổi trước mở web; worker bộ nhớ mỗi phút |
 | Đơn/email | 22/22 | Provider/mail giả |
 | Coupon đồng thời | 2/2 | Hai kết nối DB tranh lượt/hoàn |
 | Windows lab | 18/18 | Offline, không VM |
@@ -915,7 +918,7 @@ Giai đoạn tiếp theo bổ sung phòng riêng, danh tính hai phía, thêm/đ
 | 10/10 | Landing V2 và hình công nghệ mới; ghép bảo mật, thanh toán, admin và chat; xác nhận triển khai Landing trên VPS | `453310c5`, `22cfe9e1`, `0ac07e76`, `9dd3044b`, `5f6bd143` |
 | 13/10 | Thống kê server; sửa/đối chiếu triển khai; Meow chat admin và ca trực; tài khoản bot giới hạn; tài chính có proof/hạn mức; Console/hồ sơ/danh tính bot; catalog/coupon, hồ sơ riêng tư và luồng đặt VPS/đơn/email | Các commit từ `48f2b8e8` tới `ed6b305b`, [kiểm kê release](notes/KIEM_KE_RELEASE_20261013.md) |
 | 14/10 | Xác nhận release; viết lại README; ca trực Dashboard, nhãn hỗ trợ, logo bot và bỏ bot tự chat. Chỉnh header sidebar, chữ Landing, sửa định dạng tiền hai lần và thống kê tổng tiền khách nạp ngân hàng + thẻ thành công; giữ nguyên DB/config | `e35bd2c7`, `530c867c`, `99fcf9ca`; [tiến độ](notes/PROGRESS_LOG.md) ghi riêng kết quả test/commit/deploy |
-| 14/10 (local) | Phân công ba session: RBAC Admin tối cao/SP-Admin/Staff/Bot, phòng riêng/danh tính/CRUD hội thoại, outbox và bộ nhớ riêng Meow; giữ persona; chưa commit/deploy | [Phòng riêng](notes/MEOW_PHONG_RIENG.md), [RBAC](notes/RBAC_HANDOFF.md), [tiến độ](notes/PROGRESS_LOG.md) |
+| 14/10 (local → production) | Ba session hoàn tất RBAC, phòng riêng/danh tính/CRUD, outbox và bộ nhớ riêng Meow; Main ghép header/sound, commit/push và deploy hai service, giữ persona và dữ liệu khách | Vynx `a6db8b9b`, Meow `f7dfc954`; [xác nhận triển khai](notes/MEOW_RELEASE_20261014.md) |
 
 ### 15.2 Commit tháng 10 đã đối chiếu tới bản runtime này
 
