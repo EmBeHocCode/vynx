@@ -85,7 +85,7 @@
             meta.append(copy);
         }
         body.append(name, text, meta);
-        if (item.status !== 'sent') { const status = document.createElement('small'); status.textContent = item.status === 'failed' ? 'Chưa nhận được phản hồi; kiểm tra kết nối trước khi gửi lại.' : 'Đang chờ phản hồi'; body.append(status); }
+        if (item.status !== 'sent') { const status = document.createElement('small'); status.className = 'meow-delivery'; status.textContent = item.status === 'sending' ? 'Đang gửi…' : item.status === 'failed' ? 'Chưa nhận được phản hồi; kiểm tra kết nối trước khi gửi lại.' : 'Đang chờ phản hồi'; body.append(status); }
         article.append(avatar, body); return article;
     }
     function notice(message, error = false) {
@@ -289,19 +289,36 @@
         notice(memoryStatus === 'synced' ? 'Đã đồng bộ bộ nhớ riêng.' : 'Chưa đồng bộ được bộ nhớ. Nội dung lưu trữ vẫn được giữ tại web.', memoryStatus !== 'synced');
     });
     handle('composer', 'submit', async () => {
-        if (sending || !selected || !settings.enabled) return;
+        if (sending || loadingConversation || !selected || selectedArchived || !storageReady || !settings.enabled) return;
         const message = el('message').value.trim(); if (!message) return;
+        const id = selected;
+        el('message').value = '';
         sending = true; controls();
         el('send').setAttribute('aria-busy', 'true');
         el('notice').hidden = true;
         el('messages').querySelector('.meow-chat-empty')?.remove();
-        el('messages').append(messageNode({speaker: 'user', content: message, timestamp: Math.floor(Date.now() / 1000), status: 'sent'}));
+        const pending = messageNode({speaker: 'user', content: message, timestamp: Math.floor(Date.now() / 1000), status: 'sending'});
+        pending.dataset.delivery = 'pending'; el('messages').append(pending);
         const typing = document.createElement('div'); typing.className = 'meow-typing'; typing.setAttribute('role', 'status');
         const icon = document.createElement('i'); icon.className = 'ri-loader-4-line'; icon.setAttribute('aria-hidden', 'true');
-        const label = document.createElement('span'); label.textContent = 'Meow-AI đang trả lời…'; typing.append(icon, label);
+        const label = document.createElement('span'); label.textContent = 'Đang gửi và chờ Meow-AI…'; typing.append(icon, label);
         el('messages').append(typing); el('messages').scrollTop = el('messages').scrollHeight;
-        try { await request('send', { id: selected, message }); el('message').value = ''; el('notice').hidden = true; }
-        finally { typing.remove(); sending = false; el('send').removeAttribute('aria-busy'); controls(); await loadMessages(); await list(); }
+        try {
+            await request('send', { id, message });
+            pending.dataset.delivery = 'sent'; pending.querySelector('.meow-delivery').textContent = 'Đã gửi';
+            el('notice').hidden = true;
+        } catch (error) {
+            el('message').value = message;
+            pending.dataset.delivery = 'unconfirmed';
+            pending.querySelector('.meow-delivery').textContent = 'Chưa xác nhận gửi. Kiểm tra lịch sử trước khi gửi lại.';
+            notice(error.message, true);
+        } finally {
+            typing.remove();
+            try { await loadMessages(id); await list(); }
+            catch { notice('Chưa tải được lịch sử mới. Kiểm tra kết nối và tải lại hội thoại trước khi gửi lại.', true); }
+            sending = false; el('send').removeAttribute('aria-busy'); controls();
+            if (!el('message').disabled) el('message').focus({preventScroll:true});
+        }
     });
     emptyChat();
     (async () => { await state(); await list(); if (conversations.length) await select(conversations[0].id); })().catch((error) => notice(error.message, true));

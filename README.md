@@ -431,6 +431,8 @@ sequenceDiagram
 
 Archive chỉ đọc; khôi phục trước khi chat tiếp. Xóa cần xác nhận, không khôi phục từ UI. Meow offline thì job retry còn chờ, không báo đã xóa vật lý remote. Bộ nhớ là truy xuất context, không huấn luyện lại model; không liên quan forum/chat hỗ trợ khách. Proxy/worker production đã triển khai, bridge đồng bộ/xóa snapshot giả đã kiểm tra; chưa test phản hồi model thật trong lượt này. Xem [cơ chế và triển khai](notes/MEOW_PHONG_RIENG.md).
 
+Bổ sung **local ngày 14/10, chưa deploy**: tùy chỉnh riêng chat bằng nút bảng màu, preset Theo hệ thống/Sáng/Tối/Linear, màu nhấn/nền/chữ và thanh chỉnh lề, khoảng cách tin, kích thước chữ/avatar/tên. Thiết lập lưu theo ID tài khoản trong `localStorage` của trình duyệt hiện tại, không đồng bộ sang thiết bị khác và không đổi giao diện toàn cpanel. Enter đưa tin lên chat và xóa ô nhập ngay, hiển thị đang gửi/chờ; lỗi trả lại bản nháp và đối chiếu lịch sử, không tự gửi lại.
+
 <a id="bao-mat"></a>
 ## 7. Bảo Mật Và Dữ Liệu Cá Nhân
 

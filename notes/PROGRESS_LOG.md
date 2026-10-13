@@ -1,5 +1,13 @@
 # Progress Log
 
+## 2026-10-14: Tùy chỉnh giao diện chat và gửi tin tức thì, chỉ local
+
+- Thêm dialog Giao diện chat từ nút bảng màu: preset Theo hệ thống/Sáng/Tối/Linear/Tùy chỉnh, swatch tròn/mã hex cho màu nhấn/nền/chữ, reset và slider lề/khoảng cách tin/cỡ văn bản/avatar/tên. Phạm vi CSS chỉ workspace Meow, không đổi header/sidebar hoặc toàn cpanel. Bỏ cột nội dung 880px khiến chat cách rìa quá xa, mặc định lề 24px; mobile giới hạn lề để giữ vùng đọc.
+- Lưu tùy chỉnh theo ID tài khoản trong localStorage của trình duyệt hiện tại; không đưa dữ liệu chat/secret vào thiết lập, không đồng bộ thiết bị. Validate hex/preset và clamp số; storage hỏng/chặn không làm hỏng chat, cùng tài khoản/cùng origin cập nhật qua sự kiện storage. Màu OKLCH của theme hệ thống được trình duyệt chuyển đúng sang swatch sRGB.
+- Enter/bấm gửi xóa ô nhập và lên bubble tạm ngay, ghi Đang gửi và hiển thị chờ Meow; khóa gửi trùng tới khi đối chiếu lịch sử hoàn tất. Nếu lỗi trả lại bản nháp, không tự retry, không giữ tin thành công giả. Khi không tải được lịch sử thì báo trạng thái chưa xác nhận thay vì tuyên bố đã nhận. Không sửa backend gửi, persona hoặc memory.
+- Kiểm thử: Meow PHP 48/48; browser isolated `--demo --meow-ui-only` 1/1 toàn luồng, màu/kích thước/reload/reset, Enter/Shift+Enter, bản nháp khi lỗi, clipboard/XSS, CRUD, quyền/Console/profile bot. Đã xem screenshot dialog desktop/mobile và chat; sáng/tối 1440/768/390/320px không tràn ngang, kích thước avatar 64px/chữ 22px/tên 20px vẫn vừa. Bộ browser riêng `tests/meow-ai-appearance.cjs` đạt 3 nhóm: OKLCH, storage hỏng/giới hạn/cách ly tài khoản, storage bị chặn.
+- Sửa fixture chuẩn hóa hex và chờ trạng thái gửi hoàn tất khi đối chiếu lịch sử để tránh test thao tác quá sớm. PHP lint, JS syntax và diff-check qua. Database/thư mục fixture đã được dọn, không gọi model thật, không sửa database production hoặc source LittleCloud. README/tài liệu phòng riêng ghi rõ phần mới chỉ local; chưa commit/push/deploy đợt này.
+
 ## 2026-10-14: Đã commit/push và deploy phòng riêng, RBAC, bộ nhớ Meow-AI
 
 - Theo xác nhận người dùng, ghép toàn bộ phần hoàn tất ở ba session: Vynx `a6db8b9b`, Meow `f7dfc954` đã push. Hai commit fixture âm thanh `49d924a4`/`6b5f4470` bổ sung hồi quy nút sound và sửa khởi tạo test; lượt cuối đạt. Không đưa thumbnail đang bị xóa, preview hạ tầng chưa chốt hoặc ghi chú RAM ngoài phạm vi vào release.

@@ -1,5 +1,5 @@
 #meow-admin { min-width: 0; }
-.meow-page { --meow-border: var(--border, #e3e5e9); --meow-muted: var(--muted-foreground, #717580); --meow-accent: var(--primary, #e91651); background: var(--background, #fafafa) !important; color: var(--foreground, #24272d); }
+.meow-page { --meow-border: var(--border, #e3e5e9); --meow-muted: var(--muted-foreground, #717580); --meow-accent: var(--primary, #e91651); --meow-chat-background: var(--card, #fff); --meow-chat-foreground: var(--foreground, #24272d); background: var(--background, #fafafa) !important; color: var(--foreground, #24272d); }
 .meow-page-heading, .meow-page-brand, .meow-page-actions { display: flex; align-items: center; gap: 12px; }
 .meow-page-heading { justify-content: space-between; flex-wrap: wrap; margin: 20px 0 14px; }
 .meow-page-brand h1 { margin: 0; font-size: 22px; font-weight: 650; line-height: 1.3; letter-spacing: 0; }
@@ -29,6 +29,11 @@ html[data-theme=dark] .meow-connection[data-state=connected] { color: #6ed6ac; }
 .meow-settings-fields label { max-width: 200px; margin: 0; font-size: 13px; }
 .meow-settings-fields input[type=number] { margin-top: 6px; }
 .meow-workspace { position: relative; display: grid; grid-template-columns: 252px minmax(0, 1fr); height: min(780px, calc(100dvh - 220px)); min-height: 400px; border: 1px solid var(--meow-border, var(--border)); border-radius: 8px; overflow: hidden; background: var(--card, #fff); color: var(--foreground, #24272d); }
+.meow-workspace { --card: var(--meow-chat-background); --foreground: var(--meow-chat-foreground); --surface: color-mix(in srgb, var(--meow-chat-foreground) 4%, var(--meow-chat-background)); --surface-hover: color-mix(in srgb, var(--meow-chat-foreground) 9%, var(--meow-chat-background)); --meow-border: color-mix(in srgb, var(--meow-chat-foreground) 15%, var(--meow-chat-background)); --meow-muted: color-mix(in srgb, var(--meow-chat-foreground) 65%, var(--meow-chat-background)); }
+.meow-workspace .form-control { color: var(--meow-chat-foreground) !important; border-color: var(--meow-border) !important; }
+.meow-workspace .form-control::placeholder { color: var(--meow-muted); }
+.meow-workspace .btn-alt-secondary { color: var(--meow-chat-foreground) !important; }
+.meow-workspace .btn-primary { background: var(--meow-accent) !important; border-color: var(--meow-accent) !important; color: #fff; }
 .meow-conversations, .meow-chat { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .meow-conversations { border-right: 1px solid var(--meow-border); background: var(--surface, #f7f8fa); }
 .meow-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; min-height: 60px; flex-shrink: 0; border-bottom: 1px solid var(--meow-border); }
@@ -51,22 +56,23 @@ html[data-theme=dark] .meow-connection[data-state=connected] { color: #6ed6ac; }
 .meow-list small { display: block; color: var(--meow-muted); font-size: 11px; margin-top: 3px; }
 .meow-chat-heading { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .meow-toolbar .meow-history-toggle, .meow-history-scrim { display: none; }
-.meow-messages { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 22px max(20px, calc((100% - 880px) / 2)); scrollbar-width: thin; }
+.meow-messages { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 22px var(--meow-inset, 24px); scrollbar-width: thin; }
 .meow-day { display: flex; align-items: center; gap: 14px; margin: 2px 0 24px; font-size: 11px; color: var(--meow-muted); }
 .meow-day::before, .meow-day::after { content: ''; flex: 1; height: 1px; background: var(--meow-border); }
-.meow-message { display: flex; gap: 10px; align-items: flex-start; width: 100%; margin: 0 0 22px; }
-.meow-message-avatar { position: relative; display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; margin-top: 2px; border-radius: 8px; background: color-mix(in srgb, var(--meow-accent) 8%, var(--card, #fff)); color: var(--meow-accent); font-size: 17px; text-decoration: none; }
+.meow-message { display: flex; gap: 10px; align-items: flex-start; width: 100%; margin: 0 0 var(--meow-spacing, 22px); }
+.meow-message-avatar { position: relative; display: grid; place-items: center; flex: 0 0 var(--meow-avatar, 32px); width: var(--meow-avatar, 32px); height: var(--meow-avatar, 32px); margin-top: 2px; border-radius: 8px; background: color-mix(in srgb, var(--meow-accent) 8%, var(--card, #fff)); color: var(--meow-accent); font-size: 17px; text-decoration: none; }
 .meow-message-avatar > img { width: 100%; height: 100%; object-fit: contain; border-radius: 50%; }
 .meow-message-avatar.has-avatar-frame > img { border-radius: 0; }
 .meow-message-avatar .meow-avatar-frame { position: absolute; inset: 0; pointer-events: none; }
 .meow-message strong a { color: inherit; text-decoration: none; }
 .meow-message strong a:hover { color: var(--meow-accent); text-decoration: underline; }
-.meow-message-body { min-width: 0; max-width: min(100%, 760px); }
-.meow-message strong { display: block; font-size: 12px; font-weight: 600; margin: 3px 0 7px; }
-.meow-message p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; font-size: 14px; line-height: 1.75; }
+.meow-message-body { min-width: 0; max-width: calc(100% - var(--meow-avatar, 32px) - 10px); }
+.meow-message strong { display: block; font-size: var(--meow-name, 12px); font-weight: 600; margin: 3px 0 7px; color: var(--meow-chat-foreground); }
+.meow-workspace .meow-message strong a { color: inherit !important; overflow-wrap: anywhere; }
+.meow-message p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; font-size: var(--meow-text, 14px); line-height: 1.75; color: var(--meow-chat-foreground); }
 .meow-message[data-speaker=user] { justify-content: flex-end; }
 .meow-message[data-speaker=user] .meow-message-avatar { order: 1; }
-.meow-message[data-speaker=user] .meow-message-body { max-width: 82%; padding: 12px 16px 9px; border-radius: 8px; background: var(--surface, #f3f4f6); }
+.meow-message[data-speaker=user] .meow-message-body { max-width: min(82%, calc(100% - var(--meow-avatar, 32px) - 10px)); padding: 12px 16px 9px; border-radius: 8px; background: var(--surface, #f3f4f6); }
 .meow-message[data-speaker=user] strong { display: block; }
 .meow-history-tabs { display: flex; padding: 8px 10px 0; gap: 4px; }
 .meow-history-tabs button { flex: 1; border: 0; border-bottom: 2px solid transparent; padding: 8px 4px; background: transparent; color: var(--meow-muted); font-size: 12px; }
@@ -80,10 +86,10 @@ html[data-theme=dark] .meow-connection[data-state=connected] { color: #6ed6ac; }
 .meow-message small { display: block; margin-top: 5px; }
 .meow-message-copy { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; background: transparent; border: 0; border-radius: 4px; color: var(--meow-muted); font-size: 14px; }
 .meow-message-copy:hover { background: var(--surface-hover, #eceef2); color: var(--foreground, #24272d); }
-.meow-typing { display: flex; align-items: center; gap: 8px; padding: 0 0 16px 40px; color: var(--meow-muted); font-size: 12px; }
+.meow-typing { display: flex; align-items: center; gap: 8px; padding: 0 0 16px calc(var(--meow-avatar, 32px) + 10px); color: var(--meow-muted); font-size: 12px; }
 .meow-typing > i { animation: meow-spin 1.4s linear infinite; }
 @keyframes meow-spin { to { transform: rotate(360deg); } }
-.meow-composer-area { flex-shrink: 0; padding: 10px max(20px, calc((100% - 880px) / 2)) 12px; border-top: 1px solid var(--meow-border); background: var(--card, #fff); }
+.meow-composer-area { flex-shrink: 0; padding: 10px var(--meow-inset, 24px) 12px; border-top: 1px solid var(--meow-border); background: var(--card, #fff); }
 .meow-composer { display: flex; gap: 10px; padding: 9px; border: 1px solid var(--meow-border); border-radius: 8px; align-items: flex-end; background: var(--surface, #f7f8fa); }
 .meow-composer:focus-within { border-color: color-mix(in srgb, var(--meow-accent) 55%, var(--meow-border)); }
 .meow-page .meow-composer textarea.form-control { min-width: 0; flex: 1; min-height: 34px; max-height: 124px; padding: 7px 4px !important; resize: none; border: 0 !important; background: transparent !important; box-shadow: none !important; outline: none; font-size: 14px; line-height: 20px; }
@@ -97,6 +103,28 @@ html[data-theme=dark] .meow-connection[data-state=connected] { color: #6ed6ac; }
 .meow-chat-empty > i { font-size: 32px; color: var(--meow-accent); }
 .meow-chat-empty h3 { margin: 0; color: var(--foreground, #24272d); font-size: 18px; font-weight: 600; }
 .meow-chat-empty p { margin: 0; font-size: 13px; }
+.meow-appearance { width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); overflow: auto; margin: auto; padding: 18px; border: 1px solid var(--border, #ddd); border-radius: 8px; background: var(--card, #fff); color: var(--foreground, #24272d); }
+.meow-appearance::backdrop { background: #0006; }
+.meow-appearance-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.meow-appearance-heading h2 { font-size: 16px; margin: 0; }
+.meow-appearance-heading > div { display: flex; }
+.meow-appearance-heading button { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 4px; background: transparent; color: var(--muted-foreground); font-size: 18px; }
+.meow-appearance-heading button:hover { background: var(--surface-hover, #eceef2); }
+.meow-appearance-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border, #ddd); }
+.meow-appearance-row > label { margin: 0; font-size: 13px; font-weight: 500; }
+.meow-appearance-row .form-select { width: 155px; min-width: 0; font-size: 13px; }
+.meow-color-control { display: flex; align-items: center; gap: 8px; flex: 0 0 124px; }
+.meow-color-control input[type=color] { width: 28px; height: 28px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.meow-color-control input[type=color]::-webkit-color-swatch-wrapper { padding: 2px; }
+.meow-color-control input[type=color]::-webkit-color-swatch { border: 1px solid var(--border); border-radius: 50%; }
+.meow-color-control input[type=color]::-moz-color-swatch { border: 1px solid var(--border); border-radius: 50%; }
+.meow-color-control input[type=text] { width: 88px; padding: 5px; border: 1px solid var(--border); border-radius: 4px; background: transparent; color: inherit; font: 12px monospace; }
+.meow-color-control input[aria-invalid=true] { border-color: #dd3344; }
+.meow-appearance-advanced summary { padding: 16px 0 4px; font-size: 13px; cursor: pointer; }
+.meow-size-row > div { display: flex; align-items: center; gap: 10px; flex: 0 1 190px; min-width: 0; }
+.meow-size-row input { width: 100%; min-width: 50px; accent-color: var(--primary, #e91651); }
+.meow-size-row output { flex: 0 0 42px; font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+#meow-appearance-status { min-height: 18px; font-size: 12px; margin: 12px 0 0; color: var(--muted-foreground); }
 @media (max-width: 1023px) {
     .meow-workspace { grid-template-columns: 220px minmax(0, 1fr); }
 }
@@ -114,12 +142,12 @@ html[data-theme=dark] .meow-connection[data-state=connected] { color: #6ed6ac; }
     .meow-toolbar .meow-history-toggle { display: grid; }
     .meow-toolbar { min-height: 64px; padding: 10px; }
     .meow-toolbar .btn, .meow-composer .btn { width: 40px; height: 40px; }
-    .meow-messages { padding: 18px 12px; }
+    .meow-messages { padding: 18px min(var(--meow-inset, 24px), 24px); }
     .meow-message { gap: 8px; }
-    .meow-message-avatar { width: 26px; height: 26px; flex-basis: 26px; font-size: 15px; }
-    .meow-message[data-speaker=user] .meow-message-body { max-width: calc(100% - 34px); padding: 10px 12px 7px; }
-    .meow-message p { font-size: 13px; }
-    .meow-composer-area { padding: 10px; }
+    .meow-message-avatar { font-size: 15px; }
+    .meow-message[data-speaker=user] .meow-message-body { max-width: calc(100% - var(--meow-avatar, 32px) - 8px); padding: 10px 12px 7px; }
+    .meow-composer-area { padding: 10px min(var(--meow-inset, 24px), 24px); }
+    .meow-size-row > div { flex-basis: 140px; }
     .meow-composer textarea { font-size: 16px !important; }
     .meow-settings-fields label { max-width: 100%; }
 }

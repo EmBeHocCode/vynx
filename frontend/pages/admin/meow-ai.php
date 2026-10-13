@@ -1,6 +1,6 @@
 <?php
 $title = 'Meow-AI';
-$pageStyles = ['/assets/css/meow-ai-admin.css?v=6'];
+$pageStyles = ['/assets/css/meow-ai-admin.css?v=7'];
 require_once dirname(__DIR__, 3) . '/backend/bootstrap/init.php';
 require_once dirname(__DIR__, 3) . '/backend/services/meow_ai.php';
 $canManage = vynx_ai_can($data_user, 'system.write');
@@ -14,10 +14,11 @@ $escape = static function ($value) { return htmlspecialchars((string)$value, ENT
         <div class="meow-page-actions">
             <span id="meow-connection" class="meow-connection" role="status" data-state="unchecked">Chưa kiểm tra kết nối</span>
             <button id="meow-check" class="btn btn-alt-secondary meow-icon-button" type="button" title="Kiểm tra kết nối" aria-label="Kiểm tra kết nối"><i class="ri-refresh-line" aria-hidden="true"></i></button>
+            <button id="meow-appearance-open" class="btn btn-alt-secondary meow-icon-button" type="button" title="Giao diện chat" aria-label="Giao diện chat"><i class="ri-palette-line" aria-hidden="true"></i></button>
             <a class="btn btn-alt-secondary meow-finance-link" href="<?= $escape(vynx_url('/cpanel/meow-finance')) ?>"><i class="ri-bank-card-line" aria-hidden="true"></i><span>Tài chính</span></a>
         </div>
     </div>
-    <section id="meow-admin" data-endpoint="<?= $escape(vynx_url('/model/admin/meow-ai')) ?>" data-csrf="<?= $escape(generate_csrf_token()) ?>">
+    <section id="meow-admin" data-preference-owner="<?= (int)$data_user['id'] ?>" data-endpoint="<?= $escape(vynx_url('/model/admin/meow-ai')) ?>" data-csrf="<?= $escape(generate_csrf_token()) ?>">
         <div id="meow-notice" class="alert alert-info" role="status" hidden></div>
         <?php if ($canManage): ?>
         <details class="meow-settings"><summary><i class="ri-settings-3-line" aria-hidden="true"></i>Cài đặt<i class="ri-arrow-down-s-line meow-settings-chevron" aria-hidden="true"></i></summary><form id="meow-settings-form" class="meow-settings-fields">
@@ -52,7 +53,24 @@ $escape = static function ($value) { return htmlspecialchars((string)$value, ENT
                 </div>
             </section>
         </div>
+        <dialog id="meow-appearance" class="meow-appearance" aria-labelledby="meow-appearance-title">
+            <div class="meow-appearance-heading"><h2 id="meow-appearance-title">Giao diện chat</h2><div>
+                <button id="meow-appearance-reset" type="button" title="Khôi phục mặc định" aria-label="Khôi phục mặc định"><i class="ri-restart-line" aria-hidden="true"></i></button>
+                <button id="meow-appearance-close" type="button" title="Đóng" aria-label="Đóng"><i class="ri-close-line" aria-hidden="true"></i></button>
+            </div></div>
+            <div class="meow-appearance-row"><label for="meow-appearance-preset">Giao diện</label><select id="meow-appearance-preset" class="form-select"><option value="system">Theo hệ thống</option><option value="light">Sáng</option><option value="dark">Tối</option><option value="linear">Linear</option><option value="custom">Tùy chỉnh</option></select></div>
+            <?php foreach (['accent'=>'Màu nhấn','background'=>'Nền','foreground'=>'Màu chữ'] as $key=>$label): ?>
+            <div class="meow-appearance-row"><label for="meow-appearance-<?= $key ?>"><?= $label ?></label><div class="meow-color-control"><input id="meow-appearance-<?= $key ?>" type="color" aria-label="<?= $label ?>"><input id="meow-appearance-<?= $key ?>-hex" type="text" maxlength="7" pattern="#[0-9a-fA-F]{6}" aria-label="Mã màu <?= $label ?>" spellcheck="false" autocomplete="off"></div></div>
+            <?php endforeach; ?>
+            <details class="meow-appearance-advanced" open><summary>Kích thước và khoảng cách</summary>
+                <?php foreach (['inset'=>['Khoảng cách với rìa',8,120,24], 'text'=>['Văn bản',12,22,14], 'avatar'=>['Ảnh đại diện',24,64,32], 'name'=>['Tên tài khoản',11,20,12], 'spacing'=>['Khoảng cách tin nhắn',12,48,22]] as $key=>[$label,$min,$max,$value]): ?>
+                <div class="meow-appearance-row meow-size-row"><label for="meow-appearance-<?= $key ?>"><?= $label ?></label><div><input id="meow-appearance-<?= $key ?>" type="range" min="<?= $min ?>" max="<?= $max ?>" value="<?= $value ?>"><output for="meow-appearance-<?= $key ?>" id="meow-appearance-<?= $key ?>-value"><?= $value ?> px</output></div></div>
+                <?php endforeach; ?>
+            </details>
+            <p id="meow-appearance-status" role="status"></p>
+        </dialog>
     </section>
 </div></main>
-<script src="/assets/js/meow-ai-admin.js?v=5" defer></script>
+<script src="/assets/js/meow-ai-appearance.js?v=1" defer></script>
+<script src="/assets/js/meow-ai-admin.js?v=6" defer></script>
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/admin/footer.php'; ?>

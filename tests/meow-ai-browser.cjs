@@ -66,6 +66,52 @@ fs.mkdirSync(output, { recursive: true });
         assert.ok(await page.locator('#meow-list button').count()>20);
         assert.ok(await page.locator('#meow-search').evaluate(el=>parseFloat(getComputedStyle(el).paddingLeft)>=30));
         console.log('PASS: Tìm hội thoại, kết quả rỗng và khôi phục danh sách');
+        const headerColor = await page.locator('.meow-page').evaluate(node=>getComputedStyle(node).backgroundColor);
+        await page.getByRole('button',{name:'Giao diện chat',exact:true}).click();
+        await page.locator('#meow-appearance-preset').selectOption('linear');
+        await page.locator('#meow-appearance-accent-hex').fill('#25816F');
+        await page.locator('#meow-appearance-accent-hex').press('Tab');
+        assert.equal(await page.locator('#meow-appearance-preset').inputValue(),'custom');
+        await page.locator('#meow-appearance-foreground-hex').fill('invalid');
+        await page.locator('#meow-appearance-foreground-hex').press('Tab');
+        assert.equal(await page.locator('#meow-appearance-foreground-hex').getAttribute('aria-invalid'),'true');
+        assert.equal(await page.locator('.meow-workspace').evaluate(node=>node.style.getPropertyValue('--meow-chat-foreground')),'#E3E4E6');
+        await page.locator('#meow-appearance-foreground-hex').fill('#E3E4E6');
+        await page.locator('#meow-appearance-foreground-hex').press('Tab');
+        for (const [key,value] of [['inset',8],['text',22],['avatar',64],['name',20],['spacing',48]]) {
+            await page.locator('#meow-appearance-'+key).evaluate((node,value)=>{node.value=value;node.dispatchEvent(new Event('input',{bubbles:true}));},value);
+        }
+        await page.screenshot({path:path.join(output,'appearance-desktop.png')});
+        await page.getByRole('button',{name:'Đóng',exact:true}).click();
+        const visual=await page.locator('.meow-workspace').evaluate(node=>({
+            background:getComputedStyle(node).backgroundColor,
+            text:getComputedStyle(node.querySelector('.meow-message p')).fontSize,
+            name:getComputedStyle(node.querySelector('.meow-message strong')).fontSize,
+            avatar:node.querySelector('.meow-message-avatar').getBoundingClientRect().width,
+            inset:getComputedStyle(node.querySelector('.meow-messages')).paddingLeft
+        }));
+        assert.deepEqual(visual,{background:'rgb(15, 15, 17)',text:'22px',name:'20px',avatar:64,inset:'8px'});
+        assert.equal(await page.locator('.meow-page').evaluate(node=>getComputedStyle(node).backgroundColor),headerColor);
+        await page.reload();
+        await page.getByRole('button',{name:'Hội thoại kiểm thử giao diện',exact:true}).click();
+        await page.locator('#meow-messages article').nth(79).waitFor();
+        assert.equal(await page.locator('.meow-workspace').evaluate(node=>node.style.getPropertyValue('--meow-text')),'22px');
+        assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('vynx:meow-appearance:v1:8')).preset),'custom');
+        assert.equal(await page.evaluate(()=>localStorage.getItem('vynx:meow-appearance:v1:9')),null);
+        for(const width of [1440,768,390,320]) {
+            await page.setViewportSize({width,height:1000});
+            assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+            await page.getByRole('button',{name:'Giao diện chat',exact:true}).click();
+            assert.ok(await page.locator('#meow-appearance').evaluate(node=>{const box=node.getBoundingClientRect();return box.left>=0&&box.right<=innerWidth&&node.scrollWidth<=node.clientWidth;}));
+            await page.screenshot({path:path.join(output,`appearance-${width}.png`)});
+            await page.locator('#meow-appearance-close').click();
+        }
+        await page.setViewportSize({width:1440,height:1000});
+        await page.getByRole('button',{name:'Giao diện chat',exact:true}).click();
+        await page.getByRole('button',{name:'Khôi phục mặc định',exact:true}).click();
+        await page.locator('#meow-appearance-close').click();
+        assert.equal(await page.locator('#meow-messages').evaluate(node=>getComputedStyle(node).paddingLeft),'24px');
+        console.log('PASS: Appearance colors/sizes/inset, invalid hex, account storage, reload/reset and responsive dialog');
         for (const theme of ['light', 'dark']) {
             await page.evaluate(value => window.VynxTheme.apply(value, false), theme);
             for (const [name, width, height] of [['desktop',1440,1000], ['tablet',768,1024], ['mobile',390,844], ['narrow',320,740]]) {
@@ -124,10 +170,14 @@ fs.mkdirSync(output, { recursive: true });
         });
         await page.locator('#meow-message').press('Enter');
         await page.locator('.meow-typing').waitFor();
+        assert.equal(await page.locator('#meow-message').inputValue(),'','Clear composer before request completes');
+        assert.equal(await page.locator('.meow-message[data-delivery=pending]').count(),1);
+        assert.match(await page.locator('.meow-message[data-delivery=pending]').textContent(),/Đang gửi/);
         assert.equal(await page.locator('#meow-send').getAttribute('aria-busy'),'true');
         assert.equal(await page.locator('#meow-message').isDisabled(),true);
         await page.locator('.meow-message[data-speaker=assistant]').waitFor();
         await page.locator('.meow-typing').waitFor({state:'detached'});
+        await page.waitForFunction(()=>document.getElementById('meow-message').disabled===false);
         await page.unroute(dutyRoute);
         assert.equal(sendCount,1);
         assert.equal(await page.locator('.meow-message[data-speaker=user]').count(),1);
@@ -174,6 +224,7 @@ fs.mkdirSync(output, { recursive: true });
         await page.locator('#meow-message').fill('Bản nháp giữ lại khi gửi lỗi');
         await page.locator('#meow-message').press('Enter');
         await page.locator('#meow-notice').filter({hasText:'Bot tạm thời không khả dụng'}).waitFor();
+        await page.waitForFunction(()=>document.getElementById('meow-message').disabled===false);
         assert.equal(await page.locator('#meow-message').inputValue(),'Bản nháp giữ lại khi gửi lỗi');
         assert.equal(await page.locator('#meow-message').isDisabled(),false);
         assert.equal(await page.locator('.meow-typing').count(),0);
