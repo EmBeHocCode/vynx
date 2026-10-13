@@ -7,6 +7,7 @@ Ngày cập nhật: 13/10/2026, múi giờ Asia/Ho_Chi_Minh.
 - Dùng trang đăng nhập Vynx hiện có, tên tài khoản `meow-ai`.
 - Mật khẩu sinh ngẫu nhiên, lưu riêng ngoài webroot và Git; không có mật khẩu mặc định trong source.
 - Đăng nhập thành công đi thẳng `/cpanel/meow-ai`, kể cả khôi phục phiên bằng cookie ghi nhớ.
+- Production vẫn yêu cầu CAPTCHA theo cấu hình đăng nhập chung; không có ngoại lệ bỏ CAPTCHA cho bot.
 - Vai trò `ai_bot`, **không phải admin**. Bot chạy tự động bằng API key server-side, không dùng mật khẩu dashboard để gọi API.
 
 ## Quyền riêng
@@ -60,3 +61,5 @@ node --test tests/support-chat-client.cjs
 ```
 
 Browser test cần Playwright và Chromium/Edge, tùy chọn `VYNX_TEST_NODE`/`VYNX_TEST_PLAYWRIGHT`. Kiểm tra desktop/mobile, sáng/tối, giới hạn quyền, CSRF, sở hữu, đăng xuất, lưu lịch sử, danh tính trả lời và Check-in/Check-out.
+
+Xem [nhật ký triển khai và kết quả kiểm chứng](MEOW_AI_ACCOUNT_DEPLOY_LOG.md).
