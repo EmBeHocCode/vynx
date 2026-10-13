@@ -15,7 +15,10 @@ const source = path.resolve(__dirname, '..');
 const previous = execFileSync('rtk', ['proxy', 'git', 'show', 'HEAD:frontend/pages/landing/index.php'], { cwd: source, encoding: 'utf8' });
 const current = fs.readFileSync(path.join(source, 'frontend/pages/landing/index.php'), 'utf8');
 const hero = html => html.match(/<section class="landing-hero landing-section"[\s\S]*?<\/section>/)[0].replace(/\s+/g, ' ').trim();
-assert.equal(hero(current), hero(previous), 'Hero phải giữ nguyên nội dung và markup');
+const approvedHeroCopy = html => html
+  .replace('Hạ tầng cloud sẵn sàng cho dự án thật', 'Hạ tầng cloud sẵn sàng cho dự án của bạn')
+  .replace('Triển khai dịch vụ trong vài phút với cấu hình rõ ràng, hiệu năng ổn định và Console dễ quản lý — để bạn dành thời gian cho sản phẩm, không phải xử lý hạ tầng.', 'Hạ tầng mạnh mẽ, vận hành ổn định và sẵn sàng mở rộng. Từ website đến hệ thống doanh nghiệp, Vynx mang đến giải pháp Cloud linh hoạt cho mọi quy mô.');
+assert.equal(hero(current), approvedHeroCopy(hero(previous)), 'Chỉ thay hai đoạn chữ hero đã được duyệt, giữ nguyên markup');
 const oldCss = execFileSync('rtk', ['proxy', 'git', 'show', 'HEAD:frontend/public/assets/css/landing.css'], { cwd: source, encoding: 'utf8' });
 const newCss = fs.readFileSync(path.join(source, 'frontend/public/assets/css/landing.css'), 'utf8');
 const protectedRules = css => [...css.matchAll(/(?:^|\n)([^{}]+)\{([^{}]*)\}/g)]
@@ -54,10 +57,12 @@ assert.deepEqual(protectedRules(newCss), protectedRules(oldCss), 'Giữ nguyên 
     }
     for (const theme of ['dark', 'light']) {
       await page.evaluate(value => localStorage.setItem('vynx-theme', value), theme);
-      for (const width of [360, 390, 768, 1024, 1366, 1440, 1920]) {
+      for (const width of [320, 360, 390, 768, 1024, 1366, 1440, 1920]) {
         await page.setViewportSize({ width, height: width < 768 ? 844 : 960 });
         await page.goto(base, { waitUntil: 'networkidle' });
         await page.locator('.landing-hero').waitFor();
+        assert.equal((await page.locator('.landing-eyebrow').textContent()).trim(), 'Hạ tầng cloud sẵn sàng cho dự án của bạn');
+        assert.equal((await page.locator('.landing-hero-copy > p').textContent()).trim(), 'Hạ tầng mạnh mẽ, vận hành ổn định và sẵn sàng mở rộng. Từ website đến hệ thống doanh nghiệp, Vynx mang đến giải pháp Cloud linh hoạt cho mọi quy mô.');
         await page.evaluate(async () => {
           await document.fonts.ready;
           for (const image of document.images) {
@@ -72,7 +77,7 @@ assert.deepEqual(protectedRules(newCss), protectedRules(oldCss), 'Giữ nguyên 
           background: getComputedStyle(document.documentElement).getPropertyValue('--landing-background').trim(),
           primary: getComputedStyle(document.documentElement).getPropertyValue('--landing-primary').trim(),
           brokenAnchors: [...document.querySelectorAll('a[href^="#"]')].filter(a => !document.getElementById(a.hash.slice(1))).map(a => a.hash),
-          colliding: [...document.querySelectorAll('.v2-card, .v2-plan, .v2-hero-copy')].filter(el => el.scrollWidth > el.clientWidth + 2).map(el => el.className)
+          colliding: [...document.querySelectorAll('.v2-card, .v2-plan, .v2-hero-copy, .landing-eyebrow, .landing-hero-copy > p')].filter(el => el.scrollWidth > el.clientWidth + 2).map(el => el.className)
         }));
         assert.equal(state.overflow, false, `${theme} ${width}: tràn ngang`);
         assert.deepEqual(state.images, [], `${theme} ${width}: ảnh lỗi`);

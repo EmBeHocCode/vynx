@@ -1,5 +1,48 @@
 # Progress Log
 
+## 2026-10-14: Chuẩn bị commit/deploy sidebar, Landing và thống kê tiền nạp
+
+- Commit theo phạm vi hoàn tất: 6 file runtime (sidebar/CSS dùng chung, hai đoạn chữ Landing, header/home admin và thống kê nạp), 3 file kiểm thử và progress log. Không stage thumbnail đã bị xóa, preview hạ tầng, config/env hoặc dữ liệu riêng.
+- Kiểm thử gần nhất: Admin HTTP/browser 16/16, Landing unit 31/31 và browser Landing 21 nhóm; tiền nạp ngân hàng + thẻ thành công, loại chờ/lỗi, không giảm khi khách chi tiêu, định dạng đúng một lần. Số liệu cập nhật khi tải trang, không hardcode hoặc tự polling.
+- Sidebar/Landing đã lên VPS ở release snapshot trước. Release này đối chiếu 6 file runtime theo commit, chỉ thay các file còn khác trên server. Sao lưu source/DB ngoài webroot, audit checksum/lint và so sánh toàn bộ dữ liệu trước/sau; không migration/import/reset. Chưa coi bước chuẩn bị là đã deploy; kết quả và hash sẽ ghi sau khi xác minh.
+
+## 2026-10-14: Thống kê tổng tiền khách đã nạp theo dữ liệu thật
+
+- Theo xác nhận của người dùng, chỉ số là tổng tiền khách đã nạp, không phải số dư còn lại hoặc doanh thu bán sản phẩm. Đổi nhãn Dashboard thành “Tổng tiền khách nạp” và “Tiền nạp hôm nay”; header thành “Nạp hôm nay”. Bỏ nhãn “Đang cập nhật” vì hiện số liệu được truy vấn khi tải trang, chưa polling tự động.
+- Giữ hợp đồng trả chuỗi tiền của các hàm thống kê, định dạng đúng một lần. Tổng lấy `invoices.amount` cộng `cards.price` có status `completed`; thẻ chờ/lỗi không tính. `price` là số tiền thực nhận sau phí, không cộng mệnh giá thẻ. Ngân hàng tính số tiền đã ghi nhận trong hóa đơn theo chính sách nạp hiện có (bao gồm khuyến mãi nếu có), không suy diễn thành tiền doanh số bán hàng.
+- Thống kê ngày/tháng của thẻ dùng `update_date` lúc xác nhận thành công, ngân hàng dùng `create_time`. Không dùng `users.money`, không trừ chi tiêu, không cộng hóa đơn mua hàng/hoàn tiền hoặc điều chỉnh số dư thủ công thành tiền nạp; không thay callback thanh toán, schema hoặc database thật.
+- Fixture bổ sung ngân hàng + thẻ thành công, loại thẻ pending/error, ngày gửi khác ngày xác nhận và chi tiêu không làm giảm tổng nạp. Tạo ngày fixture theo đồng hồ database và đặt phiên test UTC+7 như bootstrap của web; không dùng PHP CLI Europe/Berlin hoặc múi giờ SYSTEM mặc định để suy ra ngày nạp. PHP lint và Node syntax đạt. Chỉ sửa local, chưa commit/deploy.
+- Hoàn tất HTTP/browser fixture 16/16: tổng nạp 590.000đ và hôm nay 550.000đ theo dữ liệu giả (530.000 ngân hàng, 20.000 thẻ hôm nay, 40.000 thẻ ngày trước), số tiền và nhãn mới không tràn trên sáng/tối 1440/768/390/320px. Đã xem ảnh desktop; không hardcode số tiền vào runtime. Database fixture đã dọn riêng, production không thay đổi.
+
+## 2026-10-14: Sửa hiển thị doanh thu bị giảm nghìn lần
+
+- Nguyên nhân: `revenueTotal()` và `revenueDayTotal()` đã trả chuỗi tiền được định dạng; view lại gọi `format_cash()` khiến `530.000` bị đọc thành số 530. Bỏ lần định dạng thừa tại tổng doanh thu, doanh thu hôm nay trên Dashboard và chỉ số hôm nay trong header admin dùng chung.
+- Hiển thị đầy đủ `530.000đ` (530 nghìn đồng), không đổi công thức SUM, đơn vị lưu database, số dư hoặc giao dịch. Không sửa hàm `format_cash()` dùng chung hay hợp đồng trả về của các hàm thống kê.
+- Bổ sung HTTP fixture kiểm tra cả ba vị trí với 0, 530.000, 530.999 và 123.456.789 đồng; browser kiểm tra hai chỉ số 530.000đ và không tràn chữ trên sáng/tối desktop/mobile. Chỉ dùng hóa đơn giả trong database fixture tạm, không tạo giao dịch trên production.
+- PHP lint ba file, Node syntax và diff whitespace đạt; HTTP/browser fixture 13/13 đạt. Đã xem ảnh Dashboard desktop và 320px: doanh thu 530.000đ đúng, không tràn chữ; header hiển thị đúng cùng đơn vị. Database fixture đã dọn riêng. Chưa commit/deploy bản sửa tiền này.
+
+## 2026-10-14: Đã deploy sidebar gọn và chữ Landing mới
+
+- Deploy theo yêu cầu người dùng qua Azure Run Command trên `digital-shop-server`: đúng 3 file `frontend/layouts/admin/sidebar.php`, `frontend/pages/landing/index.php`, `frontend/public/assets/css/admin-console.css`. Release snapshot local `347c1ef4fa7245b1b85034c4c5a4b29c`, nền Git `c649b56e479eda46d3b24904fd32909eced3ef6f`; chưa tạo commit/push mới. Không deploy preview hạ tầng, tests, notes hoặc các thumbnail bị xóa từ trước.
+- Audit baseline không xung đột; PHP lint production đạt. Backup source/database ngoài webroot tại `C:/Sites/VynxCloud-secrets/sidebar-release-347c1ef4fa7245b1b85034c4c5a4b29c/`, ACL SYSTEM/Administrators. Dump 142.023 byte, SHA-256 `0302476e2a321e6223a6a976961f63e8934f8d3454febbb3428841be5b0809ee`.
+- Sau cài: checksum 3/3 khớp, mismatch rỗng, maintenance=false. Toàn bộ 51 bảng giữ nguyên số dòng và bản băm dữ liệu; config/startup/env không đổi; 0 migration/import/restore. Task order/expire được khôi phục Enabled=true; task remove vốn Disabled vẫn Disabled.
+- Browser HTTPS thật kiểm tra sáng/tối ở 1440/390/320px: hai đoạn chữ Landing mới chính xác, không tràn ngang, không lỗi JavaScript; CSS admin tải qua HTTPS khớp file local. Home/login/register HTTP 200, guest API ca trực vẫn 401. Đã xem ảnh Landing desktop sáng/mobile tối. Sidebar có kiểm thử fixture 9/9 từ bước trước; không đăng nhập admin/bot trên production hoặc tạo giao dịch thật.
+- Helper, manifest, ảnh và báo cáo live local tại `C:/Users/PC/.codex/private/vynx-sidebar-release-20261014/`; source đã lên production nhưng các thay đổi source/tests/note vẫn chưa commit trong worktree.
+
+## 2026-10-14: Tinh chỉnh thẩm mỹ header sidebar Admin
+
+- Theo phản hồi ảnh người dùng, bỏ nhãn Admin nằm dưới logo. Logo, nhãn và nút trở về một hàng căn giữa; logo 96x32px, nhãn nhỏ có vạch ngăn mảnh, nút giữ 32x32px. Giữ nguyên chiều rộng sidebar và hành vi mobile.
+- Bổ sung hồi quy kiểm tra nhãn Admin căn giữa theo logo, ngoài kiểm tra không chồng/cắt chữ và thao tác âm thanh/đóng sidebar. Không thay Landing, nghiệp vụ hoặc database thật; chưa commit/deploy.
+- Xác minh: Admin HTTP/browser fixture 9/9 đạt; sáng/tối tại 1440/768/390/320px không chồng/cắt chữ, nhãn căn đúng giữa logo, nút âm thanh/đóng hoạt động. Đã xem ảnh desktop tối và mobile 320px sáng; Node syntax và diff whitespace đạt. Fixture đã dọn database tạm riêng.
+
+## 2026-10-14: Sửa header sidebar Admin và nội dung Landing
+
+- Header sidebar dùng chung: đặt nhãn Admin dưới logo; cố định nhóm nút âm thanh/giao diện/đóng sidebar 32px, không co nút hoặc chồng lên logo. Giữ chiều rộng sidebar và các chức năng hiện có.
+- Landing: đổi câu mở đầu thành “Hạ tầng cloud sẵn sàng cho dự án của bạn” và đoạn giới thiệu thành “Hạ tầng mạnh mẽ, vận hành ổn định và sẵn sàng mở rộng. Từ website đến hệ thống doanh nghiệp, Vynx mang đến giải pháp Cloud linh hoạt cho mọi quy mô.” Không đổi H1, ảnh hoặc thiết kế hero.
+- Bổ sung kiểm tra browser cho vị trí logo/nhãn/nút, phần chữ bị cắt, nút âm thanh và đóng sidebar mobile. Cập nhật kiểm thử bảo vệ hero chỉ cho phép đúng hai thay đổi nội dung được duyệt; thêm viewport 320px và kiểm tra nội dung mới.
+- Đã đạt: PHP lint hai file, Node syntax hai bài test, Landing 31/31 và browser Landing 21 nhóm (sáng/tối, 320–1920px); Admin HTTP/browser fixture 9/9, kiểm tra sidebar sáng/tối tại 1440/768/390/320px không che logo/nhãn/nút, âm thanh và đóng sidebar hoạt động. Đã xem ảnh hero 320/1440px và sidebar desktop/mobile. Sửa bài test dùng đúng trạng thái mobile `sidebar-o-xs` thay vì `sidebar-o`; dữ liệu fixture tạm đã dọn riêng, không dùng tài khoản thật.
+- Chỉ sửa local; chưa commit/deploy, không chỉnh database hoặc các file preview/thumbnail có thay đổi từ trước.
+
 ## 2026-10-14: Đã commit/push và deploy ca trực Dashboard, README có lịch sử tháng 10
 
 - Commit/push `530c867c1074df525e8ec5b270fa42583f0f6c22` lúc 01:12:38 UTC+07:00: 33 file gồm source ca trực/UI/quyền bot, kiểm thử và README viết lại. GitHub main đã đối chiếu hash. Bảng tháng 10 ghi cả ngày làm trong log và ngày commit gộp; sau deploy bổ sung commit runtime này và kết quả release, không tự bịa hash của commit tài liệu đang viết.

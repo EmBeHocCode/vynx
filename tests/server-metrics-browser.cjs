@@ -18,6 +18,10 @@ fs.mkdirSync(output, { recursive: true });
         await page.locator('#btnLoginPage').click();
         await page.waitForURL('**/vps?package=900001');
         await page.goto(base + '/cpanel/home');
+        const totalRevenue = page.locator('.vynx-admin-metric').filter({has:page.getByText('Tổng tiền khách nạp', {exact:true})}).locator('strong');
+        const todayRevenue = page.locator('.vynx-admin-metric').filter({has:page.getByText('Tiền nạp hôm nay', {exact:true})}).locator('strong');
+        assert.equal(await totalRevenue.textContent(), '590.000đ');
+        assert.equal(await todayRevenue.textContent(), '550.000đ');
         const panel = page.locator('#server-metrics');
         await panel.locator('[data-status]').filter({ hasText: /Đã cập nhật|Một số chỉ số/ }).waitFor();
         assert.notEqual(await panel.locator('[data-metric="memory"]').textContent(), '—');
@@ -25,9 +29,48 @@ fs.mkdirSync(output, { recursive: true });
             await page.evaluate(value => window.VynxTheme.apply(value, false), theme);
             for (const [name, width, height] of [['desktop', 1440, 1000], ['tablet', 768, 1024], ['mobile', 390, 844], ['narrow', 320, 740]]) {
                 await page.setViewportSize({ width, height });
+                await page.evaluate(() => window.Dashmix.layout('sidebar_open'));
+                await page.locator('#sidebar .vynx-admin-sidebar-header').scrollIntoViewIfNeeded();
+                await page.waitForTimeout(350);
+                const headerIssues = await page.locator('.vynx-admin-sidebar-header').evaluate(header => {
+                    const bounds = header.getBoundingClientRect();
+                    const visible = node => node.getClientRects().length > 0 && getComputedStyle(node).visibility !== 'hidden';
+                    const items = [...header.querySelectorAll('.vynx-admin-logo-box, .vynx-admin-role, button')].filter(visible);
+                    const issues = [];
+                    const logo = header.querySelector('.vynx-admin-logo-box').getBoundingClientRect();
+                    const role = header.querySelector('.vynx-admin-role');
+                    if (visible(role)) {
+                        const label = role.getBoundingClientRect();
+                        if (Math.abs(label.top + label.height / 2 - logo.top - logo.height / 2) > 1) issues.push('Admin label must align with logo');
+                    }
+                    for (const [index, item] of items.entries()) {
+                        const box = item.getBoundingClientRect();
+                        if (box.left < bounds.left || box.right > bounds.right || box.top < bounds.top || box.bottom > bounds.bottom) issues.push('Outside header: ' + item.className);
+                        if (item.scrollWidth > item.clientWidth + 1) issues.push('Clipped content: ' + item.className);
+                        for (const other of items.slice(index + 1)) {
+                            const next = other.getBoundingClientRect();
+                            if (box.left < next.right && box.right > next.left && box.top < next.bottom && box.bottom > next.top) issues.push('Overlapping header controls');
+                        }
+                    }
+                    return issues;
+                });
+                assert.deepEqual(headerIssues, [], `${theme} ${name}: logo, Admin label and controls fit`);
+                const sound = page.locator('#sidebar [data-vynx-sound-toggle]');
+                assert.equal(await sound.count(), 1);
+                const pressed = await sound.getAttribute('aria-pressed');
+                await sound.click();
+                assert.notEqual(await sound.getAttribute('aria-pressed'), pressed);
+                await sound.click();
+                await page.screenshot({ path: path.join(output, `sidebar-${theme}-${name}.png`) });
+                if (width < 992) {
+                    await page.locator('#sidebar [data-action="sidebar_close"]').click();
+                    await page.waitForFunction(() => !document.querySelector('#page-container').classList.contains('sidebar-o-xs'));
+                }
                 await panel.scrollIntoViewIfNeeded();
                 await page.screenshot({ path: path.join(output, `${theme}-${name}.png`) });
                 assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+                const moneyOverflow = await totalRevenue.evaluate(node => node.scrollWidth > node.clientWidth + 1);
+                assert.equal(moneyOverflow, false, 'Full currency amount fits the metric');
                 const overflows = await panel.evaluate(node => [...node.querySelectorAll('strong, span, label, button')].filter(child => child.scrollWidth > child.clientWidth + 1 && getComputedStyle(child).display !== 'inline').map(child => child.textContent));
                 assert.deepEqual(overflows, []);
                 console.log(`PASS: ${theme} ${name} không tràn chữ/ngang`);

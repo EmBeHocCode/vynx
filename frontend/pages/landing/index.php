@@ -54,9 +54,9 @@ $landingHomeNotice = vynx_home_notice((string)$db->site('notice_home'));
 <section class="landing-hero landing-section" aria-labelledby="landing-hero-title">
     <div class="landing-container landing-hero-grid">
         <div class="landing-hero-copy">
-            <span class="landing-eyebrow"><i class="ri-flashlight-line" aria-hidden="true"></i> Hạ tầng cloud sẵn sàng cho dự án thật</span>
+            <span class="landing-eyebrow"><i class="ri-flashlight-line" aria-hidden="true"></i> Hạ tầng cloud sẵn sàng cho dự án của bạn</span>
             <h1 id="landing-hero-title">Cloud VPS mạnh mẽ.<br><span>Vận hành thật nhẹ.</span></h1>
-            <p>Triển khai dịch vụ trong vài phút với cấu hình rõ ràng, hiệu năng ổn định và Console dễ quản lý — để bạn dành thời gian cho sản phẩm, không phải xử lý hạ tầng.</p>
+            <p>Hạ tầng mạnh mẽ, vận hành ổn định và sẵn sàng mở rộng. Từ website đến hệ thống doanh nghiệp, Vynx mang đến giải pháp Cloud linh hoạt cho mọi quy mô.</p>
 
             <div class="landing-hero-actions">
                 <a class="landing-button landing-button-primary landing-button-lg" href="<?= htmlspecialchars($landingUrl($landingProductPath), ENT_QUOTES, 'UTF-8') ?>">

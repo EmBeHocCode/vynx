@@ -651,8 +651,8 @@ vynx_admin_feedback_begin();
                     </div>
                     <div class="d-flex align-items-center bg-body-light rounded-pill px-3 py-1 border shadow-sm" style="min-width: 220px;">
                         <i class="fa fa-wallet text-success me-2"></i>
-                        <span class="fs-sm fw-semibold text-muted me-2">DT Hôm nay:</span>
-                        <span class="fs-sm fw-bold text-success ms-auto"><?= format_cash(revenueDayTotal()) ?>đ</span>
+                        <span class="fs-sm fw-semibold text-muted me-2">Nạp hôm nay:</span>
+                        <span class="fs-sm fw-bold text-success ms-auto"><?= revenueDayTotal() ?>đ</span>
                     </div>
                 </div>
 

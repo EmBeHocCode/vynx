@@ -1,4 +1,5 @@
 <?php
+$admin->query("SET time_zone = '+07:00'");
 $guest = curl_init(); $clients[] = $guest;
 curl_setopt_array($guest, [CURLOPT_COOKIEFILE => '', CURLOPT_USERAGENT => 'Vynx-Server-Metrics-Test/1.0']);
 $body = fixture_request($guest, $url . '/model/admin/server-metrics');
@@ -21,6 +22,47 @@ fixture_check('Admin đọc được chỉ số thật bằng GET', curl_getinfo
 fixture_check('API không lộ hostname/IP/đường dẫn/command', is_array($sample) && !array_intersect(['hostname', 'ip', 'command', 'path', 'error'], array_keys($sample)) && !str_contains($body, $root));
 $repeat = json_decode(fixture_request($clients[8], $url . '/model/admin/server-metrics'), true);
 fixture_check('Nhiều request dùng chung cache, không đo lại ngay', ($sample['sampled_at'] ?? 0) === ($repeat['sampled_at'] ?? -1));
+$revenueFixture = $admin->prepare('INSERT INTO invoices (user_id, trans_id, amount, create_time) VALUES (8, ?, ?, ?)');
+$revenueTransaction = 'test-dashboard-revenue-' . bin2hex(random_bytes(8));
+$revenueAmount = 0; $revenueTime = time();
+$revenueFixture->bind_param('sii', $revenueTransaction, $revenueAmount, $revenueTime);
+$revenueFixture->execute();
+$revenueId = $admin->insert_id;
+$updateRevenue = $admin->prepare('UPDATE invoices SET amount = ? WHERE id = ? AND trans_id = ?');
+$updateRevenue->bind_param('iis', $revenueAmount, $revenueId, $revenueTransaction);
+foreach ([0 => '0', 530000 => '530.000', 530999 => '530.999', 123456789 => '123.456.789'] as $revenueAmount => $expectedRevenue) {
+    $updateRevenue->execute();
+    $html = fixture_request($clients[8], $url . '/cpanel/home');
+    $expectedMoney = preg_quote($expectedRevenue . 'đ', '~');
+    fixture_check('Tiền nạp ' . $revenueAmount . ' đồng hiển thị đúng tại cả ba vị trí',
+        preg_match('~Tổng tiền khách nạp</span>\s*<strong>' . $expectedMoney . '</strong>~u', $html) === 1
+        && preg_match('~Tiền nạp hôm nay</span>\s*<strong>' . $expectedMoney . '</strong>~u', $html) === 1
+        && preg_match('~Nạp hôm nay:</span>\s*<span[^>]*>' . $expectedMoney . '</span>~u', $html) === 1);
+}
+$revenueAmount = 530000;
+$updateRevenue->execute();
+$cardFixture = $admin->prepare('INSERT INTO cards (user_id, trans_id, amount, price, status, create_date, update_date) VALUES (8, ?, 100000, ?, ?, ?, ?)');
+$cardFixture->bind_param('sisss', $cardTransaction, $cardPrice, $cardStatus, $cardCreated, $cardUpdated);
+$cardCreated = fixture_row($admin, 'SELECT DATE_SUB(NOW(), INTERVAL 2 DAY) AS stamp')['stamp'];
+foreach ([['completed', 20000, 0], ['completed', 40000, 86400], ['pending', 100000, 0], ['error', 100000, 0]] as $cardIndex => [$cardStatus, $cardPrice, $cardAge]) {
+    $cardTransaction = $revenueTransaction . '-card-' . $cardIndex;
+    $cardUpdated = fixture_row($admin, $cardAge === 0 ? 'SELECT NOW() AS stamp' : 'SELECT DATE_SUB(NOW(), INTERVAL 1 DAY) AS stamp')['stamp'];
+    $cardFixture->execute();
+}
+$html = fixture_request($clients[8], $url . '/cpanel/home');
+fixture_check('Cộng ngân hàng và thẻ thành công theo tiền thực nhận, bỏ qua thẻ chờ/lỗi',
+    preg_match('~Tổng tiền khách nạp</span>\s*<strong>590\.000đ</strong>~u', $html) === 1);
+fixture_check('Tiền nạp hôm nay tính thời điểm thẻ được xác nhận, không phải lúc gửi thẻ',
+    preg_match('~Tiền nạp hôm nay</span>\s*<strong>550\.000đ</strong>~u', $html) === 1
+    && preg_match('~Nạp hôm nay:</span>\s*<span[^>]*>550\.000đ</span>~u', $html) === 1);
+$walletBefore = (int)fixture_row($admin, 'SELECT money FROM users WHERE id=8')['money'];
+$admin->query('UPDATE users SET money = money - 10000 WHERE id=8');
+$html = fixture_request($clients[8], $url . '/cpanel/home');
+fixture_check('Khách chi tiêu không làm giảm tổng tiền đã nạp',
+    preg_match('~Tổng tiền khách nạp</span>\s*<strong>590\.000đ</strong>~u', $html) === 1);
+$restoreWallet = $admin->prepare('UPDATE users SET money = ? WHERE id=8');
+$restoreWallet->bind_param('i', $walletBefore);
+$restoreWallet->execute();
 $html = fixture_request($clients[8], $url . '/cpanel/home');
 if (preg_match('~<(?:b|strong)>(?:Warning|Fatal error)</(?:b|strong)>.*?(?:<br\s*/?>|$)~s', $html, $warning)) throw new RuntimeException('Dashboard fixture: ' . strip_tags($warning[0]));
 fixture_check('Dashboard vẫn render đúng khi DOCUMENT_ROOT là thư mục cha như Apache subfolder', str_contains($html, 'id="server-metrics"') && str_contains($html, 'data-endpoint="/model/admin/server-metrics"') && !str_contains($html, 'Fatal error'));

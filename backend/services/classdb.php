@@ -48,17 +48,23 @@ function usersDayTotal()
 function revenueTotal()
 {
     global $db;
-    return format_cash($db->get_row("SELECT SUM(amount) AS total_amount FROM invoices")['total_amount'] ?? 0);
+    return format_cash($db->get_row("SELECT
+        COALESCE((SELECT SUM(amount) FROM invoices), 0)
+        + COALESCE((SELECT SUM(price) FROM cards WHERE status = 'completed'), 0) AS total_amount")['total_amount'] ?? 0);
 }
 function revenueMonthTotal()
 {
     global $db;
-    return format_cash($db->get_row("SELECT SUM(amount) as total FROM invoices WHERE YEAR(FROM_UNIXTIME(create_time)) = " . date('Y') . " AND MONTH(FROM_UNIXTIME(create_time)) = " . date('m') . "")['total'] ?? 0);
+    return format_cash($db->get_row("SELECT
+        COALESCE((SELECT SUM(amount) FROM invoices WHERE YEAR(FROM_UNIXTIME(create_time)) = " . date('Y') . " AND MONTH(FROM_UNIXTIME(create_time)) = " . date('m') . "), 0)
+        + COALESCE((SELECT SUM(price) FROM cards WHERE status = 'completed' AND YEAR(update_date) = " . date('Y') . " AND MONTH(update_date) = " . date('m') . "), 0) AS total")['total'] ?? 0);
 }
 function revenueDayTotal()
 {
     global $db;
-    return format_cash($db->get_row("SELECT SUM(amount) AS total_amount FROM invoices WHERE DATE(FROM_UNIXTIME(create_time)) = CURDATE();")['total_amount'] ?? 0);
+    return format_cash($db->get_row("SELECT
+        COALESCE((SELECT SUM(amount) FROM invoices WHERE DATE(FROM_UNIXTIME(create_time)) = CURDATE()), 0)
+        + COALESCE((SELECT SUM(price) FROM cards WHERE status = 'completed' AND DATE(update_date) = CURDATE()), 0) AS total_amount")['total_amount'] ?? 0);
 }
 function checkCoupon($coupon, $user_id, $total_money)
 {

@@ -16,14 +16,16 @@ body { overflow-x: hidden; }
 
 #sidebar .vynx-admin-sidebar-header {
     height: var(--admin-header-height) !important;
-    padding: 0 14px !important;
+    padding: 0 10px !important;
+    gap: 8px;
     border-bottom: 1px solid var(--sidebar-border) !important;
 }
 
 .vynx-admin-brand {
     display: inline-flex;
     align-items: center;
-    gap: 9px;
+    gap: 8px;
+    flex: 0 0 auto;
     min-width: 0;
     color: var(--sidebar-foreground) !important;
 }
@@ -32,8 +34,8 @@ body { overflow-x: hidden; }
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 112px;
-    height: 36px;
+    width: 96px;
+    height: 32px;
     padding: 3px 6px;
     overflow: hidden;
     flex: 0 0 auto;
@@ -50,14 +52,26 @@ body { overflow-x: hidden; }
 }
 
 .vynx-admin-role {
-    padding-left: 9px;
+    padding-left: 8px;
     border-left: 1px solid var(--sidebar-border);
     color: var(--muted-foreground);
-    font-size: 0.72rem;
+    font-size: 0.625rem;
     font-weight: 700;
-    line-height: 1;
-    letter-spacing: 0.08em;
+    line-height: 16px;
+    letter-spacing: 0;
     text-transform: uppercase;
+}
+
+.vynx-admin-sidebar-actions { flex: 0 0 auto; }
+
+#sidebar .vynx-admin-sidebar-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    padding: 0;
 }
 
 #sidebar .js-sidebar-scroll { height: calc(100vh - var(--admin-header-height)); }

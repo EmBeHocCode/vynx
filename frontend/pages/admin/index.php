@@ -59,8 +59,8 @@ $recent_deposits = $db->get_list("SELECT * FROM `invoices` ORDER BY `id` DESC LI
             <article class="vynx-admin-metric">
                 <span class="vynx-admin-metric-icon is-positive"><i class="ri-wallet-3-line" aria-hidden="true"></i></span>
                 <span class="vynx-admin-metric-content">
-                    <span class="vynx-admin-metric-label">Tổng doanh thu</span>
-                    <strong><?= format_cash(revenueTotal()) ?>đ</strong>
+                    <span class="vynx-admin-metric-label">Tổng tiền khách nạp</span>
+                    <strong><?= revenueTotal() ?>đ</strong>
                     <span class="vynx-admin-metric-note">Toàn thời gian</span>
                 </span>
             </article>
@@ -78,9 +78,9 @@ $recent_deposits = $db->get_list("SELECT * FROM `invoices` ORDER BY `id` DESC LI
             <article class="vynx-admin-metric">
                 <span class="vynx-admin-metric-icon is-positive"><i class="ri-line-chart-line" aria-hidden="true"></i></span>
                 <span class="vynx-admin-metric-content">
-                    <span class="vynx-admin-metric-label">Doanh thu hôm nay</span>
-                    <strong><?= format_cash(revenueDayTotal()) ?>đ</strong>
-                    <span class="vynx-admin-metric-note is-live"><span aria-hidden="true"></span> Đang cập nhật</span>
+                    <span class="vynx-admin-metric-label">Tiền nạp hôm nay</span>
+                    <strong><?= revenueDayTotal() ?>đ</strong>
+                    <span class="vynx-admin-metric-note">Trong ngày</span>
                 </span>
             </article>
         </section>

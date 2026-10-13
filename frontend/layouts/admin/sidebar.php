@@ -7,7 +7,7 @@
                 </span>
                 <span class="vynx-admin-role smini-hidden">Admin</span>
             </a>
-            <div class="d-flex align-items-center gap-1">
+            <div class="d-flex align-items-center gap-1 vynx-admin-sidebar-actions">
                 <button type="button" class="btn btn-sm btn-alt-secondary vynx-theme-toggle" data-theme-toggle style="width: 32px; height: 32px; padding: 0;" aria-label="Chuyển giao diện">
                     <i class="ri-sun-line theme-icon-light" aria-hidden="true"></i>
                     <i class="ri-moon-line theme-icon-dark" aria-hidden="true"></i>
