@@ -1,0 +1,291 @@
+.vynx-policy-locked {
+    overflow: hidden !important;
+}
+
+.vynx-console-policy-gate {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    font-family: var(--font-sans, "Public Sans", sans-serif);
+}
+
+.vynx-console-policy-gate[hidden] {
+    display: none !important;
+}
+
+.vynx-console-policy-backdrop {
+    position: absolute;
+    inset: 0;
+    border: 0;
+    background: rgba(8, 8, 11, .78);
+    backdrop-filter: blur(7px);
+}
+
+.vynx-console-policy-dialog {
+    position: relative;
+    width: min(100%, 570px);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--border, #e5e5e5);
+    border-radius: 14px;
+    background: var(--card, #fff);
+    color: var(--card-foreground, #171717);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .28);
+}
+
+.vynx-console-policy-header,
+.vynx-console-policy-body,
+.vynx-console-policy-footer {
+    padding: 20px 22px;
+}
+
+.vynx-console-policy-header {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+    border-bottom: 1px solid var(--border, #e5e5e5);
+}
+
+.vynx-console-policy-icon {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--border));
+    border-radius: 11px;
+    background: var(--accent, #fff1f2);
+    color: var(--primary, #e11d48);
+    font-size: 22px;
+}
+
+.vynx-console-policy-kicker {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--primary, #e11d48);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+}
+
+.vynx-console-policy-title {
+    margin: 0;
+    color: var(--foreground, #171717);
+    font-size: clamp(19px, 4vw, 23px);
+    font-weight: 750;
+    line-height: 1.25;
+    letter-spacing: -.025em;
+}
+
+.vynx-console-policy-intro {
+    margin: 0 0 16px;
+    color: var(--muted-foreground, #737373);
+    font-size: 14px;
+    line-height: 1.65;
+}
+
+.vynx-console-policy-documents {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.vynx-console-policy-document {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 12px;
+    border: 1px solid var(--border, #e5e5e5);
+    border-radius: 9px;
+    background: var(--surface, #f7f7f8);
+    color: var(--foreground, #171717);
+    text-decoration: none;
+    transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.vynx-console-policy-document:hover {
+    border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+    background: var(--surface-hover, #f0f0f1);
+    color: var(--foreground, #171717);
+}
+
+.vynx-console-policy-document strong,
+.vynx-console-policy-document small {
+    display: block;
+}
+
+.vynx-console-policy-document strong {
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vynx-console-policy-document small {
+    margin-top: 2px;
+    color: var(--muted-foreground, #737373);
+    font-size: 11px;
+}
+
+.vynx-console-policy-document i {
+    flex: 0 0 auto;
+    color: var(--muted-foreground, #737373);
+    font-size: 16px;
+}
+
+.vynx-console-policy-wait {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 12px;
+    border: 1px solid var(--border, #e5e5e5);
+    border-radius: 9px;
+    background: var(--muted, #f5f5f5);
+    color: var(--muted-foreground, #737373);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.vynx-console-policy-wait i {
+    color: var(--primary, #e11d48);
+    font-size: 18px;
+}
+
+.vynx-console-policy-wait.is-ready {
+    border-color: var(--success-border, #b7ef92);
+    background: var(--success-subtle, #eefde4);
+    color: var(--success-foreground, #245c00);
+}
+
+.vynx-console-policy-wait.is-ready i {
+    color: var(--positive, #58cc02);
+}
+
+.vynx-console-policy-error {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, var(--destructive, #dc2626) 40%, var(--border));
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--destructive, #dc2626) 9%, var(--card));
+    color: var(--destructive, #dc2626);
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.5;
+}
+
+.vynx-console-policy-footer {
+    border-top: 1px solid var(--border, #e5e5e5);
+}
+
+.vynx-console-policy-check {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
+    margin-bottom: 14px;
+    color: var(--muted-foreground, #737373);
+    font-size: 13px;
+    line-height: 1.55;
+    cursor: pointer;
+}
+
+.vynx-console-policy-check input {
+    width: 17px;
+    height: 17px;
+    margin: 2px 0 0;
+    accent-color: var(--primary, #e11d48);
+}
+
+.vynx-console-policy-check input:disabled {
+    cursor: not-allowed;
+    opacity: .5;
+}
+
+.vynx-console-policy-check a {
+    color: var(--foreground, #171717);
+    font-weight: 700;
+}
+
+.vynx-console-policy-submit {
+    display: inline-flex;
+    width: 100%;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: var(--primary, #e11d48);
+    color: var(--primary-foreground, #fff);
+    font-size: 14px;
+    font-weight: 750;
+    transition: background-color 160ms ease, opacity 160ms ease;
+}
+
+.vynx-console-policy-submit:not(:disabled):hover {
+    background: var(--primary-hover, #be123c);
+}
+
+.vynx-console-policy-submit:disabled {
+    cursor: not-allowed;
+    opacity: .48;
+}
+
+.vynx-console-policy-document:focus-visible,
+.vynx-console-policy-check input:focus-visible,
+.vynx-console-policy-submit:focus-visible,
+.vynx-console-policy-dialog:focus-visible {
+    outline: 3px solid var(--ring, rgba(225, 29, 72, .3));
+    outline-offset: 3px;
+}
+
+@media (max-width: 540px) {
+    .vynx-console-policy-gate {
+        align-items: end;
+        padding: 8px;
+    }
+
+    .vynx-console-policy-dialog {
+        width: 100%;
+        max-height: calc(100dvh - 16px);
+        border-radius: 13px;
+    }
+
+    .vynx-console-policy-header,
+    .vynx-console-policy-body,
+    .vynx-console-policy-footer {
+        padding: 16px;
+    }
+
+    .vynx-console-policy-header {
+        grid-template-columns: 38px minmax(0, 1fr);
+        gap: 11px;
+    }
+
+    .vynx-console-policy-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 9px;
+        font-size: 19px;
+    }
+
+    .vynx-console-policy-documents {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vynx-console-policy-document,
+    .vynx-console-policy-submit {
+        transition: none;
+    }
+}

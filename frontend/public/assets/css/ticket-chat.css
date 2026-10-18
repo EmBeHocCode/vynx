@@ -1,0 +1,319 @@
+/* Ticket conversation surfaces shared by the customer console and admin dashboard. */
+.ticket-detail-page,
+.admin-ticket-detail-page {
+    --ticket-panel: color-mix(in srgb, var(--surface) 82%, var(--background));
+    --ticket-peer: var(--card);
+    --ticket-peer-border: color-mix(in srgb, var(--border) 88%, var(--foreground));
+    --ticket-own-border: color-mix(in srgb, var(--primary) 76%, var(--border));
+}
+
+.ticket-detail-page .ticket-conversation-card,
+.admin-ticket-detail-page .ticket-conversation-card {
+    overflow: hidden;
+    color: var(--card-foreground);
+    background: var(--card) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: calc(var(--radius) + 0.25rem) !important;
+    box-shadow: var(--shadow-xs) !important;
+}
+
+.ticket-detail-page .ticket-conversation-header,
+.admin-ticket-detail-page .ticket-conversation-header {
+    color: var(--card-foreground) !important;
+    background: var(--card) !important;
+    border-bottom: 1px solid var(--border) !important;
+}
+
+.ticket-detail-page .ticket-chat-panel,
+.admin-ticket-detail-page .ticket-chat-panel {
+    min-height: 360px;
+    max-height: min(58vh, 620px);
+    padding: 22px;
+    color: var(--foreground);
+    background: var(--ticket-panel) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: var(--radius) !important;
+    scrollbar-color: color-mix(in srgb, var(--muted-foreground) 48%, transparent) transparent;
+    scrollbar-width: thin;
+}
+
+.ticket-detail-page .ticket-chat-panel::-webkit-scrollbar,
+.admin-ticket-detail-page .ticket-chat-panel::-webkit-scrollbar {
+    width: 9px;
+}
+
+.ticket-detail-page .ticket-chat-panel::-webkit-scrollbar-track,
+.admin-ticket-detail-page .ticket-chat-panel::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.ticket-detail-page .ticket-chat-panel::-webkit-scrollbar-thumb,
+.admin-ticket-detail-page .ticket-chat-panel::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--muted-foreground) 42%, transparent);
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+}
+
+.ticket-detail-page .ticket-message,
+.admin-ticket-detail-page .ticket-message {
+    gap: 11px;
+    margin-bottom: 16px;
+}
+
+.ticket-detail-page .ticket-message:last-child,
+.admin-ticket-detail-page .ticket-message:last-child {
+    margin-bottom: 0;
+}
+
+.ticket-detail-page .ticket-message.is-own .ticket-bubble,
+.admin-ticket-detail-page .ticket-message.is-own .ticket-bubble {
+    color: var(--primary-foreground) !important;
+    background: var(--primary) !important;
+    border-color: var(--ticket-own-border) !important;
+    border-radius: calc(var(--radius) + 0.25rem) calc(var(--radius) + 0.25rem) 0.3rem calc(var(--radius) + 0.25rem) !important;
+    box-shadow: 0 8px 22px color-mix(in srgb, var(--primary) 16%, transparent) !important;
+}
+
+.ticket-detail-page .ticket-message.is-peer .ticket-bubble,
+.admin-ticket-detail-page .ticket-message.is-peer .ticket-bubble {
+    color: var(--card-foreground) !important;
+    background: var(--ticket-peer) !important;
+    border-color: var(--ticket-peer-border) !important;
+    border-radius: calc(var(--radius) + 0.25rem) calc(var(--radius) + 0.25rem) calc(var(--radius) + 0.25rem) 0.3rem !important;
+    box-shadow: var(--shadow-xs) !important;
+}
+
+.ticket-detail-page .ticket-bubble,
+.admin-ticket-detail-page .ticket-bubble {
+    max-width: min(76%, 660px);
+    padding: 12px 14px;
+}
+
+.ticket-detail-page .ticket-bubble-meta,
+.admin-ticket-detail-page .ticket-bubble-meta {
+    border-bottom-color: color-mix(in srgb, currentColor 22%, transparent) !important;
+}
+
+.ticket-detail-page .ticket-message.is-own .ticket-bubble-time,
+.admin-ticket-detail-page .ticket-message.is-own .ticket-bubble-time,
+.ticket-detail-page .ticket-message.is-own .ticket-bubble-sender small,
+.admin-ticket-detail-page .ticket-message.is-own .ticket-bubble-sender small {
+    color: color-mix(in srgb, var(--primary-foreground) 78%, transparent) !important;
+}
+
+.ticket-detail-page .ticket-message.is-peer .ticket-bubble-time,
+.admin-ticket-detail-page .ticket-message.is-peer .ticket-bubble-time,
+.ticket-detail-page .ticket-message.is-peer .ticket-bubble-sender small,
+.admin-ticket-detail-page .ticket-message.is-peer .ticket-bubble-sender small {
+    color: var(--muted-foreground) !important;
+}
+
+.ticket-detail-page .ticket-avatar,
+.admin-ticket-detail-page .ticket-avatar,
+.admin-ticket-detail-page .ticket-profile-avatar {
+    color: var(--primary) !important;
+    background: color-mix(in srgb, var(--primary) 11%, var(--card)) !important;
+    border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border));
+    box-shadow: none !important;
+}
+
+.ticket-detail-page .ticket-message.is-peer .ticket-avatar,
+.admin-ticket-detail-page .ticket-message.is-peer .ticket-avatar {
+    color: var(--positive) !important;
+    background: color-mix(in srgb, var(--positive) 10%, var(--card)) !important;
+    border-color: color-mix(in srgb, var(--positive) 26%, var(--border));
+}
+
+.ticket-detail-page .ticket-avatar.has-image,
+.admin-ticket-detail-page .ticket-avatar.has-image,
+.admin-ticket-detail-page .ticket-profile-avatar.has-image {
+    background: var(--card) !important;
+}
+
+.ticket-detail-page .ticket-avatar.has-avatar-frame,
+.admin-ticket-detail-page .ticket-avatar.has-avatar-frame,
+.admin-ticket-detail-page .ticket-profile-avatar.has-avatar-frame {
+    border-color: transparent !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.ticket-detail-page .ticket-avatar.has-avatar-frame > img:not(.ticket-avatar-frame),
+.admin-ticket-detail-page .ticket-avatar.has-avatar-frame > img:not(.ticket-avatar-frame),
+.admin-ticket-detail-page .ticket-profile-avatar.has-avatar-frame > img:not(.ticket-avatar-frame) {
+    border-radius: 0 !important;
+    object-fit: contain !important;
+}
+
+.ticket-detail-page .ticket-avatar.has-avatar-frame .ticket-avatar-frame,
+.admin-ticket-detail-page .ticket-avatar.has-avatar-frame .ticket-avatar-frame,
+.admin-ticket-detail-page .ticket-profile-avatar.has-avatar-frame .ticket-avatar-frame {
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+}
+
+.ticket-detail-page .ticket-reply-footer,
+.admin-ticket-detail-page .ticket-reply-footer,
+.ticket-detail-page .ticket-closed-footer {
+    color: var(--card-foreground);
+    background: var(--card) !important;
+    border-top: 1px solid var(--border) !important;
+}
+
+.ticket-detail-page .ticket-reply-input,
+.admin-ticket-detail-page .ticket-reply-input {
+    min-height: 84px;
+    padding: 12px 14px;
+    resize: vertical;
+    color: var(--foreground) !important;
+    background: var(--background) !important;
+    border: 1px solid var(--input) !important;
+    border-radius: var(--radius) !important;
+    box-shadow: none !important;
+}
+
+.ticket-detail-page .ticket-reply-input::placeholder,
+.admin-ticket-detail-page .ticket-reply-input::placeholder {
+    color: var(--muted-foreground);
+    opacity: 0.9;
+}
+
+.ticket-detail-page .ticket-reply-input:focus,
+.admin-ticket-detail-page .ticket-reply-input:focus {
+    border-color: var(--primary) !important;
+    box-shadow: 0 0 0 3px var(--ring) !important;
+    outline: none;
+}
+
+.ticket-detail-page .ticket-reply-input:disabled,
+.admin-ticket-detail-page .ticket-reply-input:disabled {
+    color: var(--muted-foreground) !important;
+    background: var(--muted) !important;
+    cursor: not-allowed;
+}
+
+.ticket-detail-page .ticket-reply-actions,
+.admin-ticket-detail-page .ticket-reply-actions {
+    gap: 12px;
+}
+
+.admin-ticket-detail-page .ticket-action-buttons {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ticket-detail-page .ticket-send-button,
+.admin-ticket-detail-page .ticket-send-button {
+    min-height: 40px;
+    padding: 9px 16px;
+    font-weight: 650;
+    border-radius: var(--radius) !important;
+    box-shadow: none !important;
+}
+
+.ticket-detail-page .ticket-live-hint,
+.admin-ticket-detail-page .ticket-live-hint {
+    color: var(--muted-foreground) !important;
+}
+
+.ticket-detail-page .ticket-live-dot,
+.admin-ticket-detail-page .ticket-live-dot {
+    background: var(--positive) !important;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--positive) 14%, transparent) !important;
+}
+
+.ticket-detail-page .ticket-chat-empty,
+.admin-ticket-detail-page .ticket-chat-empty {
+    color: var(--muted-foreground);
+}
+
+.ticket-detail-page .badge-soft-primary,
+.admin-ticket-detail-page .badge-soft-primary {
+    color: var(--primary) !important;
+    background: color-mix(in srgb, var(--primary) 11%, var(--card)) !important;
+    border: 1px solid color-mix(in srgb, var(--primary) 32%, var(--border)) !important;
+}
+
+.ticket-detail-page .badge-soft-success,
+.admin-ticket-detail-page .badge-soft-success {
+    color: var(--success-foreground) !important;
+    background: var(--success-subtle) !important;
+    border: 1px solid var(--success-border) !important;
+}
+
+.ticket-detail-page .badge-soft-secondary,
+.admin-ticket-detail-page .badge-soft-secondary {
+    color: var(--muted-foreground) !important;
+    background: var(--muted) !important;
+    border: 1px solid var(--border) !important;
+}
+
+.admin-ticket-detail-page .ticket-info-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 11px 0;
+    border-bottom: 1px dashed var(--border);
+}
+
+.admin-ticket-detail-page .ticket-info-item:last-child {
+    border-bottom: 0;
+}
+
+@media (max-width: 767.98px) {
+    .ticket-detail-page .ticket-chat-panel,
+    .admin-ticket-detail-page .ticket-chat-panel {
+        min-height: 300px;
+        max-height: 56vh;
+        padding: 14px 12px;
+    }
+
+    .ticket-detail-page .ticket-bubble,
+    .admin-ticket-detail-page .ticket-bubble {
+        max-width: calc(100% - 44px);
+        padding: 11px 12px;
+    }
+
+    .ticket-detail-page .ticket-reply-footer,
+    .admin-ticket-detail-page .ticket-reply-footer {
+        padding: 14px !important;
+    }
+
+    .admin-ticket-detail-page .ticket-action-buttons {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: 100%;
+    }
+
+    .admin-ticket-detail-page .ticket-action-buttons .btn {
+        width: 100%;
+    }
+}
+
+@media (max-width: 479.98px) {
+    .ticket-detail-page .ticket-conversation-header,
+    .admin-ticket-detail-page .ticket-conversation-header {
+        align-items: flex-start !important;
+        padding: 14px !important;
+    }
+
+    .admin-ticket-detail-page .ticket-action-buttons {
+        grid-template-columns: 1fr;
+    }
+
+    .ticket-detail-page .ticket-bubble-meta,
+    .admin-ticket-detail-page .ticket-bubble-meta {
+        gap: 3px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ticket-detail-page .ticket-chat-panel,
+    .admin-ticket-detail-page .ticket-chat-panel {
+        scroll-behavior: auto;
+    }
+}

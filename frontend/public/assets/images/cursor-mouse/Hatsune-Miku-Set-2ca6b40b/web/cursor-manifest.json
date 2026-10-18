@@ -1,0 +1,140 @@
+{
+  "size": 48,
+  "states": {
+    "normal": {
+      "file": "miku-normal-cursor.webp",
+      "hotspot": [
+        1,
+        1
+      ],
+      "frames": 5,
+      "source_steps": 24
+    },
+    "help": {
+      "file": "miku-help-cursor.webp",
+      "hotspot": [
+        2,
+        2
+      ],
+      "frames": 5,
+      "source_steps": 24
+    },
+    "progress": {
+      "file": "miku-progress-cursor.webp",
+      "hotspot": [
+        1,
+        1
+      ],
+      "frames": 13,
+      "source_steps": 24
+    },
+    "wait": {
+      "file": "miku-wait-cursor.webp",
+      "hotspot": [
+        7,
+        8
+      ],
+      "frames": 24,
+      "source_steps": 24
+    },
+    "precision": {
+      "file": "miku-precision-cursor.webp",
+      "hotspot": [
+        9,
+        9
+      ],
+      "frames": 5,
+      "source_steps": 24
+    },
+    "text": {
+      "file": "miku-text-cursor.webp",
+      "hotspot": [
+        4,
+        8
+      ],
+      "frames": 8,
+      "source_steps": 24
+    },
+    "handwriting": {
+      "file": "miku-handwriting-cursor.webp",
+      "hotspot": [
+        0,
+        0
+      ],
+      "frames": 5,
+      "source_steps": 24
+    },
+    "unavailable": {
+      "file": "miku-unavailable-cursor.webp",
+      "hotspot": [
+        9,
+        9
+      ],
+      "frames": 24,
+      "source_steps": 24
+    },
+    "resize-y": {
+      "file": "miku-resize-y-cursor.webp",
+      "hotspot": [
+        5,
+        11
+      ],
+      "frames": 9,
+      "source_steps": 24
+    },
+    "resize-x": {
+      "file": "miku-resize-x-cursor.webp",
+      "hotspot": [
+        12,
+        5
+      ],
+      "frames": 9,
+      "source_steps": 24
+    },
+    "resize-nwse": {
+      "file": "miku-resize-nwse-cursor.webp",
+      "hotspot": [
+        10,
+        10
+      ],
+      "frames": 9,
+      "source_steps": 24
+    },
+    "resize-nesw": {
+      "file": "miku-resize-nesw-cursor.webp",
+      "hotspot": [
+        9,
+        10
+      ],
+      "frames": 9,
+      "source_steps": 24
+    },
+    "move": {
+      "file": "miku-move-cursor.webp",
+      "hotspot": [
+        10,
+        10
+      ],
+      "frames": 9,
+      "source_steps": 24
+    },
+    "alternate": {
+      "file": "miku-alternate-cursor.webp",
+      "hotspot": [
+        5,
+        0
+      ],
+      "frames": 5,
+      "source_steps": 24
+    },
+    "link": {
+      "file": "miku-link-cursor.webp",
+      "hotspot": [
+        5,
+        0
+      ],
+      "frames": 8,
+      "source_steps": 24
+    }
+  }
+}

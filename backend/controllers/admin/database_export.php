@@ -1,0 +1,54 @@
+<?php
+$root = dirname(__DIR__, 3);
+$_SERVER['DOCUMENT_ROOT'] = $root;
+require_once $root . '/backend/bootstrap/init.php';
+require_once $root . '/backend/services/database_export.php';
+ini_set('display_errors', '0');
+header('Cache-Control: no-store, private, max-age=0');
+header('X-Content-Type-Options: nosniff');
+
+$access = vynx_database_export_access((string)($_SERVER['REQUEST_METHOD'] ?? ''), $data_user ?? [], $_POST, (string)($_SESSION['csrf_token'] ?? ''));
+if ($access !== 200) {
+    http_response_code($access);
+    if ($access === 405) header('Allow: POST');
+    header('Content-Type: text/plain; charset=UTF-8');
+    exit('Không thể xuất SQL: yêu cầu không hợp lệ hoặc bạn không có quyền.');
+}
+if (time() - (int)($_SESSION['database_export_at'] ?? 0) < 60) {
+    http_response_code(429);
+    header('Retry-After: 60');
+    header('Content-Type: text/plain; charset=UTF-8');
+    exit('Vui lòng chờ 60 giây trước khi xuất SQL lần tiếp theo.');
+}
+$lockName = 'vynx:database-export';
+$lock = $db->get_row_safe('SELECT GET_LOCK(?, 0) AS acquired', [$lockName]);
+if ((int)($lock['acquired'] ?? 0) !== 1) {
+    http_response_code(409);
+    exit('Một bản SQL đang được xuất. Vui lòng thử lại sau.');
+}
+$export = null;
+$stream = null;
+try {
+    set_time_limit(180);
+    $export = vynx_database_export_prepare($root, (string)database, (string)username, (string)password);
+    $stream = fopen($export['path'], 'rb');
+    if ($stream === false) throw new RuntimeException('Cannot read completed database dump');
+    $offset = vynx_database_export_offset($stream);
+    $_SESSION['database_export_at'] = time();
+    session_write_close();
+    // Binary SQL output must not pass through the HTML URL rewriting buffer.
+    while (ob_get_level() > 0) ob_end_clean();
+    header('Content-Type: application/sql');
+    header('Content-Disposition: attachment; filename="' . $export['filename'] . '"');
+    header('Content-Length: ' . (filesize($export['path']) - $offset));
+    fpassthru($stream);
+} catch (Throwable $error) {
+    error_log('Database export failed: ' . get_class($error) . ' code ' . $error->getCode());
+    http_response_code(500);
+    header('Content-Type: text/plain; charset=UTF-8');
+    echo 'Không thể xuất SQL. Vui lòng thử lại hoặc liên hệ quản trị hệ thống.';
+} finally {
+    if (is_resource($stream)) fclose($stream);
+    if ($export !== null) vynx_database_export_cleanup($export['directory']);
+    $db->get_row_safe('SELECT RELEASE_LOCK(?) AS released', [$lockName]);
+}

@@ -1,0 +1,91 @@
+<?php
+
+function vynx_search_input(array $input, string $key, int $max = 500): string
+{
+    $value = $input[$key] ?? '';
+    return is_scalar($value) ? mb_substr(trim((string)$value), 0, $max, 'UTF-8') : '';
+}
+
+function vynx_search_like(string $value): string
+{
+    return '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $value) . '%';
+}
+
+function vynx_search_text_filter(array &$clauses, array &$params, array $columns, string $value): void
+{
+    if ($value === '' || !$columns) return;
+    $parts = [];
+    foreach ($columns as $column) {
+        $parts[] = "$column LIKE ? ESCAPE '!'";
+        $params[] = vynx_search_like($value);
+    }
+    $clauses[] = '(' . implode(' OR ', $parts) . ')';
+}
+
+function vynx_search_user_filter(array &$clauses, array &$params, string $userColumn, string $value): void
+{
+    if ($value === '') return;
+    $clauses[] = "EXISTS (SELECT 1 FROM users search_user WHERE search_user.id=$userColumn
+        AND (search_user.username LIKE ? ESCAPE '!' OR search_user.name LIKE ? ESCAPE '!' OR search_user.email LIKE ? ESCAPE '!'))";
+    array_push($params, vynx_search_like($value), vynx_search_like($value), vynx_search_like($value));
+}
+
+function vynx_search_dates(string $range, string $short = '', bool $unix = false, ?DateTimeImmutable $now = null): array
+{
+    $zone = new DateTimeZone('Asia/Ho_Chi_Minh');
+    $bounds = [];
+    if ($range !== '') {
+        $parts = explode(' to ', $range);
+        if (count($parts) === 1) $parts[] = $parts[0];
+        if (count($parts) !== 2) return [];
+        foreach ($parts as $part) {
+            $part = trim($part);
+            $date = DateTimeImmutable::createFromFormat('!Y-m-d', $part, $zone);
+            if (!$date || $date->format('Y-m-d') !== $part) return [];
+            $bounds[] = $date;
+        }
+        if ($bounds[0] > $bounds[1]) return [];
+        $bounds[1] = $bounds[1]->setTime(23, 59, 59);
+    } elseif ($short !== '') {
+        $today = ($now ?? new DateTimeImmutable('now', $zone))->setTimezone($zone)->setTime(0, 0);
+        if ($short === '1') $bounds = [$today, $today->setTime(23, 59, 59)];
+        elseif ($short === '2') {
+            $start = $today->modify('-' . ((int)$today->format('N') - 1) . ' days');
+            $bounds = [$start, $start->modify('+6 days')->setTime(23, 59, 59)];
+        } elseif ($short === '3') {
+            $bounds = [$today->modify('first day of this month'), $today->modify('last day of this month')->setTime(23, 59, 59)];
+        } else return [];
+    }
+    return array_map(static fn($date) => $unix ? $date->getTimestamp() : $date->format('Y-m-d H:i:s'), $bounds);
+}
+
+function vynx_search_date_filter(array &$clauses, array &$params, string $column, string $range = '', string $short = '', bool $unix = false): void
+{
+    if ($range === '' && $short === '') return;
+    $dates = vynx_search_dates($range, $short, $unix);
+    if (!$dates) {
+        $clauses[] = '0=1';
+        return;
+    }
+    $clauses[] = "($column >= ? AND $column <= ?)";
+    array_push($params, ...$dates);
+}
+
+function vynx_search_paging(array $input, int $total, array $allowed = [5, 10, 20, 50, 100, 500, 1000], int $default = 10): array
+{
+    $requested = vynx_search_input($input, 'limit');
+    $limit = ctype_digit($requested) && in_array((int)$requested, $allowed, true) ? (int)$requested : $default;
+    $requested = vynx_search_input($input, 'page');
+    $page = ctype_digit($requested) ? max(1, (int)$requested) : 1;
+    $page = min($page, max(1, (int)ceil(max(0, $total) / $limit)));
+    return ['limit'=>$limit, 'page'=>$page, 'offset'=>($page - 1) * $limit];
+}
+
+function vynx_search_url(string $path, array $input): string
+{
+    $query = [];
+    foreach ($input as $key => $value) {
+        if ($key !== 'page' && is_scalar($value) && trim((string)$value) !== '') $query[$key] = trim((string)$value);
+    }
+    return $path . '?' . ($query ? http_build_query($query) . '&' : '');
+}

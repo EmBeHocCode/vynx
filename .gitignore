@@ -1,0 +1,45 @@
+# Local configuration and secrets
+/config.php
+/.env
+/.env.*
+!/.env.example
+
+# This recovery snapshot intentionally includes the server's complete vendor/.
+
+# Private database dump; use database/schema.sql and migrations instead
+/dichvulight.com.sql
+/tvpslitecom_123.sql
+/database/tvpslitecom_123.sql
+*.sql.gz
+/db-backups/
+/sql-export/
+/storage/
+/logs/
+/run-vynx.cmd
+*.pem
+*.key
+*.pfx
+*.p12
+*.sqlite
+*.db
+*.bak
+/upload/*
+!/upload/avatars/
+
+# Runtime/cache/log files
+**/error_log
+*.log
+/upload/cache_*.json
+/scripts/__pycache__/
+*.py[cod]
+
+# Runtime user media: keep generated avatars out of source control
+/upload/avatars/*
+!/upload/avatars/.gitignore
+!/upload/avatars/.htaccess
+
+# IDE and operating system files
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db

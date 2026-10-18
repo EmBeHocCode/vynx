@@ -1,0 +1,10 @@
+{
+    "scope": "Local schema-only restore, synthetic empty database",
+    "schema": "vynx_restore_check_e5cb73362d4481ca",
+    "passed": true,
+    "tables": 52,
+    "rows": 0,
+    "runtime": "8.0.30",
+    "database_version": "10.4.32-MariaDB",
+    "cleanup": true
+}

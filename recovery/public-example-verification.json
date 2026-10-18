@@ -1,0 +1,7 @@
+{
+  "checked_at": "2026-10-18T06:03:10.305Z",
+  "source": "https://raw.githubusercontent.com/firebase/php-jwt/a49db6f0a5033aef5143295342f1c95521b075ff/README.md",
+  "upstream_sha256": "c52f988278a145556bd65d9739a1d8efc09f0bb979493ca2270bce45338db4ba",
+  "same_after_line_ending_normalization": true,
+  "classification": "Published upstream JWT README example, not a Vynx credential"
+}

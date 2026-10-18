@@ -1,0 +1,9 @@
+{
+  "validated_at": "2026-10-18T05:59:21.761Z",
+  "entries": 30691,
+  "bytes": 238336000,
+  "sha256": "f8413406d540f18ac6cf81fe3408cd7f53071e2a92c387d5c26b7cf5b0f520df",
+  "tar_integrity": "PASS",
+  "path_safety": "PASS",
+  "source": "C:\\Users\\PC\\Vynx-Backups\\2026-10-18-server-source\\source"
+}

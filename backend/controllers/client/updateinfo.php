@@ -1,0 +1,131 @@
+<?php
+$__vynxRoot = __DIR__;
+while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
+    $__vynxRoot = dirname($__vynxRoot);
+}
+$_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
+require_once $__vynxRoot . '/backend/bootstrap/init.php';
+if (vynx_is_ai_account($data_user ?? [])) {
+    header('Content-Type: application/json; charset=UTF-8');
+    header('Cache-Control: no-store, private');
+    $token = $_POST['csrf_token'] ?? null;
+    $expected = $_SESSION['csrf_token'] ?? null;
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !is_string($token) || !is_string($expected) || $expected === '' || !hash_equals($expected, $token)) {
+        http_response_code(403);
+        exit(JsonMsg('error', 'Phiên xác thực không hợp lệ.'));
+    }
+    try {
+        vynx_ai_account_update_name($db, $data_user, $_POST);
+        insert_log((int)$data_user['id'], 'Cập nhật tên hiển thị Meow-AI');
+        exit(JsonMsg('success', 'Đã cập nhật tên hiển thị.'));
+    } catch (InvalidArgumentException | DomainException $error) {
+        http_response_code(400);
+        exit(JsonMsg('error', $error->getMessage()));
+    } catch (Throwable $error) {
+        http_response_code(500);
+        exit(JsonMsg('error', 'Không thể lưu hồ sơ. Vui lòng tải lại trang.'));
+    }
+}
+if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    if (!isset($_POST["csrf_token"]) || $_POST["csrf_token"] != $_SESSION["csrf_token"]) {
+        die(jsonMsg('error', 'Invalid CSRF Protection Token'));
+    }
+    if ($user) {
+        if ($_POST['action'] == 'changeInfo') {
+            $email = Anti_xss($_POST['email']);
+            $name = trim(Anti_xss($_POST['name'] ?? ''));
+            $phone = normalize_phone_number(Anti_xss($_POST['phone'] ?? ''));
+            $cccd = preg_replace('/\D+/', '', Anti_xss($_POST['cccd'] ?? ''));
+            $address = trim(Anti_xss($_POST['address'] ?? ''));
+            $permanentAddress = trim(Anti_xss($_POST['permanent_address'] ?? ''));
+            $profileVisibility = (string)($_POST['profile_visibility'] ?? 'public') === 'private' ? 'private' : 'public';
+            $nameLength = function_exists('mb_strlen') ? mb_strlen($name, 'UTF-8') : strlen($name);
+            $addressLength = function_exists('mb_strlen') ? mb_strlen($address, 'UTF-8') : strlen($address);
+            $permanentAddressLength = function_exists('mb_strlen') ? mb_strlen($permanentAddress, 'UTF-8') : strlen($permanentAddress);
+            if (time() - $data_user['time_session'] < 60) {
+                die(JsonMsg('error', 'Vui lòng thử lại sau 60 giây'));
+            }
+            if (check_email($email) != true) {
+                die(JsonMsg('error', 'Email không đúng định dạng'));
+            }
+            if ($data_user['email'] != $email) {
+                if ($db->num_rows_safe("SELECT * FROM `users` WHERE `email` = ? AND `id` != ?", [$email, $data_user['id']]) > 0) {
+                    die(JsonMsg('error', 'Email này đã tồn tại trên hệ thống'));
+                }
+            }
+            if ($name === '' || $nameLength < 2) {
+                die(JsonMsg('error', 'Vui lòng nhập tên thật hợp lệ'));
+            }
+            if ($phone === '' || !preg_match('/^(?:0[0-9]{8,10}|\+[1-9][0-9]{7,14})$/', $phone)) {
+                die(JsonMsg('error', 'Số điện thoại không đúng định dạng'));
+            }
+            if ($db->num_rows_safe("SELECT * FROM `users` WHERE `phone` = ? AND `id` != ?", [$phone, $data_user['id']]) > 0) {
+                die(JsonMsg('error', 'Số điện thoại này đã tồn tại trên hệ thống'));
+            }
+            if (!preg_match('/^[0-9]{12}$/', $cccd)) {
+                die(JsonMsg('error', 'CCCD phải gồm 12 chữ số'));
+            }
+            if ($db->num_rows_safe("SELECT * FROM `users` WHERE `cccd` = ? AND `id` != ?", [$cccd, $data_user['id']]) > 0) {
+                die(JsonMsg('error', 'CCCD này đã tồn tại trên hệ thống'));
+            }
+            if ($address === '' || $addressLength < 5 || $addressLength > 255) {
+                die(JsonMsg('error', 'Vui lòng nhập địa chỉ liên hệ hợp lệ'));
+            }
+            if ($permanentAddress === '' || $permanentAddressLength < 5 || $permanentAddressLength > 255) {
+                die(JsonMsg('error', 'Vui lòng nhập địa chỉ thường trú hợp lệ'));
+            }
+            $isUpdate = $db->update_safe("users", array(
+                'name' => $name,
+                'email' => $email,
+                'phone' => $phone,
+                'cccd' => $cccd,
+                'address' => $address,
+                'permanent_address' => $permanentAddress,
+                'profile_visibility' => $profileVisibility,
+                'time_session' => time()
+            ), " `id` = ? ", [$data_user['id']]);
+            if ($isUpdate) {
+                insert_log($data_user['id'], 'Cập nhật thông tin cá nhân');
+                die(JsonMsg('success', 'Cập nhật thành công'));
+            } else {
+                die(JsonMsg('error', 'Đã xảy ra lỗi cập nhập dữ liệu'));
+            }
+        }
+        if ($_POST['action'] == 'changeAPIKey') {
+            if (time() - $data_user['time_session'] < 60) {
+                die(JsonMsg('error', 'Vui lòng thử lại sau 60 giây'));
+            }
+            $isUpdate = $db->update("users", array(
+                'token' => md5(random('QWERTYUIOPASDGHJKLZXCVBNMqwertyuiopasdfghjklzxcvbnm0123456789', 6).time()),
+                'time_session' => time()
+            ), " `id` = '" . $data_user['id'] . "' ");
+            if ($isUpdate) {
+                insert_log($data_user['id'], 'Thay đổi API KEY tài khoản');
+                die(JsonMsg('success', 'Thay đổi thành công'));
+            } else {
+                die(JsonMsg('error', 'Đã xảy ra lỗi cập nhập dữ liệu'));
+            }
+        }
+        if ($_POST['action'] == 'changeIP') {
+            $ip = Anti_xss($_POST['ip']);
+            if(empty($ip)){
+                die(JsonMsg('error', 'Vui lòng nhập địa chỉ IP'));
+            }
+            if (time() - $data_user['time_session'] < 60) {
+                die(JsonMsg('error', 'Vui lòng thử lại sau 60 giây'));
+            }
+            $isUpdate = $db->update("users", array(
+                'ip' => $ip,
+                'time_session' => time()
+            ), " `id` = '" . $data_user['id'] . "' ");
+            if ($isUpdate) {
+                insert_log($data_user['id'], 'Thay đổi API KEY tài khoản');
+                die(JsonMsg('success', 'Thay đổi thành công'));
+            } else {
+                die(JsonMsg('error', 'Đã xảy ra lỗi cập nhập dữ liệu'));
+            }
+        }
+    } else {
+        die(JsonMsg('error', 'Vui lòng đăng nhập để thực hiện'));
+    }
+}

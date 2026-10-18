@@ -1,0 +1,206 @@
+<?php
+$__vynxRoot = __DIR__;
+while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
+    $__vynxRoot = dirname($__vynxRoot);
+}
+$_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
+require_once $__vynxRoot . '/backend/bootstrap/init.php';
+require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/submission_guard.php';
+require_once $__vynxRoot . '/backend/services/support_chat_lifecycle.php';
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    die(JsonMsg('error', 'Invalid request method'));
+}
+
+if (!isset($_POST["csrf_token"]) || $_POST["csrf_token"] != $_SESSION["csrf_token"]) {
+    die(JsonMsg('error', 'Lỗi xác thực CSRF!'));
+}
+
+if (!@$user || !vynx_admin_can($data_user, 'ticket.write')) {
+    die(JsonMsg('error', 'Bạn không có quyền!'));
+}
+
+$action = isset($_POST['action']) ? $_POST['action'] : '';
+$ticket_id = isset($_POST['ticket_id']) ? (int)$_POST['ticket_id'] : 0;
+
+if (!function_exists('ticket_reply_payload')) {
+    function ticket_reply_payload($reply)
+    {
+        $senderName = trim((string)($reply['name'] ?? ''));
+        if ($senderName === '') {
+            $senderName = trim((string)($reply['username'] ?? ''));
+        }
+        if ($senderName === '') {
+            $senderName = trim((string)($reply['guest_name'] ?? 'Người dùng Vynx'));
+        }
+
+        $isAi = vynx_is_ai_account($reply);
+        $hasAvatar = $isAi || trim((string)($reply['avatar'] ?? '')) !== '';
+        $avatarUrl = $hasAvatar ? user_avatar_url($reply) : '';
+        if (!$isAi && $avatarUrl === '/assets/images/avt.png') {
+            $avatarUrl = '';
+            $hasAvatar = false;
+        }
+
+        return [
+            'id' => (int)$reply['id'],
+            'ticket_id' => (int)$reply['ticket_id'],
+            'user_id' => (int)$reply['user_id'],
+            'message' => $reply['message'],
+            'is_admin' => (int)$reply['is_admin'],
+            'created_at' => $reply['created_at'],
+            'created_at_label' => date('H:i d/m/Y', strtotime($reply['created_at'])),
+            'sender_name' => $senderName,
+            'is_ai' => $isAi,
+            'avatar_url' => $avatarUrl,
+            'frame_url' => $hasAvatar ? user_avatar_frame_url($reply) : ''
+        ];
+    }
+}
+
+if (!function_exists('ticket_json_response')) {
+    function ticket_json_response($status, $msg, $extra = [])
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        die(json_encode(array_merge([
+            'status' => $status,
+            'msg' => $msg
+        ], $extra), JSON_UNESCAPED_UNICODE));
+    }
+}
+
+if (!$ticket_id) {
+    die(JsonMsg('error', 'Thiếu ID Ticket!'));
+}
+
+$ticket = $db->get_row("SELECT * FROM `tbl_tickets` WHERE `id` = '$ticket_id'");
+if (!$ticket) {
+    if ($action === 'fetch') ticket_json_response('success', 'Hội thoại đã được xóa.', ['deleted' => true, 'replies' => []]);
+    die(JsonMsg('error', 'Ticket không tồn tại!'));
+}
+
+if (($ticket['channel'] ?? '') === 'landing_chat' && in_array($action, ['reply', 'close'], true)) {
+    try {
+        $result = support_chat_ticket_write($db, $ticket_id, function ($db, $locked) use ($action, $ticket_id, $data_user) {
+            if ($action === 'close') {
+                $db->update_safe('tbl_tickets', ['status' => 'closed', 'updated_at' => date('Y-m-d H:i:s')], '`id` = ?', [$ticket_id]);
+                return ['ticket_status' => 'closed'];
+            }
+            $message = Anti_xss(trim((string)($_POST['message'] ?? '')));
+            if ($message === '' || mb_strlen($message) > 2000) throw new DomainException('Tin nhắn cần từ 1 đến 2.000 ký tự.');
+            if ($locked['status'] === 'closed') throw new DomainException('Đang chờ khách chọn Tiếp tục hoặc Không.');
+            if (submission_guard_is_duplicate('ticket:admin_reply:' . (int)$data_user['id'] . ':' . $ticket_id, ['message' => $message])) throw new DomainException('Tin nhắn này vừa được gửi.');
+            $db->insert_safe('tbl_ticket_replies', ['ticket_id' => $ticket_id, 'user_id' => (int)$data_user['id'], 'message' => $message, 'is_admin' => 1, 'created_at' => date('Y-m-d H:i:s')]);
+            $replyId = (int)$db->get_id_insert();
+            $db->update_safe('tbl_tickets', ['status' => 'answered', 'updated_at' => date('Y-m-d H:i:s')], '`id` = ?', [$ticket_id]);
+            if ((int)$locked['user_id'] > 0 && (int)$locked['user_id'] !== (int)$data_user['id']) {
+                notification_create($db, (int)$locked['user_id'], 'ticket_reply', 'Chat #' . $ticket_id . ' đã được phản hồi', ($data_user['name'] ?: $data_user['username']) . ': ' . notification_excerpt($message, 120), 'ticket', $ticket_id);
+            }
+            $reply = $db->get_row_safe('SELECT r.*, u.username, u.name, u.avatar, u.level, t.guest_name FROM `tbl_ticket_replies` r INNER JOIN `tbl_tickets` t ON t.id = r.ticket_id LEFT JOIN `users` u ON u.id = r.user_id WHERE r.id = ?', [$replyId]);
+            return ['reply' => $reply ? ticket_reply_payload($reply) : null, 'ticket_status' => 'answered'];
+        });
+        ticket_json_response('success', $action === 'close' ? 'Đã hỏi khách có cần hỗ trợ thêm không.' : 'Đã gửi phản hồi.', $result);
+    } catch (DomainException $exception) {
+        ticket_json_response('error', $exception->getMessage());
+    } catch (Throwable $exception) {
+        error_log('Support admin write failed: ' . get_class($exception));
+        ticket_json_response('error', 'Không thể cập nhật hội thoại.');
+    }
+}
+
+if ($action == 'reply') {
+    $message = Anti_xss($_POST['message'] ?? '');
+
+    if (empty($message)) {
+        die(JsonMsg('error', 'Vui lòng nhập nội dung!'));
+    }
+
+    if (submission_guard_is_duplicate('ticket:admin_reply:' . (int)$data_user['id'] . ':' . $ticket_id, [
+        'message' => $message,
+    ])) {
+        die(JsonMsg('error', 'Tin nhắn này vừa được gửi. Vui lòng chờ vài giây trước khi gửi lại.'));
+    }
+
+    $db->insert_safe("tbl_ticket_replies", [
+        'ticket_id' => $ticket_id,
+        'user_id' => $data_user['id'],
+        'message' => $message,
+        'is_admin' => 1,
+        'created_at' => date('Y-m-d H:i:s')
+    ]);
+    $reply_id = $db->get_id_insert();
+
+    $db->update("tbl_tickets", [
+        'status' => 'answered',
+        'updated_at' => date('Y-m-d H:i:s')
+    ], " `id` = '$ticket_id' ");
+
+    if ((int)($ticket['user_id'] ?? 0) > 0 && (int)$ticket['user_id'] !== (int)$data_user['id']) {
+        notification_create(
+            $db,
+            (int)$ticket['user_id'],
+            'ticket_reply',
+            'Ticket #' . $ticket_id . ' đã được phản hồi',
+            ($data_user['name'] ?: $data_user['username']) . ': ' . notification_excerpt($message, 120),
+            'ticket',
+            $ticket_id
+        );
+    }
+
+    // Send email notification to user
+    if ($db->site('pass_email_smtp') != '' && $db->site('email_smtp') != '') {
+        $tk_user = $db->get_row("SELECT * FROM `users` WHERE `id` = '{$ticket['user_id']}'");
+        if ($tk_user) {
+            $body = 'Xin chào <b>' . $tk_user['username'] . '</b>,<br><br>';
+            $body .= 'Quản trị viên vừa trả lời Yêu cầu Hỗ trợ (Ticket) <b>#' . $ticket['id'] . '</b> của bạn.<br>';
+            $body .= 'Vui lòng đăng nhập vào hệ thống để xem chi tiết và phản hồi nếu cần thiết.<br><br>';
+            $body .= 'Trân trọng!';
+
+            $chu_de = 'Ticket #' . $ticket['id'] . ' đã được phản hồi - ' . $db->site('title');
+            
+            // Fix session deadlock: close session write lock before making HTTP request to same server
+            session_write_close();
+            
+            $content = file_get_contents(DOMAIN . '/libs/mails/notification', false, stream_context_create($arrContextOptions ?? []));
+            $content = str_replace('{title}', 'Cập nhật Ticket', $content);
+            $content = str_replace('{content}', $body, $content);
+            sendCSM($tk_user['email'], $tk_user['username'], $chu_de, $content, '');
+        }
+    }
+
+    $reply = $db->get_row("SELECT r.*, u.username, u.name, u.avatar, u.level, t.guest_name FROM `tbl_ticket_replies` r INNER JOIN `tbl_tickets` t ON t.id = r.ticket_id LEFT JOIN `users` u ON u.id = r.user_id WHERE r.`id` = '$reply_id'");
+    ticket_json_response('success', 'Đã phản hồi thành công!', [
+        'reply' => $reply ? ticket_reply_payload($reply) : null,
+        'ticket_status' => 'answered'
+    ]);
+} elseif ($action == 'close') {
+    $db->update("tbl_tickets", [
+        'status' => 'closed',
+        'updated_at' => date('Y-m-d H:i:s')
+    ], " `id` = '$ticket_id' ");
+
+    die(JsonMsg('success', 'Đã đóng ticket thành công!'));
+} elseif ($action == 'fetch') {
+    $last_id = (int)($_POST['last_id'] ?? 0);
+    $incoming_notification_id = (int)($db->get_row_safe(
+        "SELECT MAX(id) AS id FROM forum_notifications WHERE user_id = ? AND type = 'ticket_message' AND related_type = 'ticket' AND related_id = ? AND is_read = 0",
+        [(int)$data_user['id'], $ticket_id]
+    )['id'] ?? 0);
+    notification_mark_related_read($db, (int)$data_user['id'], 'ticket', $ticket_id, ['ticket_message']);
+    $latest_ticket = $db->get_row("SELECT * FROM `tbl_tickets` WHERE `id` = '$ticket_id'");
+    if (!$latest_ticket) ticket_json_response('success', 'Hội thoại đã được xóa.', ['deleted' => true, 'replies' => []]);
+    $replies = $db->get_list("SELECT r.*, u.username, u.name, u.avatar, u.level, t.guest_name FROM `tbl_ticket_replies` r INNER JOIN `tbl_tickets` t ON t.id = r.ticket_id LEFT JOIN `users` u ON u.id = r.user_id WHERE r.`ticket_id` = '$ticket_id' AND r.`id` > '$last_id' ORDER BY r.`id` ASC");
+    $payload = [];
+    foreach ($replies as $reply) {
+        $payload[] = ticket_reply_payload($reply);
+    }
+
+    ticket_json_response('success', 'Đã lấy tin nhắn mới.', [
+        'replies' => $payload,
+        'incoming_notification_id' => $incoming_notification_id,
+        'ticket_status' => $latest_ticket['status'] ?? $ticket['status'],
+        'updated_at' => $latest_ticket['updated_at'] ?? $ticket['updated_at']
+    ]);
+} else {
+    die(JsonMsg('error', 'Action không hợp lệ!'));
+}

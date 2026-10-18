@@ -1,0 +1,55 @@
+/* Shared baseline for admin rich-text editors and published option content.
+ * No !important overrides: authored inline formatting takes precedence.
+ */
+.vynx-admin-content {
+    font-family: sans-serif, Arial, Verdana, "Trebuchet MS";
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-wrap: break-word;
+    white-space: normal;
+}
+
+.vynx-admin-content p {
+    margin: 1em 0;
+}
+
+.vynx-admin-content :is(h1, h2, h3, h4, h5, h6) {
+    margin: 1em 0;
+    color: inherit;
+    font-family: inherit;
+    font-weight: normal;
+    line-height: 1.2;
+    letter-spacing: 0;
+}
+.vynx-admin-content h1 { font-size: 2em; }
+.vynx-admin-content h2 { font-size: 1.5em; }
+.vynx-admin-content h3 { font-size: 1.17em; }
+.vynx-admin-content h4 { font-size: 1em; }
+.vynx-admin-content h5 { font-size: 0.83em; }
+.vynx-admin-content h6 { font-size: 0.67em; }
+
+.vynx-admin-content :is(ul, ol) {
+    display: block;
+    margin: 1em 0;
+    padding-inline-start: 40px;
+}
+.vynx-admin-content ul { list-style-type: disc; }
+.vynx-admin-content ol { list-style-type: decimal; }
+.vynx-admin-content li {
+    display: list-item;
+    margin: 0;
+    padding: 0;
+}
+.vynx-admin-content li::marker { color: inherit; }
+.vynx-admin-content strong, .vynx-admin-content b { font-weight: bold; }
+.vynx-admin-content em, .vynx-admin-content i { font-style: italic; }
+.vynx-admin-content a { color: inherit; text-decoration: underline; }
+.vynx-admin-content blockquote {
+    margin: 1em 40px;
+    padding: 2px 8px 2px 20px;
+    border-inline-start: 5px solid currentColor;
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic;
+}
+.vynx-admin-content pre { white-space: pre-wrap; tab-size: 4; }
+.vynx-admin-content img { max-width: 100%; }

@@ -1,0 +1,279 @@
+{
+  "hits": [
+    {
+      "path": "composer.lock",
+      "line": 7,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 15,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 20,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 69,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 74,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 119,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 124,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 182,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 187,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 251,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 256,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 295,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 300,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 353,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 358,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 479,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 484,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 562,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 567,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 678,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 683,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 780,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 785,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 847,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 852,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 897,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 902,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 983,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 988,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 1064,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 1069,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 1174,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 1179,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 1226,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 1231,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 1293,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 1298,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 1342,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 1347,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 1394,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 1399,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 1449,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 1454,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 1502,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 1507,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 1552,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 1557,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 1613,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 1618,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 1657,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "composer.lock",
+      "line": 1662,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "frontend/public/assets/back-end/ckeditor/samples/toolbarconfigurator/font/config.json",
+      "line": 10,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "frontend/public/assets/back-end/ckeditor/samples/toolbarconfigurator/font/config.json",
+      "line": 16,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "frontend/public/assets/back-end/ckeditor/samples/toolbarconfigurator/font/config.json",
+      "line": 22,
+      "rule": "long-hex-literal"
+    },
+    {
+      "path": "tests/database-admin.php",
+      "line": 8,
+      "rule": "credential-url"
+    }
+  ]
+}

@@ -1,0 +1,184 @@
+RewriteEngine On
+ErrorDocument 404 /error-404.html
+ErrorDocument 403 /error-403.html
+
+# Public assets live with the frontend while keeping the original /assets URL.
+RewriteRule ^assets/(.*)$ frontend/public/assets/$1 [L]
+
+# Implementation folders are internal; canonical routes below remain public.
+RewriteCond %{THE_REQUEST} \s/+backend/ [NC]
+RewriteRule ^ - [F]
+RewriteCond %{THE_REQUEST} \s/+frontend/(?!public/assets/) [NC]
+RewriteRule ^ - [F]
+
+<Files "clientPrivate.pem">  
+  Order Allow,Deny
+  Deny from all
+</Files>
+<Files "composer.json">  
+  Order Allow,Deny
+  Deny from all
+</Files>
+<Files "composer.lock">  
+  Order Allow,Deny
+  Deny from all
+</Files>
+<Files "clientPulic.pem">  
+  Order Allow,Deny
+  Deny from all
+</Files>
+<Files "serverPrivate.pem">  
+  Order Allow,Deny
+  Deny from all
+</Files>
+<Files "serverPublic.pem">  
+  Order Allow,Deny
+  Deny from all
+</Files>
+<IfModule mod_rewrite.c>
+    <IfModule mod_negotiation.c>
+        Options -MultiViews -Indexes
+    </IfModule>
+</IfModule>
+RewriteCond %{THE_REQUEST} \.php [NC]
+RewriteRule \.php$ - [F]
+
+RewriteRule ^reffer/([A-Za-z0-9-]+) frontend/pages/auth/reffer.php?ref=$1 [L]
+RewriteRule ^verify/([A-Za-z0-9-]+)$ frontend/pages/auth/verify.php?token=$1 [L]
+RewriteRule ^home$ frontend/pages/home/index.php [L]
+RewriteRule ^forum$ backend/controllers/forum/index.php [L,QSA]
+RewriteRule ^forum/post/([0-9]+)$ backend/controllers/forum/detail.php?id=$1 [L,QSA]
+RewriteRule ^user/([0-9]+)$ frontend/pages/public-profile.php?id=$1 [L,QSA]
+RewriteRule ^profile/([0-9]+)$ frontend/pages/public-profile.php?id=$1 [L,QSA]
+RewriteRule ^login/google$ backend/controllers/client/google.php [L]
+RewriteRule ^login$ frontend/pages/auth/login.php [L]
+RewriteRule ^forgot-password$ frontend/pages/auth/forgot-password.php [L]
+RewriteRule ^reset-password/([a-zA-Z0-9_-]+)$ frontend/pages/auth/reset-password.php?token=$1 [L]
+RewriteRule ^logout$ frontend/pages/auth/logout.php [L]
+RewriteRule ^register$ frontend/pages/auth/register.php [L]
+RewriteRule ^policies/consent$ frontend/pages/legal/consent.php [L,QSA]
+RewriteRule ^policies/?$ frontend/pages/legal/index.php [L,QSA]
+RewriteRule ^policies/(terms|privacy|payment-refund|service|support)$ frontend/pages/legal/index.php?doc=$1 [L,QSA]
+RewriteRule ^chinh-sach-bao-mat$ frontend/pages/legal/index.php?doc=privacy [L,QSA]
+RewriteRule ^customer/ticket$ frontend/pages/support/index.php [L]
+RewriteRule ^customer/ticket/view/(.*)$ frontend/pages/support/view.php?id=$1 [L]
+RewriteRule ^model/ticket/action$ backend/controllers/client/ticket.php [L]
+RewriteRule ^model/notifications$ backend/controllers/client/notifications.php [L]
+RewriteRule ^model/support-chat$ backend/controllers/public/support_chat.php [L]
+RewriteRule ^model/forum/action$ backend/controllers/forum/action.php [L]
+RewriteRule ^customer/profile$ frontend/pages/account/index.php [L]
+RewriteRule ^customer/log$ frontend/pages/account/log.php [L]
+RewriteRule ^customer/deposit$ frontend/pages/account/recharge-history.php?kind=bank [L,QSA]
+RewriteRule ^customer/card$ frontend/pages/account/recharge-history.php?kind=card [L,QSA]
+RewriteRule ^customer/balance$ frontend/pages/account/balance.php [L]
+RewriteRule ^customer/invoice$ frontend/pages/account/invoice.php [L]
+RewriteRule ^customer/security$ frontend/pages/account/security.php [L]
+RewriteRule ^deposit$ frontend/pages/billing/index.php [L]
+RewriteRule ^card$ frontend/pages/billing/card.php [L]
+RewriteRule ^customer/affiliate$ frontend/pages/account/affiliate.php [L]
+RewriteRule ^customer/history/hosting$ frontend/pages/hosting/history.php [L]
+RewriteRule ^customer/history/hosting/dashboard/([0-9]+)$ frontend/pages/hosting/dashboard.php?id=$1 [L]
+RewriteRule ^hosting/([0-9]+)$ frontend/pages/hosting/order.php?id=$1 [L]
+RewriteRule ^features$ frontend/pages/features/index.php [L]
+RewriteRule ^cron/deposit/check$ backend/jobs/cron/bank.php [L]
+RewriteRule ^api/deposit/card$ backend/controllers/callbacks/card.php [L]
+RewriteRule ^api/sepay/webhook$ backend/controllers/callbacks/sepay.php [L]
+RewriteRule ^api/deposit/status$ backend/controllers/client/deposit_status.php [L]
+RewriteRule ^cron/hosting/expired$ backend/jobs/cron/hosting/expired.php [L]
+RewriteRule ^cron/hosting/remove$ backend/jobs/cron/hosting/remove.php [L]
+RewriteRule ^cron/hosting/extend$ backend/jobs/cron/hosting/extend.php [L]
+
+RewriteRule ^cron/vps/expired$ backend/jobs/cron/vps/expired.php [L]
+RewriteRule ^cron/vps/remove$ backend/jobs/cron/vps/remove.php [L]
+RewriteRule ^hosting$ frontend/pages/hosting/index.php [L]
+RewriteRule ^vps$ frontend/pages/vps/index.php [L]
+RewriteRule ^customer/history/vps$ frontend/pages/vps/history.php [L]
+RewriteRule ^customer/history/vps/dashboard/([0-9]+)$ frontend/pages/vps/dashboard.php?id=$1 [L]
+RewriteRule ^cronjob$ frontend/pages/cronjob/index.php [L]
+RewriteRule ^customer/history/cronjob$ frontend/pages/cronjob/history.php [L]
+RewriteRule ^customer/history/cronjob/dashboard/([0-9]+)$ frontend/pages/cronjob/dashboard.php?id=$1 [L]
+
+
+RewriteRule ^model/register$ backend/controllers/client/register.php [L]
+RewriteRule ^model/legal/accept$ backend/controllers/client/legal_acceptance.php [L]
+RewriteRule ^model/login$ backend/controllers/client/login.php [L]
+RewriteRule ^model/forgotpassword$ backend/controllers/client/forgotpasword.php [L]
+RewriteRule ^model/update/info$ backend/controllers/client/updateinfo.php [L]
+RewriteRule ^model/update/avatar$ backend/controllers/client/updateavatar.php [L]
+RewriteRule ^model/update/features$ backend/controllers/client/features.php [L]
+RewriteRule ^model/update/password$ backend/controllers/client/updatepassword.php [L]
+RewriteRule ^model/authenticator$ backend/controllers/client/authenticator.php [L]
+RewriteRule ^model/order/hosting$ backend/controllers/client/buyhosting.php [L]
+RewriteRule ^model/card$ backend/controllers/client/card.php [L]
+RewriteRule ^model/action/hosting$ backend/controllers/client/actionhosting.php [L]
+RewriteRule ^model/order/vps$ backend/controllers/client/buyvps.php [L]
+RewriteRule ^model/action/vps$ backend/controllers/client/actionvps.php [L]
+RewriteRule ^model/renew/vps$ backend/controllers/client/renewvps.php [L]
+RewriteRule ^model/upgrade/vps$ backend/controllers/client/upgradevps.php [L]
+RewriteRule ^model/order/cronjob$ backend/controllers/client/buycronjob.php [L]
+RewriteRule ^model/action/cronjob$ backend/controllers/client/actioncronjob.php [L]
+RewriteRule ^model/renew/cronjob$ backend/controllers/client/renewcronjob.php [L]
+RewriteRule ^model/total/cash$ backend/controllers/client/totalcash.php [L]
+RewriteRule ^model/client/update$ backend/controllers/client/update.php [L]
+RewriteRule ^model/affiliate/withdraw$ backend/controllers/client/affiliate_withdraw.php [L]
+RewriteRule ^libs/mails/notification$ backend/mail/notification.php [L]
+
+RewriteRule ^model/admin/delete$ backend/controllers/admin/delete.php [L]
+RewriteRule ^model/admin/update$ backend/controllers/admin/update.php [L]
+RewriteRule ^model/admin/withdraw$ backend/controllers/admin/withdraw.php [L]
+RewriteRule ^model/admin/action/vps$ backend/controllers/admin/actionvps.php [L]
+RewriteRule ^model/admin/hosting$ backend/controllers/admin/hosting.php [L]
+RewriteRule ^model/admin/hosting/add$ backend/controllers/admin/addhost.php [L]
+RewriteRule ^model/admin/hosting/handmade$ backend/controllers/admin/addhandmadehost.php [L]
+
+RewriteRule ^cpanel/home$ frontend/pages/admin/index.php [L]
+RewriteRule ^cpanel/search$ frontend/pages/admin/search.php [L,QSA]
+RewriteRule ^cpanel/meow-ai$ frontend/pages/admin/meow-ai.php [L]
+RewriteRule ^model/admin/meow-ai$ backend/controllers/admin/meow_ai.php [L]
+RewriteRule ^cpanel/meow-finance$ frontend/pages/admin/meow-finance.php [L]
+RewriteRule ^model/admin/meow-finance$ backend/controllers/admin/meow_finance.php [L]
+RewriteRule ^model/admin/server-metrics$ backend/controllers/admin/server_metrics.php [L]
+RewriteRule ^cpanel/database/export$ backend/controllers/admin/database_export.php [L]
+RewriteRule ^cpanel/logs$ frontend/pages/admin/history/logs.php [L]
+RewriteRule ^cpanel/transactions$ frontend/pages/admin/history/transactions.php [L]
+RewriteRule ^cpanel/recharge/card$ frontend/pages/admin/recharge/card.php [L]
+RewriteRule ^cpanel/recharge/card/config$ frontend/pages/admin/recharge/card-config.php [L]
+RewriteRule ^cpanel/recharge$ frontend/pages/admin/recharge/bank.php [L]
+RewriteRule ^cpanel/recharge/bank/config$ frontend/pages/admin/recharge/config.php [L]
+RewriteRule ^cpanel/recharge/bank/edit/([0-9]+)$ frontend/pages/admin/recharge/edit.php?id=$1 [L]
+RewriteRule ^cpanel/users/list$ frontend/pages/admin/users/index.php [L]
+RewriteRule ^cpanel/user/edit/([0-9]+)$ frontend/pages/admin/users/edit.php?id=$1 [L]
+RewriteRule ^cpanel/promotions$ frontend/pages/admin/recharge/promotions.php [L]
+RewriteRule ^cpanel/coupons$ frontend/pages/admin/recharge/coupons.php [L]
+RewriteRule ^cpanel/coupon/edit/([0-9]+)$ frontend/pages/admin/recharge/edit-coupon.php?id=$1 [L]
+RewriteRule ^cpanel/affiliate/history$ frontend/pages/admin/affiliate/history.php [L]
+RewriteRule ^cpanel/affiliate/withdraw$ frontend/pages/admin/affiliate/withdraw.php [L]
+RewriteRule ^cpanel/affiliate/config$ frontend/pages/admin/affiliate/config.php [L]
+RewriteRule ^cpanel/cronjob/history$ frontend/pages/admin/cronjob/history.php [L]
+RewriteRule ^cpanel/cronjob/config$ frontend/pages/admin/cronjob/config.php [L]
+
+RewriteRule ^cpanel/hosting/server$ frontend/pages/admin/hosting/whm-list.php [L]
+RewriteRule ^cpanel/hosting/server/edit/([0-9]+)$ frontend/pages/admin/hosting/whm-edit.php?id=$1 [L]
+RewriteRule ^cpanel/hosting/package$ frontend/pages/admin/hosting/package.php [L]
+RewriteRule ^cpanel/hosting/package/edit/([0-9]+)$ frontend/pages/admin/hosting/package-edit.php?id=$1 [L]
+RewriteRule ^cpanel/hosting/history$ frontend/pages/admin/hosting/history.php [L]
+RewriteRule ^cpanel/hosting/history/edit/([0-9]+)$ frontend/pages/admin/hosting/history-edit.php?id=$1 [L]
+
+RewriteRule ^cpanel/ticket$ frontend/pages/admin/ticket/index.php [L]
+RewriteRule ^cpanel/ticket/view/(.*)$ frontend/pages/admin/ticket/view.php?id=$1 [L]
+RewriteRule ^model/admin/ticket/action$ backend/controllers/admin/ticket.php [L]
+RewriteRule ^model/admin/cronjob/delete$ backend/controllers/admin/del_cronjob.php [L]
+RewriteRule ^cpanel/vps/plan$ frontend/pages/admin/vps/plan.php [L]
+RewriteRule ^cpanel/cloudvps/plans$ frontend/pages/admin/vps/plan.php [L]
+RewriteRule ^cpanel/vps/addon$ frontend/pages/admin/vps/addon.php [L]
+RewriteRule ^cpanel/vps/history$ frontend/pages/admin/vps/history.php [L]
+RewriteRule ^cpanel/vps/config$ frontend/pages/admin/vps/config.php [L]
+RewriteRule ^cpanel/vps/reconciliation$ frontend/pages/admin/vps/reconciliation.php [L]
+RewriteRule ^model/admin/vps/reconcile$ backend/controllers/admin/vps_reconcile.php [L]
+
+
+RewriteRule ^cpanel/theme$ frontend/pages/admin/system/theme.php [L]
+RewriteRule ^cpanel/settings$ frontend/pages/admin/system/settings.php [L]
+RewriteRule ^cpanel/forum/posts$ frontend/pages/admin/forum/index.php [L,QSA]
+RewriteRule ^cpanel/blog/list$ frontend/pages/admin/forum/index.php [L,QSA]
+RewriteRule ^cpanel/blog/add$ frontend/pages/admin/forum/index.php?mode=add [L,QSA]
