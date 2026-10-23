@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi" data-vynx-custom-cursor="<?= (!empty($landingV2) || (string)($db->site('custom_cursor_status') ?? '1') === '0') ? 'off' : 'on' ?>">
+<html lang="vi"<?= !empty($landingV2) ? ' data-landing-theme="dark"' : '' ?> data-vynx-custom-cursor="<?= (!empty($landingV2) || (string)($db->site('custom_cursor_status') ?? '1') === '0') ? 'off' : 'on' ?>">
 <head>
     <?php require $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/ui-sounds.php'; ?>
     <?php require $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/site-analytics.php'; ?>
@@ -57,8 +57,17 @@
     <link rel="stylesheet" href="<?= htmlspecialchars($stylesheet['href'], ENT_QUOTES, 'UTF-8') ?>?v=<?= htmlspecialchars((string)$stylesheet['version'], ENT_QUOTES, 'UTF-8') ?>">
     <?php endforeach; ?>
     <link rel="stylesheet" href="<?= htmlspecialchars($landingUrl('/assets/css/admin-content.css'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($projectRoot . '/frontend/public/assets/css/admin-content.css') ?>">
+    <?php if (!empty($landingV2)) : ?>
+    <link rel="stylesheet" href="<?= htmlspecialchars($landingUrl('/assets/css/landing-atmosphere.css'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($projectRoot . '/frontend/public/assets/css/landing-atmosphere.css') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars($landingUrl('/assets/css/landing-letter-glitch.css'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($projectRoot . '/frontend/public/assets/css/landing-letter-glitch.css') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars($landingUrl('/assets/css/landing-content-motion.css'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($projectRoot . '/frontend/public/assets/css/landing-content-motion.css') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars($landingUrl('/assets/css/landing-particles.css'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($projectRoot . '/frontend/public/assets/css/landing-particles.css') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars($landingUrl('/assets/css/landing-footer.css'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($projectRoot . '/frontend/public/assets/css/landing-footer.css') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars($landingUrl('/assets/css/landing-magic-bento.css'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($projectRoot . '/frontend/public/assets/css/landing-magic-bento.css') ?>">
+    <?php endif; ?>
 </head>
 <body class="vynx-landing-page<?= !empty($landingV2) ? ' landing-v2' : '' ?>">
+    <?php if (!empty($landingV2)) require __DIR__ . '/atmosphere.php'; ?>
     <?php if (!empty($landingV2)) : ?>
     <div class="v2-entrance" data-vynx-entrance hidden aria-hidden="true">
         <div class="v2-entrance-glow" data-intro-glow></div>

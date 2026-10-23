@@ -1,0 +1,19 @@
+{
+  "source": "https://github.com/DavidHDev/react-bits/blob/main/src/content/Backgrounds/LetterGlitch/LetterGlitch.jsx",
+  "retrieved": "2026-10-24",
+  "sha256": "8ef6d74da335270009c3456bfb640fd1aeae2320b8a18128fd4a0e0318aef194",
+  "algorithms": {
+    "ignite": "a311d841197c6d1ab9daf9ed5d5620aec367bb21137cc8054d474bebf1b74aef",
+    "release": "469ec255485c502cc89a20176f29596f1834751a05c4909d6e0b3c529c57b00a",
+    "buildType": "37b2f90787bc114a21d91ec58a1c50e0f1db239ef66be2e846029c2b2f214a20",
+    "buildGrid": "4b9bab301cb95ae4f4b340ce412aa205a09d3a7425dae395a3adcbce083e1fb1",
+    "ambient": "d099fd266cbf31e4242a96a37f82c85bb86fde6c6f7515ba848d7549784e6560",
+    "excite": "253c7220808c90006a44859e3430f5633fce949dc3a5594db3d3dcf70d0bc54a",
+    "settle": "3630db297313cc7cdb78e18ee57001532fa5bf6ae7f2da7c383e3ad919e5657e",
+    "reveal": "b7414a693f06aae59c9edc7422d261043a2ac96357da50c5c27849b31689a8a9",
+    "spawnTear": "def7f8b5a18a97a8a65239128a144cf0208cc2918b9c5e8a23d2e1cedf2d7050",
+    "spawnRays": "07b143601fb03868edeb29f8d59ea17967f307062181b3089be2a8ec2c66a137",
+    "spawnBurst": "e909a7f20bb8ea88c0a958609280cd8dc1d7b3d316b19daa613a1955e6bba9e6",
+    "stepWalkers": "66ec6865893fae5d1fc054c0d7b28da7d2f00299463e247c2cb492fa16416de2"
+  }
+}

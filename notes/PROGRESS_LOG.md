@@ -1,5 +1,82 @@
 # Progress Log
 
+## 2026-10-24 - Landing MagicBento cards and removal of hover column, local only
+
+- Adapt MagicBento source vao 14 card dang co (service/benefit/pricing/process); giu layout, noi dung, links va GSAP reveal. Them spring tilt/magnet/press, border glow lan can, click wave va hover particles nhe; khong them React/dependency.
+- Theo phan hoi moi: bo diagonal/column hover sheen cu o cac floating surfaces va FAQ; xoa bien --surface-light va hover rule khong con dung. Hero/Console/footer va logic nghiep vu khong doi.
+- Responsive/coarse/reduced motion tat tuong tac nang; mot RAF theo nhu cau, canvas lazy/DPR cap/30Hz. Hidden/offscreen/bfcache/destroy co cleanup.
+- MagicBento6 nhom, motion5, atmosphere4, particles6, footer6 va PHP footer15/15 PASS; release PHP28/28 PASS. JS/PHP lint va diff check PASS.
+- Browser Dark/Light, 1455/938/768/390/320 CSS px khong tran ngang; canvas co pixel, hover/press/wave/reduced da kiem tra. Enter link gia mo dung /vps?package=14, khong mua hang.
+- Chi tiet va anh thuc te: notes/LANDING_MAGIC_BENTO_QA.md. Dong bo patch source/release, giu thay doi khac/config/sql-export; chua stage/commit/push/deploy.
+
+
+## 2026-10-24 - Premium responsive footer V2, local only
+
+- Tach partial/CSS footer V2 khoi legacy: brand + 3 nhom link, contact strip dien thoai/Zalo/Telegram, social icon + tooltip, bottom/back-to-top. Giup mobile khong con cot hep, social cuon ngang hay text bi ep.
+- Charcoal + wine accent nhe, tai su dung particles nen; native reveal7 nhom/stagger65ms, hover lift nhe, reduced motion/no-JS giu noi dung. Khong them engine hay dependency.
+- Sua focus QR Zalo: Tab/Shift+Tab trong dialog, Escape dong va tra focus. Bo body min-width320px o man hinh rat hep de khong tran vi scrollbar.
+- Footer JS6 nhom + synthetic PHP15/15 PASS; release PHP28/28, motion5 va particles6 nhom PASS; PHP/JS lint PASS. Browser1455/938/855/390/358/320 CSS px, light/reduced/no-JS, QR va back-to-top da kiem tra.
+- Anh thuc te, gioi han va chi tiet: notes/LANDING_FOOTER_QA.md. Giu route/session/backend/config/SQL va thay doi ngoai pham vi; chua stage/commit/push/deploy.
+
+## 2026-10-24 - Neutral charcoal body palette, local revision
+
+- Theo phan hoi nguoi dung, thay nen tim bang than den trung tinh, anh do ruou alpha thap o mep; khong phu hong/do ca trang.
+- Chi sua paint dark atmosphere va assertion palette; giu Light Mode, particles, Hero, card, button/auth va backend.
+- Particles6 + atmosphere4 nhom PASS; preview826px khong overflow, particles chay duoi header, browser error log rong. Anh moi: vynx-particles-charcoal-final.png; QA ghi ro ban tim da duoc thay the.
+- Dong bo source/release, khong stage/commit/push/deploy.
+
+## 2026-10-24 - Body Particles WebGL2 va nen tim than, chi local
+
+- Them Particles tu source ReactBits nguoi dung cung cap, chi tu Console tro xuong; CSS clip + GPU scissor loai Hero, sticky header va menu mobile. Giup noi dung/header van tuong tac binh thuong.
+- Doi ambient body sang den pha tim than theo anh mau, bo wash hong/do; giu mau diem particles, nut thuong hieu va Hero LetterGlitch. Light Mode co particle ink rieng.
+- Unit particles 6 nhom PASS; regression motion5, glyph7, atmosphere4 nhom PASS; PHP release 28/28 PASS. Browser desktop1280/tablet826/mobile390 CSS px khong overflow; pixel WebGL dong/dung bien, reduced motion tinh va context restoration da kiem tra.
+- Chi tiet, license, anh that va gioi han: notes/LANDING_PARTICLES_QA.md. Khong benchmark FPS/login E2E. Giu source/du lieu/config/sql-export va thay doi ngoai pham vi; chua stage/commit/push/deploy.
+
+## 2026-10-24 - ShinyText headline và AnimatedContent card, chỉ local
+
+- Áp source ShinyText người dùng cung cấp cho 2 dòng Hero: shine yoyo1,1s, width53, angle115, soft falloff/gamma blend, glow nhẹ và palette light riêng; giữ font/layout/intro/LetterGlitch.
+- Tích hợp GSAP + ScrollTrigger3.13.0 phục vụ local cho14 card dịch vụ/lợi ích/bảng giá/ba bước. Reveal trượt/blur/scale nhẹ, stagger .13s theo hàng, once; không chồng reveal cũ, clear style sau hoàn tất, focus làm hiện card ngay.
+- Unit mới5 nhóm PASS; regression glyph7 nhóm, atmosphere4 nhóm, PHP28/28 PASS. Browser dark/light desktop/mobile, menu/theme, reduced motion động và không-JS đã kiểm tra. Không overflow mới; card hoàn tất không còn blur/transform inline.
+- Chi tiết/lưu ý license và ảnh thật: notes/LANDING_CONTENT_MOTION_QA.md. Giữ dữ liệu, SQL export và phần ngoài phạm vi; không benchmark FPS hoặc test login CAPTCHA. Chưa stage/commit/push/deploy.
+- Kiểm tra chốt: PHP/JS lint và diff-check hai checkout PASS, 6 file source/test/QA/vendor khớp SHA256; browser cuối không log error, dark1538px không overflow. Viewport/media/JavaScript emulation đã reset.
+
+## 2026-10-24 - Hero WebGL2 duy nhất và raised data field, chỉ local
+
+- Thay Canvas 2D bằng source ReactBits WebGL2 người dùng cung cấp, giữ 12 hàm fingerprint, sweep ngang dài/ngắn, heat/fade, click tear và glyph intro; lưu license MIT + Commons Clause.
+- Xóa spotlight/wiring/logic cũ; chỉ pointer LetterGlitch có quán tính. Shader thêm lift khoảng 1,6px, scale tối đa 1,8% và radial falloff, không thêm engine chuột. Giữ biên Hero trước Console và layout/auth.
+- Unit glyph 7 nhóm, atmosphere 4 nhóm, PHP regression 28/28 PASS. Browser dark/light desktop/tablet/mobile: pixel động, đúng biên, không overflow; reduced motion không bị chuột đánh thức, context restoration và offscreen pause/resume thành công, intro tab mới kết thúc đúng.
+- Chi tiết/ảnh và giới hạn: notes/LANDING_LETTER_GLITCH_QA.md; hồ sơ Canvas 2D được đánh dấu lịch sử. Không benchmark FPS hoặc xác minh login CAPTCHA. Giữ sql-export và phần ngoài phạm vi; chưa stage/commit/push/deploy.
+- Kiểm tra chốt: chạy lại 7 nhóm glyph + 4 nhóm atmosphere + 28/28 PHP đều PASS; PHP/JS lint và diff-check cả hai checkout PASS, 7 file mới/QA khớp SHA256. Không thay index hoặc dữ liệu.
+
+## 2026-10-24 — Letter Glitch riêng Hero, chỉ local
+
+- Thêm Canvas 2D/controller/CSS riêng: ký tự 10px, field dày theo tham khảo ReactBits; giữ palette Vynx và light riêng, center/edge fade bảo vệ nội dung.
+- Đặt spotlight + canvas trong Hero, dừng đúng trước Console; giữ intro và global atmosphere độc lập. Không sửa header account hoặc backend.
+- Tick 62,5ms cập nhật khoảng 5,4% ô, giới hạn backing/DPR; dừng offscreen/hidden/reduced motion. Không tuyên bố FPS đã đo.
+- 5 nhóm unit glyph + 8 nhóm atmosphere PASS, regression release 28/28 PASS, PHP/JS lint PASS. Browser desktop/tablet/mobile, pixel đổi/tĩnh, biên Console, menu/theme và intro đã kiểm tra.
+- Cùng patch tại source chính và release; chưa commit/push/deploy. Giữ dữ liệu và phần ngoài phạm vi. Chi tiết: notes/LANDING_LETTER_GLITCH_QA.md.
+
+## 2026-10-24 — Tách Hero spotlight/atmosphere và hoàn thiện Light Mode, chỉ local
+
+- Thêm partial/CSS/JS Hero riêng với base, primary, secondary, haze và sáng bốn mép; damping theo thời gian, overscan, rời chuột chỉ mờ, RAF tự dừng. Nền toàn trang không còn dùng pointer, chỉ ambient/hạt và chiều sâu khi cuộn; hai engine không chia sẻ transform state.
+- Dark/Light có paint layer và shadow riêng; header, chữ/icon/nav/menu/account, CTA/outline và nút/sơ đồ use-case có màu light đầy đủ. HTML V2 mặc định dark để no-JS không bị chữ đen trên card tối.
+- 8 nhóm unit và regression 28/28 PASS; PHP/JS lint PASS. Browser 1538/854/358 CSS px, menu/theme/reduced motion/no-JS đã kiểm tra. Năm mẫu tương phản header light đạt trên 4.5:1; không coi là audit toàn trang hoặc đăng nhập E2E.
+- Giữ phần ba bước, auth/backend/DB/bot và SQL export. Chưa commit/push/deploy. Chi tiết, ảnh và giới hạn: `notes/LANDING_INTERACTIVE_LIGHTING_QA.md`.
+
+## 2026-10-24 — Sơ đồ thẻ ba bước, chờ duyệt local
+
+- Tạm dừng commit/deploy theo yêu cầu. Phần 05 bỏ nền section đục, dùng ba surface cùng hệ với service/pricing, icon và số bước, mũi tên nối ngang; mobile nối dọc.
+- Chỉ chỉnh CSS atmosphere ở source chính và worktree release; không thay nội dung, đường dẫn hoặc cơ chế đăng nhập/thanh toán. Reset grid mobile cũ làm bó tiêu đề và bỏ line-clamp để hiển thị đủ mô tả.
+- Browser local kiểm tra viewport CSS 1538/854/398px: section trong suốt, không tràn ngang trang, đủ nội dung và icon Remix Icon hiện đúng. Theme sáng/tối và reduced motion hoạt động; ảnh thật nằm trong thư mục QA của phiên.
+
+## 2026-10-24 — Ambient background và floating surfaces, chỉ local
+
+- Thêm scene fixed graphite/black + red-wine wash, haze/lưới/texture và 18 hạt nhỏ (mobile 8), không orb/neon. Console/service/pricing/bento/sơ đồ có surface trong suốt, viền highlight và bóng mềm; section vẫn không đóng khung.
+- Giữ entrance/reveal; thêm hover lift, parallax giới hạn 5px và ánh sáng theo chuột. Không idle frame loop; hidden/reduced motion dừng hiệu ứng, touch bỏ pointer/parallax, mobile tắt blur. Bỏ light handler hero cũ khi scene mới hiện diện.
+- Sửa xung đột auto-flow bảng giá mobile để các gói xếp dọc đầy đủ. Header/account, URL, backend, database và tích hợp ngoài giữ nguyên.
+- Kiểm tra: lint PHP/JS PASS; unit atmosphere 6 nhóm PASS; regression landing release 28/28 PASS. Browser local 1440/768/389/358 CSS px không tràn card; theme/menu/tab/FAQ, reduced motion và no-JS đã kiểm tra, không log JS error. Không login thật qua CAPTCHA hoặc gửi chat/giao dịch.
+- Preview http://127.0.0.1:8086/. Giữ SQL export và phần ngoài phạm vi; chưa commit/push/deploy. Chi tiết/ảnh và giới hạn viewport tại `notes/LANDING_ATMOSPHERE_QA.md`.
+
 ## 2026-10-14: Đã commit/push và deploy tùy chỉnh giao diện chat
 
 - Người dùng xác nhận commit/deploy: commit `a13aa01b82d85bd405fb3318684f8359707923e5` gồm 9 file source/test/tài liệu đã push `origin/main`. Không đưa thumbnail đang xóa, preview hạ tầng hoặc ghi chú RAM ngoài phạm vi vào release.

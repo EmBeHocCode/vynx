@@ -1,0 +1,22 @@
+/* A single Hero-local WebGL field; Console remains outside its clip. */
+.landing-v2 .landing-hero { position: relative; isolation: isolate; }
+.landing-v2 .v2-hero-glitch {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    overflow: hidden;
+    contain: paint;
+    pointer-events: none;
+    background: linear-gradient(118deg,#101013 18%,#25161e 53%,#101013 88%);
+}
+.landing-v2 .v2-letter-glitch {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+:root[data-landing-theme="light"] .landing-v2 .v2-hero-glitch {
+    background: linear-gradient(118deg,#f3f3f5 18%,#e8e5e9 53%,#f1f1f4 88%);
+}

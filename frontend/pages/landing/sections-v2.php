@@ -28,13 +28,12 @@ $caseNodes = [
 $nodePositions = [[20, 40], [210, 40], [400, 40], [400, 205]];
 ?>
 <div class="v2-hero-stage" data-hero-stage>
-    <div class="v2-hero-ambient" aria-hidden="true"></div>
-    <div class="v2-hero-light" data-hero-light aria-hidden="true"></div>
     <section class="landing-hero landing-section" aria-labelledby="landing-hero-title">
+        <?php require $projectRoot . '/frontend/layouts/landing/hero-glitch.php'; ?>
         <div class="landing-container landing-hero-grid">
             <div class="landing-hero-copy">
                 <span class="landing-eyebrow" data-entrance><span class="v2-status-dot" aria-hidden="true"></span> VYNXCLOUD / CLOUD INFRASTRUCTURE</span>
-                <h1 id="landing-hero-title" data-entrance><span class="v2-hero-line"><span data-hero-line>Cloud VPS mạnh mẽ.</span></span> <span class="v2-hero-line"><span data-hero-line>Vận hành thật nhẹ.</span></span></h1>
+                <h1 id="landing-hero-title" data-entrance><span class="v2-hero-line"><span data-hero-line data-shiny-text>Cloud VPS mạnh mẽ.</span></span> <span class="v2-hero-line"><span data-hero-line data-shiny-text>Vận hành thật nhẹ.</span></span></h1>
                 <p data-entrance>Hạ tầng cho ý tưởng tiếp theo. Chọn tài nguyên rõ ràng, kiểm soát chi phí và quản lý dịch vụ trong một Console — để bạn tập trung vào sản phẩm.</p>
                 <div class="landing-hero-actions" data-entrance>
                     <a class="landing-button landing-button-primary landing-button-lg" href="<?= $url($landingProductPath) ?>">Khám phá sản phẩm <i class="ri-arrow-right-up-line" aria-hidden="true"></i></a>

@@ -1,0 +1,70 @@
+/* ReactBits MagicBento lighting/wave layers; existing card layouts stay intact. */
+.landing-v2 [data-magic-card] {
+    --mb-glow-rgb: 199,83,107;
+    --mb-glow-alpha: .78;
+    --mb-spot-alpha: .075;
+    transform: perspective(900px) translate3d(var(--mb-tx,0px),var(--mb-ty,0px),0)
+        rotateX(var(--mb-rx,0deg)) rotateY(var(--mb-ry,0deg)) scale(var(--mb-press,1));
+}
+:root[data-landing-theme="light"] .landing-v2 [data-magic-card] {
+    --mb-glow-rgb: 160,41,65;
+    --mb-glow-alpha: .52;
+    --mb-spot-alpha: .04;
+}
+.landing-v2 [data-magic-card]::before { display: none; }
+.landing-v2 [data-magic-card] > .v2-magic-effect {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: auto;
+    height: auto;
+    max-width: none;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    box-shadow: none;
+    pointer-events: none;
+    user-select: none;
+    overflow: hidden;
+}
+.landing-v2 [data-magic-card] > .v2-magic-light {
+    background: radial-gradient(300px circle at var(--mb-x,-999px) var(--mb-y,-999px),
+        rgba(var(--mb-glow-rgb),calc(var(--mb-spot-alpha) * var(--mb-hot,0))) 0%,
+        rgba(var(--mb-glow-rgb),calc(var(--mb-spot-alpha) * var(--mb-hot,0) * .837)) 30%,
+        rgba(var(--mb-glow-rgb),calc(var(--mb-spot-alpha) * var(--mb-hot,0) * .317)) 60%,
+        rgba(var(--mb-glow-rgb),0) 100%);
+}
+.landing-v2 [data-magic-card] > .v2-magic-stars { width: 100%; height: 100%; clip-path: inset(0 round 8px); }
+.landing-v2 [data-magic-card] > .v2-magic-border {
+    z-index: 4;
+    padding: 1px;
+    background: radial-gradient(225px circle at var(--mb-x,-999px) var(--mb-y,-999px),
+        rgba(var(--mb-glow-rgb),calc(var(--mb-glow-alpha) * var(--mb-near,0))) 0%,
+        rgba(var(--mb-glow-rgb),calc(var(--mb-glow-alpha) * var(--mb-near,0) * .837)) 30%,
+        rgba(var(--mb-glow-rgb),calc(var(--mb-glow-alpha) * var(--mb-near,0) * .317)) 60%,
+        rgba(var(--mb-glow-rgb),0) 100%),
+        radial-gradient(circle at var(--mb-wx,-999px) var(--mb-wy,-999px),
+        rgba(var(--mb-glow-rgb),0) calc(var(--mb-wr,0px) - 110px),
+        rgba(var(--mb-glow-rgb),calc(var(--mb-glow-alpha) * var(--mb-wa,0) * .1)) calc(var(--mb-wr,0px) - 80px),
+        rgba(var(--mb-glow-rgb),calc(var(--mb-glow-alpha) * var(--mb-wa,0) * .32)) calc(var(--mb-wr,0px) - 52px),
+        rgba(var(--mb-glow-rgb),calc(var(--mb-glow-alpha) * var(--mb-wa,0) * .68)) calc(var(--mb-wr,0px) - 28px),
+        rgba(var(--mb-glow-rgb),calc(var(--mb-glow-alpha) * var(--mb-wa,0) * .94)) calc(var(--mb-wr,0px) - 10px),
+        rgba(var(--mb-glow-rgb),calc(var(--mb-glow-alpha) * var(--mb-wa,0))) calc(var(--mb-wr,0px) - 3px),
+        rgba(var(--mb-glow-rgb),0) var(--mb-wr,0px));
+    -webkit-mask: linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+}
+@media (hover:hover) and (pointer:fine) {
+    .landing-v2 [data-magic-card]:hover { --surface-lift: -3px; }
+}
+@media (max-width:640px), (hover:none), (pointer:coarse), (prefers-reduced-motion:reduce) {
+    .landing-v2 [data-magic-card] { transform: none; }
+    .landing-v2 [data-magic-card] > .v2-magic-effect { display: none; }
+}
+@media (forced-colors:active) {
+    .landing-v2 [data-magic-card] > .v2-magic-effect { display: none; }
+}

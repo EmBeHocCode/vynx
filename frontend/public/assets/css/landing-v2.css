@@ -92,10 +92,8 @@ html:has(> body.landing-v2) { scroll-padding-top: 132px; }
     .landing-v2 .v2-entrance { display: none !important; }
 }
 
-/* Atmosphere, moving light and product foreground remain separate layers. */
+/* Hero data field and Console foreground remain separate layers. */
 .landing-v2 .v2-hero-stage { position: relative; isolation: isolate; overflow: clip; background: #0c0c0f; color: var(--v2-hero-text); padding-bottom: 0; }
-.landing-v2 .v2-hero-ambient { position: absolute; z-index: -2; inset: 0; background: url('../images/landing/hero-ambient.svg') center top / cover no-repeat; pointer-events: none; }
-.landing-v2 .v2-hero-light { position: absolute; z-index: -1; top: 0; left: 0; width: 1050px; height: 850px; background: url('../images/landing/lighting-overlay.svg?v=2') center / contain no-repeat; pointer-events: none; opacity: .36; transform: translate3d(calc(50vw - 525px),50px,0); will-change: transform; }
 .landing-v2 .landing-hero { display: block; min-height: 0; overflow: visible; border: 0; padding: 216px 0 70px; }
 .landing-v2 .landing-hero::before,.landing-v2 .landing-hero::after { display: none; }
 .landing-v2 .landing-hero-copy { max-width: 1040px; }
@@ -282,7 +280,6 @@ html:has(> body.landing-v2) { scroll-padding-top: 132px; }
 @keyframes v2-node-power { 0% { opacity: .3; box-shadow: none; } 45% { opacity: 1; box-shadow: 0 0 0 5px #e11d481a; } 100% { opacity: 1; box-shadow: none; } }
 
 @media (hover:hover) and (pointer:fine) {
-    .landing-v2 .v2-hero-light { opacity: .92; }
     .landing-v2 .v2-service-card:hover .v2-rack-visual img,.landing-v2 .v2-service-card:hover .v2-cron-visual img { transform: scale(1.035); }
 }
 @media (max-width:1150px) {
@@ -429,5 +426,4 @@ html:has(> body.landing-v2) { scroll-padding-top: 132px; }
 }
 @media (prefers-reduced-motion:reduce) {
     .landing-v2 *, .landing-v2 *::before,.landing-v2 *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-    .landing-v2 .v2-hero-light { opacity: .36; will-change: auto; }
 }

@@ -15,6 +15,7 @@
     var zaloOpenButtons = document.querySelectorAll('[data-zalo-open]');
     var zaloModal = document.querySelector('[data-zalo-modal]');
     var zaloCloseButtons = document.querySelectorAll('[data-zalo-close]');
+    var zaloReturnFocus = null;
     var storageKey = 'vynx-theme';
     var storedTheme = null;
 
@@ -225,13 +226,17 @@
         document.body.classList.toggle('landing-modal-open', isOpen);
 
         if (isOpen) {
-            var closeButton = zaloModal.querySelector('[data-zalo-close]');
+            var closeButton = zaloModal.querySelector('.landing-zalo-dialog [data-zalo-close]');
             if (closeButton) closeButton.focus();
+        } else if (zaloReturnFocus) {
+            zaloReturnFocus.focus();
+            zaloReturnFocus = null;
         }
     }
 
     zaloOpenButtons.forEach(function (button) {
         button.addEventListener('click', function () {
+            zaloReturnFocus = button;
             setZaloModalOpen(true);
         });
     });
@@ -245,6 +250,15 @@
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape' && zaloModal && !zaloModal.hidden) {
             setZaloModalOpen(false);
+            event.preventDefault();
+        } else if (event.key === 'Tab' && zaloModal && !zaloModal.hidden) {
+            var controls = zaloModal.querySelectorAll('.landing-zalo-dialog button, .landing-zalo-dialog a[href]');
+            var first = controls[0], last = controls[controls.length - 1];
+            if (event.shiftKey && document.activeElement === first) {
+                last.focus(); event.preventDefault();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                first.focus(); event.preventDefault();
+            }
         }
     });
 

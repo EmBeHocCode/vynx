@@ -3,7 +3,6 @@
     if (!document.body.classList.contains('landing-v2')) return;
 
     var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
     var tokens = getComputedStyle(document.body);
     var duration = parseFloat(tokens.getPropertyValue('--v2-duration')) || 640;
     var stagger = parseFloat(tokens.getPropertyValue('--v2-stagger')) || 85;
@@ -62,6 +61,7 @@
             });
         }, { threshold: .08, rootMargin: '0px 0px -24px 0px' });
         document.querySelectorAll('[data-reveal]').forEach(function (element) {
+            if (element.hasAttribute('data-animated-content')) return;
             if (element.id === 'console-preview' && window.VynxEntrance && window.VynxEntrance.claimed) return;
             revealObserver.observe(element);
         });
@@ -91,55 +91,6 @@
             });
         }, { rootMargin: '-18% 0px -55% 0px' });
         sectionLinks.forEach(function (link) { var section = document.querySelector(link.hash); if (section) navigationObserver.observe(section); });
-    }
-
-    // Move only a pre-rendered light texture. No gradient painting on every frame.
-    var stage = document.querySelector('[data-hero-stage]');
-    var light = document.querySelector('[data-hero-light]');
-    var lightFrame = 0;
-    var stageVisible = true;
-    var position = { x: window.innerWidth / 2, y: 475 };
-    var target = { x: position.x, y: position.y };
-    var lastTime = 0;
-    var stageTop = 0;
-    function canLightRun() { return stage && light && stageVisible && finePointer.matches && !reduced.matches && !document.hidden; }
-    function cancelLight() {
-        if (lightFrame) cancelAnimationFrame(lightFrame);
-        lightFrame = 0;
-        lastTime = 0;
-    }
-    function renderLight(time) {
-        lightFrame = 0;
-        if (!canLightRun()) return;
-        var delta = lastTime ? Math.min(time - lastTime, 40) : 16;
-        lastTime = time;
-        var blend = 1 - Math.exp(-delta / 140);
-        position.x += (target.x - position.x) * blend;
-        position.y += (target.y - position.y) * blend;
-        light.style.transform = 'translate3d(' + (position.x - 525).toFixed(2) + 'px,' + (position.y - 425).toFixed(2) + 'px,0)';
-        if (Math.abs(target.x - position.x) + Math.abs(target.y - position.y) > .2) lightFrame = requestAnimationFrame(renderLight);
-        else lastTime = 0;
-    }
-    function queueLight() { if (canLightRun() && !lightFrame) lightFrame = requestAnimationFrame(renderLight); }
-    if (stage && light) {
-        stageTop = stage.getBoundingClientRect().top + window.scrollY;
-        stage.addEventListener('pointermove', function (event) {
-            if (event.pointerType === 'touch' || !canLightRun()) return;
-            target.x = event.pageX;
-            target.y = event.pageY - stageTop;
-            queueLight();
-        }, { passive: true });
-        stage.addEventListener('pointerleave', function () {
-            target.x = window.innerWidth / 2; target.y = 475; queueLight();
-        }, { passive: true });
-        window.addEventListener('resize', function () { stageTop = stage.getBoundingClientRect().top + window.scrollY; }, { passive: true });
-        if ('IntersectionObserver' in window) {
-            var lightObserver = new IntersectionObserver(function (entries) {
-                stageVisible = entries[0].isIntersecting;
-                if (!stageVisible) cancelLight();
-            });
-            lightObserver.observe(stage);
-        }
     }
 
     // Progressive enhancement: without JS, all use cases remain ordinary articles.
@@ -291,24 +242,16 @@
     }
 
     function stopMotion() {
-        cancelLight();
         if (reduced.matches) activeAnimations.forEach(function (animation) { animation.cancel(); });
-        if (!finePointer.matches || reduced.matches) {
-            if (light) light.style.transform = '';
-            position.x = target.x = window.innerWidth / 2;
-            position.y = target.y = 475;
-        }
     }
     reduced.addEventListener('change', stopMotion);
-    finePointer.addEventListener('change', stopMotion);
     document.addEventListener('visibilitychange', function () {
         updateClock();
-        cancelLight();
         activeAnimations.forEach(function (animation) {
             if (document.hidden) animation.pause();
             else if (!reduced.matches) animation.play();
         });
     });
     window.addEventListener('pageshow', updateClock);
-    window.addEventListener('pagehide', function () { clearTimeout(clockTimer); cancelLight(); if (scrollFrame) cancelAnimationFrame(scrollFrame); });
+    window.addEventListener('pagehide', function () { clearTimeout(clockTimer); if (scrollFrame) cancelAnimationFrame(scrollFrame); });
 }());

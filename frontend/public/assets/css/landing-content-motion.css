@@ -1,0 +1,28 @@
+/* ReactBits ShinyText adaptation; no font/layout changes or pointer layer. */
+.landing-v2 [data-shiny-text].is-shiny-ready {
+    position: relative;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.landing-v2 .v2-shiny-glow {
+    position: absolute;
+    inset: 0;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    filter: blur(.14em);
+    pointer-events: none;
+    user-select: none;
+}
+@media (forced-colors: active) {
+    .landing-v2 [data-shiny-text].is-shiny-ready { -webkit-text-fill-color: CanvasText; background: none !important; }
+    .landing-v2 .v2-shiny-glow { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .landing-v2 [data-shiny-text].is-shiny-ready { -webkit-text-fill-color: currentColor; background-image: none !important; }
+    .landing-v2 .v2-shiny-glow { display: none; }
+}

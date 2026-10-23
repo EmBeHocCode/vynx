@@ -11,6 +11,9 @@
     $landingGithubUrl = 'https://github.com/EmBeHocCode';
     ?>
 
+    <?php if (!empty($landingV2)) : ?>
+    <?php require __DIR__ . '/footer-v2.php'; ?>
+    <?php else : ?>
     <footer class="landing-footer">
         <div class="landing-container">
             <div class="landing-footer-grid">
@@ -102,11 +105,20 @@
             </div>
         </div>
     </footer>
+    <?php endif; ?>
 
     <?php if (!vynx_is_ai_account($data_user ?? [])) require __DIR__ . '/support-chat.php'; ?>
     <script src="<?= htmlspecialchars($landingUrl('/assets/js/landing.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= $landingJsVersion ?>"></script>
     <?php if (!empty($landingV2)) : ?>
+    <script src="<?= htmlspecialchars($landingUrl('/assets/js/landing-footer.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($projectRoot . '/frontend/public/assets/js/landing-footer.js') ?>"></script>
+    <script src="<?= htmlspecialchars($landingUrl('/assets/vendor/gsap-3.13.0/gsap.min.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
+    <script src="<?= htmlspecialchars($landingUrl('/assets/vendor/gsap-3.13.0/ScrollTrigger.min.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
+    <script src="<?= htmlspecialchars($landingUrl('/assets/js/landing-content-motion.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($projectRoot . '/frontend/public/assets/js/landing-content-motion.js') ?>"></script>
     <script src="<?= htmlspecialchars($landingUrl('/assets/js/landing-v2.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($projectRoot . '/frontend/public/assets/js/landing-v2.js') ?>"></script>
+    <script src="<?= htmlspecialchars($landingUrl('/assets/js/landing-atmosphere.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($projectRoot . '/frontend/public/assets/js/landing-atmosphere.js') ?>"></script>
+    <script src="<?= htmlspecialchars($landingUrl('/assets/js/landing-letter-glitch.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($projectRoot . '/frontend/public/assets/js/landing-letter-glitch.js') ?>"></script>
+    <script src="<?= htmlspecialchars($landingUrl('/assets/js/landing-particles.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($projectRoot . '/frontend/public/assets/js/landing-particles.js') ?>"></script>
+    <script src="<?= htmlspecialchars($landingUrl('/assets/js/landing-magic-bento.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($projectRoot . '/frontend/public/assets/js/landing-magic-bento.js') ?>"></script>
     <?php endif; ?>
     <script src="<?= htmlspecialchars($landingUrl('/assets/js/landing-support-chat.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= is_file($projectRoot . '/frontend/public/assets/js/landing-support-chat.js') ? filemtime($projectRoot . '/frontend/public/assets/js/landing-support-chat.js') : time() ?>"></script>
 </body>
