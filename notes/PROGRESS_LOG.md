@@ -1,5 +1,11 @@
 # Progress Log
 
+## 2026-10-24 - Preserve verified production admin search drift
+
+- Preflight stopped before writing any live files: admin header SHA256 differed from Git baseline. Other15 existing runtime files matched, four new paths absent.
+- Read-only comparison found the running /cpanel/search GET form (name=q, accessible search/close buttons), not a new security or integration change. Retain that exact existing block rather than restoring the obsolete sample POST form.
+- Reconstructed header with only the two new selection asset tags removed must exactly hash to observed live SHA256 5628DF362C31BFA77527140327B80DE4775736F553DCD77FEDA2628388E44923. Deployment manifest uses this verified raw baseline for this file only; all other baseline checks stay strict.
+
 ## 2026-10-24 - Prepare frontend follow-up release
 
 - User authorized commit/deploy of pending Pixel Magnet, intro startup smoothness and brand-pink text selection. Release remains based on current origin/main; canonical local branch is not reset or merged.

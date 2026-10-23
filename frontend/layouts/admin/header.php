@@ -707,12 +707,13 @@ vynx_admin_feedback_begin();
             <div id="page-header-search" class="overlay-header bg-header-dark">
                 <div class="bg-white-10">
                     <div class="content-header">
-                        <form class="w-100" action="be_pages_generic_search.html" method="POST">
+                        <form class="w-100" action="<?= htmlspecialchars(vynx_url('/cpanel/search'), ENT_QUOTES, 'UTF-8') ?>" method="GET">
                             <div class="input-group">
-                                <button type="button" class="btn btn-alt-primary" data-toggle="layout" data-action="header_search_off">
+                                <button type="button" class="btn btn-alt-primary" data-toggle="layout" data-action="header_search_off" aria-label="Đóng tìm kiếm" title="Đóng tìm kiếm">
                                     <i class="fa fa-fw fa-times-circle"></i>
                                 </button>
-                                <input type="text" class="form-control border-0" placeholder="Search or hit ESC.." id="page-header-search-input" name="page-header-search-input">
+                                <input type="search" class="form-control border-0" placeholder="Tìm kiếm..." id="page-header-search-input" name="q" aria-label="Tìm kiếm quản trị">
+                                <button type="submit" class="btn btn-alt-primary" aria-label="Tìm kiếm" title="Tìm kiếm"><i class="ri-search-line" aria-hidden="true"></i></button>
                             </div>
                         </form>
                     </div>
