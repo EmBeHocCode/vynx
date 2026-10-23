@@ -104,6 +104,7 @@
 
     function setMenuOpen(isOpen) {
         if (!menuToggle || !navigation) return;
+        if (!isOpen) setAccountMenuOpen(false);
         navigation.classList.toggle('is-open', isOpen);
         menuToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
         menuToggle.setAttribute('aria-label', isOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng');
@@ -124,17 +125,17 @@
         });
 
         document.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape' && navigation.classList.contains('is-open')) {
+            if (event.key === 'Escape' && (!accountDropdown || accountDropdown.hidden)) {
+                var wasOpen = navigation.classList.contains('is-open');
                 setMenuOpen(false);
-                menuToggle.focus();
+                if (wasOpen) menuToggle.focus();
             }
         });
 
         document.addEventListener('click', function (event) {
+            if (document.body.classList.contains('landing-v2')) return;
             var path = event.composedPath ? event.composedPath() : [];
-            if (!navigation.contains(event.target) && !menuToggle.contains(event.target) && path.indexOf(menuToggle) === -1) {
-                setMenuOpen(false);
-            }
+            if (!navigation.contains(event.target) && !menuToggle.contains(event.target) && path.indexOf(menuToggle) === -1) setMenuOpen(false);
         });
 
         navigation.querySelectorAll('[data-support-chat-open]').forEach(function (button) {
@@ -151,13 +152,13 @@
         });
 
         window.addEventListener('resize', function () {
-            if (window.innerWidth > 900) {
+            if (window.innerWidth > (document.body.classList.contains('landing-v2') ? 1080 : 900)) {
                 setMenuOpen(false);
             }
         });
     }
 
-    if (document.querySelector('.landing-v2') && 'IntersectionObserver' in window) {
+    if (!document.body.classList.contains('landing-v2') && document.querySelector('.landing-v2') && 'IntersectionObserver' in window) {
         var sectionLinks = document.querySelectorAll('.landing-nav a[href^="#"]');
         var sectionObserver = new IntersectionObserver(function (entries) {
             entries.forEach(function (entry) {
@@ -197,7 +198,15 @@
         });
 
         document.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape') {
+            if (event.key === 'Escape' && !accountDropdown.hidden) {
+                setAccountMenuOpen(false);
+                accountToggle.focus();
+                event.preventDefault();
+            }
+        });
+
+        accountMenu.addEventListener('focusout', function (event) {
+            if (event.relatedTarget && !accountMenu.contains(event.relatedTarget)) {
                 setAccountMenuOpen(false);
             }
         });
@@ -412,4 +421,9 @@
 
     initCustomCursor();
     syncThemeControls(getCurrentTheme());
+
+    // A history snapshot can predate login/logout; let PHP rebuild the header.
+    window.addEventListener('pageshow', function (event) {
+        if (event.persisted) window.location.reload();
+    });
 }());

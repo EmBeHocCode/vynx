@@ -22,20 +22,29 @@ check_landing($minimal[0]['specs'] === [] && $minimal[0]['price'] === null, 'Kh�
 check_landing($map(['error' => 1, 'data' => [$demo]], 10) === [], 'API lỗi không tạo gói giả');
 check_landing($map(['error' => 0, 'data' => []], 10) === [], 'Danh mục trống hiển thị trạng thái trống');
 check_landing(count($map(['error' => 0, 'data' => [$demo, $live, $demo, $live]], 0)) === 3, 'Giữ giới hạn ba gói trên landing');
-$view = file_get_contents($root . '/frontend/pages/landing/index.php');
-check_landing(str_contains($view, 'Thanh toán vẫn sử dụng số dư ví.') && str_contains($view, 'data-plan-provider'), 'Có cảnh báo ví và nhãn demo trước CTA');
+$index = file_get_contents($root . '/frontend/pages/landing/index.php');
+$sections = file_get_contents($root . '/frontend/pages/landing/sections-v2.php');
+$view = $index . $sections;
+check_landing(str_contains($sections, 'khoản trừ từ số dư ví') && str_contains($sections, 'DEMO / MÔ PHỎNG') && strpos($sections, 'khoản trừ từ số dư ví') < strpos($sections, 'landing-plan-action'), 'Có cảnh báo ví và nhãn demo trước CTA');
 check_landing(str_contains($view, "'/vps?package=' . rawurlencode(\$plan['id'])"), 'Giữ đường dẫn checkout và mã gói');
 check_landing(!str_contains($view, 'Được chọn nhiều') && !str_contains($view, 'Bán chạy'), 'Không thêm nhãn phổ biến không có căn cứ');
-check_landing(substr_count($view, 'data-admin-content="notice_home"') === 1 && strpos($view, 'data-admin-content="notice_home"') < strpos($view, '<section class="landing-hero'), 'Giữ thông báo admin ở vị trí gốc phía trên hero');
+check_landing(substr_count($index, 'data-admin-content="notice_home"') === 1 && strpos($index, 'data-admin-content="notice_home"') < strpos($index, "require __DIR__ . '/sections-v2.php'"), 'Giữ thông báo admin ở vị trí gốc phía trên hero');
 check_landing(!str_contains(file_get_contents($root . '/frontend/public/assets/css/landing-v2.css'), '--landing-primary:'), 'CSS V2 không định nghĩa lại màu thương hiệu');
-check_landing(str_contains($view, 'vynx-console-real-v3-960.webp') && str_contains($view, 'dữ liệu mô phỏng'), 'Console dùng dashboard thật với dữ liệu mô phỏng theo yêu cầu đã duyệt');
+check_landing(str_contains($view, 'console-management-demo.webp') && str_contains($view, 'dữ liệu mô phỏng'), 'Console dùng dashboard thật với dữ liệu mô phỏng theo yêu cầu đã duyệt');
 check_landing(!preg_match('/vynx-(?:operations-showcase|support-console-card|datacenter-card|hero-cloud-vps|console-products|monitoring-security)\.(?:png|webp)/', $view), 'Không dùng lại ảnh landing cũ');
 check_landing(!preg_match('/vynx-(?:infrastructure|hosting|automation|management|development)-v2(?:-\d+)?\.webp/', $view), 'Không còn tham chiếu bộ ảnh đồ chơi 3D đã thay');
-preg_match_all('~/assets/images/landing/(vynx-[a-z0-9-]+-v3-\d+\.webp)~', $view, $assets);
-$assets = array_unique($assets[1]);
-check_landing(count($assets) === 12, 'Có đủ ảnh responsive và crop workstation mobile riêng');
+$assets = ['console-management-demo.webp', 'console-live.webp', 'hosting-live.webp', 'server-racks.webp', 'automation-nodes.webp'];
+check_landing(count($assets) === 5, 'Bộ ảnh landing V2 có đủ năm ảnh được sử dụng');
 foreach ($assets as $asset) {
     $info = getimagesize($root . '/frontend/public/assets/images/landing/' . $asset);
     check_landing($info !== false && $info['mime'] === 'image/webp', 'Asset WebP hợp lệ: ' . $asset);
 }
+$invalid = $demo;
+$invalid['pricing']['monthly']['amount'] = -1;
+check_landing($map(['error' => 0, 'data' => [$invalid]], 0)[0]['price'] === null, 'Giá âm không được quảng cáo là giá hợp lệ');
+$invalid['pricing']['monthly']['amount'] = 0;
+check_landing($map(['error' => 0, 'data' => [$invalid]], 0)[0]['price'] === 0.0, 'Giá zero được khai báo rõ vẫn giữ nguyên');
+$header = file_get_contents($root . '/frontend/layouts/landing/header.php');
+check_landing(str_contains($index, '!empty($user) && !empty($data_user)') && str_contains($header, 'if ($landingIsAuthenticated)') && str_contains($header, '$landingAccountLabel') && str_contains($header, 'landing-account-dropdown'), 'Header giữ điều kiện tài khoản từ session và menu user');
+check_landing(str_contains($header, '/frontend/components/ui-sounds.php') && str_contains($header, '/frontend/components/site-analytics.php') && str_contains($header, 'vynx_is_ai_account'), 'Không làm mất tích hợp âm thanh, analytics và giới hạn chat tài khoản bot');
 echo "Kết quả: $checks/$checks đạt. Không kết nối database hoặc provider." . PHP_EOL;

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="850" viewBox="0 0 1050 850">
+  <defs>
+    <radialGradient id="bloom">
+      <stop stop-color="#d33253" stop-opacity=".42"/>
+      <stop offset=".24" stop-color="#bc2949" stop-opacity=".34"/>
+      <stop offset=".52" stop-color="#8f243d" stop-opacity=".17"/>
+      <stop offset=".78" stop-color="#6b2035" stop-opacity=".045"/>
+      <stop offset="1" stop-color="#6b2035" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="reflection">
+      <stop stop-color="#e8c9cf" stop-opacity=".14"/>
+      <stop offset=".32" stop-color="#c495a3" stop-opacity=".075"/>
+      <stop offset="1" stop-color="#b65670" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="spill">
+      <stop stop-color="#b32c49" stop-opacity=".13"/>
+      <stop offset=".5" stop-color="#86243c" stop-opacity=".055"/>
+      <stop offset="1" stop-color="#86243c" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="525" cy="425" rx="525" ry="425" fill="url(#bloom)"/>
+  <ellipse cx="655" cy="490" rx="390" ry="290" fill="url(#spill)"/>
+  <ellipse cx="485" cy="395" rx="285" ry="175" fill="url(#reflection)"/>
+</svg>

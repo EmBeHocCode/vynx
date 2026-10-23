@@ -3,6 +3,7 @@
 
     if (window.VynxSounds) return;
 
+    var scriptUrl = document.currentScript && document.currentScript.src;
     var sounds = {
         send: createAudio(resolveUrl('/assets/sound/texting.mp3'), 0.55),
         notification: createAudio(resolveUrl('/assets/sound/notification.mp3'), 0.65)
@@ -23,7 +24,7 @@
         if (typeof window.vynxUrl === 'function') {
             return window.vynxUrl(path);
         }
-        return path;
+        return scriptUrl ? new URL('../' + path.replace(/^\/assets\//, ''), scriptUrl).href : path;
     }
 
     function createAudio(source, volume) {

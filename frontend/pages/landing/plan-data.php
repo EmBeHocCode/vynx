@@ -23,7 +23,7 @@ return static function (array $response, float $margin): array {
         $plans[] = [
             'id' => is_scalar($product['id'] ?? null) ? (string)$product['id'] : '',
             'name' => is_scalar($product['name'] ?? null) ? (string)$product['name'] : 'Cloud VPS',
-            'price' => is_numeric($amount) ? (float)$amount + ((float)$amount * $margin / 100) : null,
+            'price' => is_numeric($amount) && (float)$amount >= 0 ? (float)$amount + ((float)$amount * $margin / 100) : null,
             'demo' => ($product['provider'] ?? '') === 'demo',
             'specs' => $specs,
         ];

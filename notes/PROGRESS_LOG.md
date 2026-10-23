@@ -648,3 +648,56 @@
 - Updated the public profile stylesheet to use the shared Vynx theme tokens for background, card, text, border, muted text and primary accent colors.
 - Removed fixed light-only surfaces from the public profile page so dark mode no longer shows a large white content block above a dark empty area. The page now fills the available console height with the active theme background.
 - Verification: `C:\xampp\php\php.exe -l frontend\pages\public-profile.php` passed.
+## 2026-10-24 — Ghép bản phát hành landing trên main mới nhất
+
+- Ghép frontend lên `c53f03c9`, không ghi đè backend mới, RBAC, phòng chat, analytics, thông báo admin hoặc cơ chế catalog DEMO. Bản local gốc và `sql-export/` được giữ nguyên.
+- Giữ danh tính/session ở header, thông số sản phẩm thực từ helper và guard không tự chat cho account bot. Dùng duy nhất nút âm thanh chung của web, tránh tạo hai nút hoặc hai listener.
+- Kiểm tra: PHP landing 28/28, sound 5 nhóm, browser template tổng hợp PASS tại 8 độ rộng 320–1440 px, bao gồm dropdown, Escape, tên dài, nút âm thanh đơn, giá lỗi/zero và giới hạn bot. Không coi đây là login thật.
+- Azure CLI đã xác thực; sáu file production đã đối chiếu SHA256 khớp baseline remote. Chuẩn bị deploy chọn lọc 17 file frontend với kiểm tra drift, backup ngoài webroot và rollback. Không đổi config, database, CAPTCHA, payment hoặc AI runtime; trạng thái triển khai cuối ghi tại `LANDING_LOCAL_INTEGRATION.md`.
+
+## 2026-10-24 — Tích hợp landing với ứng dụng local và giữ header đăng nhập
+
+- Chạy Apache/PHP thật với DocumentRoot Vynx tại `http://127.0.0.1:8086/`, cấu hình preview riêng ngoài repo; không thay cấu hình XAMPP toàn cục. DB local kết nối được sau khi chủ dự án cập nhật config riêng.
+- Giữ bootstrap/session và điều kiện `$user` + `$data_user`; header vẫn lấy avatar, frame, tên, profile và đăng xuất từ tài khoản hiện hành. Sửa dropdown bàn phím/mobile, tên dài và refresh header khi quay lại bằng browser history cache. CTA cuối trang chuyển sang dịch vụ đã mua khi đăng nhập.
+- Sửa đường dẫn audio theo URL script; giá API thiếu/không hợp lệ không bị hiểu thành miễn phí. Không sửa auth, CAPTCHA, backend, thanh toán, AI, schema hoặc dữ liệu.
+- QA ứng dụng thật: 11 nhóm kiểm tra, 17 route nội bộ trả HTTP 200; responsive 320–1440 px, menu/theme/mute/tabs/FAQ, catalog ID 14/15/16 và điều hướng gói qua. Intro mới đo 3.693,4 ms, cấu hình 3.600 ms; quay lại trong phiên không phát lại.
+- UI tài khoản được kiểm thử bằng template với dữ liệu tổng hợp tại 8 độ rộng; đây không phải đăng nhập thật. Login/logout E2E còn NOT VERIFIED vì CAPTCHA local, không tắt hoặc bỏ qua bảo vệ. Luồng auth toàn ứng dụng trong subfolder chưa hỗ trợ đầy đủ; preview dùng virtual host root.
+- Chủ dự án yêu cầu commit/deploy landing. Chỉ chọn frontend và notes liên quan; giữ nguyên `sql-export/`, config và phần không liên quan. Trạng thái truy cập GitHub/server và triển khai được ghi riêng trong `LANDING_LOCAL_INTEGRATION.md`.
+
+## 2026-10-23 — Kéo dài intro và phối hợp chuyển cảnh landing
+
+- Theo phản hồi intro quá ngắn và chuyển cảnh bị khựng: đổi timeline thành 3.600 ms cho cả desktop/mobile, glyph stagger 90 ms / reveal 950 ms và thêm khoảng giữ wordmark trước khi rút màn.
+- Bắt đầu toàn bộ cues ngay sau markup hero bằng hook đồng bộ, bỏ chờ `DOMContentLoaded`. Mọi cue lấy cùng một mốc animation mới; không chờ ảnh, font, script phía dưới hoặc tiến độ mạng. Watchdog lúc chuẩn bị 3.000 ms / khi chạy 4.500 ms chỉ dùng để khôi phục khi lỗi.
+- Đổi curtain từ cắt clip-path sang transform trượt lên + fade; hero nâng 56 px và scale 1.025 về vị trí thật trong lúc curtain rời khung. Headline/CTA/Console tiếp nối cùng timeline; stage kết thúc trước Console, cleanup ở trạng thái cuối để không nhảy hình. Header tiếp tục ẩn đến hết timeline rồi fade 180 ms; giữ thao tác bỏ qua ngay.
+- Clip phạm vi main trong lúc intro để scale không làm tràn ngang. QA 320/390/768/1440 px, session/internal/deep link, 5 cách bỏ qua, no-JS/reduced motion, animation/storage failure và lifecycle đã qua.
+- Kiểm chứng tốc độ mạng bằng cách trì hoãn script 5.500 ms và ảnh 7.000 ms: animation vẫn kết thúc sau 3.600 ms khi document còn `loading` và ảnh chưa sẵn sàng; lượt thường desktop/mobile đo 3.607/3.610 ms. Chỉ frontend + notes, không deploy hoặc sửa backend.
+
+## 2026-10-23 — Cinematic Hero Entrance
+
+- Quan sát mở màn `https://lenis.dev/` bằng các khung hình trình duyệt: typography lớn, ký tự lệch nhịp, lớp màn rút lên và hero tiếp nối. Dùng nhịp chuyển cảnh làm tham khảo; giữ typography, graphite/black, ánh đỏ trầm và nhận diện Vynx riêng.
+- Thêm `landing-entrance.js`: một mốc thời gian WAAPI chung cho VYNX masked glyphs → curtain → headline hai dòng → CTA → Console, 2.130 ms desktop / 1.747 ms mobile. Tái sử dụng lighting SVG, thêm 8 hạt SVG nhỏ; không thêm package, bitmap hoặc chờ tải giả.
+- Theo bổ sung của người dùng: header ẩn bằng visibility/opacity trong toàn bộ timeline, hiện nhẹ 180 ms sau khi hoàn tất. Cuộn/chạm/pointer/bàn phím/focus bỏ qua intro đồng bộ và khôi phục header ngay; không khóa scroll hay chặn sự kiện.
+- Chỉ chạy lần vào đầu của tab; bỏ qua reload, điều hướng cùng origin, history, hash, reduced motion và storage không khả dụng. Nội dung/header mặc định hiện khi JS tắt; cleanup khi lỗi animation, thay đổi reduced motion, pagehide/ẩn tab và watchdog 2.600 ms. CSS không tải thì không kích hoạt intro. Bỏ entrance cũ và tránh reveal Console chồng timeline; sửa kế thừa màu span để headline trắng/xám.
+- PHP/JS syntax và browser QA đã chạy trên preview cô lập; chi tiết ở `notes/LANDING_ENTRANCE_QA.md`. Không sửa backend, cấu hình DB, deploy hoặc thư mục `sql-export/`.
+
+## 2026-10-23 — Đối chiếu web chính, bổ sung header và motion kỹ thuật
+
+- Đọc DOM/assets công khai của `https://vynxcloud.me/`, đối chiếu desktop/mobile và source local; ghi chi tiết tại `notes/LANDING_LIVE_COMPARISON.md`. Xác nhận source hai bên khác nhau, không coi preview thiếu DB là app đầy đủ.
+- Bổ sung ngày/giờ/vị trí, toggle âm thanh có lưu lựa chọn, scrollspy và xử lý focus mobile. Mở rộng sound helper bằng API mute, giữ API cũ; sửa breakpoint menu có điều kiện riêng cho V2.
+- Bỏ điểm liên hệ/Google Maps iframe khỏi body theo yêu cầu. Hero dùng lại ảnh quản lý VPS từ web chính có nhãn mô phỏng (33.590 bytes); artwork khác tiếp tục dùng lại.
+- Thay ASCII use-case thành topology SVG có 6 bộ nhãn, responsive 2×2 trên mobile và phát luồng tín hiệu có thể replay; thêm reveal artwork, đường heading và rail step flow. Tăng một số chữ nhỏ, bổ sung FAQ và lưu ý DEMO không mặc định miễn phí.
+- PHP/JS/diff checks và QA browser 320–1440 px thành công; clock, mute (Audio stub), scrollspy, signal/reduced motion và regression UI đã kiểm tra. Contract DEMO, lifecycle chat, cấu hình/metadata và auth/payment/API thật vẫn cần đối chiếu server/DB; không sửa backend, gửi tin nhắn, commit hoặc deploy. Giữ nguyên `sql-export/`.
+
+## 2026-10-23 — Tăng độ rõ spotlight theo phản hồi
+
+- Chỉnh `lighting-overlay.svg` thành 3 lớp bloom/phản quang/spill mềm, đỏ trầm với ánh phản quang trung tính; tăng opacity desktop từ 0.5 lên 0.92. Giữ interpolation và texture transform hiện có.
+- Touch/reduced motion dùng opacity 0.36 để giữ ambient tiết chế; thêm version URL cho texture để tránh cache bản cũ. Chỉ sửa presentation, không thay backend.
+- Kiểm tra ảnh trước/sau 1440 px: ánh sáng rõ hơn, headline và CTA vẫn đọc rõ. Browser xác nhận theo chuột, reduced motion tĩnh, không lỗi JavaScript và không tràn ngang ở 390 px. Artifact: `vynx-lighting-before.png`, `vynx-lighting-after.png`, `vynx-lighting-refine-qa.json` trong thư mục QA của phiên làm việc.
+
+## 2026-10-23 — VynxCloud Landing V2
+
+- Rework trong repo đã được xác nhận: `C:\xampp\htdocs\vynx_v1.1.0`. Dark Enterprise Cloud với nền graphite, accent đỏ/hồng thương hiệu tiết chế; typography Be Vietnam Pro.
+- Hoàn thiện floating/mobile nav, layered hero lighting, ảnh Console thật, capability strip, service cards, bento, pricing/empty state, 6 use-case tabs, step flow, policies, FAQ và contact/footer. Thêm 6 assets SVG/WebP riêng (~259 KiB), dùng lại hình giữa các section; không thêm package.
+- Giữ công thức giá API + margin; bỏ dữ liệu fallback và cam kết chưa có bằng chứng. Bổ sung nhãn/cảnh báo DEMO ở frontend; chưa xác nhận đồng bộ backend DEMO.
+- PHP/JS syntax và diff checks thành công. Preview cô lập được kiểm tra tại 320/390/768/1024/1440 px, không tràn ngang; menu/theme/tabs/FAQ/lighting/reduced motion, fixture pricing/account và nội dung không JS đã kiểm tra. Không sửa business logic backend, secrets, schema hoặc cấu hình; giữ nguyên thư mục untracked `sql-export/`.
+- Chưa nghiệm thu tích hợp: database local từ chối kết nối tại `backend/services/db.php:22`. Chưa chạy auth/payment/API/chat E2E, Lighthouse/CWV hoặc deploy. Chi tiết và bước kiểm tra tiếp theo: `notes/LANDING_V2_QA.md`.

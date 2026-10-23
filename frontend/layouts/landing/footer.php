@@ -105,6 +105,9 @@
 
     <?php if (!vynx_is_ai_account($data_user ?? [])) require __DIR__ . '/support-chat.php'; ?>
     <script src="<?= htmlspecialchars($landingUrl('/assets/js/landing.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= $landingJsVersion ?>"></script>
+    <?php if (!empty($landingV2)) : ?>
+    <script src="<?= htmlspecialchars($landingUrl('/assets/js/landing-v2.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($projectRoot . '/frontend/public/assets/js/landing-v2.js') ?>"></script>
+    <?php endif; ?>
     <script src="<?= htmlspecialchars($landingUrl('/assets/js/landing-support-chat.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= is_file($projectRoot . '/frontend/public/assets/js/landing-support-chat.js') ? filemtime($projectRoot . '/frontend/public/assets/js/landing-support-chat.js') : time() ?>"></script>
 </body>
 </html>
