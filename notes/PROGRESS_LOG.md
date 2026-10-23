@@ -648,6 +648,14 @@
 - Updated the public profile stylesheet to use the shared Vynx theme tokens for background, card, text, border, muted text and primary accent colors.
 - Removed fixed light-only surfaces from the public profile page so dark mode no longer shows a large white content block above a dark empty area. The page now fills the available console height with the active theme background.
 - Verification: `C:\xampp\php\php.exe -l frontend\pages\public-profile.php` passed.
+## 2026-10-24 — Đã commit, push và deploy landing
+
+- Runtime commit `b2917d25` đã push fast-forward lên main, nền remote `c53f03c9`; không force-push. Bản local gốc `5c28a6d7` và SQL export không bị thay đổi.
+- Azure staging PASS: 17 file runtime kiểm tra SHA256, không drift file đang chạy, 5 PHP lint đạt. Hai lần staging ban đầu dừng an toàn do regex escape và Git tự đổi CRLF; chưa thay web khi lỗi. Đóng ZIP với `core.autocrlf=false`, kiểm tra byte local 17/17 trước lần staging thành công.
+- Deploy PASS: backup `C:/Sites/VynxCloud-secrets/landing-b2917d25`, thay 17 file frontend, hash sau cài khớp; 132 file protected không thay đổi. Không đổi service, DB, config, CAPTCHA, thanh toán hoặc bot.
+- Browser HTTPS thật: desktop 1280/mobile 390 không tràn ngang, không ảnh lỗi, không log JS error; menu mobile/nút âm thanh đơn/tab/FAQ hoạt động. Giá 39.000/78.000/156.000đ và package 900001/900002/900003 giữ đúng catalog. Form chat mở; login vẫn có reCAPTCHA và link Google; chọn gói mở đúng VPS Basic. Không gửi chat, thanh toán, tạo VPS hoặc đăng nhập OAuth.
+- Ảnh production thật đã lưu tại thư mục QA ngoài repo. Login/logout có CAPTCHA và header session thật còn cần chủ dự án xác nhận; không dùng synthetic UI để báo E2E thành công. Xem `LANDING_DEPLOYMENT_2026-10-24.md`.
+
 ## 2026-10-24 — Ghép bản phát hành landing trên main mới nhất
 
 - Ghép frontend lên `c53f03c9`, không ghi đè backend mới, RBAC, phòng chat, analytics, thông báo admin hoặc cơ chế catalog DEMO. Bản local gốc và `sql-export/` được giữ nguyên.
