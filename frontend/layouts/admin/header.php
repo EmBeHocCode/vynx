@@ -59,6 +59,7 @@ vynx_admin_feedback_begin();
         <?php endforeach; ?>
     <?php endif; ?>
     <script src="/assets/back-end/ckeditor/ckeditor.js"></script>
+    <script src="/assets/js/admin-editor-selection.js?v=<?= filemtime(dirname(__DIR__, 2) . '/public/assets/js/admin-editor-selection.js') ?>" data-selection-css="/assets/css/text-selection.css?v=<?= filemtime(dirname(__DIR__, 2) . '/public/assets/css/text-selection.css') ?>"></script>
     <script>if (window.CKEDITOR) CKEDITOR.timestamp = 'config-<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/back-end/ckeditor/config.js') ?>';</script>
     <script src="/assets/js/jquery.min.js"></script>
     <link rel="stylesheet" href="/assets/back-end/css/simple-notify.css" />
@@ -76,6 +77,7 @@ vynx_admin_feedback_begin();
     <script>
         var csrf_token = "<?= generate_csrf_token() ?>"
     </script>
+    <link rel="stylesheet" href="/assets/css/text-selection.css?v=<?= filemtime(dirname(__DIR__, 2) . '/public/assets/css/text-selection.css') ?>">
 </head>
 <script>
     function showMessage(message, type) {

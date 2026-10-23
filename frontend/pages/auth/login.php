@@ -141,6 +141,7 @@ if (isset($_GET['registered']) && $_GET['registered'] === '1' && !empty($_SESSIO
     <script src="/assets/js/theme.js?v=<?= time() ?>"></script>
     <link rel="stylesheet" href="/assets/css/vynx-shadcn.css?v=<?= time() ?>" />
     <link rel="stylesheet" href="/assets/css/custom-cursor.css?v=<?= time() ?>" />
+    <link rel="stylesheet" href="/assets/css/text-selection.css?v=<?= filemtime(dirname(__DIR__, 2) . '/public/assets/css/text-selection.css') ?>">
 </head>
 <body>
 

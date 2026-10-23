@@ -6,8 +6,14 @@
     var finished = false;
     var started = false;
     var watchdog = 0;
+    var preparation = 0;
+    var pending = [];
     var reduced;
     var controller = { claimed: false, active: false };
+    controller.defer = function (work) {
+        if (controller.active) pending.push(work);
+        else work();
+    };
     window.VynxEntrance = controller;
     var intentEvents = ['pointerdown', 'touchstart', 'wheel', 'keydown', 'focusin'];
 
@@ -16,6 +22,8 @@
         if (finished) return;
         finished = true;
         controller.active = false;
+        cancelAnimationFrame(preparation);
+        preparation = 0;
         clearTimeout(watchdog);
         layer.hidden = true;
         document.body.classList.remove('v2-entrance-active');
@@ -26,6 +34,10 @@
         window.removeEventListener('pagehide', finish);
         document.removeEventListener('visibilitychange', onVisibility);
         if (reduced) reduced.removeEventListener('change', finish);
+        // Let the final intro frame paint, then initialize GPU effects in separate tasks.
+        pending.splice(0).forEach(function (work, index) {
+            setTimeout(work, 80 + index * 120);
+        });
     }
     function onVisibility() { if (document.hidden) finish(); }
 
@@ -64,9 +76,21 @@
         controller.start = function () {
             if (finished || started) return;
             started = true;
+            layer.hidden = false;
+            // Keep a late webfont swap from changing the moving wordmark's geometry.
+            var word = layer.querySelector('.v2-entrance-word');
+            if (word && document.fonts && !document.fonts.check('800 1em "Be Vietnam Pro"')) {
+                word.style.fontFamily = '"Segoe UI", sans-serif';
+            }
+            preparation = requestAnimationFrame(function () {
+                preparation = requestAnimationFrame(play);
+            });
+        };
+        function play() {
+            preparation = 0;
+            if (finished) return;
             try {
-                // Called immediately after hero markup. No load, decode, fonts.ready or
-                // DOMContentLoaded gate: every cue starts on this one fresh animation clock.
+                // Two paint opportunities prepare the compositor before the shared clock starts.
                 epoch = document.timeline.currentTime;
                 clearTimeout(watchdog);
                 watchdog = setTimeout(finish, 4500);
@@ -105,6 +129,6 @@
                 if (last) last.finished.then(finish, finish);
                 else finish();
             } catch (error) { finish(); }
-        };
+        }
     } catch (error) { finish(); }
 }());

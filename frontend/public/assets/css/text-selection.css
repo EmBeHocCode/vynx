@@ -1,0 +1,14 @@
+/* Shared by every Vynx document and the admin editor iframe. */
+::selection {
+    background-color: #e11d48 !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    text-shadow: none !important;
+}
+
+::-moz-selection {
+    background-color: #e11d48 !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    text-shadow: none !important;
+}

@@ -4,8 +4,12 @@
  * Source: https://github.com/DavidHDev/react-bits/blob/main/src/content/Backgrounds/LetterGlitch/LetterGlitch.jsx
  * License: ../licenses/react-bits-LICENSE.md (MIT + Commons Clause).
  */
-(function () {
+(function startLetterGlitch() {
   'use strict';
+  if (window.VynxEntrance && window.VynxEntrance.active && window.VynxEntrance.defer) {
+    window.VynxEntrance.defer(startLetterGlitch);
+    return;
+  }
 const DEFAULT_CHARACTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ!@#$&*()-_+=/[]{};:<>.,0123456789';
 const DEFAULT_FONT = "ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, 'Liberation Mono', monospace";
 const MAX_COLORS = 8;

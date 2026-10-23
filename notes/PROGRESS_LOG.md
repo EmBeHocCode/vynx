@@ -1,5 +1,26 @@
 # Progress Log
 
+## 2026-10-24 - Prepare frontend follow-up release
+
+- User authorized commit/deploy of pending Pixel Magnet, intro startup smoothness and brand-pink text selection. Release remains based on current origin/main; canonical local branch is not reset or merged.
+- Port only selection stylesheet links, editor hook and removal of old selection CSS onto current app/admin/auth layouts. Keep production RBAC, escaping, UI sounds and CAPTCHA unchanged; do not copy old canonical headers wholesale.
+- Focused frontend tests50 groups PASS; PHP landing28/28, footer15/15 and lint10 files PASS. Pinned dependency test normalizes Git CRLF checkout to published LF bytes; vendor files unchanged.
+- No config, SQL dump, customer data, backend, provider, OAuth or payment changes in release. Deployment and backup evidence will be recorded after server verification.
+
+## 2026-10-24 06:24 - Intro VYNX startup smoothness, local only
+
+- Chuan bi compositor2 frame truoc khi chay chung WAAPI clock; hint transform/opacity chi trong intro. Khoa font du phong neu webfont chua san sang de tranh nhay glyph.
+- Hoan startup WebGL LetterGlitch/Particles va tam dung ShinyText den sau intro; tach task80/200/320ms. Giu cue timing, input skip, reduced motion, GSAP card ownership va shader algorithms.
+- Intro6 nhom, content-motion6 nhom va regression frontend/PHP28/28 PASS. Browser active90 frame median10ms, p9510.1ms, max20ms tren may hien tai; khong phai benchmark truoc/sau hay bao dam FPS moi thiet bi.
+- Desktop Dark/mobile Light/reduced va cleanup/resume da kiem tra; QA/anh: notes/LANDING_ENTRANCE_SMOOTHNESS_QA.md. Giu Pixel Magnet va thay doi khac, khong config/DB/server; chua stage/commit/push/deploy.
+
+## 2026-10-24 06:11 - Final CTA Pixel Magnet, local only
+
+- Them component Canvas2D doc lap tu mo ta/API cong khai, khong phai source React Bits Pro. 50 pixel contract, follow6, decay1.2, wine/crimson va velocity heat; chi Final CTA, khong Hero/Footer.
+- Pointer theo ca khi re tren noi dung, canvas khong chan CTA. Touch/coarse/reduced tat hieu ung; idle/offscreen/hidden/resize/scroll dung RAF; bfcache/destroy/remount cleanup.
+- Pixel6 nhom + regression JS34 nhom, PHP28/28 +15/15, lint va diff check PASS. Browser Dark/Light, tablet780/mobile390/320 CSS px khong overflow; canvas ve that, hot RGB247,0,82; ca hai CTA mo dung route, khong submit.
+- QA/provenance/gioi han/anh: notes/LANDING_PIXEL_MAGNET_QA.md. Khong co benchmark FPS thiet bi that; khong thay config/DB/tich hop. Giu source va sql-export hien co, dong bo patch release; chua stage/commit/push/deploy.
+
 ## 2026-10-24 - Interactive landing committed and deployed
 
 - Runtime 16f8f835 push fast-forward len origin/main; 42 file frontend/tests/QA, khong config/SQL/customer data. Source local goc va thay doi hien co giu nguyen.

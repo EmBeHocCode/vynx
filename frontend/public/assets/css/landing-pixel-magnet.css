@@ -1,0 +1,23 @@
+/* Scoped to the final CTA. Hero and Footer retain their own animation engines. */
+.landing-v2 .landing-final-cta[data-pixel-magnet] {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+}
+.landing-v2 .landing-final-cta > .vynx-pixel-magnet {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 0;
+    pointer-events: none;
+    user-select: none;
+}
+.landing-v2 .landing-final-cta[data-pixel-magnet] > .landing-container {
+    position: relative;
+    z-index: 1;
+}
+@media (prefers-reduced-motion: reduce), (hover: none), (pointer: coarse) {
+    .landing-v2 .landing-final-cta > .vynx-pixel-magnet { display: none; }
+}

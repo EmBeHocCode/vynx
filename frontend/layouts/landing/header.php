@@ -64,7 +64,9 @@
     <link rel="stylesheet" href="<?= htmlspecialchars($landingUrl('/assets/css/landing-particles.css'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($projectRoot . '/frontend/public/assets/css/landing-particles.css') ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars($landingUrl('/assets/css/landing-footer.css'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($projectRoot . '/frontend/public/assets/css/landing-footer.css') ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars($landingUrl('/assets/css/landing-magic-bento.css'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($projectRoot . '/frontend/public/assets/css/landing-magic-bento.css') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars($landingUrl('/assets/css/landing-pixel-magnet.css'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($projectRoot . '/frontend/public/assets/css/landing-pixel-magnet.css') ?>">
     <?php endif; ?>
+    <link rel="stylesheet" href="<?= htmlspecialchars($landingUrl('/assets/css/text-selection.css'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($projectRoot . '/frontend/public/assets/css/text-selection.css') ?>">
 </head>
 <body class="vynx-landing-page<?= !empty($landingV2) ? ' landing-v2' : '' ?>">
     <?php if (!empty($landingV2)) require __DIR__ . '/atmosphere.php'; ?>

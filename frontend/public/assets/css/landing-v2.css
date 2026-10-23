@@ -52,6 +52,10 @@ html:has(> body.landing-v2) { scroll-padding-top: 132px; }
 .landing-v2.v2-entrance-active .landing-header { visibility: hidden; opacity: 0; pointer-events: none; transition: none; }
 .landing-v2.v2-entrance-active .v2-hero-stage { transform-origin: 50% 0; }
 .landing-v2.v2-entrance-active #landing-main { overflow: clip; }
+/* Temporary compositor hints disappear with the intro class, not permanent GPU layers. */
+.landing-v2.v2-entrance-active :is(.v2-entrance,.v2-entrance-title,.v2-entrance-word b,.v2-hero-stage) { will-change: transform,opacity; }
+.landing-v2.v2-entrance-active .v2-entrance-word b { transform: translate3d(0,112%,0) rotate(7deg); }
+.landing-v2.v2-entrance-active .v2-entrance-caption { opacity: 0; }
 .landing-v2 .landing-header::before { display: none; }
 .landing-v2 .landing-header.is-scrolled { background: #111113f0; border-color: #ffffff30; }
 .landing-v2 .landing-header-inner { width: calc(100% - 40px); min-height: 72px; gap: 26px; transition: min-height 240ms var(--v2-ease); }

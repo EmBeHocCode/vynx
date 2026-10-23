@@ -7,7 +7,7 @@ const root = path.resolve(__dirname, '..');
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 const source = read('frontend/public/assets/js/landing-content-motion.js');
 
-function setup({reduced=false, supported=true, library=true}={}) {
+function setup({reduced=false, supported=true, library=true, intro=false}={}) {
     const handlers = new Map(), frames = new Map(), observers = [], timelines = [], triggers = [], contexts = [];
     let id=0, time=0;
     const target = name => ({
@@ -44,6 +44,7 @@ function setup({reduced=false, supported=true, library=true}={}) {
     };
     const ScrollTrigger={create(options){const trigger={...options,isActive:false,killed:false,kill(){this.killed=true;}};triggers.push(trigger);return trigger;},refresh(){}};
     const window={...target('window'),matchMedia:q=>q.includes('reduced')?media:compact,CSS:{}};
+    if(intro)window.VynxEntrance={active:true,pending:[],defer(fn){this.pending.push(fn);}};
     if(library){window.gsap=gsap;window.ScrollTrigger=ScrollTrigger;}
     const observer=type=>function(fn){this.type=type;this.fn=fn;this.disconnected=false;this.observe=()=>{};this.disconnect=()=>{this.disconnected=true;};observers.push(this);};
     const sandbox={window,document,CSS:{supports:()=>supported},IntersectionObserver:observer('intersection'),MutationObserver:observer('mutation'),
@@ -52,7 +53,7 @@ function setup({reduced=false, supported=true, library=true}={}) {
     vm.runInNewContext(source,sandbox);
     const emit=(scope,event,arg={})=>(handlers.get(scope+':'+event)||[]).slice().forEach(fn=>fn(arg));
     const tick=delta=>{time+=delta;const pending=[...frames.values()];frames.clear();pending.forEach(fn=>fn(time));};
-    return {lines,cards,media,compact,document,frames,observers,timelines,triggers,contexts,handlers,emit,tick};
+    return {window,lines,cards,media,compact,document,frames,observers,timelines,triggers,contexts,handlers,emit,tick};
 }
 const app=setup();
 assert.equal(app.lines[0].children[0].attributes['aria-hidden'],'true');
@@ -126,6 +127,20 @@ assert.equal((read('frontend/pages/landing/sections-v2.php').match(/data-shiny-t
 for(const [file,hash] of Object.entries({
     'gsap.min.js':'96c01b81f44a3290e2b4532f55e2c9534b2adc43273a19f3756b2cb41f0fd0b6',
     'ScrollTrigger.min.js':'308219390e5e3b84cda0c481e70caa9820883ae10bda44e6e9a149a81aac4b3f'
-}))assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(root,'frontend/public/assets/vendor/gsap-3.13.0',file))).digest('hex'),hash);
+})) {
+    // Git may check out CRLF on Windows; verify the pinned LF distribution bytes.
+    const bytes=fs.readFileSync(path.join(root,'frontend/public/assets/vendor/gsap-3.13.0',file),'utf8').replace(/\r\n/g,'\n');
+    assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),hash);
+}
 assert(!source.includes('pointermove'));
 console.log('PASS: pinned dependencies, scoped wiring, no duplicate card reveal or Hero pointer engine');
+
+const entering=setup({intro:true});
+assert.equal(entering.frames.size,0);
+assert(entering.lines.every(line=>line.dataset.shinyState==='paused'));
+assert.equal(entering.timelines.length,3);
+entering.window.VynxEntrance.active=false;
+entering.window.VynxEntrance.pending.forEach(fn=>fn());
+assert.equal(entering.frames.size,1);
+assert(entering.lines.every(line=>line.dataset.shinyState==='running'));
+console.log('PASS: shine waits for entrance while card ownership is established immediately');

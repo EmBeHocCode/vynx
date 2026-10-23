@@ -189,11 +189,6 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 
-::selection {
-    background: #ffe4e6;
-    color: #881337;
-}
-
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
     outline: 2px solid transparent !important;
     box-shadow: 0 0 0 3px var(--ring) !important;
@@ -3023,12 +3018,6 @@ html.dark .theme-icon-light {
 html[data-theme="dark"] .theme-icon-dark,
 html.dark .theme-icon-dark {
     display: none;
-}
-
-html[data-theme="dark"] ::selection,
-html.dark ::selection {
-    color: var(--foreground);
-    background: var(--accent);
 }
 
 html[data-theme="dark"] body,

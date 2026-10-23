@@ -2,8 +2,12 @@
  * Adapted from the user-supplied WebGL2 source for PHP/DOM.
  * License: ../licenses/react-bits-LICENSE.md (MIT + Commons Clause).
  */
-(function () {
+(function startBodyParticles() {
 'use strict';
+if (window.VynxEntrance && window.VynxEntrance.active && window.VynxEntrance.defer) {
+    window.VynxEntrance.defer(startBodyParticles);
+    return;
+}
 const SHAPES = { circle: 0, square: 1, ring: 2, sparkle: 3 };
 const EFFECTS = { parallax: 0, repel: 1, attract: 2 };
 const DRIFTS = { none: 0, up: 1, down: 2, forward: 3 };

@@ -58,7 +58,7 @@
             item.glow.style.backgroundImage = pos === null ? 'none' : gradient(pos, item.clear, item.shine);
         });
     }
-    function canRun() { return !disposed && !suspended && !document.hidden && !reduced.matches && visible; }
+    function canRun() { return !disposed && !suspended && !document.hidden && !reduced.matches && visible && !(window.VynxEntrance && window.VynxEntrance.active); }
     function tick(now) {
         frame = 0;
         if (!canRun()) { syncShine(); return; }
@@ -223,4 +223,7 @@
     window.addEventListener('pageshow', onPageShow);
     window.addEventListener('vynx:content-motion-destroy', destroy);
     syncShine();
+    if (window.VynxEntrance && window.VynxEntrance.active && window.VynxEntrance.defer) {
+        window.VynxEntrance.defer(function () { if (!disposed) syncShine(); });
+    }
 }());

@@ -119,6 +119,7 @@
     <script src="<?= htmlspecialchars($landingUrl('/assets/js/landing-letter-glitch.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($projectRoot . '/frontend/public/assets/js/landing-letter-glitch.js') ?>"></script>
     <script src="<?= htmlspecialchars($landingUrl('/assets/js/landing-particles.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($projectRoot . '/frontend/public/assets/js/landing-particles.js') ?>"></script>
     <script src="<?= htmlspecialchars($landingUrl('/assets/js/landing-magic-bento.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($projectRoot . '/frontend/public/assets/js/landing-magic-bento.js') ?>"></script>
+    <script src="<?= htmlspecialchars($landingUrl('/assets/js/landing-pixel-magnet.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($projectRoot . '/frontend/public/assets/js/landing-pixel-magnet.js') ?>"></script>
     <?php endif; ?>
     <script src="<?= htmlspecialchars($landingUrl('/assets/js/landing-support-chat.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= is_file($projectRoot . '/frontend/public/assets/js/landing-support-chat.js') ? filemtime($projectRoot . '/frontend/public/assets/js/landing-support-chat.js') : time() ?>"></script>
 </body>
