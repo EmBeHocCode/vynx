@@ -1,5 +1,13 @@
 # Progress Log
 
+## 2026-10-24 - Interactive landing committed and deployed
+
+- Runtime 16f8f835 push fast-forward len origin/main; 42 file frontend/tests/QA, khong config/SQL/customer data. Source local goc va thay doi hien co giu nguyen.
+- Azure Run Command: baseline25 PASS, PHP8.2.34 lint6 PASS, deploy25 hash PASS, protected132 file giu nguyen. Backup ngoai webroot C:/Sites/VynxCloud-secrets/landing-16f8f835.
+- Public19 asset hash + root/login200 PASS; browser production Dark/Light, Hero/cards/footer, mobile menu, 1280/390/320px khong overflow; hover column da bo.
+- Focused JS39 nhom, PHP28/28 +15/15 PASS. Khong test giao dich/login CAPTCHA/OAuth/AI/provider that; khong thay DB/config/tich hop hay restart.
+- Bien ban/rollback/anh thuc te: notes/LANDING_INTERACTIVE_DEPLOYMENT_2026-10-24.md. QA local truoc do la lich su, khong phai trang thai deploy hien tai.
+
 ## 2026-10-24 - Landing MagicBento cards and removal of hover column, local only
 
 - Adapt MagicBento source vao 14 card dang co (service/benefit/pricing/process); giu layout, noi dung, links va GSAP reveal. Them spring tilt/magnet/press, border glow lan can, click wave va hover particles nhe; khong them React/dependency.
