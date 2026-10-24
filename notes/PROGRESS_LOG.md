@@ -1,5 +1,13 @@
 # Progress Log
 
+## 2026-10-24 07:03 - Frontend polish committed and deployed
+
+- Runtime0b91064e (feature8d45516d) da push fast-forward len origin/main; deploy20 frontend file qua Azure. Canonical source/index/sql-export giu nguyen; khong config/DB/backend/tich hop.
+- Giu exact ban sua /cpanel/search dang chay tren server, khong de header local cu ghi de. Preflight/package20 hash + PHP lint10 PASS.
+- Luot dau rollback co xac minh do PowerShell File.Replace null binding; sua explicit NullString, probe tren file tam PASS, retry deploy20 hash PASS va protected132 file khong doi. Backup: C:/Sites/VynxCloud-secrets/landing-0b91064e-retry1.
+- JS50 nhom, PHP28/28 +15/15 PASS. Public10 asset hash +6 route200 PASS; browser Dark/Light selection, Pixel Magnet pointer/canvas, CTA/register, intro settle va mobile1265/375/320px PASS, console error rong.
+- Chua test CAPTCHA login/OAuth/payment/AI/provider E2E; khong bao dam FPS moi may. Bien ban/rollback/anh: notes/LANDING_POLISH_DEPLOYMENT_2026-10-24.md. Khong tu dong mo phase tiep theo.
+
 ## 2026-10-24 - Preserve verified production admin search drift
 
 - Preflight stopped before writing any live files: admin header SHA256 differed from Git baseline. Other15 existing runtime files matched, four new paths absent.
