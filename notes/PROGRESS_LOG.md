@@ -4,7 +4,9 @@
 
 - Root cause verified in production DOM: animated decorative divider was the third item in one flex row, reducing service title/description widths to220.2/171.8px at1280px.
 - landing-v2.css now gives text separate grid columns and the divider its own full-width row; stacks at900px and retains grid on mobile. No markup, content, typography, animation or business logic changes.
-- Browser preview320-1280px, Dark/Light, divider geometry and no-overflow checks pass; preview error log empty. Layout3 tests and existing motion/atmosphere/footer/bento/PHP28 regressions pass. Commit/deployment pending; details: notes/LANDING_HEADING_FIX_2026-10-26.md.
+- Browser preview320-1280px, Dark/Light, divider geometry and no-overflow checks pass; preview error log empty. Layout3 tests and existing motion/atmosphere/footer/bento/PHP28 regressions pass.
+- Runtimee60da876 pushed to origin/main and deployed one CSS file;687 protected files unchanged. Initial protected-path checker error triggered verified CSS rollback; corrected and rehearsed retry passed. Backup: C:/Sites/VynxCloud-secrets/heading-e60da876-retry1. Public CSS hash matches commit.
+- Production browser Dark1280/1024/768/390/320 and Light1280/768/390/320 pass geometry/no-overflow checks; error log empty, screenshots saved, Dark and default viewport restored. Details: notes/LANDING_HEADING_FIX_2026-10-26.md.
 
 ## 2026-10-26 - Isolated VPS catalog release prepared
 
