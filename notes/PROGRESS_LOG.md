@@ -1,11 +1,17 @@
 # Progress Log
 
+## 2026-10-26 - Landing split heading width repaired
+
+- Root cause verified in production DOM: animated decorative divider was the third item in one flex row, reducing service title/description widths to220.2/171.8px at1280px.
+- landing-v2.css now gives text separate grid columns and the divider its own full-width row; stacks at900px and retains grid on mobile. No markup, content, typography, animation or business logic changes.
+- Browser preview320-1280px, Dark/Light, divider geometry and no-overflow checks pass; preview error log empty. Layout3 tests and existing motion/atmosphere/footer/bento/PHP28 regressions pass. Commit/deployment pending; details: notes/LANDING_HEADING_FIX_2026-10-26.md.
+
 ## 2026-10-26 - Isolated VPS catalog release prepared
 
 - Extracted only F01/F02 from the dirty P1 branch into codex/vynx-catalog-release-20261026 on origin/main f73f5eca. Original P1 and XAMPP work preserved.
 - Four runtime files only; addon allowlist/CSRF/validation/transaction and catalog-only visibility changes. No wallet, migration, provider or auth changes.
 - Scoped PHP25, AJAX3, disposable MySQL6, RBAC9 and existing feedback tests pass. Production read-only engine/hash/dependency checks pass; DB helper difference is line endings only and is not overwritten.
-- Commit/deployment still pending at this entry. Scope, procedure and held work: notes/CATALOG_RELEASE_2026-10-26.md.
+- Runtime43130362 pushed to origin/main and deployed via Azure: four installed hashes verified, 203 protected files unchanged, VM lint6 and fixture25 PASS; five safe HTTP routes200. Backup outside webroot: C:/Sites/VynxCloud-secrets/catalog-43130362. Installation/rollback rehearsed locally. No live price/status writes or authenticated save claim. Scope and held work: notes/CATALOG_RELEASE_2026-10-26.md.
 
 ## 2026-10-24 07:03 - Frontend polish committed and deployed
 

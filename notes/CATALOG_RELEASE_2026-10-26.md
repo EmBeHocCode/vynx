@@ -21,7 +21,11 @@ This release is a deliberately isolated subset of the P1 remediation work, based
 
 Commit and push the isolated branch; publish only the four runtime files after strict baseline/dependency checks, lint on the VM, and verified backup outside webroot. Install the new helper before callers. Recheck installed hashes, protected source hashes, and safe HTTP routes; automatically restore replaced files if deployment checks fail. Do not reset or pull the server checkout.
 
-Deployment result, commit and backup location will be recorded after verification. Actual authenticated administrative saves in production are not automated: they would change live service pricing/visibility. No end-to-end provider, payment or performance claim is made.
+Deployed runtime commit 4313036256c311a0fde308bb1b2b68e5c7c5c723, pushed fast-forward to origin/main. Azure VM package lint6 and staged fixture25 passed; all four installed hashes verified, 203 protected files unchanged. Backup: C:/Sites/VynxCloud-secrets/catalog-43130362 (SYSTEM/Administrators only). A disposable local rehearsal verified both successful installation and automatic restoration of all three replaced files on injected HTTP failure. Public root/login/catalog and both anonymous admin routes returned200 without detected runtime errors after deployment. Anonymous admin routes redirect to public content; this is not authenticated form acceptance evidence.
+
+Rollback only when authorized: verify installed hashes against backup manifest, restore the three baseline files using atomic replacement, verify baseline hashes and protected source; the new unused helper can remain. No DB restore or reset/pull of the live checkout.
+
+Actual authenticated administrative saves in production are not automated: they would change live service pricing/visibility. No end-to-end provider, payment or performance claim is made.
 
 ## Still Held
 
