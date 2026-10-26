@@ -1,5 +1,12 @@
 # Progress Log
 
+## 2026-10-26 - Isolated VPS catalog release prepared
+
+- Extracted only F01/F02 from the dirty P1 branch into codex/vynx-catalog-release-20261026 on origin/main f73f5eca. Original P1 and XAMPP work preserved.
+- Four runtime files only; addon allowlist/CSRF/validation/transaction and catalog-only visibility changes. No wallet, migration, provider or auth changes.
+- Scoped PHP25, AJAX3, disposable MySQL6, RBAC9 and existing feedback tests pass. Production read-only engine/hash/dependency checks pass; DB helper difference is line endings only and is not overwritten.
+- Commit/deployment still pending at this entry. Scope, procedure and held work: notes/CATALOG_RELEASE_2026-10-26.md.
+
 ## 2026-10-24 07:03 - Frontend polish committed and deployed
 
 - Runtime0b91064e (feature8d45516d) da push fast-forward len origin/main; deploy20 frontend file qua Azure. Canonical source/index/sql-export giu nguyen; khong config/DB/backend/tich hop.

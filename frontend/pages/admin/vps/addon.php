@@ -1,15 +1,18 @@
 <?php
 $title = "Cấu hình Addon VPS";
-require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
+require_once dirname(__DIR__, 4) . '/frontend/layouts/admin/header.php';
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
+require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/admin_vps_catalog.php');
 
-if (isset($_POST['SaveSettings']) && vynx_admin_can($data_user, 'services.write')) {
-    foreach ($_POST as $key => $value) {
-        $db->update("options", array(
-            'value' => Anti_xss($value)
-        ), " `key` = '$key' ");
+if (isset($_POST['SaveSettings'])) {
+    try {
+        vynx_admin_vps_save_addons($db, $data_user, $_POST, (string)($_SESSION['csrf_token'] ?? ''));
+        vynx_admin_feedback_redirect('Lưu thành công!', 'success');
+    } catch (InvalidArgumentException $error) {
+        vynx_admin_feedback_redirect($error->getMessage(), 'error');
+    } catch (Throwable $error) {
+        vynx_admin_feedback_redirect('Không thể lưu. Vui lòng kiểm tra quyền, phiên đăng nhập và thử lại.', 'error');
     }
-    vynx_admin_feedback_redirect('Lưu thành công !', 'success');
 }
 ?>
 <div class="main-content app-content">
@@ -22,6 +25,7 @@ if (isset($_POST['SaveSettings']) && vynx_admin_can($data_user, 'services.write'
                 <div class="card custom-card">
                     <div class="card-body">
                         <form action="" method="POST">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
                             <div class="row push mb-3">
                                 <div class="col-md-12">
                                     <table class="table table-bordered table-striped table-hover">
@@ -34,19 +38,19 @@ if (isset($_POST['SaveSettings']) && vynx_admin_can($data_user, 'services.write'
                                             <tr>
                                                 <td width="30%">Giá mỗi 1 Core CPU (VNĐ)</td>
                                                 <td>
-                                                    <input type="number" name="vps_addon_cpu_price" value="<?=$db->site('vps_addon_cpu_price')?>" class="form-control" placeholder="30000">
+                                                    <input type="number" name="vps_addon_cpu_price" value="<?=htmlspecialchars((string)$db->site('vps_addon_cpu_price'), ENT_QUOTES, 'UTF-8')?>" min="0" max="2147483647" step="1" required class="form-control" placeholder="30000">
                                                 </td>
                                             </tr>
                                             <tr>
                                                 <td>Giá mỗi 1 GB RAM (VNĐ)</td>
                                                 <td>
-                                                    <input type="number" name="vps_addon_ram_price" value="<?=$db->site('vps_addon_ram_price')?>" class="form-control" placeholder="20000">
+                                                    <input type="number" name="vps_addon_ram_price" value="<?=htmlspecialchars((string)$db->site('vps_addon_ram_price'), ENT_QUOTES, 'UTF-8')?>" min="0" max="2147483647" step="1" required class="form-control" placeholder="20000">
                                                 </td>
                                             </tr>
                                             <tr>
                                                 <td>Giá mỗi 10 GB Disk (VNĐ)</td>
                                                 <td>
-                                                    <input type="number" name="vps_addon_disk_price" value="<?=$db->site('vps_addon_disk_price')?>" class="form-control" placeholder="10000">
+                                                    <input type="number" name="vps_addon_disk_price" value="<?=htmlspecialchars((string)$db->site('vps_addon_disk_price'), ENT_QUOTES, 'UTF-8')?>" min="0" max="2147483647" step="1" required class="form-control" placeholder="10000">
                                                 </td>
                                             </tr>
                                         </tbody>

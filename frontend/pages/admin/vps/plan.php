@@ -1,9 +1,16 @@
 <?php
 $title = "Quản lý Gói VPS";
-require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
+require_once dirname(__DIR__, 4) . '/frontend/layouts/admin/header.php';
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
+require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/admin_vps_catalog.php');
 
-if (isset($_POST['SyncAPI']) && vynx_admin_can($data_user, 'services.write')) {
+if (isset($_POST['SyncAPI'])) {
+    try {
+        vynx_admin_vps_authorize($data_user, $_POST, (string)($_SESSION['csrf_token'] ?? ''));
+    } catch (Throwable $error) {
+        vynx_admin_feedback_redirect('Không thể đồng bộ. Vui lòng kiểm tra quyền và tải lại trang.', 'error');
+        exit;
+    }
     $vpsApi = new TdhostAPI();
     $pkg_data = $vpsApi->getProducts('vps');
     if (isset($pkg_data['error']) && $pkg_data['error'] == 0 && isset($pkg_data['data'])) {
@@ -58,6 +65,7 @@ $margin = $db->site('vps_profit_margin_percent');
                 <div class="card custom-card">
                     <div class="card-body">
                         <form action="" method="POST" class="mb-3">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
                             <button type="submit" name="SyncAPI" class="btn btn-success">
                                 <i class="fa fa-fw fa-sync me-1"></i> Đồng bộ Gói từ API Sunihost
                             </button>
@@ -90,7 +98,7 @@ $margin = $db->site('vps_profit_margin_percent');
                                             <td><?= format_cash($row['price_1_month']) ?>đ</td>
                                             <td><b class="text-success"><?= format_cash($sale_price) ?>đ</b></td>
                                             <td>
-                                                <select class="form-control" onchange="updateStatus(<?= $row['id'] ?>, this.value)">
+                                                <select class="form-control" data-status="<?= (int)$row['status'] ?>" onchange="updateStatus(<?= (int)$row['id'] ?>, this)">
                                                     <option value="1" <?= $row['status'] == 1 ? 'selected' : '' ?>>Hiển thị</option>
                                                     <option value="0" <?= $row['status'] == 0 ? 'selected' : '' ?>>Ẩn</option>
                                                 </select>
@@ -115,13 +123,26 @@ $margin = $db->site('vps_profit_margin_percent');
     </div>
 </div>
 <script>
-function updateStatus(id, status) {
-    $.post('/model/admin/update', {
-        action: 'updateTablePlan',
-        id: id,
-        status: status
-    }, function(data) {
-        // window.location.reload();
+function updateStatus(id, select) {
+    const previous = select.dataset.status;
+    select.disabled = true;
+    $.ajax({
+        url: '/model/admin/update',
+        method: 'POST',
+        dataType: 'json',
+        data: { action: 'updateTablePlan', id: id, status: select.value, csrf_token: csrf_token }
+    }).done(function(data) {
+        if (data.status === 'success') {
+            select.dataset.status = select.value;
+        } else {
+            select.value = previous;
+            VynxAdminFeedback.show(data.msg || 'Không thể cập nhật gói VPS.', 'error');
+        }
+    }).fail(function() {
+        select.value = previous;
+        VynxAdminFeedback.show('Không thể xác nhận cập nhật. Vui lòng tải lại trang để kiểm tra.', 'error');
+    }).always(function() {
+        select.disabled = false;
     });
 }
 </script>

@@ -50,13 +50,16 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 die(JsonMsg('error', 'Cập nhật thất bại'));
                 break;
             case 'updateTablePlan':
-                vynx_admin_require($data_user, 'services.write', true);
-                $isUpdate = $db->update("tbl_cloudvps", ["status" => !empty($_POST["status"]) ? Anti_xss($_POST["status"]) : 0], " `id` = '" . Anti_xss($_POST["id"]) . "' ");
-                if ($isUpdate) {
+                require_once $__vynxRoot . '/backend/services/admin_vps_catalog.php';
+                try {
+                    vynx_admin_vps_set_plan_status($db, $data_user, $_POST, (string)($_SESSION['csrf_token'] ?? ''));
                     insert_log($data_user['id'], "Cập nhật trạng thái gói VPS (ID " . Anti_xss($_POST["id"]) . ")");
                     die(JsonMsg('success', 'Cập nhật thành công'));
+                } catch (InvalidArgumentException $error) {
+                    die(JsonMsg('error', $error->getMessage()));
+                } catch (Throwable $error) {
+                    die(JsonMsg('error', 'Không thể cập nhật. Vui lòng kiểm tra quyền, phiên đăng nhập và thử lại.'));
                 }
-                die(JsonMsg('error', 'Cập nhật thất bại'));
                 break;
             case 'updateTableCategoryBlog':
                 vynx_admin_require($data_user, 'content.write', true);
