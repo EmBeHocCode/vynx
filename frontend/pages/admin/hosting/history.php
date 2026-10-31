@@ -2,76 +2,46 @@
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
 
-$limit = 20;
-if (isset($_GET['page'])) {
-    $page = Anti_xss(intval($_GET['page']));
-} else {
-    $page = 1;
-}
-$from = ($page - 1) * $limit;
-$where = ' `id` > 0 ';
-$username = '';
-$status = '';
-$domain = '';
-$email = '';
-$shortByDate = "";
-$create_gettime = "";
-if (!empty($_GET['username'])) {
-    $username = Anti_xss($_GET['username']);
-    $dataUser = $db->get_row("SELECT * FROM `users` WHERE `username` = '$username'");
-    $where .= ' AND `user_id` LIKE "' . $dataUser['id'] . '" ';
-}
-if (!empty($_GET['domain'])) {
-    $domain = Anti_xss($_GET['domain']);
-    $where .= ' AND `domain_name` LIKE "%' . $domain . '%" ';
-}
-if (!empty($_GET['email'])) {
-    $email = Anti_xss($_GET['email']);
-    $where .= ' AND `email` LIKE "%' . $email . '%" ';
-}
-if (!empty($_GET['status'])) {
-    $status = Anti_xss($_GET['status']);
-    if ($status == 'active') {
-        $where .= ' AND `status` = "active" ';
-    } else if ($status == 'suspended') {
-        $where .= ' AND `status` = "suspended" ';
-    } else if ($status == 'expired') {
-        $where .= ' AND `status` = "expired" ';
+require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/search_filters.php');
+$username = vynx_search_input($_GET, 'username');
+$status = vynx_search_input($_GET, 'status');
+$domain = vynx_search_input($_GET, 'domain');
+$email = vynx_search_input($_GET, 'email');
+$q = vynx_search_input($_GET, 'q');
+$shortByDate = vynx_search_input($_GET, 'shortByDate');
+$create_gettime = vynx_search_input($_GET, 'create_gettime');
+$clauses = ['`id` > 0'];
+$params = [];
+vynx_search_user_filter($clauses, $params, 'purchased_hosting.user_id', $username);
+vynx_search_text_filter($clauses, $params, ['`domain_name`'], $domain);
+vynx_search_text_filter($clauses, $params, ['`email`'], $email);
+$queryClauses = [];
+vynx_search_text_filter($queryClauses, $params, ['CAST(`id` AS CHAR)', '`domain_name`', '`email`', '`username`', '`status`'], $q);
+vynx_search_user_filter($queryClauses, $params, 'purchased_hosting.user_id', $q);
+if ($queryClauses) $clauses[] = '(' . implode(' OR ', $queryClauses) . ')';
+if ($status !== '') {
+    if (in_array($status, ['active', 'suspended', 'expired'], true)) {
+        $clauses[] = '`status` = ?';
+        $params[] = $status;
+    } else {
+        $clauses[] = '0=1';
     }
 }
-if (!empty($_GET["create_gettime"])) {
-    $create_date = Anti_xss($_GET["create_gettime"]);
-    $create_gettime = $create_date;
-    $create_date_1 = str_replace("-", "/", $create_date);
-    $create_date_1 = explode(" to ", $create_date_1);
-    if ($create_date_1[0] != $create_date_1[1]) {
-        $create_date_1 = [$create_date_1[0] . " 00:00:01", $create_date_1[1] . " 23:59:59"];
-        $where .= " AND `created_at` >= '" . $create_date_1[0] . "' AND `created_at` <= '" . $create_date_1[1] . "' ";
-    }
-}
-if (isset($_GET["shortByDate"])) {
-    $shortByDate = Anti_xss($_GET["shortByDate"]);
-    $yesterday = date("Y-m-d", strtotime("-1 day"));
-    $currentWeek = date("W");
-    $currentMonth = date("m");
-    $currentYear = date("Y");
-    $currentDate = date("Y-m-d");
-    if ($shortByDate == 1) {
-        $where .= " AND `created_at` LIKE '%" . $currentDate . "%' ";
-    }
-    if ($shortByDate == 2) {
-        $where .= " AND YEAR(created_at) = " . $currentYear . " AND WEEK(created_at, 1) = " . $currentWeek . " ";
-    }
-    if ($shortByDate == 3) {
-        $where .= " AND MONTH(created_at) = '" . $currentMonth . "' AND YEAR(created_at) = '" . $currentYear . "' ";
-    }
-}
-
-$listOrder = $db->get_list(" SELECT * FROM `purchased_hosting` WHERE $where ORDER BY id DESC LIMIT $from,$limit ");
+vynx_search_date_filter($clauses, $params, '`created_at`', $create_gettime, $shortByDate);
+$where = implode(' AND ', $clauses);
+$total = (int)($db->get_row_safe("SELECT COUNT(*) AS total FROM `purchased_hosting` WHERE $where", $params)['total'] ?? 0);
+$paging = vynx_search_paging($_GET, $total, [5, 10, 20, 50, 100], 20);
+$limit = $paging['limit'];
+$page = $paging['page'];
+$from = $paging['offset'];
+$searchUrl = htmlspecialchars(vynx_search_url('/cpanel/hosting/history', compact('username', 'status', 'domain', 'email', 'q', 'shortByDate', 'create_gettime', 'limit')), ENT_QUOTES, 'UTF-8');
+$listOrder = $db->get_list_safe("SELECT * FROM `purchased_hosting` WHERE $where ORDER BY id DESC LIMIT $from,$limit", $params);
 $total_hosting_active = $db->get_row("SELECT COUNT(id) as total FROM purchased_hosting WHERE `status` = 'active'")['total'] ?? 0;
 $total_hosting_expired = $db->get_row("SELECT COUNT(id) as total FROM purchased_hosting WHERE `status` = 'expired'")['total'] ?? 0;
 $total_hosting_suspended = $db->get_row("SELECT COUNT(id) as total FROM purchased_hosting WHERE `status`='suspended'")['total'] ?? 0;
 $total_amount = $db->get_row("SELECT SUM(total) as total FROM purchased_hosting")['total'] ?? 0;
+$activeWhm = $db->get_row_safe('SELECT id FROM whm_info WHERE status = 1 ORDER BY id ASC LIMIT 1');
+$activeWhmId = (int)($activeWhm['id'] ?? 0);
 ?>
 <main id="main-container">
     <div class="content">
@@ -140,22 +110,27 @@ $total_amount = $db->get_row("SELECT SUM(total) as total FROM purchased_hosting"
             <div class="block-content block-content-full bg-body-light">
                 <form action="" method="GET">
                     <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <input class="form-control" value="<?= htmlspecialchars($q, ENT_QUOTES, 'UTF-8') ?>" name="q" placeholder="ID, tên miền, email, tài khoản, trạng thái">
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
                         <div class="col-md-3">
                             <div class="input-group">
                                 <span class="input-group-text bg-white border-end-0 text-muted"><i class="fa fa-user"></i></span>
-                                <input class="form-control border-start-0 ps-0" value="<?= htmlspecialchars($username) ?>" name="username" placeholder="Khách hàng...">
+                                <input class="form-control border-start-0 ps-0" value="<?= htmlspecialchars($username, ENT_QUOTES, 'UTF-8') ?>" name="username" placeholder="Khách hàng...">
                             </div>
                         </div>
                         <div class="col-md-3">
                             <div class="input-group">
                                 <span class="input-group-text bg-white border-end-0 text-muted"><i class="fa fa-globe"></i></span>
-                                <input class="form-control border-start-0 ps-0" value="<?= htmlspecialchars($domain) ?>" name="domain" placeholder="Tên miền...">
+                                <input class="form-control border-start-0 ps-0" value="<?= htmlspecialchars($domain, ENT_QUOTES, 'UTF-8') ?>" name="domain" placeholder="Tên miền...">
                             </div>
                         </div>
                         <div class="col-md-3">
                             <div class="input-group">
                                 <span class="input-group-text bg-white border-end-0 text-muted"><i class="fa fa-envelope"></i></span>
-                                <input class="form-control border-start-0 ps-0" value="<?= htmlspecialchars($email) ?>" name="email" placeholder="Email...">
+                                <input class="form-control border-start-0 ps-0" value="<?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?>" name="email" placeholder="Email...">
                             </div>
                         </div>
                         <div class="col-md-3">
@@ -175,7 +150,7 @@ $total_amount = $db->get_row("SELECT SUM(total) as total FROM purchased_hosting"
                         <div class="col-md-6">
                             <div class="input-group">
                                 <span class="input-group-text bg-white border-end-0 text-muted"><i class="fa fa-calendar"></i></span>
-                                <input type="text" name="create_gettime" class="form-control border-start-0 ps-0" id="daterange" value="<?= htmlspecialchars($create_gettime) ?>" placeholder="Chọn thời gian đăng ký...">
+                                <input type="text" name="create_gettime" class="form-control border-start-0 ps-0" id="daterange" value="<?= htmlspecialchars($create_gettime, ENT_QUOTES, 'UTF-8') ?>" placeholder="Chọn thời gian đăng ký...">
                             </div>
                         </div>
                         <div class="col-md-3">
@@ -322,9 +297,8 @@ $total_amount = $db->get_row("SELECT SUM(total) as total FROM purchased_hosting"
                 <!-- Pagination -->
                 <div class="p-3 d-flex justify-content-center border-top">
                     <?php
-                    $total = $db->num_rows("SELECT * FROM `purchased_hosting` WHERE $where ORDER BY `id` DESC ");
                     if ($total > $limit) {
-                        echo pagination("/cpanel/hosting/history?limit=" . $limit . "&shortByDate=" . $shortByDate . "&domain=" . $domain . "&username=" . $username . "&create_gettime=" . $create_gettime . "&email=" . $email . "&", $from, $total, $limit);
+                        echo pagination($searchUrl, $from, $total, $limit);
                     } ?>
                 </div>
             </div>
@@ -397,7 +371,7 @@ $(document).on('click', '.btn-copy-pw', function() {
                         <div class="col-sm-8">
                             <select id="package" class="form-control select2">
                                 <option value="">Chọn gói</option>
-                                <?php foreach ($db->get_list("SELECT * FROM `hosting_packages` WHERE `status` = 1 AND `whm_id` = '" . $db->get_row("SELECT * FROM `whm_info` WHERE `status` = 1")['id'] . "' ORDER BY `id` ASC") as $host) :
+                                <?php foreach ($activeWhmId > 0 ? $db->get_list_safe('SELECT * FROM hosting_packages WHERE status = 1 AND whm_id = ? ORDER BY id ASC', [$activeWhmId]) : [] as $host) :
                                 ?>
                                     <option value="<?= $host['id'] ?>"><?= $host['name'] ?> - <?= format_cash($host['price']) ?>/Tháng</option>
                                 <?php endforeach; ?>
@@ -480,7 +454,7 @@ $(document).on('click', '.btn-copy-pw', function() {
                         <div class="col-sm-8">
                             <select id="package_handmade" class="form-control select2">
                                 <option value="">Chọn gói</option>
-                                <?php foreach ($db->get_list("SELECT * FROM `hosting_packages` WHERE `whm_id` = '" . $db->get_row("SELECT * FROM `whm_info` WHERE `status` = 1")['id'] . "' ORDER BY `id` ASC") as $host) :
+                                <?php foreach ($activeWhmId > 0 ? $db->get_list_safe('SELECT * FROM hosting_packages WHERE whm_id = ? ORDER BY id ASC', [$activeWhmId]) : [] as $host) :
                                 ?>
                                     <option value="<?= $host['id'] ?>"><?= $host['name'] ?> - <?= format_cash($host['price']) ?>/Tháng</option>
                                 <?php endforeach; ?>
@@ -507,6 +481,7 @@ $(document).on('click', '.btn-copy-pw', function() {
         </div>
     </div>
 </div>
+<script src="<?= vynx_url('/assets/js/service-intents.js') ?>"></script>
 <script type="text/javascript">
     const confirmAction = (param, action) => {
         Swal.fire({
@@ -526,43 +501,13 @@ $(document).on('click', '.btn-copy-pw', function() {
     }
 
     const Item = async (param, action) => {
-        Swal.fire({
-            icon: "info",
-            title: "Đang xử lý!",
-            html: "Không được tắt trang này, vui lòng đợi trong giây lát!",
-            timerProgressBar: true,
-            allowOutsideClick: false,
-            allowEscapeKey: false,
-            allowEnterKey: false,
-            didOpen: () => {
-                Swal.showLoading();
-            },
-            willClose: () => {},
+        const intent = VynxServiceIntents({
+            scope: 'hosting-admin-<?= (int)$data_user['id'] ?>-' + param,
+            csrf: <?= json_encode((string)$_SESSION['csrf_token']) ?>,
+            statusUrl: <?= json_encode(vynx_url('/model/admin/hosting')) ?>,
+            statusData: { csrf_token: <?= json_encode((string)$_SESSION['csrf_token']) ?>, action: 'operation_status', param: param }
         });
-
-        $.ajax({
-            url: '/model/admin/hosting',
-            method: "POST",
-            dataType: "JSON",
-            data: {
-                param: param,
-                action: action
-            },
-            success: function(result) {
-                if (result.status == 'success') {
-                    Swal.fire('Thành công',
-                        `${result.msg}`,
-                        'success').then(() => {
-                        window.location.href = '';
-                    });
-                } else {
-                    Swal.fire('Thất Bại', result.msg, 'error');
-                }
-            },
-            error: function(xhr, status, error) {
-                Swal.fire('Thất Bại', xhr.responseText, 'error');
-            }
-        });
+        intent.submit(String(action), <?= json_encode(vynx_url('/model/admin/hosting')) ?>, { param: param, action: action });
     }
 
     function AddHosting() {

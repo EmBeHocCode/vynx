@@ -168,14 +168,8 @@ function removeHostingViaAPI($whmHost, $whmUser, $whmPass, $cpanelUser, $domain)
         'username' => $cpanelUser,
         'keepdns' => 0
     );
-    $data2 = array(
-        'api.version' => 1,
-        'domain' => $domain,
-    );
     $apiUrl = "https://$whmHost:2087/json-api/removeacct?" . http_build_query($data);
     $createResponse = callWHMAPI($apiUrl, $whmUser, $whmPass);
-    $apiUrl2 = "https://$whmHost:2087/json-api/killdns?" . http_build_query($data2);
-    $createResponse2 = callWHMAPI($apiUrl2, $whmUser, $whmPass);
     return json_decode($createResponse, true);
 }
 function createHostingViaAPI($whmHost, $whmUser, $whmPass, $cpanelUser, $domain, $email, $packageName, $password)
@@ -299,8 +293,10 @@ function callWHMAPI($apiUrl, $whmUser, $whmPass)
    
     curl_setopt($ch, CURLOPT_USERAGENT, $userAgent);
     $response = curl_exec($ch);
+    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $failed = curl_errno($ch) !== 0;
     curl_close($ch);
-    return $response;
+    return $failed || $httpCode < 200 || $httpCode >= 300 ? false : $response;
 }
 function checkHetHan($timestamp)
 {

@@ -78,6 +78,7 @@ try {
     fixture_sql($admin, $source . '/backend/migrations/20261007_vps_reconciliation.sql');
     if (in_array('--vps-orders', $argv, true)) fixture_sql($admin, $source . '/backend/migrations/20261013_vps_order_workflow.sql');
     if ($meowOnly || $profileOnly) {
+    fixture_sql($admin, $source . '/backend/migrations/20261031_service_management.sql');
         fixture_sql($admin, $source . '/backend/migrations/20260903_create_forum.sql');
         fixture_sql($admin, $source . '/backend/migrations/20261013_meow_admin_chat.sql');
         fixture_sql($admin, $source . '/backend/migrations/20261013_meow_admin_chat.sql');
@@ -104,6 +105,9 @@ try {
     }
     $hash = password_hash('Test-only-login-123!', PASSWORD_BCRYPT);
     $stmt = $admin->prepare('INSERT INTO users (id, username, password, email, money, level, create_date) VALUES (?, ?, ?, ?, ?, ?, ?)');
+    if (!$demo || (!$serverMetrics && !$meowOnly && !$profileOnly && !in_array('--settings-only', $argv, true))) {
+        fixture_copy_tree($source . '/frontend/public/assets/css', $root . '/frontend/public/assets/css');
+    }
     for ($id = 1; $id <= 9; $id++) {
         $username = 'checkout-demo-' . $id; $email = $username . '@example.invalid'; $money = $id === 2 ? 100 : 1000000; $level = $demo && $id === 8 ? 'admin' : 'user'; $now = date('Y-m-d H:i:s');
         $stmt->bind_param('isssiss', $id, $username, $hash, $email, $money, $level, $now); $stmt->execute();
@@ -149,6 +153,17 @@ try {
     copy($source . '/tests/fixtures/checkout/config.php', $root . '/config.php');
     if (!$demo) copy($source . '/tests/fixtures/checkout/provider.php', $root . '/backend/services/vps_api.php');
     $socket = stream_socket_server('tcp://127.0.0.1:0', $errno, $error);
+    if (in_array('--services', $argv, true)) {
+        if (!$demo) throw new RuntimeException('Service management fixture requires --demo');
+        fixture_copy_tree($source . '/frontend/pages/hosting', $root . '/frontend/pages/hosting');
+        fixture_copy_tree($source . '/frontend/pages/admin/hosting', $root . '/frontend/pages/admin/hosting');
+        copy($source . '/backend/controllers/client/actionhosting.php', $root . '/backend/controllers/client/actionhosting.php');
+        copy($source . '/backend/controllers/admin/hosting.php', $root . '/backend/controllers/admin/hosting.php');
+        copy($source . '/tests/fixtures/checkout/hosting-provider.php', $root . '/backend/services/hosting.php');
+        $admin->query("INSERT INTO whm_info (id,ip,username,password,status) VALUES (9001,'fixture.invalid','reseller','test-only',1)");
+        $admin->query("INSERT INTO hosting_packages (id,whm_id,package_name,name,disk_quota,bandwidth_limit,max_subdomains,max_parked_domains,max_addon_domains,status,price) VALUES (9001,9001,'basic','Fixture Basic','100','0','10','10','10',1,20000),(9002,9001,'pro','Fixture Pro','200','0','20','20','20',1,40000)");
+        $admin->query("INSERT INTO purchased_hosting (id,user_id,package_id,start_date,end_date,username,password,email,domain_name,server_whm,info_package,price,month,total,status) VALUES (9001,9,9001,UNIX_TIMESTAMP(),UNIX_TIMESTAMP()+2592000,'fixture','test-only','fixture@example.invalid','fixture.invalid','{\"ip\":\"fixture.invalid\",\"username\":\"reseller\"}','{\"package_name\":\"basic\",\"disk_quota\":100}',20000,1,20000,'active')");
+    }
     if (!$socket) throw new RuntimeException('No available loopback port');
     $address = stream_socket_get_name($socket, false); fclose($socket);
     $url = 'http://' . $address;

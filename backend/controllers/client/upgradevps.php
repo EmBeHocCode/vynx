@@ -6,41 +6,55 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
 require_once $__vynxRoot . '/backend/services/vps_checkout.php';
+require_once $__vynxRoot . '/backend/services/service_management.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     die(JsonMsg('error', 'Invalid request method'));
 }
 
-if (!isset($_POST["csrf_token"]) || $_POST["csrf_token"] != $_SESSION["csrf_token"]) {
-    die(JsonMsg('error', 'Lỗi xác thực CSRF!'));
+if (!vynx_management_csrf($_POST, $_SESSION)) {
+    vynx_management_reply(['status' => 'error', 'terminal' => false, 'msg' => 'Lỗi xác thực CSRF! Vui lòng tải lại trang để kiểm tra giao dịch.']);
 }
 
 if (!$user) {
-    die(JsonMsg('error', 'Vui lòng đăng nhập!'));
+    vynx_management_reply(['status' => 'error', 'terminal' => false, 'msg' => 'Vui lòng đăng nhập!']);
 }
 
 $vps_id = isset($_POST['vps_id']) ? (int)$_POST['vps_id'] : 0;
 try {
+    $previous = vynx_vps_request_status($db, (int)$data_user['id'], 'upgrade', $vps_id, $_POST);
+    if ($previous !== null) vynx_management_reply($previous);
+} catch (Throwable $exception) {
+    vynx_management_reply(['status' => 'error', 'terminal' => false, 'msg' => vps_checkout_error($exception)]);
+}
+try {
     $up_cpu = vps_checkout_resource($_POST['cpu'] ?? 0);
     $up_ram = vps_checkout_resource($_POST['ram'] ?? 0);
     $up_disk = vps_checkout_resource($_POST['disk'] ?? 0, 10);
+} catch (Throwable $exception) {
+    vynx_management_reply(['status' => 'error', 'terminal' => $exception instanceof VpsCheckoutException, 'msg' => vps_checkout_error($exception)]);
+}
+try {
     vps_checkout_account_lock($db, (int)$data_user['id']);
 } catch (Throwable $exception) {
-    die(JsonMsg('error', vps_checkout_error($exception)));
+    vynx_management_reply(['status' => 'error', 'terminal' => false, 'msg' => vps_checkout_error($exception)]);
 }
 
 if (!$vps_id || ($up_cpu == 0 && $up_ram == 0 && $up_disk == 0)) {
-    die(JsonMsg('error', 'Vui lòng chọn tài nguyên cần nâng cấp!'));
+    vynx_management_reply(['status' => 'error', 'terminal' => true, 'msg' => 'Vui lòng chọn tài nguyên cần nâng cấp!']);
 }
 
 $vps = $db->get_row("SELECT * FROM `tbl_cloudvps` WHERE `id` = '{$vps_id}' AND `user_id` = '{$data_user['id']}'");
 if (!$vps) {
-    die(JsonMsg('error', 'VPS không tồn tại hoặc bạn không có quyền!'));
+    vynx_management_reply(['status' => 'error', 'terminal' => true, 'msg' => 'VPS không tồn tại hoặc bạn không có quyền!']);
+}
+if ($vps['status'] !== 'active') {
+    vynx_management_reply(['status' => 'error', 'terminal' => true, 'msg' => 'VPS không ở trạng thái hoạt động nên không thể nâng cấp.']);
 }
 
 $remaining_days = max(0, ceil(($vps['end_date'] - time()) / (24*3600)));
 if ($remaining_days <= 0) {
-    die(JsonMsg('error', 'VPS đã hết hạn, vui lòng gia hạn trước khi nâng cấp tài nguyên!'));
+    vynx_management_reply(['status' => 'error', 'terminal' => true, 'msg' => 'VPS đã hết hạn, vui lòng gia hạn trước khi nâng cấp tài nguyên!']);
 }
 
 $margin = $db->site('vps_profit_margin_percent') ?: 0;
@@ -56,13 +70,13 @@ $monthlyTotal = ($up_cpu * $cpu_price) + ($up_ram * $ram_price) + (($up_disk / 1
 $proratedTotal = ceil($monthlyTotal * ($remaining_days / 30));
 
 if ($proratedTotal <= 0) {
-    die(JsonMsg('error', 'Số tiền nâng cấp không hợp lệ!'));
+    vynx_management_reply(['status' => 'error', 'terminal' => true, 'msg' => 'Số tiền nâng cấp không hợp lệ!']);
 }
 
 try {
     $proratedTotal = vps_checkout_amount($proratedTotal);
 } catch (Throwable $exception) {
-    die(JsonMsg('error', vps_checkout_error($exception)));
+    vynx_management_reply(['status' => 'error', 'terminal' => true, 'msg' => vps_checkout_error($exception)]);
 }
 
 $vpsApi = new TdhostAPI($vps['provider'] ?? 'live');
@@ -73,7 +87,7 @@ $new_cpu = $vps['cpu'] + $up_cpu;
 $new_ram = $vps['ram'] + $up_ram;
 $new_disk = $vps['disk'] + $up_disk;
 if (max($new_cpu, $new_ram, $new_disk) > 2147483647) {
-    die(JsonMsg('error', 'Tổng tài nguyên vượt giới hạn cho phép.'));
+    vynx_management_reply(['status' => 'error', 'terminal' => true, 'msg' => 'Tổng tài nguyên vượt giới hạn cho phép.']);
 }
 
 $operationPayload = [
@@ -105,34 +119,20 @@ try {
             }
         }, ['status' => 'success', 'msg' => $vpsApi->isDemo() ? 'Nâng cấp VPS mô phỏng thành công.' : 'Nâng cấp VPS thành công! Máy chủ có thể tự khởi động lại để nhận cấu hình mới.']);
 } catch (Throwable $exception) {
-    $response = ['status' => 'error', 'msg' => vps_checkout_error($exception)];
+    $response = ['status' => 'error', 'terminal' => false, 'msg' => vps_checkout_error($exception)];
+    try {
+        $record = vynx_vps_request_status($db, (int)$data_user['id'], 'upgrade', $vps_id, $_POST);
+        if ($record !== null) $response = $record;
+        elseif ($exception instanceof VpsCheckoutException) $response['terminal'] = true;
+    } catch (Throwable $ignored) {}
 }
-operation_finish($db, $operationKey, $response['status'] === 'success' ? 'success' : 'failed', $response);
+vynx_management_finish($db, $operationKey, $response);
 if ($response['status'] === 'success') {
     $addon_desc = " (Thêm: +{$up_cpu} Core CPU, +{$up_ram}GB RAM, +{$up_disk}GB SSD)";
-    insert_log($data_user['id'], "Nâng cấp VPS #" . $vps['id'] . $addon_desc);
-    
-    if ($db->site('pass_email_smtp') != '' && $db->site('email_smtp') != '') {
-        $body = 'Xin chào <b>' . $data_user['username'] . '</b>,<br><br>';
-        $body .= 'Dịch vụ Cloud VPS của bạn (IP: <b>' . $vps['ip_address'] . '</b>) vừa được nâng cấp cấu hình thành công!<br>';
-        $body .= '<b>Cấu hình mua thêm:</b><br>';
-        if ($vpsApi->isDemo()) $body .= '<b>Đây là VPS mô phỏng, không có máy chủ thật.</b><br>';
-        if ($up_cpu > 0) $body .= '- CPU: +' . $up_cpu . ' Core<br>';
-        if ($up_ram > 0) $body .= '- RAM: +' . $up_ram . ' GB<br>';
-        if ($up_disk > 0) $body .= '- Disk: +' . $up_disk . ' GB<br>';
-        $body .= '<br>Cấu hình tổng hiện tại: <b>' . $new_cpu . ' Core CPU, ' . $new_ram . ' GB RAM, ' . $new_disk . ' GB SSD</b>.<br>';
-        $body .= 'Trân trọng!';
-
-        $chu_de = 'Xác nhận Nâng cấp Cloud VPS thành công - ' . $db->site('title');
-        
-        // Fix session deadlock
-        session_write_close();
-        
-        $content = file_get_contents(DOMAIN . '/libs/mails/notification', false, stream_context_create($arrContextOptions ?? []));
-        $content = str_replace('{title}', 'Nâng Cấp Cấu Hình', $content);
-        $content = str_replace('{content}', $body, $content);
-        sendCSM($data_user['email'], $data_user['username'], $chu_de, $content, '');
-    }
-
+    vynx_management_log($db, (int)$data_user['id'], "Nâng cấp VPS #" . $vps['id'] . $addon_desc);
+    $body = '<p>VPS #' . (int)$vps['id'] . ' đã nâng cấp: ' . (int)$new_cpu . ' CPU, ' . (int)$new_ram . ' GB RAM, ' . (int)$new_disk . ' GB SSD.</p>';
+    if ($vpsApi->isDemo()) $body .= '<p>VPS mô phỏng, không có máy chủ thật.</p>';
+    vynx_service_mail_enqueue($db, $operationKey, (int)$data_user['id'], 'Nâng cấp Cloud VPS thành công', $body);
 }
-die(json_encode($response, JSON_UNESCAPED_UNICODE));
+if ($response['status'] === 'success') vynx_management_reply($response + ['terminal' => true]);
+vynx_management_reply($response + ['terminal' => false]);

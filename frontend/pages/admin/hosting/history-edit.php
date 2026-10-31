@@ -11,16 +11,23 @@ if (isset($_GET['id']) && vynx_admin_can($data_user, 'services.write')) {
     new Redirect("/cpanel/hosting/history");
 }
 if (isset($_POST['updateOrder']) && vynx_admin_can($data_user, 'services.write')) {
-    $isUpdate = $db->update("purchased_hosting", [
+    require_once dirname(__DIR__, 4) . '/backend/services/hosting_management.php';
+    if (!vynx_management_csrf($_POST, $_SESSION)) {
+        http_response_code(403);
+        exit('Lỗi xác thực CSRF. Vui lòng tải lại trang.');
+    }
+    try {
+        vynx_hosting_edit_local($db, $data_user, (int)$row['id'], [
         'username'     => Anti_xss($_POST['username']),
         'password'     => Anti_xss($_POST['password']),
         'domain_name'     => Anti_xss($_POST['domain_name']),
         'end_date' => strtotime(Anti_xss($_POST['end_date'])),
         'start_date' => strtotime(Anti_xss($_POST['start_date']))
-    ], " `id` = '" . $row['id'] . "' ");
-    if ($isUpdate) {
-        insert_log($data_user['id'], 'Cập nhật thông tin đơn hàng hosting [' . $row['id'] . '].');
+        ]);
+        vynx_management_log($db, (int)$data_user['id'], 'Cập nhật thông tin đơn hàng hosting [' . $row['id'] . '].');
         vynx_admin_feedback_redirect('Cập nhật thông tin thành công', 'success');
+    } catch (Throwable $error) {
+        vynx_admin_feedback_redirect($error instanceof InvalidArgumentException ? $error->getMessage() : 'Chưa cập nhật được thông tin Hosting. Vui lòng kiểm tra lại.', 'error');
     }
 }
 
@@ -41,6 +48,7 @@ if (isset($_POST['updateOrder']) && vynx_admin_can($data_user, 'services.write')
                     </div>
                     <div class="card-body">
                         <form action="" method="POST" enctype="multipart/form-data">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string)$_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
                             <div class="row">
                                 <div class="col-sm-4 mb-2">
                                     <label for="taikhoan">Tài khoản:</label>
@@ -105,6 +113,7 @@ if (isset($_POST['updateOrder']) && vynx_admin_can($data_user, 'services.write')
     </div>
 </div>
 
+<script src="<?= vynx_url('/assets/js/service-intents.js') ?>"></script>
 <script type="text/javascript">
     const confirmAction = (param, action) => {
         Swal.fire({
@@ -124,43 +133,13 @@ if (isset($_POST['updateOrder']) && vynx_admin_can($data_user, 'services.write')
     }
 
     const Item = async (param, action) => {
-        Swal.fire({
-            icon: "info",
-            title: "Đang xử lý!",
-            html: "Không được tắt trang này, vui lòng đợi trong giây lát!",
-            timerProgressBar: true,
-            allowOutsideClick: false,
-            allowEscapeKey: false,
-            allowEnterKey: false,
-            didOpen: () => {
-                Swal.showLoading();
-            },
-            willClose: () => {},
+        const intent = VynxServiceIntents({
+            scope: 'hosting-admin-<?= (int)$data_user['id'] ?>-' + param,
+            csrf: <?= json_encode((string)$_SESSION['csrf_token']) ?>,
+            statusUrl: <?= json_encode(vynx_url('/model/admin/hosting')) ?>,
+            statusData: { csrf_token: <?= json_encode((string)$_SESSION['csrf_token']) ?>, action: 'operation_status', param: param }
         });
-
-        $.ajax({
-            url: '/model/admin/hosting',
-            method: "POST",
-            dataType: "JSON",
-            data: {
-                param: param,
-                action: action
-            },
-            success: function(result) {
-                if (result.status == 'success') {
-                    Swal.fire('Thành công',
-                        `${result.msg}`,
-                        'success').then(() => {
-                        window.location.href = '';
-                    });
-                } else {
-                    Swal.fire('Thất Bại', result.msg, 'error');
-                }
-            },
-            error: function(xhr, status, error) {
-                Swal.fire('Thất Bại', xhr.responseText, 'error');
-            }
-        });
+        intent.submit(String(action), <?= json_encode(vynx_url('/model/admin/hosting')) ?>, { param: param, action: action });
     }
 </script>
 <?php

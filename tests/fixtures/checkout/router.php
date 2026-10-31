@@ -73,6 +73,9 @@ $routes = [
     '/model/renew/vps' => '/backend/controllers/client/renewvps.php',
     '/model/upgrade/vps' => '/backend/controllers/client/upgradevps.php',
     '/model/action/vps' => '/backend/controllers/client/actionvps.php',
+    '/model/action/hosting' => '/backend/controllers/client/actionhosting.php',
+    '/model/admin/hosting' => '/backend/controllers/admin/hosting.php',
+    '/cpanel/hosting/history' => '/frontend/pages/admin/hosting/history.php',
     '/model/admin/action/vps' => '/backend/controllers/admin/actionvps.php',
     '/cpanel/vps/config' => '/frontend/pages/admin/vps/config.php',
     '/cpanel/settings' => '/frontend/pages/admin/system/settings.php',
@@ -109,6 +112,11 @@ if ($path === '/') {
 if (preg_match('~^/customer/history/vps/dashboard/(\d+)$~D', $path, $match)) {
     $_GET['id'] = $match[1];
     require $root . '/frontend/pages/vps/dashboard.php';
+    exit;
+}
+if (preg_match('~^/customer/history/hosting/dashboard/(\d+)$~D', $path, $match)) {
+    $_GET['id'] = $match[1];
+    require $root . '/frontend/pages/hosting/dashboard.php';
     exit;
 }
 if (preg_match('~^/(?:user|profile)/(\d+)$~D', $path, $match)) {

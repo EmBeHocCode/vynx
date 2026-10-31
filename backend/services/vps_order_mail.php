@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/auth_email.php';
+require_once __DIR__ . '/service_management.php';
 
 function vynx_vps_mail_enqueue($db, string $key): bool
 {
@@ -64,7 +65,7 @@ function vynx_vps_mail_send($db, array $message): bool
 
 function vynx_vps_mail_tick($db, callable $sender, int $limit = 5): array
 {
-    $summary = ['sent'=>0, 'failed'=>0, 'skipped'=>0];
+    $summary = vynx_service_mail_tick($db, $sender, $limit);
     if (!$db->get_row_safe("SHOW TABLES LIKE 'vps_order_mail'")) return $summary;
     foreach ($db->get_list_safe("SELECT operation_key FROM vps_order_mail WHERE status='pending' AND attempts<3 AND next_attempt_at<=NOW() ORDER BY created_at LIMIT ?", [max(1,min(10,$limit))]) as $candidate) {
         $key = $candidate['operation_key'];

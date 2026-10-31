@@ -117,6 +117,8 @@ class VynxDemoVpsAPI
     {
         $row = $this->server($id);
         if (!$row || $row['state'] === 'terminated') return $this->rejected('VPS mô phỏng không khả dụng.');
+        $local = $this->db->get_row_safe('SELECT status FROM tbl_cloudvps WHERE provider=? AND vps_id=?', ['demo', (int)$id]);
+        if ($row['state'] === 'suspended' || ($local['status'] ?? '') !== 'active') return $this->rejected('VPS mô phỏng không ở trạng thái hoạt động.');
         if ($cpu < 0 || $ram < 0 || $disk < 0) return $this->rejected('Tài nguyên không hợp lệ.');
         $this->persist((int)$row['id'], ['cpu' => (int)$cpu, 'ram' => (int)$ram, 'disk' => (int)$disk]);
         return ['error' => 0, 'msg' => 'Nâng cấp VPS mô phỏng thành công.'];

@@ -155,7 +155,8 @@ require_once $projectRoot . '/backend/services/agency_api.php';
 require_once $projectRoot . '/version.php';
 
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
 $db = new DB();
 $configuredTimezone = (string)$db->site('timezone');
 if (in_array($configuredTimezone, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {

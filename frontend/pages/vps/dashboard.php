@@ -221,8 +221,6 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                 <select class="form-select mb-3" id="reinstall_os_id">
                     <option value="">-- Đang tải... --</option>
                 </select>
-                <label class="form-label fw-semibold">Mật khẩu mới (Root Password)</label>
-                <input type="text" id="reinstall_password" class="form-control" placeholder="Để trống nếu muốn tự tạo">
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
@@ -317,19 +315,26 @@ $disk_price = $disk_price_raw + ($disk_price_raw * $margin / 100);
     </div>
 </div>
 
+<script src="<?= vynx_url('/assets/js/service-intents.js') ?>"></script>
 <script>
+const vpsIntents = VynxServiceIntents({
+    scope: 'vps-<?= (int)$data_user['id'] ?>-<?= (int)$row['id'] ?>', csrf: csrf_token,
+    statusUrl: <?= json_encode(vynx_url('/model/action/vps')) ?>,
+    statusData: { csrf_token: csrf_token, action: 'checkout_status', vps_id: <?= (int)$row['id'] ?> }
+});
 let pwdShown = false;
 function togglePwd() {
     pwdShown = !pwdShown;
-    document.getElementById('pwd-display').innerText = pwdShown ? "<?= htmlspecialchars(decryptAES($row['password'])) ?>" : "••••••••••••";
+    document.getElementById('pwd-display').innerText = pwdShown ? <?= json_encode($row['password'] !== '' ? decryptAES($row['password']) : 'Chưa nhận mật khẩu mới từ nhà cung cấp.', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?> : "••••••••••••";
 }
 
 document.addEventListener("DOMContentLoaded", function () {
+    vpsIntents.recover();
     // Load OS list for Reinstall
     $.ajax({
         url: '/model/action/vps',
         type: 'POST',
-        data: { csrf_token: csrf_token, action: 'get_os_list' },
+        data: { csrf_token: csrf_token, action: 'get_os_list', vps_id: <?= (int)$row['id'] ?> },
         dataType: 'json',
         success: function(res) {
             if(res.status === 'success' && res.data) {
@@ -379,8 +384,7 @@ function performAction(action_type) {
                     csrf_token: csrf_token,
                     vps_id: <?= $row['id'] ?>,
                     action: action_type,
-                    os_id: $('#reinstall_os_id').val(),
-                    password: $('#reinstall_password').val()
+                    os_id: $('#reinstall_os_id').val()
                 },
                 success: function(res) {
                     Swal.close();
@@ -399,14 +403,6 @@ function performAction(action_type) {
     });
 }
 
-let pendingRenewVpsKey = null;
-let pendingUpgradeVpsKey = null;
-
-function makeOperationKey(prefix) {
-    const randomPart = window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2);
-    return prefix + '-' + randomPart;
-}
-
 function performRenew() {
     const cycle = $('#renew_cycle').val();
     
@@ -419,36 +415,8 @@ function performRenew() {
         cancelButtonText: 'Hủy'
     }).then((result) => {
         if (result.isConfirmed) {
-            if (!pendingRenewVpsKey) {
-                pendingRenewVpsKey = makeOperationKey('renew-vps');
-            }
-            Swal.fire({title: 'Đang xử lý...', allowOutsideClick: false, didOpen: () => Swal.showLoading()});
-            
-            $.ajax({
-                url: '/model/renew/vps',
-                type: 'POST',
-                dataType: 'json',
-                data: {
-                    csrf_token: csrf_token,
-                    vps_id: <?= $row['id'] ?>,
-                    billing_cycle: cycle,
-                    idempotency_key: pendingRenewVpsKey
-                },
-                success: function(res) {
-                    Swal.close();
-                    if (res.status === 'success') {
-                        Swal.fire('Thành công', res.msg, 'success').then(() => location.reload());
-                    } else {
-                        pendingRenewVpsKey = null;
-                        Swal.fire('Thất bại', res.msg || 'Có lỗi xảy ra', 'error');
-                    }
-                },
-                error: function() {
-                    pendingRenewVpsKey = null;
-                    Swal.close();
-                    Swal.fire('Lỗi', 'Không kết nối được server', 'error');
-                }
-            });
+            vpsIntents.submit('renew', <?= json_encode(vynx_url('/model/renew/vps')) ?>,
+                { vps_id: <?= (int)$row['id'] ?>, billing_cycle: cycle });
         }
     });
 }
@@ -487,37 +455,8 @@ function performUpgrade() {
         confirmButtonText: 'Thanh toán'
     }).then((result) => {
         if (result.isConfirmed) {
-            if (!pendingUpgradeVpsKey) {
-                pendingUpgradeVpsKey = makeOperationKey('upgrade-vps');
-            }
-            Swal.fire({title: 'Đang xử lý nâng cấp...', allowOutsideClick: false, didOpen: () => Swal.showLoading()});
-            $.ajax({
-                url: '/model/upgrade/vps',
-                type: 'POST',
-                dataType: 'json',
-                data: {
-                    csrf_token: csrf_token,
-                    vps_id: <?= $row['id'] ?>,
-                    cpu: upCpu,
-                    ram: upRam,
-                    disk: upDisk,
-                    idempotency_key: pendingUpgradeVpsKey
-                },
-                success: function(res) {
-                    Swal.close();
-                    if (res.status === 'success') {
-                        Swal.fire('Thành công', res.msg, 'success').then(() => location.reload());
-                    } else {
-                        pendingUpgradeVpsKey = null;
-                        Swal.fire('Thất bại', res.msg || 'Có lỗi xảy ra', 'error');
-                    }
-                },
-                error: function() {
-                    pendingUpgradeVpsKey = null;
-                    Swal.close();
-                    Swal.fire('Lỗi', 'Không kết nối được server', 'error');
-                }
-            });
+            vpsIntents.submit('upgrade', <?= json_encode(vynx_url('/model/upgrade/vps')) ?>,
+                { vps_id: <?= (int)$row['id'] ?>, cpu: upCpu, ram: upRam, disk: upDisk });
         }
     });
 }

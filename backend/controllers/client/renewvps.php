@@ -6,34 +6,40 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
 require_once $__vynxRoot . '/backend/services/vps_checkout.php';
+require_once $__vynxRoot . '/backend/services/service_management.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     die(JsonMsg('error', 'Invalid request method'));
 }
 
-if (!isset($_POST["csrf_token"]) || $_POST["csrf_token"] != $_SESSION["csrf_token"]) {
-    die(JsonMsg('error', 'Lỗi xác thực CSRF!'));
+if (!vynx_management_csrf($_POST, $_SESSION)) {
+    vynx_management_reply(['status' => 'error', 'terminal' => false, 'msg' => 'Lỗi xác thực CSRF! Vui lòng tải lại trang để kiểm tra giao dịch.']);
 }
 
 if (!$user) {
-    die(JsonMsg('error', 'Vui lòng đăng nhập!'));
+    vynx_management_reply(['status' => 'error', 'terminal' => false, 'msg' => 'Vui lòng đăng nhập!']);
 }
+$previous = vynx_vps_request_status($db, (int)$data_user['id'], 'renew', (int)($_POST['vps_id'] ?? 0), $_POST);
+if ($previous !== null) vynx_management_reply($previous);
 try {
     vps_checkout_account_lock($db, (int)$data_user['id']);
 } catch (Throwable $exception) {
-    die(JsonMsg('error', vps_checkout_error($exception)));
+    vynx_management_reply(['status' => 'error', 'terminal' => false, 'msg' => vps_checkout_error($exception)]);
 }
 
 $vps_id = isset($_POST['vps_id']) ? (int)$_POST['vps_id'] : 0;
 $billing_cycle = isset($_POST['billing_cycle']) ? (int)$_POST['billing_cycle'] : 0;
 
 if (!$vps_id || !in_array($billing_cycle, [1, 2, 3, 6, 12, 24, 36])) {
-    die(JsonMsg('error', 'Dữ liệu không hợp lệ.'));
+    vynx_management_reply(['status' => 'error', 'terminal' => true, 'msg' => 'Dữ liệu không hợp lệ.']);
 }
 
 $vps = $db->get_row("SELECT * FROM `tbl_cloudvps` WHERE `id` = '{$vps_id}' AND `user_id` = '{$data_user['id']}'");
 if (!$vps) {
-    die(JsonMsg('error', 'VPS không tồn tại hoặc bạn không có quyền!'));
+    vynx_management_reply(['status' => 'error', 'terminal' => true, 'msg' => 'VPS không tồn tại hoặc bạn không có quyền!']);
+}
+if (in_array($vps['status'], ['suspended', 'terminated'], true)) {
+    vynx_management_reply(['status' => 'error', 'terminal' => true, 'msg' => 'Dịch vụ đang bị khóa hoặc đã hủy. Vui lòng liên hệ hỗ trợ.']);
 }
 
 $vpsApi = new TdhostAPI($vps['provider'] ?? 'live');
@@ -50,7 +56,7 @@ if (isset($products['error']) && $products['error'] == 0 && !empty($products['da
 }
 
 if (!$current_product) {
-    die(JsonMsg('error', 'Gói VPS này đã ngừng cung cấp nên không thể gia hạn qua hệ thống tự động!'));
+    vynx_management_reply(['status' => 'error', 'terminal' => true, 'msg' => 'Chưa lấy được gói VPS để gia hạn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ.']);
 }
 
 $price_total = 0;
@@ -63,7 +69,7 @@ if ($billing_cycle == 24) $price_total = $current_product['pricing']['biennially
 if ($billing_cycle == 36) $price_total = $current_product['pricing']['triennially']['amount'] ?? 0;
 
 if ($price_total == 0) {
-    die(JsonMsg('error', 'Không tìm thấy thông tin giá cho chu kỳ này!'));
+    vynx_management_reply(['status' => 'error', 'terminal' => true, 'msg' => 'Không tìm thấy thông tin giá cho chu kỳ này!']);
 }
 
 $margin = $db->site('vps_profit_margin_percent') ?: 0;
@@ -91,7 +97,7 @@ $price_total += $addon_total;
 try {
     $price_total = vps_checkout_amount($price_total);
 } catch (Throwable $exception) {
-    die(JsonMsg('error', vps_checkout_error($exception)));
+    vynx_management_reply(['status' => 'error', 'terminal' => true, 'msg' => vps_checkout_error($exception)]);
 }
 
 $cycle_map = [
@@ -134,33 +140,19 @@ try {
             }
         }, ['status' => 'success', 'msg' => $vpsApi->isDemo() ? 'Gia hạn VPS mô phỏng thành công.' : 'Gia hạn VPS thành công!']);
 } catch (Throwable $exception) {
-    $response = ['status' => 'error', 'msg' => vps_checkout_error($exception)];
+    $response = ['status' => 'error', 'terminal' => false, 'msg' => vps_checkout_error($exception)];
+    try {
+        $record = vynx_vps_request_status($db, (int)$data_user['id'], 'renew', $vps_id, $_POST);
+        if ($record !== null) $response = $record;
+        elseif ($exception instanceof VpsCheckoutException) $response['terminal'] = true;
+    } catch (Throwable $ignored) {}
 }
-operation_finish($db, $operationKey, $response['status'] === 'success' ? 'success' : 'failed', $response);
+vynx_management_finish($db, $operationKey, $response);
 if ($response['status'] === 'success') {
-    insert_log($data_user['id'], "Gia hạn VPS #" . $vps['id'] . " thêm $billing_cycle tháng");
-
-    if ($db->site('pass_email_smtp') != '' && $db->site('email_smtp') != '') {
-        $body = 'Cảm ơn bạn đã tin tưởng và tiếp tục sử dụng dịch vụ tại ' . $db->site('title') . '.<br><br>';
-        $body .= '<b>Thông tin máy chủ Cloud VPS của bạn đã được gia hạn:</b><br>';
-        if ($vpsApi->isDemo()) $body .= '<b>Đây là VPS mô phỏng, không có máy chủ thật.</b><br>';
-        $body .= '- Gói dịch vụ: <b>' . $current_product['name'] . '</b><br>';
-        $body .= '- IP Address: <b>' . $vps['ip_address'] . '</b><br>';
-        $body .= '- Chu kỳ gia hạn thêm: <b>' . $billing_cycle . ' tháng</b><br>';
-        $body .= '- Ngày hết hạn mới: <b>' . date('H:i:s d-m-Y', $new_end_date) . '</b><br><br>';
-        $body .= 'Chúc bạn có những trải nghiệm tuyệt vời cùng chúng tôi. Trân trọng!';
-
-        $chu_de = 'Xác nhận Gia hạn Cloud VPS thành công - ' . $db->site('title');
-        
-        // Fix session deadlock
-        session_write_close();
-        
-        $content = file_get_contents(DOMAIN . '/libs/mails/notification', false, stream_context_create($arrContextOptions ?? []));
-        $content = str_replace('{title}', 'Gia hạn Cloud VPS thành công', $content);
-        $content = str_replace('{content}', $body, $content);
-        $bcc = $db->site('title');
-        sendCSM($data_user['email'], $data_user['username'], $chu_de, $content, $bcc);
-    }
-
+    vynx_management_log($db, (int)$data_user['id'], "Gia hạn VPS #" . $vps['id'] . " thêm $billing_cycle tháng");
+    $body = '<p>VPS #' . (int)$vps['id'] . ' đã gia hạn ' . (int)$billing_cycle . ' tháng. Hết hạn: ' . date('H:i:s d-m-Y', $new_end_date) . '.</p>';
+    if ($vpsApi->isDemo()) $body .= '<p>VPS mô phỏng, không có máy chủ thật.</p>';
+    vynx_service_mail_enqueue($db, $operationKey, (int)$data_user['id'], 'Gia hạn Cloud VPS thành công', $body);
 }
-die(json_encode($response, JSON_UNESCAPED_UNICODE));
+if ($response['status'] === 'success') vynx_management_reply($response + ['terminal' => true]);
+vynx_management_reply($response + ['terminal' => false]);

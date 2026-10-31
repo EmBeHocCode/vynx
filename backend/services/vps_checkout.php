@@ -124,7 +124,7 @@ function vps_checkout_replay(array $state): void
 
 function vps_checkout_review($db, string $key): array
 {
-    $response = ['status' => 'error', 'msg' => 'Giao dịch đang chờ đối soát nhà cung cấp. Không thao tác lại; vui lòng liên hệ hỗ trợ.'];
+    $response = ['status' => 'error', 'terminal' => false, 'msg' => 'Giao dịch đang chờ đối soát nhà cung cấp. Không thao tác lại; vui lòng liên hệ hỗ trợ.'];
     return $db->transaction(function () use ($db, $key, $response) {
         $order = $db->get_row_safe('SELECT `status`, `response_json` FROM `vps_checkout` WHERE `operation_key` = ? FOR UPDATE', [$key]);
         if (!$order) {
@@ -140,6 +140,7 @@ function vps_checkout_review($db, string $key): array
 
 function vps_checkout_settle($db, string $key, int $userId, bool $success, array $response, ?callable $save = null, ?callable $validate = null): array
 {
+    $response += ['terminal' => true];
     return $db->transaction(function () use ($db, $key, $userId, $success, $response, $save, $validate) {
         return vps_checkout_settle_locked($db, $key, $userId, $success, $response, $save, $validate);
     });

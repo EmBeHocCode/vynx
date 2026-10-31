@@ -5,6 +5,7 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 }
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
+require_once $__vynxRoot . '/backend/services/hosting_management.php';
 if (!@$user) {
     new Redirect('/login');
     exit;
@@ -13,21 +14,22 @@ $title = "Quản Lý Hosting - " . $db->site('title');
 require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.php');
 
 if (isset($_GET['id'])) {
-    $id = Anti_xss($_GET['id']);
+    $id = (int)$_GET['id'];
     $row = $db->get_row("SELECT * FROM `purchased_hosting` WHERE `id` = '{$id}' AND `user_id` = '{$data_user['id']}' ");
     if (!$row) {
         new Redirect('/customer/history/hosting');
+        exit;
     }
-    $whm_info = json_decode($row['server_whm'], true);
-    $whm = $db->get_row("SELECT * FROM `whm_info` WHERE `username` = '{$whm_info['username']}'");
-    $info_package = json_decode($row['info_package'], true);
-    $url_cpanel = "";
-    $result = loginCpanelHostingViaAPI($whm['ip'], $whm['username'], $whm['password'], $row['username'], "cpaneld");
-    if (isset($result['metadata']['result']) && $result['metadata']['result'] == 1) {
-        $url_cpanel = $result['data']['url'];
-    }
+    $hostingError = '';
+    try { $whm = vynx_hosting_whm($db, $row); }
+    catch (Throwable $error) { $whm = ['id' => 0, 'ip' => '']; $hostingError = 'Không xác định được máy chủ Hosting. Vui lòng liên hệ hỗ trợ.'; }
+    $info_package = json_decode((string)$row['info_package'], true) ?: [];
+    $is_expired = (int)$row['end_date'] <= time() || $row['status'] === 'expired';
+    $canManage = !$is_expired && $row['status'] === 'active' && $hostingError === '';
+    $canRenew = $row['status'] !== 'suspended' && $hostingError === '';
 } else {
     new Redirect('/customer/history/hosting');
+    exit;
 }
 ?>
 
@@ -50,9 +52,9 @@ if (isset($_GET['id'])) {
                     </ul>
                 </div>
                 <div class="d-flex gap-2 flex-wrap">
-                    <a href="<?= htmlspecialchars($url_cpanel) ?>" target="_blank" class="btn btn-primary btn-sm <?= $is_expired ? 'disabled' : '' ?>">
+                    <button type="button" onclick="openHostingPanel()" class="btn btn-primary btn-sm" <?= $canManage ? '' : 'disabled' ?>>
                         <i class="bx bx-log-in"></i> Vào cPanel
-                    </a>
+                    </button>
                     <a href="https://<?= htmlspecialchars($row['domain_name']) ?>" target="_blank" class="btn btn-outline-success btn-sm">
                         <i class="bx bx-link-external"></i> Xem website
                     </a>
@@ -60,6 +62,9 @@ if (isset($_GET['id'])) {
             </div>
         </div>
 
+        <?php if ($hostingError !== ''): ?>
+        <div class="alert alert-warning" role="alert"><?= htmlspecialchars($hostingError, ENT_QUOTES, 'UTF-8') ?></div>
+        <?php endif; ?>
         <?php if ($is_expired): ?>
         <div class="alert alert-danger mb-4">
             <strong>Gói hosting đã hết hạn!</strong> Vui lòng gia hạn để tiếp tục sử dụng đầy đủ chức năng.
@@ -75,7 +80,7 @@ if (isset($_GET['id'])) {
                             <span class="fw-semibold text-dark">Thông tin Hosting</span>
                         </div>
                         <div class="p-3">
-                            <h5 class="fw-bold mb-2"><?= htmlspecialchars($info_package['name']) ?></h5>
+                            <h5 class="fw-bold mb-2"><?= htmlspecialchars($info_package['name'] ?? $info_package['package_name'] ?? 'Hosting') ?></h5>
                             <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
                                 <?= status_hosting($row['status']) ?>
                                 <a href="https://<?= htmlspecialchars($row['domain_name']) ?>" target="_blank" class="text-primary small">
@@ -166,55 +171,55 @@ if (isset($_GET['id'])) {
 
                             <div class="row g-3">
                                 <div class="col-6 col-sm-4 col-lg-3">
-                                    <div class="text-center border rounded p-3 <?= $is_expired ? 'opacity-50' : 'cursor-pointer hover-bg-light' ?>" <?= !$is_expired ? 'onclick="confirmAction('.$row['id'].',3)"' : '' ?>>
+                                    <div class="text-center border rounded p-3 <?= $canManage ? 'cursor-pointer hover-bg-light' : 'opacity-50' ?>" <?= $canManage ? 'onclick="confirmAction('.$row['id'].',3)"' : '' ?>>
                                         <i class="bx bx-refresh fs-2 text-danger mb-2"></i>
                                         <div class="small fw-semibold">Cài lại Hosting</div>
                                     </div>
                                 </div>
                                 <div class="col-6 col-sm-4 col-lg-3">
-                                    <div class="text-center border rounded p-3 <?= $is_expired ? 'opacity-50' : 'cursor-pointer hover-bg-light' ?>" <?= !$is_expired ? 'onclick="confirmAction('.$row['id'].',2)"' : '' ?>>
+                                    <div class="text-center border rounded p-3 <?= $canManage ? 'cursor-pointer hover-bg-light' : 'opacity-50' ?>" <?= $canManage ? 'onclick="confirmAction('.$row['id'].',2)"' : '' ?>>
                                         <i class="bx bx-key fs-2 text-warning mb-2"></i>
                                         <div class="small fw-semibold">Đổi mật khẩu</div>
                                     </div>
                                 </div>
                                 <div class="col-6 col-sm-4 col-lg-3">
-                                    <div class="text-center border rounded p-3 <?= $is_expired ? 'opacity-50' : 'cursor-pointer hover-bg-light' ?>" <?= !$is_expired ? 'onclick="confirmAction('.$row['id'].',4)"' : '' ?>>
+                                    <div class="text-center border rounded p-3 <?= $canRenew ? 'cursor-pointer hover-bg-light' : 'opacity-50' ?>" <?= $canRenew ? 'onclick="confirmAction('.$row['id'].',4)" role="button" tabindex="0"' : '' ?>>
                                         <i class="bx bx-time-five fs-2 text-success mb-2"></i>
                                         <div class="small fw-semibold">Gia hạn</div>
                                     </div>
                                 </div>
                                 <div class="col-6 col-sm-4 col-lg-3">
-                                    <div class="text-center border rounded p-3 <?= $is_expired ? 'opacity-50' : 'cursor-pointer hover-bg-light' ?>" data-bs-toggle="modal" data-bs-target="#upgradeModal" <?= $is_expired ? '' : '' ?>>
+                                    <div class="text-center border rounded p-3 <?= $canManage ? 'cursor-pointer hover-bg-light' : 'opacity-50' ?>" <?= $canManage ? 'data-bs-toggle="modal" data-bs-target="#upgradeModal"' : '' ?>>
                                         <i class="bx bx-up-arrow-alt fs-2 text-primary mb-2"></i>
                                         <div class="small fw-semibold">Nâng cấp gói</div>
                                     </div>
                                 </div>
                                 <div class="col-6 col-sm-4 col-lg-3">
-                                    <div class="text-center border rounded p-3 <?= $is_expired ? 'opacity-50' : 'cursor-pointer hover-bg-light' ?>" data-bs-toggle="modal" data-bs-target="#changeDomainModal" <?= $is_expired ? '' : '' ?>>
+                                    <div class="text-center border rounded p-3 <?= $canManage ? 'cursor-pointer hover-bg-light' : 'opacity-50' ?>" <?= $canManage ? 'data-bs-toggle="modal" data-bs-target="#changeDomainModal"' : '' ?>>
                                         <i class="bx bx-globe fs-2 text-info mb-2"></i>
                                         <div class="small fw-semibold">Đổi miền chính</div>
                                     </div>
                                 </div>
                                 <div class="col-6 col-sm-4 col-lg-3">
-                                    <div class="text-center border rounded p-3 <?= $is_expired ? 'opacity-50' : 'cursor-pointer hover-bg-light' ?>" data-bs-toggle="modal" data-bs-target="#addonModal" <?= $is_expired ? '' : '' ?>>
+                                    <div class="text-center border rounded p-3 <?= $canManage ? 'cursor-pointer hover-bg-light' : 'opacity-50' ?>" <?= $canManage ? 'data-bs-toggle="modal" data-bs-target="#addonModal"' : '' ?>>
                                         <i class="bx bx-plus-medical fs-2 text-success mb-2"></i>
                                         <div class="small fw-semibold">Addon Domains</div>
                                     </div>
                                 </div>
                                 <div class="col-6 col-sm-4 col-lg-3">
-                                    <div class="text-center border rounded p-3 <?= $is_expired ? 'opacity-50' : 'cursor-pointer hover-bg-light' ?>" data-bs-toggle="modal" data-bs-target="#subdomainModal" <?= $is_expired ? '' : '' ?>>
+                                    <div class="text-center border rounded p-3 <?= $canManage ? 'cursor-pointer hover-bg-light' : 'opacity-50' ?>" <?= $canManage ? 'data-bs-toggle="modal" data-bs-target="#subdomainModal"' : '' ?>>
                                         <i class="bx bx-git-branch fs-2 text-purple mb-2"></i>
                                         <div class="small fw-semibold">Subdomains</div>
                                     </div>
                                 </div>
                                 <div class="col-6 col-sm-4 col-lg-3">
-                                    <div class="text-center border rounded p-3 <?= $is_expired ? 'opacity-50' : 'cursor-pointer hover-bg-light' ?>" data-bs-toggle="modal" data-bs-target="#cronModal" <?= $is_expired ? '' : '' ?>>
+                                    <div class="text-center border rounded p-3 <?= $canManage ? 'cursor-pointer hover-bg-light' : 'opacity-50' ?>" <?= $canManage ? 'data-bs-toggle="modal" data-bs-target="#cronModal"' : '' ?>>
                                         <i class="bx bx-time fs-2 text-secondary mb-2"></i>
                                         <div class="small fw-semibold">Cron Jobs</div>
                                     </div>
                                 </div>
                                 <div class="col-6 col-sm-4 col-lg-3">
-                                    <div class="text-center border rounded p-3 <?= $is_expired ? 'opacity-50' : 'cursor-pointer hover-bg-light' ?>" data-bs-toggle="modal" data-bs-target="#blockIPModal" <?= $is_expired ? '' : '' ?>>
+                                    <div class="text-center border rounded p-3 <?= $canManage ? 'cursor-pointer hover-bg-light' : 'opacity-50' ?>" <?= $canManage ? 'data-bs-toggle="modal" data-bs-target="#blockIPModal"' : '' ?>>
                                         <i class="bx bx-block fs-2 text-danger mb-2"></i>
                                         <div class="small fw-semibold">Chặn IP</div>
                                     </div>
@@ -239,7 +244,7 @@ if (isset($_GET['id'])) {
                 <label class="form-label fw-semibold">Chọn gói mới</label>
                 <select class="form-select mb-3" id="selectedPackage">
                     <option value="">-- Chọn gói --</option>
-                    <?php foreach ($db->get_list("SELECT * FROM `hosting_packages` WHERE `whm_id` = '" . $whm['id'] . "' AND `id` != '" . $row['package_id'] . "' AND `status` = '1' AND `disk_quota` > " . $info_package['disk_quota'] . " ORDER BY `disk_quota` ASC") as $pkg): ?>
+                    <?php foreach ($db->get_list_safe('SELECT * FROM hosting_packages WHERE whm_id=? AND id<>? AND status=1 AND price*?>? ORDER BY price ASC', [(int)$whm['id'], (int)$row['package_id'], (int)$row['month'], (int)$row['price']]) as $pkg): ?>
                         <option value="<?= $pkg['id'] ?>"><?= $pkg['name'] ?> - <?= $pkg['disk_quota'] ?>MB</option>
                     <?php endforeach; ?>
                 </select>
@@ -366,7 +371,50 @@ if (isset($_GET['id'])) {
     </div>
 </div>
 
+<script src="<?= vynx_url('/assets/js/service-intents.js') ?>"></script>
 <script>
+const hostingIntents = VynxServiceIntents({
+    scope: 'hosting-<?= (int)$data_user['id'] ?>-<?= (int)$row['id'] ?>', csrf: csrf_token,
+    statusUrl: <?= json_encode(vynx_url('/model/action/hosting')) ?>,
+    statusData: { csrf_token: csrf_token, action: 'operation_status', param: <?= (int)$row['id'] ?> }
+});
+document.addEventListener('DOMContentLoaded', () => hostingIntents.recover());
+
+function openHostingPanel() {
+    const tab = window.open('about:blank', '_blank');
+    if (tab) tab.opener = null;
+    $.ajax({ url: <?= json_encode(vynx_url('/model/action/hosting')) ?>, type: 'POST', dataType: 'json',
+        data: { csrf_token: csrf_token, param: <?= (int)$row['id'] ?>, action: 'cpanel' },
+        success: function(response) {
+            if (response.status === 'success' && response.url) {
+                if (tab) tab.location.href = response.url;
+                else location.href = response.url;
+            } else { if (tab) tab.close(); Swal.fire('Chưa mở được cPanel', response.msg || 'Vui lòng thử lại sau.', 'warning'); }
+        },
+        error: function() { if (tab) tab.close(); Swal.fire('Chưa mở được cPanel', 'Không kết nối được nhà cung cấp.', 'warning'); }
+    });
+}
+
+function renderHostingUsage(kind, data, usedField, limitField, divisor) {
+    const label = $('#text-' + kind);
+    const bar = $('#progress-' + kind);
+    bar.css('width', '0%');
+    if (!data || !Number.isFinite(Number(data[usedField])) || data[usedField] === null) {
+        label.text('Chưa có dữ liệu từ nhà cung cấp'); return;
+    }
+    const used = Math.max(0, Number(data[usedField]) / divisor);
+    const limit = Number(data[limitField]);
+    if (data[limitField] === 'unlimited' || limit === 0) {
+        label.text(used.toFixed(2) + ' MB / Không giới hạn'); return;
+    }
+    if (!Number.isFinite(limit) || limit < 0 || data[limitField] === null) {
+        label.text(used.toFixed(2) + ' MB / Chưa rõ giới hạn'); return;
+    }
+    const max = limit / divisor;
+    const percent = Math.max(0, Math.min(100, used / max * 100));
+    bar.css('width', percent.toFixed(0) + '%');
+    label.text(used.toFixed(2) + ' MB / ' + max.toFixed(2) + ' MB (' + percent.toFixed(0) + '%)');
+}
 function copyToClipboard(text) {
     navigator.clipboard.writeText(text).then(() => {
         Swal.fire({
@@ -393,19 +441,8 @@ $.ajax({
     },
     success: function(r) {
         if (r.status === 'success') {
-            // Disk
-            let diskUsed = parseFloat(r.disk.megabytes_used) || 0;
-            let diskLimit = parseFloat(r.disk.megabyte_limit) || 1;
-            let diskPct = ((diskUsed / diskLimit) * 100).toFixed(0);
-            $('#progress-disk').css('width', diskPct + '%');
-            $('#text-disk').text(diskUsed.toFixed(2) + ' MB / ' + diskLimit.toFixed(2) + ' MB (' + diskPct + '%)');
-
-            // Bandwidth (bytes → MB)
-            let bwUsed = (parseFloat(r.bandwidth.bytes_used) / (1024 * 1024)).toFixed(2);
-            let bwLimit = (parseFloat(r.bandwidth.byte_limit) / (1024 * 1024)).toFixed(2);
-            let bwPct = ((bwUsed / bwLimit) * 100).toFixed(0);
-            $('#progress-bandwidth').css('width', bwPct + '%');
-            $('#text-bandwidth').text(bwUsed + ' MB / ' + bwLimit + ' MB (' + bwPct + '%)');
+            renderHostingUsage('disk', r.disk, 'megabytes_used', 'megabyte_limit', 1);
+            renderHostingUsage('bandwidth', r.bandwidth, 'bytes_used', 'byte_limit', 1024 * 1024);
         } else {
             $('#text-disk, #text-bandwidth').text('Không tải được dữ liệu');
         }
@@ -457,39 +494,18 @@ function performAction(param, action) {
         if (!data.subdomain) return Swal.fire('Lỗi', 'Nhập tên subdomain', 'warning');
     }
     if (action === 10) { // Cron
-        data.urlcron = $('#cronUrl').val().trim();
-        data.minute = $('#cronMinute').val();
-        if (!data.urlcron || !data.minute) return Swal.fire('Lỗi', 'Điền đầy đủ thông tin Cron', 'warning');
+        data.cronLink = $('#cronUrl').val().trim();
+        data.cronTime = $('#cronMinute').val();
+        if (!data.cronLink || !data.cronTime) return Swal.fire('Lỗi', 'Điền đầy đủ thông tin Cron', 'warning');
     }
     if (action === 13 || action === 14) { // Block / Unblock IP
         data.ip = $('#blockIP').val().trim();
         if (!data.ip) return Swal.fire('Lỗi', 'Nhập địa chỉ IP', 'warning');
     }
 
-    Swal.fire({
-        title: 'Đang xử lý...',
-        allowOutsideClick: false,
-        didOpen: () => Swal.showLoading()
-    });
-
-    $.ajax({
-        url: '/model/action/hosting',
-        type: 'POST',
-        dataType: 'json',
-        data: data,
-        success: function(res) {
-            Swal.close();
-            if (res.status === 'success') {
-                Swal.fire('Thành công', res.msg || 'Đã thực hiện', 'success').then(() => location.reload());
-            } else {
-                Swal.fire('Thất bại', res.msg || 'Có lỗi xảy ra', 'error');
-            }
-        },
-        error: function(xhr) {
-            Swal.close();
-            Swal.fire('Lỗi', 'Không kết nối được server', 'error');
-        }
-    });
+    delete data.csrf_token;
+    hostingIntents.submit(String(action), <?= json_encode(vynx_url('/model/action/hosting')) ?>, data,
+        () => { if (action === 7 || action === 6) location.href = <?= json_encode(vynx_url('/customer/history/hosting')) ?>; else location.reload(); });
 }
 </script>
 

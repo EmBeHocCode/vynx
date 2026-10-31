@@ -250,7 +250,7 @@ class TdhostAPI {
                 'data' => $res['data'] ?? []
             ];
         }
-        return ['error' => 1, 'message' => $res['msg'] ?? 'Lỗi API Action'];
+        return ['error' => 1, 'message' => $res['msg'] ?? 'Lỗi API Action', 'outcome' => $res['outcome'] ?? (($res['status'] ?? null) === 'error' ? 'rejected' : 'unknown')];
     }
 
     public function renewVps($vps_id, $billingcycle) {
@@ -300,6 +300,7 @@ class TdhostAPI {
         
         // Map vps_status to status if needed by dashboard.php
         if (isset($res['status']) && $res['status'] == 'success' && isset($res['data'])) {
+            $res['error'] = 0;
             if (isset($res['data']['vps_status']) && !isset($res['data']['status'])) {
                 $res['data']['status'] = $res['data']['vps_status'];
             }
