@@ -77,8 +77,8 @@ try {
     fixture_sql($admin, $source . '/backend/migrations/20261013_vps_local_catalog.sql');
     fixture_sql($admin, $source . '/backend/migrations/20261007_vps_reconciliation.sql');
     if (in_array('--vps-orders', $argv, true)) fixture_sql($admin, $source . '/backend/migrations/20261013_vps_order_workflow.sql');
-    if ($meowOnly || $profileOnly) {
     fixture_sql($admin, $source . '/backend/migrations/20261031_service_management.sql');
+    if ($meowOnly || $profileOnly) {
         fixture_sql($admin, $source . '/backend/migrations/20260903_create_forum.sql');
         fixture_sql($admin, $source . '/backend/migrations/20261013_meow_admin_chat.sql');
         fixture_sql($admin, $source . '/backend/migrations/20261013_meow_admin_chat.sql');
