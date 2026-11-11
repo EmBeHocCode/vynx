@@ -1,4 +1,5 @@
 <?php
+// VYNX-FEATURE: FORUM | View chi tiết dùng forumData từ controller: bài, cây bình luận, reaction và CSRF; không thay quyền truy cập ở backend.
 require_once realpath($_SERVER['DOCUMENT_ROOT']) . '/frontend/layouts/app/header.php';
 $post = $forumData['post'];
 ?>

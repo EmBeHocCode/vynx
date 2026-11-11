@@ -1,4 +1,5 @@
 (function () {
+    // VYNX-FEATURE: ADMIN_FEEDBACK | Hiển thị flash JSON sau redirect; dùng textContent để nội dung thông báo không thành HTML thực thi.
     'use strict';
 
     function show(message, type) {

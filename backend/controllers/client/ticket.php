@@ -1,4 +1,8 @@
 <?php
+/*
+ * VYNX-FEATURE: REFUND_BOUNDARY | Yêu cầu hoàn tiền và ranh giới tự động
+ * VYNX-FEATURE: SUPPORT_TICKETS | Ticket hỗ trợ của khách hàng
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);
@@ -8,6 +12,7 @@ require_once $__vynxRoot . '/backend/bootstrap/init.php';
 require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/submission_guard.php';
 require_once $__vynxRoot . '/backend/services/support_chat_lifecycle.php';
 
+// VYNX-FEATURE: SUPPORT_TICKETS | Kiểm tra POST, CSRF và phiên trước mọi thao tác ticket của khách.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     die(JsonMsg('error', 'Invalid request method'));
 }
@@ -25,6 +30,7 @@ $action = isset($_POST['action']) ? $_POST['action'] : '';
 if (!function_exists('ticket_reply_payload')) {
     function ticket_reply_payload($reply)
     {
+        // VYNX-FEATURE: SUPPORT_TICKETS | Chuẩn hóa nhãn người gửi và ảnh đại diện; tài khoản AI có nhận diện riêng.
         $senderName = trim((string)($reply['name'] ?? ''));
         if ($senderName === '') {
             $senderName = trim((string)($reply['username'] ?? ''));
@@ -68,6 +74,9 @@ if (!function_exists('ticket_json_response')) {
     }
 }
 
+/* VYNX-FEATURE: SUPPORT_TICKETS
+ * Tạo ticket và tin nhắn đầu tiên cho tài khoản, sau các kiểm tra ở đầu endpoint.
+ */
 if ($action == 'create') {
     $subject = Anti_xss($_POST['subject'] ?? '');
     $message = Anti_xss($_POST['message'] ?? '');
@@ -76,6 +85,7 @@ if ($action == 'create') {
         die(JsonMsg('error', 'Vui lòng nhập đầy đủ Chủ đề và Nội dung!'));
     }
 
+    // VYNX-FEATURE: SUPPORT_TICKETS | Chặn gửi trùng chủ đề/nội dung trong scope tài khoản trước khi tạo ticket.
     if (submission_guard_is_duplicate('ticket:create:' . (int)$data_user['id'], [
         'subject' => $subject,
         'message' => $message,
@@ -83,6 +93,8 @@ if ($action == 'create') {
         die(JsonMsg('error', 'Nội dung này vừa được gửi. Vui lòng chờ vài giây trước khi gửi lại.'));
     }
 
+    // VYNX-FEATURE: SUPPORT_TICKETS | Lưu ticket, tin đầu và thông báo quản trị qua các lệnh riêng, chưa phải transaction chung.
+    // Đây chỉ là tiếp nhận hỗ trợ; nội dung yêu cầu hoàn tiền không tự cấp quyền ghi ví.
     $db->insert_safe("tbl_tickets", [
         'user_id' => $data_user['id'],
         'subject' => $subject,
@@ -113,6 +125,7 @@ if ($action == 'create') {
 
     die(JsonMsg('success', 'Đã gửi yêu cầu hỗ trợ thành công!'));
 } elseif ($action == 'reply') {
+    // VYNX-FEATURE: SUPPORT_TICKETS | Nhánh trả lời phải tìm ticket thuộc user hiện tại và từ chối ticket đã đóng.
     $ticket_id = (int)($_POST['ticket_id'] ?? 0);
     $message = Anti_xss($_POST['message'] ?? '');
 
@@ -126,6 +139,8 @@ if ($action == 'create') {
     }
 
     if (($ticket['channel'] ?? '') === 'landing_chat') {
+        // VYNX-FEATURE: SUPPORT_TICKETS | Khóa lại ticket và kiểm tra sở hữu/trạng thái ngay trong vùng ghi.
+        // Chỉ lưu phản hồi và thông báo tại đây; không tự gọi AI thay cho luồng support_chat công khai.
         try {
             $result = support_chat_ticket_write($db, $ticket_id, function ($db, $locked) use ($ticket_id, $data_user, $message) {
                 if ((int)$locked['user_id'] !== (int)$data_user['id'] || $locked['status'] === 'closed') throw new DomainException('Hội thoại đã đóng hoặc bạn không có quyền phản hồi.');
@@ -151,6 +166,7 @@ if ($action == 'create') {
         die(JsonMsg('error', 'Ticket này đã bị đóng!'));
     }
 
+    // VYNX-FEATURE: SUPPORT_TICKETS | Chống lặp theo user/ticket; phản hồi khách được lưu với is_admin=0.
     if (submission_guard_is_duplicate('ticket:reply:' . (int)$data_user['id'] . ':' . $ticket_id, [
         'message' => $message,
     ])) {
@@ -187,6 +203,9 @@ if ($action == 'create') {
         'reply' => $reply ? ticket_reply_payload($reply) : null,
         'ticket_status' => 'open'
     ]);
+/* VYNX-FEATURE: SUPPORT_TICKETS
+ * Lấy tin nhắn mới của ticket thuộc chính người dùng để giao diện cập nhật hội thoại.
+ */
 } elseif ($action == 'fetch') {
     $ticket_id = (int)($_POST['ticket_id'] ?? 0);
     $last_id = (int)($_POST['last_id'] ?? 0);
@@ -200,12 +219,14 @@ if ($action == 'create') {
         ticket_json_response('success', 'Hội thoại không còn khả dụng.', ['deleted' => true, 'replies' => []]);
     }
 
+    // VYNX-FEATURE: NOTIFICATIONS | Lấy mốc thông báo chưa đọc rồi đánh dấu đã đọc sau khi xác minh quyền ticket.
     $incoming_notification_id = (int)($db->get_row_safe(
         "SELECT MAX(id) AS id FROM forum_notifications WHERE user_id = ? AND type = 'ticket_reply' AND related_type = 'ticket' AND related_id = ? AND is_read = 0",
         [(int)$data_user['id'], $ticket_id]
     )['id'] ?? 0);
     notification_mark_related_read($db, (int)$data_user['id'], 'ticket', $ticket_id, ['ticket_reply']);
 
+    // VYNX-FEATURE: SUPPORT_TICKETS | Chỉ lấy tin sau last_id theo thứ tự tăng để polling không nạp lại toàn bộ hội thoại.
     $replies = $db->get_list("SELECT r.*, u.username, u.name, u.avatar, u.level, t.guest_name FROM `tbl_ticket_replies` r INNER JOIN `tbl_tickets` t ON t.id = r.ticket_id LEFT JOIN `users` u ON u.id = r.user_id WHERE r.`ticket_id` = '$ticket_id' AND r.`id` > '$last_id' ORDER BY r.`id` ASC");
     $payload = [];
     foreach ($replies as $reply) {

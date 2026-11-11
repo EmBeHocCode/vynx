@@ -65,6 +65,7 @@ RewriteRule ^customer/ticket/view/(.*)$ frontend/pages/support/view.php?id=$1 [L
 RewriteRule ^model/ticket/action$ backend/controllers/client/ticket.php [L]
 RewriteRule ^model/notifications$ backend/controllers/client/notifications.php [L]
 RewriteRule ^model/support-chat$ backend/controllers/public/support_chat.php [L]
+RewriteRule ^api/meow-read/(consume|read)$ backend/controllers/public/meow_read.php?meow_read_operation=$1 [L]
 RewriteRule ^model/forum/action$ backend/controllers/forum/action.php [L]
 RewriteRule ^customer/profile$ frontend/pages/account/index.php [L]
 RewriteRule ^customer/log$ frontend/pages/account/log.php [L]

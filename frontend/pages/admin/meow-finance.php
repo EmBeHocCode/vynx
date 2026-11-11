@@ -1,4 +1,5 @@
 <?php
+// VYNX-FEATURE: AI_FINANCE | Phân biệt xem, tạo đề nghị và duyệt; tài khoản bot dùng layout riêng, không tự có finance.write.
 $title = 'Tài chính Meow-AI';
 $pageStyles = ['/assets/css/meow-ai-admin.css?v=4','/assets/css/meow-ai-finance.css?v=1'];
 require_once dirname(__DIR__,3) . '/backend/bootstrap/init.php';
@@ -8,6 +9,7 @@ if (!vynx_admin_can($data_user ?? [], 'finance.view') && !$isBotFinance) { http_
 $manage = vynx_admin_can($data_user ?? [], 'finance.write');
 $canPropose = vynx_admin_can($data_user ?? [], 'finance.proposal') || $manage || $isBotFinance;
 $financeLayout = $isBotFinance ? 'ai' : 'admin';
+// VYNX-FEATURE: AI_FINANCE | data-can-* chỉ điều khiển UI; backend kiểm lại evidence, quyền, phiên bản policy và xác nhận khi thực hiện.
 require_once dirname(__DIR__,2) . '/layouts/' . $financeLayout . '/header.php';
 $escape = static fn($value) => htmlspecialchars((string)$value,ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8');
 ?>

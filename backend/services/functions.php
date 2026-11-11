@@ -1,8 +1,10 @@
 <?php
+// VYNX-FEATURE: COMMON_UTILITIES | Helper dùng chung cho UI, dữ liệu đầu vào và tiện ích legacy; không tự cấp quyền nghiệp vụ.
 class Redirect
 {
     public function __construct($url = null)
     {
+        // VYNX-FEATURE: APP_ROUTING | Redirect legacy xuất JavaScript và thêm base path; không phải HTTP Location, URL phải do caller tin cậy.
         if ($url) {
             if (function_exists('vynx_url')) {
                 $url = vynx_url($url);
@@ -13,6 +15,7 @@ class Redirect
 }
 function Anti_xss($data)
 {
+    // VYNX-FEATURE: INPUT_VALIDATION | Bộ lọc regex legacy bỏ một số markup/nguy cơ rồi addslashes; không thay prepared SQL hay escape theo ngữ cảnh HTML/JS.
     // Fix &entity\n;
     $data = str_replace(array('&amp;', '&lt;', '&gt;'), array('&amp;amp;', '&amp;lt;', '&amp;gt;'), $data);
     $data = preg_replace('/(&#*\w+)[\x00-\x20]+;/u', '$1;', $data);
@@ -35,6 +38,7 @@ function Anti_xss($data)
     // Remove namespaced elements (we do not need them)
     $data = preg_replace('#</*\w+:\w[^>]*+>#i', '', $data);
     $query_string = (string)($_SERVER['QUERY_STRING'] ?? '');
+    // VYNX-FEATURE: INPUT_VALIDATION | Còn kiểm toàn bộ QUERY_STRING theo blacklist và redirect nếu khớp; có thể ảnh hưởng request ngoài chính chuỗi đang lọc.
     $sql_injection = array(
         "union select", "concat(", "information_schema", "outfile", "load_file", "**/", "/**", "DR/**/OP/", "or 1=1", "'1'='1", "sleep(", "benchmark(", "<?php", "../", "etc/passwd", "boot.ini", "=%27$"
     );
@@ -59,6 +63,7 @@ function format_cash($price)
 }
 function custom_cal_days_in_month($month, $year)
 {
+    // VYNX-FEATURE: COMMON_UTILITIES | Tính ngày cuối tháng bằng mktime, không tự suy kỳ hạn/gia hạn của nhà cung cấp VPS.
     if ($month < 1 || $month > 12 || $year < 0) {
         return false;
     }
@@ -71,6 +76,8 @@ function custom_cal_days_in_month($month, $year)
 }
 function qr_bank($type, $stk, $accountname, $amount, $comment)
 {
+    // VYNX-FEATURE: WALLET_TOPUP | Dựng QR/link ảnh để người dùng chuyển tiền; QR được hiển thị không chứng minh thanh toán đã được ghi nhận.
+    // Nhánh MOMO fetch ảnh ngoài, còn VietQR trả URL với tham số encode; không có thao tác cộng ví ở đây.
     if ($type == 'MOMO') {
         $result = 'data:image/png;base64,' . base64_encode(file_get_contents("https://chart.googleapis.com/chart?chs=500x500&cht=qr&chl=2|99|$stk|||0|0|$amount|$comment|transfer_myqr"));
     } else {
@@ -85,6 +92,7 @@ function qr_bank($type, $stk, $accountname, $amount, $comment)
 }
 function status_hosting($status)
 {
+    // VYNX-FEATURE: UI_STATUS_LABELS | Nhóm helper status_* chỉ ánh xạ trạng thái sang badge HTML, không truy vấn hoặc điều khiển dịch vụ.
     $statusMapping = [
         'active' => '<span class="inline-block bg-green-200 text-green-700 text-xs font-semibold px-2 py-1 uppercase rounded">Hoạt động</span>',
         'expired' => '<span class="inline-block bg-red-200 text-red-700 text-xs font-semibold px-2 py-1 uppercase rounded">Hết hạn</span>',
@@ -112,6 +120,8 @@ function status_order_hosting($status)
 }
 function pagination_client($url, $start, $total, $kmess)
 {
+    // VYNX-FEATURE: SEARCH_FILTERS | Renderer phân trang client: giữ query, thêm base path, escape href và vô hiệu nút ở biên.
+    // Hàm không thực hiện SELECT; số total/start phải lấy từ truy vấn cùng bộ lọc của caller.
     $kmess = max(1, (int)$kmess);
     $pages = (int)ceil(max(0, (int)$total) / $kmess);
     if ($pages <= 1) {
@@ -155,6 +165,7 @@ function pagination_client($url, $start, $total, $kmess)
 }
 function pagination($url, $start, $total, $kmess)
 {
+    // VYNX-FEATURE: SEARCH_FILTERS | Renderer legacy nối page vào URL có sẵn; caller phải chuẩn bị URL và kmess dương, khác pagination_client mới.
     $out[] = ' <div class="paging_simple_numbers"><ul class="pagination">';
     $neighbors = 2;
     if ($start >= $total) $start = max(0, $total - (($total % $kmess) == 0 ? $kmess : ($total % $kmess)));
@@ -184,6 +195,8 @@ function pagination($url, $start, $total, $kmess)
 }
 function myip()
 {
+    // VYNX-FEATURE: INPUT_VALIDATION | Ưu tiên Client-IP/X-Forwarded-For như dữ liệu log, chưa kiểm proxy tin cậy hoặc chọn IP hợp lệ trong chuỗi.
+    // Không dùng riêng giá trị này làm căn cứ xác thực hay kết luận chống gian lận chắc chắn.
     if (!empty($_SERVER['HTTP_CLIENT_IP'])) {
         $ip = $_SERVER['HTTP_CLIENT_IP'];
     } elseif (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
@@ -195,6 +208,7 @@ function myip()
 }
 function curl_get($url)
 {
+    // VYNX-FEATURE: EXTERNAL_HTTP | GET legacy trả body thô; không kiểm status, schema, timeout hoặc allowlist URL trong helper này.
     $ch = curl_init();
     curl_setopt($ch, CURLOPT_URL, $url);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -205,6 +219,7 @@ function curl_get($url)
 }
 function check_email($data)
 {
+    // VYNX-FEATURE: INPUT_VALIDATION | Regex email legacy chỉ kiểm có ký tự trước/sau @; không tương đương validator email ở luồng auth mới.
     if (preg_match('/^.+@.+$/', $data, $matches)) {
         return true;
     } else {
@@ -217,14 +232,17 @@ function gettime()
 }
 function random($string, $int)
 {
+    // VYNX-FEATURE: COMMON_UTILITIES | Trộn chuỗi để lấy nhãn/tên ngẫu nhiên legacy, không dùng làm secret, reset token hoặc khóa phiên.
     return substr(str_shuffle($string), 0, $int);
 }
 function JsonMsg($status, $msg)
 {
+    // VYNX-FEATURE: API_RESPONSE | Chỉ tạo JSON status/msg; header, HTTP code và dừng request vẫn là trách nhiệm của controller.
     return json_encode(array("status" => $status, "msg" => $msg));
 }
 function display_service_admin($status)
 {
+    // VYNX-FEATURE: UI_STATUS_LABELS | Nhãn đơn dịch vụ legacy chỉ phục vụ hiển thị; chữ hoàn tiền không chứng minh ledger đã được hoàn thực tế.
     $statusMapping = [
         'pending' => '<span class="badge bg-warning">Đang chờ</span>',
         'completed' => '<span class="badge bg-success">Hoàn thành</span>',
@@ -248,6 +266,7 @@ function display($status)
 }
 function getDurationMappingValue($duration)
 {
+    // VYNX-FEATURE: SERVICE_BILLING_LABELS | Đổi mã chu kỳ thành nhãn tháng/năm, không tính giá hoặc xác minh provider hỗ trợ chu kỳ đó.
     $durationMapping = array(
         'monthly' => '1 Tháng',
         'twomonthly' => '2 Tháng',
@@ -262,6 +281,7 @@ function getDurationMappingValue($duration)
 }
 function isValidPassword($password)
 {
+    // VYNX-FEATURE: AUTH_PASSWORD | Quy tắc legacy chỉ cấm #, & và /, không đánh giá độ mạnh/hash; không dùng thay policy mật khẩu mới.
     // Kiểm tra xem mật khẩu có chứa các ký tự cụ thể (#, &, /) hay không
     if (preg_match('/[#&\/]/', $password)) {
         return false; // Mật khẩu không hợp lệ
@@ -270,6 +290,7 @@ function isValidPassword($password)
 }
 function normalize_phone_number($phone)
 {
+    // VYNX-FEATURE: ACCOUNT_PROFILE | Chuẩn hóa đầu số Việt Nam 84/0084 về 0 và số quốc tế về +; không xác minh chủ thuê bao bằng OTP.
     $raw = trim((string)$phone);
     if ($raw === '') {
         return '';
@@ -308,6 +329,7 @@ function normalize_phone_number($phone)
     return '';
 }
 function custom_round($number,$intnumbeintnumber) {
+    // VYNX-FEATURE: COMMON_UTILITIES | Làm tròn theo ngưỡng 0,2/0,5 legacy; không phải hàm tính tiền chuẩn và có thể không trả ở ngoài các nhánh.
     if ($number > $intnumbeintnumber + 0.2 && $number <= $intnumbeintnumber + 0.5) {
         return $intnumbeintnumber + 0.5;
     } elseif ($number > $intnumbeintnumber + 0.5 && $number < $intnumbeintnumber + 1) {
@@ -320,6 +342,8 @@ function custom_round($number,$intnumbeintnumber) {
 }
 function check_img($img)
 {
+    // VYNX-FEATURE: UPLOAD_VALIDATION | Chỉ kiểm upload không lỗi và phần mở rộng allowlist, gồm SVG; chưa kiểm MIME, kích thước hay nội dung.
+    // Caller lưu theme không được coi kết quả true là ảnh đã được giải mã/làm sạch như pipeline avatar riêng.
     $file = $_FILES[$img] ?? null;
     if (
         !is_array($file)
@@ -335,6 +359,8 @@ function check_img($img)
 }
 function parse_order_id($des, $memo)
 {
+    // VYNX-FEATURE: PAYMENT_SETTLEMENT | Trích số đầu tiên sau prefix memo bằng regex; không xác minh giao dịch, chữ ký hoặc chống lặp.
+    // Prefix được ghép trực tiếp vào regex nên phải do cấu hình tin cậy kiểm soát, không lấy tùy ý từ model.
     $re = '/' . $memo . '\d+/im';
     preg_match_all($re, $des, $matches, PREG_SET_ORDER, 0);
     if (count($matches) == 0)
@@ -346,6 +372,7 @@ function parse_order_id($des, $memo)
 }
 function create_slug($string)
 {
+    // VYNX-FEATURE: ADMIN_CONTENT | Bỏ dấu tiếng Việt, thay ký tự ngoài tập cho phép bằng gạch và gộp gạch; không kiểm slug duy nhất trong DB.
     $search = array(
         '#(à|á|ạ|ả|ã|â|ầ|ấ|ậ|ẩ|ẫ|ă|ằ|ắ|ặ|ẳ|ẵ)#',
         '#(è|é|ẹ|ẻ|ẽ|ê|ề|ế|ệ|ể|ễ)#',
@@ -387,6 +414,7 @@ function create_slug($string)
 }
 function timeAgo($time_ago)
 {
+    // VYNX-FEATURE: COMMON_UTILITIES | Nhãn thời gian tương đối cho giao diện; các mốc tháng/năm là xấp xỉ, không dùng tính hạn thanh toán.
     $time_ago   = date("Y-m-d H:i:s", $time_ago);
     $time_ago   = strtotime($time_ago);
     $cur_time   = time();
@@ -434,6 +462,7 @@ function timeAgo($time_ago)
 
 function generate_csrf_token()
 {
+    // VYNX-FEATURE: AUTH_CSRF | Tạo token ngẫu nhiên một lần trong session; trả token không có nghĩa request đã được kiểm, endpoint phải so khớp lại.
     if (!isset($_SESSION["csrf_token"])) {
         $_SESSION["csrf_token"] = base64_encode(openssl_random_pseudo_bytes(32));
     }
@@ -441,6 +470,8 @@ function generate_csrf_token()
 }
 function checkFormatCard($type, $seri, $pin)
 {
+    // VYNX-FEATURE: CARD_TOPUP_PAUSED | Kiểm độ dài serial/PIN ở các telco được nhận diện; loại không khớp nhánh vẫn rơi xuống success legacy.
+    // Không xác minh thẻ có tiền/đã dùng và không chứng minh tính năng nạp thẻ đang mở.
     $seri = strlen($seri);
     $pin = strlen($pin);
     $data = [];
@@ -517,13 +548,14 @@ function checkFormatCard($type, $seri, $pin)
     $data = ["status" => true, "msg" => "Success"];
     return $data;
 }
-// Hàm mã hóa AES
+// VYNX-FEATURE: DATA_ENCRYPTION_LEGACY | AES-CBC dùng key/IV cấu hình cố định để đọc dữ liệu cũ, không phải password hashing.
+// Không có authentication tag/MAC trong helper; không mô tả nó như mã hóa có xác thực hoặc đưa secret vào hội thoại AI.
 function encryptAES($data) {
     $cipherText = openssl_encrypt($data, 'aes-256-cbc', AES_KEY, OPENSSL_RAW_DATA, AES_IV);
     return base64_encode($cipherText);
 }
 
-// Hàm giải mã AES
+// VYNX-FEATURE: DATA_ENCRYPTION_LEGACY | Giải mã dữ liệu tương thích cũ; caller phải kiểm false và quyền xem plaintext, không log kết quả.
 function decryptAES($encryptedData) {
     $decodedData = base64_decode($encryptedData);
     return openssl_decrypt($decodedData, 'aes-256-cbc', AES_KEY, OPENSSL_RAW_DATA, AES_IV);
@@ -535,6 +567,7 @@ function decryptAES($encryptedData) {
  */
 function user_avatar_url($userData)
 {
+    // VYNX-FEATURE: ACCOUNT_AVATAR | Chỉ nhận tên avatar do pipeline sinh trong upload/avatars; sai mẫu hoặc thiếu file dùng ảnh mặc định.
     $defaultAvatar = '/assets/images/avt.png';
     if (!is_array($userData)) {
         return $defaultAvatar;
@@ -554,6 +587,7 @@ function user_avatar_url($userData)
     }
 
     $avatarPrefix = rtrim($avatarRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+    // VYNX-FEATURE: ACCOUNT_AVATAR | Đối chiếu realpath có dấu phân cách để file thực không thoát thư mục avatar qua đường dẫn/symlink.
     if (strncmp($avatarFile, $avatarPrefix, strlen($avatarPrefix)) !== 0) {
         return $defaultAvatar;
     }
@@ -567,6 +601,7 @@ function user_avatar_url($userData)
  */
 function user_avatar_frame_id($userData)
 {
+    // VYNX-FEATURE: ACCOUNT_AVATAR | Lấy mã layer aN từ tên avatar đã xác minh; lớp frame động tách riêng, không lưu thêm field DB.
     $avatar = user_avatar_url($userData);
     if (preg_match('#/avatar-[0-9]+-layer-(a[1-9][0-9]{0,2})-[a-f0-9]{32}\.(webp|jpg|png)$#i', $avatar, $matches)) {
         return strtolower($matches[1]);
@@ -582,6 +617,7 @@ function user_avatar_has_frame($userData)
 
 function user_avatar_frame_url($userData)
 {
+    // VYNX-FEATURE: ACCOUNT_AVATAR | Chỉ trả URL frame khi tài nguyên mã tương ứng tồn tại; hỗ trợ cả cấu trúc assets mới và legacy.
     $frameId = user_avatar_frame_id($userData);
     if ($frameId === '') {
         return '';

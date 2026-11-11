@@ -1,8 +1,10 @@
 <?php
+// VYNX-FEATURE: FORUM | Render danh sách/lọc/composer từ payload controller; ghi bài, cảm xúc và chat gửi forum/action bằng JS riêng.
 require_once realpath($_SERVER['DOCUMENT_ROOT']) . '/frontend/layouts/app/header.php';
 $posts = $forumData['posts'];
 $filters = $forumData['filters'];
 $pagination = $forumData['pagination'];
+// VYNX-FEATURE: SEARCH_FILTERS | Giữ bộ lọc khi phân trang; text/avatar/link render từ dữ liệu đã chuẩn hóa và escape, không gọi model AI tại đây.
 ?>
 <div class="pc-container">
     <div class="pc-content forum-page" data-forum-root data-user-id="<?= (int)$forumData['current_user']['id'] ?>" data-initial-notification-id="<?= (int)($forumData['initial_notification_id'] ?? 0) ?>" data-csrf="<?= htmlspecialchars($forumData['csrf_token'], ENT_QUOTES, 'UTF-8') ?>" data-api="/model/forum/action">

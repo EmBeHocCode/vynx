@@ -1,4 +1,5 @@
 <?php
+// VYNX-FEATURE: AI_ACCOUNT | CLI cấp danh tính bot từ file mật khẩu nằm ngoài webroot; không nhận mật khẩu trong URL/argv hoặc in ra console.
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 $root = dirname(__DIR__);
 $argument = $argv[1] ?? '';
@@ -17,6 +18,7 @@ try {
     $db->query("SET time_zone='+07:00'");
     $password = rtrim((string)file_get_contents($file), "\r\n");
     $id = vynx_ai_account_provision($db, $password);
+    // Kết quả chỉ trả ID/username/role; mapping bot được service kiểm trong transaction, không tự phong admin cho bot.
     unset($password);
     echo json_encode(['status'=>'success','username'=>'meow-ai','role'=>'ai_bot','user_id'=>$id]), "\n";
 } catch (Throwable $error) {

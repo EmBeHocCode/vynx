@@ -5,15 +5,17 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 }
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
+$demoHosting = vynx_hosting_demo_enabled($db);
 
 if (isset($_GET["id"])) {
-    $id = Anti_xss($_GET["id"]);
-    if (!($row = $db->get_row("SELECT * FROM `hosting_packages` WHERE `id` = '" . $id . "' AND `status` = 1 "))) {
+    $id = (int)$_GET['id'];
+    if (!($row = $db->get_row_safe('SELECT * FROM hosting_packages WHERE id=? AND status=1', [$id]))) {
         new Redirect('/');
+        exit;
     }
     
     // Fetch whm_id
-    $whm = $db->get_row("SELECT * FROM `whm_info` WHERE `status` = 1");
+    $whm = $demoHosting ? null : $db->get_row_safe('SELECT * FROM whm_info WHERE id=? AND status=1', [(int)$row['whm_id']]);
     $whm_id = $whm ? $whm['id'] : 0;
 } else {
     new Redirect('/');
@@ -27,6 +29,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
 
 <div class="pc-container">
     <div class="pc-content vynx-page service-form-page hosting-order-page">
+        <?php require $__vynxRoot . '/frontend/components/hosting-demo-notice.php'; ?>
 
         <!-- Page Breadcrumb -->
         <div class="mb-4">
@@ -150,7 +153,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                 <label class="form-label fw-bold text-secondary">Tên miền riêng của bạn</label>
                                 <input type="text" id="domain" class="form-control border shadow-none" placeholder="Nhập tên miền của bạn (ví dụ: mydomain.com)" style="height: 48px; border-radius: 12px;">
                             </div>
-                            <small class="text-muted"><i class="ri-information-line me-1"></i>Vui lòng trỏ tên miền về Nameserver hoặc IP của hệ thống trước khi mua.</small>
+                            <small class="text-muted"><i class="ri-information-line me-1"></i><?= $demoHosting ? 'Tên miền mẫu: doan.example. Không cần đổi DNS.' : 'Vui lòng trỏ tên miền về Nameserver hoặc IP của hệ thống trước khi mua.' ?></small>
                         </div>
                     </div>
 
@@ -165,7 +168,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                         <div class="card-body p-4">
                             <div class="input-group mb-2">
                                 <input type="text" id="coupon" class="form-control border shadow-none" placeholder="Nhập mã giảm giá (nếu có)" style="height: 46px; border-radius: 10px 0 0 10px;">
-                                <button class="btn btn-primary" type="button" onclick="checkCoupon()" style="border-radius: 0 10px 10px 0; font-weight: 700; height: 46px;">
+                                <button class="btn btn-primary" type="button" onclick="checkCoupon()" <?= $demoHosting ? 'disabled' : '' ?> style="border-radius: 0 10px 10px 0; font-weight: 700; height: 46px;">
                                     <i class="ri-price-tag-3-line me-1"></i> Áp dụng
                                 </button>
                             </div>
@@ -208,7 +211,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                 </label>
 
                                 <button onclick="confirmAction(<?= $id ?>)" class="btn btn-primary w-100 py-3 mb-3 shadow-primary" style="border-radius: 12px; font-weight: 700; height: 48px;">
-                                    <i class="ri-bank-card-line fs-18 me-2"></i> Xác nhận thanh toán
+                                    <i class="ri-bank-card-line fs-18 me-2" aria-hidden="true"></i> <?= $demoHosting ? 'Tạo Hosting demo' : 'Xác nhận thanh toán' ?>
                                 </button>
                                 <a href="/hosting" class="btn btn-outline-secondary w-100 py-2.5" style="border-radius: 12px; height: 44px;">
                                     ← Chọn gói khác
@@ -231,7 +234,8 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                 </div>
                 <div class="plan-grid">
                     <?php 
-                    $other_packages = $db->get_list("SELECT * FROM `hosting_packages` WHERE `id` != '{$id}' AND `status` = 1 AND `whm_id` = '$whm_id' ORDER BY `id` ASC");
+                    $other_packages = $demoHosting ? $db->get_list_safe('SELECT * FROM hosting_packages WHERE id<>? AND status=1 ORDER BY price,id', [$id])
+                        : $db->get_list("SELECT * FROM `hosting_packages` WHERE `id` != '{$id}' AND `status` = 1 AND `whm_id` = '$whm_id' ORDER BY `id` ASC");
                     if (empty($other_packages)):
                     ?>
                         <p class="text-muted text-center py-4 mb-0">Không có gói dịch vụ nào khác có sẵn.</p>
@@ -435,7 +439,7 @@ document.addEventListener('DOMContentLoaded', function () {
             currentPrice = pricePerMonth * selectedMonths;
             originalPrice = currentPrice;
             $('#coupon').val('');
-            $('#couponMsg').text('Mã giảm giá sẽ được tự động áp dụng trực tiếp vào tổng thanh toán.').removeClass('text-success text-danger');
+            $('#couponMsg').text(<?= json_encode($demoHosting ? 'Mã giảm giá không áp dụng cho ví mô phỏng.' : 'Mã giảm giá sẽ được tự động áp dụng trực tiếp vào tổng thanh toán.') ?>).removeClass('text-success text-danger');
             updateSummary();
         });
     });
@@ -513,8 +517,21 @@ function checkCoupon() {
 }
 </script>
 
+<script src="<?= vynx_url('/assets/js/service-intents.js') ?>"></script>
 <script>
 let pendingHostingOrderKey = null;
+<?php if ($demoHosting): ?>
+const hostingOrderIntent = VynxServiceIntents({
+    scope: 'hosting-demo-order-<?= (int)($data_user['id'] ?? 0) ?>', csrf: csrf_token,
+    statusUrl: <?= json_encode(vynx_url('/model/order/hosting')) ?>,
+    statusData: { csrf_token: csrf_token, action: 'operation_status' }
+});
+document.addEventListener('DOMContentLoaded', () => {
+    $('#coupon').prop('disabled', true);
+    $('#couponMsg').text('Mã giảm giá không áp dụng cho ví mô phỏng.');
+    hostingOrderIntent.recover();
+});
+<?php endif; ?>
 
 function makeOperationKey(prefix) {
     const randomPart = window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2);
@@ -536,7 +553,7 @@ function confirmAction(id) {
 
     Swal.fire({
         title: 'Xác Nhận!',
-        text: "Bạn đồng ý thực hiện thanh toán hosting?",
+        text: <?= json_encode($demoHosting ? 'Tạo Hosting bằng ví mô phỏng? Số dư tài khoản thật giữ nguyên.' : 'Bạn đồng ý thực hiện thanh toán hosting?') ?>,
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#3085d6',
@@ -551,6 +568,13 @@ function confirmAction(id) {
 }
 
 const Item = async (id) => {
+    <?php if ($demoHosting): ?>
+    hostingOrderIntent.submit('buy', <?= json_encode(vynx_url('/model/order/hosting')) ?>, {
+        id: id, domain: $('#domain').val().trim(), selectedMonths: selectedMonths,
+        coupon: '', accept_policies: $('#acceptPolicies').is(':checked') ? 1 : 0
+    }, () => { location.href = <?= json_encode(vynx_url('/customer/history/hosting')) ?>; });
+    return;
+    <?php endif; ?>
     if (!pendingHostingOrderKey) {
         pendingHostingOrderKey = makeOperationKey('buy-hosting');
     }

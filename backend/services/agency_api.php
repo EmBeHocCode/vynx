@@ -1,10 +1,15 @@
 <?php
+/*
+ * VYNX-FEATURE: CRONJOB_ORDER | Đặt dịch vụ Cronjob
+ * VYNX-FEATURE: CRONJOB_MANAGEMENT | Quản lý, gia hạn và xem log Cronjob
+ */
 require_once __DIR__ . '/provider_tls.php';
 
 class AgencyAPI {
     private $apiUrl;
     private $apiToken;
 
+    // VYNX-FEATURE: CRONJOB_ORDER | URL/token lấy từ cấu hình backend với fallback hằng số; không nhận credential từ khách.
     public function __construct() {
         global $db;
         $this->apiUrl = $db->site('agency_api_url')
@@ -25,6 +30,8 @@ class AgencyAPI {
             'Accept: application/json'
         ];
 
+        // VYNX-FEATURE: CRONJOB_MANAGEMENT | GET mang tham số qua query, POST dùng form body theo contract AgencyAPI hiện tại.
+        // Do API yêu cầu token trong tham số, tránh ghi URL đầy đủ hoặc payload có token vào log/debug.
         if ($method === 'GET' && !empty($data)) {
             $url .= '?' . http_build_query($data);
         }
@@ -32,6 +39,7 @@ class AgencyAPI {
         curl_setopt($ch, CURLOPT_URL, $url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+        // VYNX-FEATURE: CRONJOB_MANAGEMENT | Chỉ gọi HTTPS với xác minh TLS, chặn redirect; URL sai trả lỗi trước khi gửi mạng.
         try {
             curl_setopt_array($ch, vynx_provider_tls_options($url));
         } catch (InvalidArgumentException $exception) {
@@ -49,6 +57,7 @@ class AgencyAPI {
             }
         }
 
+        // VYNX-FEATURE: CRONJOB_MANAGEMENT | Timeout kết nối 10 giây/tổng 30 giây; không có retry tự động hoặc cơ chế đối soát tại adapter này.
         $response = curl_exec($ch);
         $error = curl_error($ch);
         curl_close($ch);
@@ -60,6 +69,7 @@ class AgencyAPI {
             ];
         }
 
+        // VYNX-FEATURE: CRONJOB_MANAGEMENT | Giải mã JSON hoặc trả lỗi; caller vẫn phải kiểm tra error/data của từng nghiệp vụ.
         $decoded = json_decode($response, true);
         if ($decoded === null) {
             return [
@@ -83,12 +93,13 @@ class AgencyAPI {
         return $this->request('cronjob/create', 'POST', $params);
     }
 
+    // VYNX-FEATURE: CRONJOB_MANAGEMENT | Chỉ chuyển tiếp ID provider để lấy log; quyền sở hữu phải được bên gọi kiểm tra trước.
     public function getCronjobLogs($trans_id) {
         return $this->request('cronjob/logs', 'GET', ['trans_id' => $trans_id]);
     }
 
     public function actionCronjob($trans_id, $action, $data = []) {
-        // actions: stop, active, renew, delete
+        // VYNX-FEATURE: CRONJOB_MANAGEMENT | Ghép action vào đường dẫn và truyền trans_id; allowlist action nằm ở controller, không phải hàm này.
         $payload = ['trans_id' => $trans_id];
         if (!empty($data)) {
             $payload = array_merge($payload, $data);

@@ -1,4 +1,7 @@
 <?php
+/* VYNX-FEATURE: AUTH_REGISTER
+ * Giao diện đăng ký; backend /model/register kiểm tra dữ liệu và tạo tài khoản.
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);

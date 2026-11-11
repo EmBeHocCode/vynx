@@ -1,4 +1,9 @@
 <?php
+/*
+ * VYNX-FEATURE: VPS_MANAGEMENT | Danh sách và quản lý VPS đã mua
+ * VYNX-FEATURE: VPS_DEMO | VPS mô phỏng và giới hạn đồ án
+ * VYNX-FEATURE: VPS_STATUS_LIMITS | Telemetry VPS, backup và snapshot
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);

@@ -1,4 +1,5 @@
 <?php
+// VYNX-FEATURE: AI_PRIVATE_MEMORY | CLI migration có tác dụng DB: phải chỉ đúng --database và thêm --apply mới tạo hàng chờ.
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require dirname(__DIR__) . '/config.php';
 $expected = '';
@@ -11,6 +12,7 @@ try {
     $connection = new mysqli('localhost', username, password, database);
     $connection->set_charset('utf8mb4');
     foreach (['vynx_ai_conversations','vynx_ai_messages'] as $table) {
+        // VYNX-FEATURE: AI_PRIVATE_MEMORY | Preflight yêu cầu bảng chat InnoDB; chỉ cho SQL tạo bảng mới, không chạy script này để kiểm comment.
         $stmt = $connection->prepare('SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=? AND TABLE_NAME=?');
         $stmt->bind_param('ss', $expected, $table); $stmt->execute();
         $row = $stmt->get_result()->fetch_assoc();

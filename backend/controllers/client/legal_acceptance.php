@@ -6,6 +6,7 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
 
+// VYNX-FEATURE: LEGAL_POLICIES | Cùng endpoint hỗ trợ AJAX JSON hoặc form HTML; chọn định dạng trả lỗi/redirect tương ứng.
 $wantsJson = (string)($_POST['response_mode'] ?? '') === 'json'
     || str_contains((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json');
 
@@ -25,6 +26,7 @@ $respondError = static function (string $message, int $statusCode = 422, string 
     exit;
 };
 
+// VYNX-FEATURE: LEGAL_POLICIES | Cổng đầu vào cần POST, user đăng nhập và CSRF trước khi ghi chấp thuận chính sách.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     if ($wantsJson) {
         $respondError('Phương thức không được hỗ trợ.', 405);
@@ -43,6 +45,7 @@ if ($submittedToken === '' || $sessionToken === '' || !hash_equals($sessionToken
     $respondError('Phiên xác thực đã hết hạn. Vui lòng tải lại trang và thử lại.', 419);
 }
 
+// VYNX-FEATURE: LEGAL_POLICIES | Chuẩn hóa đích nội bộ qua legal_safe_redirect để không điều hướng tùy ý ra website khác.
 $nextPath = legal_safe_redirect((string)($_POST['next'] ?? '/home'));
 $errorRedirect = '/policies/consent?next=' . rawurlencode($nextPath);
 
@@ -55,6 +58,7 @@ $context = (string)($_POST['context'] ?? '') === 'console_entry'
     : 'account_consent';
 
 if ($context === 'console_entry') {
+    // VYNX-FEATURE: LEGAL_POLICIES | Console yêu cầu challenge đã lưu trong session và chờ đủ 5 giây, không tin đồng hồ client.
     $challengeToken = (string)($_POST['challenge_token'] ?? '');
     $challenges = is_array($_SESSION['legal_console_challenges'] ?? null)
         ? $_SESSION['legal_console_challenges']
@@ -73,6 +77,7 @@ if ($context === 'console_entry') {
     }
 }
 
+// VYNX-FEATURE: LEGAL_POLICIES | Lưu chấp thuận terms/privacy theo phiên bản hiện hành và context; lỗi lưu thì không cho đi tiếp.
 $saved = legal_record_acceptances(
     $db,
     (int)$data_user['id'],
@@ -85,6 +90,7 @@ if (!$saved) {
 }
 
 if ($context === 'console_entry') {
+    // VYNX-FEATURE: LEGAL_POLICIES | Chỉ tiêu thụ challenge sau khi đã lưu; sau đó JSON/HTML dùng chung đích đã lọc.
     unset($_SESSION['legal_console_challenges'][$challengeToken]);
 }
 

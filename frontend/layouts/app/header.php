@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: UI_PREFERENCES | Giao diện, cursor và âm thanh
+ */
 $consolePolicyDocuments = [];
 $consolePolicyRequiresPersistence = false;
 $consolePolicySignature = '';

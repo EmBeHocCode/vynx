@@ -1,4 +1,5 @@
 (function () {
+    // VYNX-FEATURE: VPS_RECONCILIATION | UI nhập quyết định/căn cứ đối soát; không tự hoàn tiền hoặc gọi provider trực tiếp từ browser.
     'use strict';
     const form = document.getElementById('resolution-form');
     if (!form) return;
@@ -8,6 +9,7 @@
     const error = document.getElementById('resolution-error');
     let current = null;
     function updateFields() {
+        // VYNX-FEATURE: VPS_RECONCILIATION | Hoàn tiền cần xác nhận provider đã hủy; live buy thành công cần thông tin bàn giao, backend kiểm lại tất cả.
         const refund = decision.value === 'refunded';
         const liveBuy = !refund && current?.dataset.operation === 'buy' && current?.dataset.provider === 'live';
         document.getElementById('resolution-live-fields').hidden = !liveBuy;
@@ -31,6 +33,7 @@
     });
     decision.addEventListener('change', updateFields);
     modal.addEventListener('hidden.bs.modal', () => { form.elements.password.value = ''; });
+    // VYNX-FEATURE: VPS_RECONCILIATION | Xóa mật khẩu khỏi form khi đóng/success và không lưu vào localStorage hoặc log.
     form.addEventListener('submit', async event => {
         event.preventDefault();
         if (button.disabled || !form.reportValidity()) return;

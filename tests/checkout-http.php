@@ -11,7 +11,10 @@ $created = false;
 $checks = [];
 $clients = [];
 $demo = in_array('--demo', $argv, true);
-$serverMetrics = in_array('--server-metrics-only', $argv, true);
+$hostingDemo = in_array('--hosting-demo', $argv, true);
+$salesOnly = in_array('--sales-only', $argv, true);
+$healthOnly = in_array('--vps-health-only', $argv, true);
+$serverMetrics = in_array('--server-metrics-only', $argv, true) || $salesOnly || $healthOnly;
 $privateRoomsOnly = in_array('--private-rooms-only', $argv, true);
 $meowUiOnly = in_array('--meow-ui-only', $argv, true);
 $meowOnly = in_array('--meow-only', $argv, true) || $privateRoomsOnly || $meowUiOnly;
@@ -76,8 +79,9 @@ try {
     fixture_sql($admin, $source . '/backend/migrations/20261013_profile_gate_public_profile.sql');
     fixture_sql($admin, $source . '/backend/migrations/20261013_vps_local_catalog.sql');
     fixture_sql($admin, $source . '/backend/migrations/20261007_vps_reconciliation.sql');
-    if (in_array('--vps-orders', $argv, true)) fixture_sql($admin, $source . '/backend/migrations/20261013_vps_order_workflow.sql');
     fixture_sql($admin, $source . '/backend/migrations/20261031_service_management.sql');
+    if ($hostingDemo) fixture_sql($admin, $source . '/backend/migrations/20261101_hosting_demo.sql');
+    if (in_array('--vps-orders', $argv, true)) fixture_sql($admin, $source . '/backend/migrations/20261013_vps_order_workflow.sql');
     if ($meowOnly || $profileOnly) {
         fixture_sql($admin, $source . '/backend/migrations/20260903_create_forum.sql');
         fixture_sql($admin, $source . '/backend/migrations/20261013_meow_admin_chat.sql');
@@ -103,11 +107,11 @@ try {
         $admin->query("UPDATE options SET value = 'demo' WHERE `key` = 'vps_provider_mode'");
         $admin->query("INSERT INTO options (`key`, `value`) VALUES ('vps_api_url', 'http://127.0.0.1:1/unreachable')");
     }
-    $hash = password_hash('Test-only-login-123!', PASSWORD_BCRYPT);
-    $stmt = $admin->prepare('INSERT INTO users (id, username, password, email, money, level, create_date) VALUES (?, ?, ?, ?, ?, ?, ?)');
     if (!$demo || (!$serverMetrics && !$meowOnly && !$profileOnly && !in_array('--settings-only', $argv, true))) {
         fixture_copy_tree($source . '/frontend/public/assets/css', $root . '/frontend/public/assets/css');
     }
+    $hash = password_hash('Test-only-login-123!', PASSWORD_BCRYPT);
+    $stmt = $admin->prepare('INSERT INTO users (id, username, password, email, money, level, create_date) VALUES (?, ?, ?, ?, ?, ?, ?)');
     for ($id = 1; $id <= 9; $id++) {
         $username = 'checkout-demo-' . $id; $email = $username . '@example.invalid'; $money = $id === 2 ? 100 : 1000000; $level = $demo && $id === 8 ? 'admin' : 'user'; $now = date('Y-m-d H:i:s');
         $stmt->bind_param('isssiss', $id, $username, $hash, $email, $money, $level, $now); $stmt->execute();
@@ -129,6 +133,7 @@ try {
         copy($source . '/frontend/public/assets/back-end/ckeditor/config.js', $root . '/frontend/public/assets/back-end/ckeditor/config.js');
         mkdir($root . '/frontend/pages/admin/vps', 0700, true);
         copy($source . '/frontend/pages/admin/vps/config.php', $root . '/frontend/pages/admin/vps/config.php');
+        if ($healthOnly) copy($source . '/frontend/pages/admin/vps/history.php', $root . '/frontend/pages/admin/vps/history.php');
         copy($source . '/frontend/pages/admin/vps/reconciliation.php', $root . '/frontend/pages/admin/vps/reconciliation.php');
         mkdir($root . '/backend/controllers/admin', 0700, true);
         copy($source . '/backend/controllers/admin/actionvps.php', $root . '/backend/controllers/admin/actionvps.php');
@@ -150,20 +155,21 @@ try {
         }
     }
     copy($source . '/version.php', $root . '/version.php');
-    copy($source . '/tests/fixtures/checkout/config.php', $root . '/config.php');
-    if (!$demo) copy($source . '/tests/fixtures/checkout/provider.php', $root . '/backend/services/vps_api.php');
-    $socket = stream_socket_server('tcp://127.0.0.1:0', $errno, $error);
-    if (in_array('--services', $argv, true)) {
+    if (in_array('--services', $argv, true) || $hostingDemo) {
         if (!$demo) throw new RuntimeException('Service management fixture requires --demo');
         fixture_copy_tree($source . '/frontend/pages/hosting', $root . '/frontend/pages/hosting');
         fixture_copy_tree($source . '/frontend/pages/admin/hosting', $root . '/frontend/pages/admin/hosting');
         copy($source . '/backend/controllers/client/actionhosting.php', $root . '/backend/controllers/client/actionhosting.php');
+        copy($source . '/backend/controllers/client/buyhosting.php', $root . '/backend/controllers/client/buyhosting.php');
         copy($source . '/backend/controllers/admin/hosting.php', $root . '/backend/controllers/admin/hosting.php');
-        copy($source . '/tests/fixtures/checkout/hosting-provider.php', $root . '/backend/services/hosting.php');
+        if (!$hostingDemo) copy($source . '/tests/fixtures/checkout/hosting-provider.php', $root . '/backend/services/hosting.php');
         $admin->query("INSERT INTO whm_info (id,ip,username,password,status) VALUES (9001,'fixture.invalid','reseller','test-only',1)");
         $admin->query("INSERT INTO hosting_packages (id,whm_id,package_name,name,disk_quota,bandwidth_limit,max_subdomains,max_parked_domains,max_addon_domains,status,price) VALUES (9001,9001,'basic','Fixture Basic','100','0','10','10','10',1,20000),(9002,9001,'pro','Fixture Pro','200','0','20','20','20',1,40000)");
         $admin->query("INSERT INTO purchased_hosting (id,user_id,package_id,start_date,end_date,username,password,email,domain_name,server_whm,info_package,price,month,total,status) VALUES (9001,9,9001,UNIX_TIMESTAMP(),UNIX_TIMESTAMP()+2592000,'fixture','test-only','fixture@example.invalid','fixture.invalid','{\"ip\":\"fixture.invalid\",\"username\":\"reseller\"}','{\"package_name\":\"basic\",\"disk_quota\":100}',20000,1,20000,'active')");
     }
+    copy($source . '/tests/fixtures/checkout/config.php', $root . '/config.php');
+    if (!$demo) copy($source . '/tests/fixtures/checkout/provider.php', $root . '/backend/services/vps_api.php');
+    $socket = stream_socket_server('tcp://127.0.0.1:0', $errno, $error);
     if (!$socket) throw new RuntimeException('No available loopback port');
     $address = stream_socket_get_name($socket, false); fclose($socket);
     $url = 'http://' . $address;
@@ -195,6 +201,12 @@ try {
     } elseif ($meowOnly) {
         if (!$demo) throw new RuntimeException('Meow fixture requires --demo');
         require $source . '/tests/fixtures/checkout/' . ($privateRoomsOnly ? 'private-room-checks.php' : ($meowUiOnly ? 'meow-ui-checks.php' : 'meow-checks.php'));
+    } elseif ($healthOnly) {
+        if (!$demo) throw new RuntimeException('Health fixture requires --demo');
+        require $source . '/tests/fixtures/checkout/vps-health-checks.php';
+    } elseif ($salesOnly) {
+        if (!$demo) throw new RuntimeException('Monthly sales fixture requires --demo');
+        require $source . '/tests/fixtures/checkout/monthly-sales-checks.php';
     } elseif ($serverMetrics) {
         if (!$demo) throw new RuntimeException('Server metrics fixture requires --demo');
         require $source . '/tests/fixtures/checkout/server-metrics-checks.php';
@@ -223,7 +235,8 @@ try {
     }
     fixture_check('Đăng nhập thật bằng 9 tài khoản giả và trang đặt VPS tải được', true);
     if ($demo) {
-        if (in_array('--vps-orders', $argv, true)) require $source . '/tests/fixtures/checkout/order-workflow-checks.php';
+        if ($hostingDemo) require $source . '/tests/fixtures/checkout/hosting-demo-checks.php';
+        elseif (in_array('--vps-orders', $argv, true)) require $source . '/tests/fixtures/checkout/order-workflow-checks.php';
         else require $source . '/tests/fixtures/checkout/demo-checks.php';
     } else {
     $buy = static function (int $user, string $key, array $extra = []) use ($tokens) { return array_replace(['csrf_token' => $tokens[$user], 'package_id' => 1, 'os_id' => 1, 'billing_cycle' => 1, 'accept_policies' => 1, 'server_name' => 'test-vps', 'cpu' => 0, 'ram' => 0, 'disk' => 0, 'idempotency_key' => $key], $extra); };
@@ -288,6 +301,7 @@ try {
     $history = fixture_request($clients[1], $url . '/customer/history/vps');
     $dashboard = fixture_request($clients[1], $url . '/customer/history/vps/dashboard/' . $vps['id']);
     fixture_check('Trang lịch sử và quản lý hiển thị VPS đã lưu, không lỗi PHP', str_contains($history, $vps['ip_address']) && str_contains($dashboard, $vps['ip_address']) && !str_contains($history . $dashboard, '<b>Warning</b>') && !str_contains($history . $dashboard, 'Fatal error:'));
+    if (in_array('--order-audit', $argv, true)) require $source . '/tests/fixtures/checkout/order-audit-checks.php';
     }
     if (in_array('--preview', $argv, true) && !in_array(false, $checks, true)) {
         echo 'PREVIEW_URL=' . $url . '/login' . PHP_EOL;

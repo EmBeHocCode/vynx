@@ -1,10 +1,14 @@
 <?php
+/*
+ * VYNX-FEATURE: VPS_EXPIRY | Worker VPS hết hạn và xóa quá hạn
+ */
 
 function vynx_vps_cron_ok($response): bool
 {
     return (($response['status'] ?? '') === 'success') || (int)($response['error'] ?? 1) === 0;
 }
 
+// VYNX-FEATURE: VPS_EXPIRY | Advisory lock không chờ: worker bận cùng dịch vụ/tài khoản thì bỏ qua lượt này, không tranh thao tác.
 function vynx_vps_cron_lock($db, string $name): bool
 {
     $row = $db->get_row_safe('SELECT GET_LOCK(?, 0) AS acquired', [$name]);
@@ -29,6 +33,8 @@ function vynx_vps_cron_table_exists($db, string $table): bool
     return (int)($row['total'] ?? 0) > 0;
 }
 
+// VYNX-FEATURE: VPS_EXPIRY | Có checkout reserved/sending/review của dịch vụ thì hoãn worker, tránh thu hồi lúc gia hạn/nâng cấp chưa chốt.
+// Nếu bảng checkout chưa tồn tại, helper hiện trả false; không diễn giải đó là bằng chứng đã kiểm tra hết giao dịch.
 function vynx_vps_cron_pending_checkout($db, int $userId, int $serviceId): bool
 {
     if (!vynx_vps_cron_table_exists($db, 'vps_checkout')) {
@@ -43,6 +49,7 @@ function vynx_vps_cron_pending_checkout($db, int $userId, int $serviceId): bool
     return (bool)$row;
 }
 
+// VYNX-FEATURE: VPS_DEMO | Demo dùng ID provider âm để tìm allocation dương; đây là trạng thái mô phỏng, không gọi hypervisor.
 function vynx_vps_cron_demo_state($db, array $vps): ?string
 {
     if (($vps['provider'] ?? 'live') !== 'demo' || !vynx_vps_cron_table_exists($db, 'vps_demo_allocations')) {
@@ -52,6 +59,7 @@ function vynx_vps_cron_demo_state($db, array $vps): ?string
     return $row ? (string)$row['state'] : null;
 }
 
+// VYNX-FEATURE: VPS_EXPIRY | Chấp nhận API báo thành công; riêng demo có thể đối chiếu trạng thái đích đã đạt từ lần trước.
 function vynx_vps_cron_provider_done($db, array $vps, array $response, string $targetDemoState): bool
 {
     if (vynx_vps_cron_ok($response)) {
@@ -60,6 +68,7 @@ function vynx_vps_cron_provider_done($db, array $vps, array $response, string $t
     return vynx_vps_cron_demo_state($db, $vps) === $targetDemoState;
 }
 
+// VYNX-FEATURE: VPS_EXPIRY | Suspend VPS active quá hạn: chọn ứng viên → khóa dịch vụ/user → kiểm tra lại → gọi API → ghi expired.
 function vynx_vps_cron_run_expired($db, int $now, callable $providerFactory, callable $notify, bool $dryRun = false): array
 {
     $summary = ['candidates' => 0, 'processed' => 0, 'skipped' => 0, 'provider_failed' => 0];
@@ -102,6 +111,7 @@ function vynx_vps_cron_run_expired($db, int $now, callable $providerFactory, cal
                 continue;
             }
 
+            // VYNX-FEATURE: VPS_EXPIRY | Dry-run chỉ đếm ứng viên hợp lệ, không gọi provider, cập nhật trạng thái hoặc gửi mail.
             if ($dryRun) {
                 $summary['processed']++;
                 continue;
@@ -117,6 +127,7 @@ function vynx_vps_cron_run_expired($db, int $now, callable $providerFactory, cal
                 continue;
             }
 
+            // VYNX-FEATURE: VPS_EXPIRY | Provider đã xác nhận suspend mới đọc lại hàng dưới khóa và ghi expired nếu vẫn đúng điều kiện.
             $updated = $db->transaction(function () use ($db, $serviceId, $now) {
                 $fresh = $db->get_row_safe(
                     "SELECT * FROM `tbl_cloudvps` WHERE `id` = ? AND `status` = 'active' AND `end_date` < ? FOR UPDATE",
@@ -147,8 +158,10 @@ function vynx_vps_cron_run_expired($db, int $now, callable $providerFactory, cal
     return $summary;
 }
 
+// VYNX-FEATURE: VPS_EXPIRY | Thu hồi chỉ chọn expired đã quá hạn 7 ngày, giữ bản ghi dịch vụ/tiền bằng trạng thái terminated thay vì DELETE local.
 function vynx_vps_cron_run_remove($db, int $now, callable $providerFactory, callable $notify, bool $dryRun = false): array
 {
+    // VYNX-FEATURE: VPS_EXPIRY | Nhánh remove cũng khóa service/user, bỏ qua checkout chưa chốt và đọc lại hạn trước khi gửi delete.
     $removeTime = $now - (7 * 24 * 3600);
     $summary = ['candidates' => 0, 'processed' => 0, 'skipped' => 0, 'provider_failed' => 0];
     $vpsList = $db->get_list_safe(
@@ -205,6 +218,7 @@ function vynx_vps_cron_run_remove($db, int $now, callable $providerFactory, call
                 continue;
             }
 
+            // VYNX-FEATURE: VPS_EXPIRY | Sau API delete thành công mới chuyển expired→terminated; lỗi provider chỉ tăng thống kê, không xóa local.
             $updated = $db->transaction(function () use ($db, $serviceId, $removeTime) {
                 $fresh = $db->get_row_safe(
                     "SELECT * FROM `tbl_cloudvps` WHERE `id` = ? AND `status` = 'expired' AND `end_date` < ? FOR UPDATE",

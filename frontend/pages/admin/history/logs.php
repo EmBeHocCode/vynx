@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: ADMIN_HISTORY | Lịch sử giao dịch và hoạt động quản trị
+ */
 $title = "Dashboard";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');

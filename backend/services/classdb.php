@@ -1,4 +1,6 @@
 <?php
+// VYNX-FEATURE: BUSINESS_HELPERS | File helper nghiệp vụ legacy dù tên classdb: thống kê, ví, affiliate, SMTP, Telegram và upload.
+// Nhiều hàm dùng DB toàn cục/SQL thô; caller phải kiểm quyền, đầu vào và transaction, không coi đây là API an toàn cho AI.
 
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\SMTP;
@@ -7,46 +9,55 @@ use PHPMailer\PHPMailer\Exception;
 
 function getRowRealtime($table, $id, $row)
 {
+    // VYNX-FEATURE: BUSINESS_HELPERS | Đọc một field từ bảng do caller chỉ định; không nhận trực tiếp table/ID/field từ model hay request.
     global $db;
     return $db->get_row("SELECT * FROM `$table` WHERE `id` = '$id' ")[$row] ?? '';
 }
 function getRowUser($id, $row)
 {
+    // VYNX-FEATURE: ACCOUNT_PROFILE | Đọc field user phục vụ helper nội bộ; không tự kiểm quyền xem dữ liệu người khác.
     global $db;
     return $db->get_row("SELECT * FROM `users` WHERE `id` = '$id' ")[$row] ?? 'NULL';
 }
 function rechargeBankMonth()
 {
+    // VYNX-FEATURE: ADMIN_HISTORY | Tổng amount invoices nạp ngân hàng tháng hiện tại theo create_time Unix, không phải doanh số VPS.
     global $db;
     return format_cash($db->get_row("SELECT SUM(amount) as total FROM invoices WHERE YEAR(FROM_UNIXTIME(create_time)) = " . date('Y') . " AND MONTH(FROM_UNIXTIME(create_time)) = " . date('m') . "")['total'] ?? 0);
 }
 function rechargeBankWeekday()
 {
+    // VYNX-FEATURE: ADMIN_HISTORY | Cửa sổ tuần bắt đầu thứ Hai, cuối exclusive thứ Hai tiếp theo, dùng timezone của kết nối MySQL.
     global $db;
     return format_cash($db->get_row("SELECT SUM(amount) AS total_amount FROM invoices WHERE create_time >= UNIX_TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)) AND create_time < UNIX_TIMESTAMP(DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 7 DAY))")['total_amount'] ?? 0);
 }
 function rechargeBankDay()
 {
+    // VYNX-FEATURE: ADMIN_HISTORY | Tổng nạp ngân hàng theo ngày tạo invoice, không suy thành số tiền khách đã chi mua dịch vụ hôm nay.
     global $db;
     return format_cash($db->get_row("SELECT SUM(amount) AS total_amount FROM invoices WHERE DATE(FROM_UNIXTIME(create_time)) = CURDATE();")['total_amount'] ?? 0);
 }
 function usersTotal()
 {
+    // VYNX-FEATURE: ADMIN_DASHBOARD | Đếm mọi hàng users, không mặc định chỉ khách trả tiền hay tài khoản đang hoạt động.
     global $db;
     return format_cash($db->get_row("SELECT COUNT(id) as total FROM users")['total'] ?? 0);
 }
 function usersMonthTotal()
 {
+    // VYNX-FEATURE: ADMIN_DASHBOARD | Thống kê tài khoản mới theo create_date tháng hiện tại, khác last_activity_at dùng tính online.
     global $db;
     return format_cash($db->get_row("SELECT COUNT(id) as total FROM users WHERE YEAR(create_date) = " . date('Y') . " AND MONTH(create_date) = " . date('m') . "")['total'] ?? 0);
 }
 function usersDayTotal()
 {
+    // VYNX-FEATURE: ADMIN_DASHBOARD | Số đăng ký trong ngày, không phải số phiên đăng nhập hoặc số đơn hàng.
     global $db;
     return format_cash($db->get_row("SELECT COUNT(id) as total FROM users WHERE DATE(create_date) = CURDATE();")['total'] ?? 0);
 }
 function revenueTotal()
 {
+    // VYNX-FEATURE: ADMIN_HISTORY | Tên revenue là legacy: cộng invoices nạp ngân hàng và cards completed, không phải lợi nhuận/doanh số bán VPS.
     global $db;
     return format_cash($db->get_row("SELECT
         COALESCE((SELECT SUM(amount) FROM invoices), 0)
@@ -54,6 +65,7 @@ function revenueTotal()
 }
 function revenueMonthTotal()
 {
+    // VYNX-FEATURE: ADMIN_HISTORY | Hai nguồn dùng hai mốc thời gian: invoice.create_time và card.update_date; không thay sales_report đối chiếu.
     global $db;
     return format_cash($db->get_row("SELECT
         COALESCE((SELECT SUM(amount) FROM invoices WHERE YEAR(FROM_UNIXTIME(create_time)) = " . date('Y') . " AND MONTH(FROM_UNIXTIME(create_time)) = " . date('m') . "), 0)
@@ -61,6 +73,7 @@ function revenueMonthTotal()
 }
 function revenueDayTotal()
 {
+    // VYNX-FEATURE: ADMIN_HISTORY | Tổng dòng nạp theo mốc ngày từng nguồn, chưa trừ chi phí/hoàn tiền và không phải số tiền thực chi mua VPS.
     global $db;
     return format_cash($db->get_row("SELECT
         COALESCE((SELECT SUM(amount) FROM invoices WHERE DATE(FROM_UNIXTIME(create_time)) = CURDATE()), 0)
@@ -68,6 +81,8 @@ function revenueDayTotal()
 }
 function checkCoupon($coupon, $user_id, $total_money)
 {
+    // VYNX-FEATURE: COUPONS | Kiểm khoảng tiền, lượng dùng và dấu dùng theo user; không giữ lượt hoặc tăng used trong hàm này.
+    // Không kiểm ngày hết hạn tại đây và chưa transaction, nên không thay cơ chế coupon checkout VPS mới.
     global $db;
     $coupon = Anti_xss($coupon);
     // check coupon có tồn tại hay không
@@ -85,6 +100,7 @@ function checkCoupon($coupon, $user_id, $total_money)
     return false;
 }
 function checkPromotion($amount){
+    // VYNX-FEATURE: COUPONS | Chọn mốc amount lớn nhất không vượt tiền nạp rồi cộng %; hàm chỉ tính, không tự cộng ví.
     global $db;
     foreach($db->get_list("SELECT * FROM `promotions` WHERE `amount` <= '$amount' ORDER by `amount` DESC ") as $promotion){
         $received = $amount + $amount * $promotion['discount'] / 100;
@@ -94,6 +110,7 @@ function checkPromotion($amount){
 }
 function insert_log($user_id, $reason)
 {
+    // VYNX-FEATURE: ADMIN_HISTORY | Ghi log hành động với IP/device/ngày; không tự chứng minh thao tác nghiệp vụ đi kèm đã thành công.
     global $db;
     $db->insert("logs", [
         'user_id' => $user_id,
@@ -105,6 +122,7 @@ function insert_log($user_id, $reason)
 }
 function RemoveCredits($user_id, $amount, $reason)
 {
+    // VYNX-FEATURE: ADMIN_WALLET | Legacy ghi sổ trước rồi trừ ví qua lệnh riêng; không tự khóa số dư, transaction hay chặn trừ trùng.
     global $db;
     $db->insert("log_balance", array(
         'money_before' => getRowUser($user_id, 'money'),
@@ -123,6 +141,7 @@ function RemoveCredits($user_id, $amount, $reason)
 }
 function PlusCredits($user_id, $amount, $reason)
 {
+    // VYNX-FEATURE: ADMIN_WALLET | Legacy đọc số dư nhiều lần, ghi log rồi cộng riêng; cần workflow có bằng chứng/khóa ở luồng tài chính mới.
     global $db;
     $db->insert("log_balance", array(
         'money_before' => getRowUser($user_id, 'money'),
@@ -141,6 +160,7 @@ function PlusCredits($user_id, $amount, $reason)
 }
 function Banned($user_id, $reason)
 {
+    // VYNX-FEATURE: ADMIN_PERMISSIONS | Ghi log và khóa user nhưng không tự revoke auth ở helper này; không thay service quản trị tài khoản mới.
     global $db;
     $db->insert("logs", [
         'user_id' => $user_id,
@@ -155,6 +175,7 @@ function Banned($user_id, $reason)
 }
 function addRef($user_id, $price, $note = '')
 {
+    // VYNX-FEATURE: AFFILIATE | Chỉ tính khi bật ref và có người giới thiệu; cùng IP bị bỏ, đây không phải xác minh chống gian lận đầy đủ.
     global $db;
     if ($db->site('status_ref') != 1) {
         return false;
@@ -170,6 +191,7 @@ function addRef($user_id, $price, $note = '')
             $ck = getRowUser($getUser['ref_id'], 'ref_ck');
         }
         $price = $price * $ck / 100;
+        // VYNX-FEATURE: AFFILIATE | Ưu tiên tỷ lệ riêng của người giới thiệu; cộng ba bộ đếm và log bằng các lệnh riêng, chưa idempotency/transaction chung.
         $db->cong('users', 'ref_money', $price, " `id` = '" . $getUser['ref_id'] . "' ");
         $db->cong('users', 'ref_total_money', $price, " `id` = '" . $getUser['ref_id'] . "' ");
         $db->cong('users', 'ref_amount', $price, " `id` = '" . $getUser['ref_id'] . "' ");
@@ -187,6 +209,7 @@ function addRef($user_id, $price, $note = '')
 }
 function pusher($username = null, $data_array = null)
 {
+    // VYNX-FEATURE: REALTIME_EVENTS | Chọn một cấu hình Pusher rồi phát event realtime; caller chịu trách nhiệm nội dung và quyền subscribe channel.
     global $db;
     $pushdata = $db->get_row("SELECT * FROM `tb_pusher` ORDER BY RAND() LIMIT 1");
     $options = array(
@@ -203,6 +226,7 @@ function pusher($username = null, $data_array = null)
 }
 function whereInvoicePending($payment_method, $amount)
 {
+    // VYNX-FEATURE: PAYMENT_SETTLEMENT | Chỉ tìm ứng viên invoice pending chưa fake có pay <= amount, không tự xác minh/xử lý thanh toán.
     global $db;
     return $db->get_list(
         "SELECT * FROM `invoices` WHERE 
@@ -215,6 +239,7 @@ function whereInvoicePending($payment_method, $amount)
 }
 function insetLog($user_id, $reason)
 {
+    // VYNX-FEATURE: ADMIN_HISTORY | Helper log legacy khác tên insert_log; không có transaction hoặc xác thực người thao tác bên trong.
     global $db;
     $db->insert("logs", [
         'user_id'       => $user_id,
@@ -226,6 +251,8 @@ function insetLog($user_id, $reason)
 }
 function sendCSM($mail_nhan, $ten_nhan, $chu_de, $noi_dung, $bcc = '', $path = '')
 {
+    // VYNX-FEATURE: NOTIFICATION_DELIVERY | Gửi HTML qua PHPMailer khi SMTP bật/đủ tài khoản; debug tắt, có thể đính kèm đường dẫn tin cậy.
+    // Tham số tên bcc ở đây dùng làm tên From/Reply-To, không thực hiện addBCC; caller phải xử lý false/lỗi gửi.
     global $db;
     $smtp = vynx_smtp_config($db);
     if ($smtp['enabled'] && $smtp['username'] !== '' && $smtp['password'] !== '') {
@@ -254,6 +281,7 @@ function sendCSM($mail_nhan, $ten_nhan, $chu_de, $noi_dung, $bcc = '', $path = '
     return false;
 }
 function uploadAndSaveOption($inputName, $optionKey) {
+    // VYNX-FEATURE: ADMIN_SETTINGS | Không có file thì skipped; check_img chỉ xét đuôi file, chưa xác minh MIME/nội dung ảnh.
     global $db;
     $file = $_FILES[$inputName] ?? null;
     if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
@@ -277,6 +305,7 @@ function uploadAndSaveOption($inputName, $optionKey) {
     $uploads_dir = '/upload/theme/' . $rand . '.' . $ext;
     $tmp_name = $file['tmp_name'];
     $addlogo = move_uploaded_file($tmp_name, $uploads_dir_audio);
+    // VYNX-FEATURE: ADMIN_SETTINGS | Chuyển upload vào theme rồi cập nhật option riêng; không transaction file/DB hay dọn ảnh cũ tại đây.
     if ($addlogo) {
         $db->update('options', [
             'value'  => $uploads_dir
@@ -289,6 +318,7 @@ function uploadAndSaveOption($inputName, $optionKey) {
 }
 function sendMessAdmin($my_text)
 {
+    // VYNX-FEATURE: NOTIFICATION_DELIVERY | Wrapper bỏ tin rỗng, chuyển sang Telegram quản trị theo cấu hình site.
     if ($my_text != "") {
         return sendMessTelegram($my_text);
     }
@@ -296,6 +326,7 @@ function sendMessAdmin($my_text)
 }
 function sendMessUser($my_text,$user_id)
 {
+    // VYNX-FEATURE: NOTIFICATION_DELIVERY | Gửi tới kênh Telegram cá nhân, không phải chuông thông báo DB hoặc chat hỗ trợ trên web.
     if ($my_text != "") {
         return sendMessTelegramUser($my_text,$user_id);
     }
@@ -303,6 +334,7 @@ function sendMessUser($my_text,$user_id)
 }
 function sendMessTelegramUser($my_text, $user_id)
 {
+    // VYNX-FEATURE: NOTIFICATION_DELIVERY | Cần user tồn tại, đủ token/chat ID và status_telegram=2; không log URL chứa token.
     global $db;
     if(!$checkUser = $db->get_row("select * from `users` where `id` = '{$user_id}'")){
         return false;
@@ -331,6 +363,8 @@ function sendMessTelegramUser($my_text, $user_id)
 }
 function sendMessTelegram($my_text, $token = "", $chat_id = "")
 {
+    // VYNX-FEATURE: NOTIFICATION_DELIVERY | Token/chat ID mặc định từ options; cờ telegram_status quyết định gửi, parse_mode là HTML.
+    // Response cURL thô chưa được kiểm Telegram ok/status ở helper này, chưa có timeout/retry tường minh.
     global $db;
     if ($chat_id == "") {
         $chat_id = $db->site("telegram_chat_id");
@@ -355,6 +389,7 @@ function sendMessTelegram($my_text, $token = "", $chat_id = "")
     return false;
 }
 function getPrice($quantity) {
+    // VYNX-FEATURE: ADMIN_LEGACY | Giá bậc quantity_limit từ price_combos, không phải bộ định giá vCPU/RAM/Disk của CloudVPS.
     global $db;
     $price = 0;
     $combos = $db->get_list("SELECT * FROM `price_combos` ORDER BY quantity_limit ASC");
@@ -371,6 +406,8 @@ function getPrice($quantity) {
 }
 function napthe($telco, $amount, $serial, $pin, $trans_id)
 {
+    // VYNX-FEATURE: CARD_TOPUP_PAUSED | Adapter thẻ legacy gửi yêu cầu charging, không cộng số dư; tồn tại hàm không có nghĩa nạp thẻ đang bật.
+    // PIN/serial đưa vào query string nên không log/share URL; kết quả còn cần callback/đối soát theo luồng riêng.
     global $db;
     $partner_id = $db->site("card_partner_id");
     $partner_key = $db->site("card_partner_key");

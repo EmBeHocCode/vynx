@@ -1,7 +1,9 @@
 <?php
+// VYNX-FEATURE: NOTIFICATIONS | Khung chuông truyền user/context/CSRF cho JS; danh sách và quyền đọc/đánh dấu do endpoint quyết định.
 $notificationButtonClass = $notificationButtonClass ?? 'btn btn-alt-secondary';
 $notificationContext = $notificationContext ?? 'console';
 $notificationUserId = (int)($data_user['id'] ?? 0);
+// Trạng thái rỗng ban đầu không khẳng định tài khoản không có thông báo; JS còn phải tải inbox từ server.
 ?>
 <div class="dropdown vynx-notification-center"
      data-vynx-notifications

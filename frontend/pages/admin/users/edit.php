@@ -1,4 +1,8 @@
 <?php
+/*
+ * VYNX-FEATURE: ADMIN_PERMISSIONS | Tài khoản và phân quyền quản trị
+ * VYNX-FEATURE: ADMIN_WALLET | Điều chỉnh số dư tài khoản bởi quản trị
+ */
 $title = "Chỉnh sửa thành viên";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');

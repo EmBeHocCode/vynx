@@ -1,32 +1,9 @@
-# Vynx project structure
+# Project Structure
 
-The application is split by responsibility while preserving every public URL.
+The maintained structure and business overview is [docs/KIEN_TRUC_VA_NGHIEP_VU.md](docs/KIEN_TRUC_VA_NGHIEP_VU.md).
 
-```text
-frontend/
-  layouts/
-    app/       # Customer header, sidebar and footer
-    account/   # Account navigation layout
-    admin/     # Admin header, sidebar and footer
-  pages/
-    home/ auth/ hosting/ vps/ cronjob/ billing/ account/ support/
-    admin/     # Admin UI pages
-  public/
-    assets/    # CSS, JavaScript, fonts and images (served at /assets/*)
+The application uses PHP pages/controllers/services, not a full MVC framework. Legacy compatibility entry points remain at the root. Keep the document root at the repository root and preserve canonical public URLs.
 
-backend/
-  bootstrap/   # Application initialization
-  controllers/
-    client/ admin/ callbacks/
-  jobs/
-    cron/
-  mail/
-  services/    # Database, sessions, domain services and API clients
-```
+For local setup, migrations, scheduled workers and deployment, see [docs/VAN_HANH.md](docs/VAN_HANH.md). For tests and open risks, see [docs/KIEM_THU_VA_HAN_CHE.md](docs/KIEM_THU_VA_HAN_CHE.md).
 
-Root-level `index.php`, `views/`, `libs/`, `models/` and `cpanel/` contain only
-small compatibility entry points where a legacy physical path is still used.
-Apache routes in `.htaccess` dispatch canonical URLs directly to the new folders.
-
-Shared project infrastructure stays at the root: `config.php`, `vendor/`, Composer
-files, version metadata, public uploads and error documents.
+This compatibility document is retained so existing references continue to resolve. The former detailed notes are backed up and mapped in [docs/NGUON_TAI_LIEU.md](docs/NGUON_TAI_LIEU.md).

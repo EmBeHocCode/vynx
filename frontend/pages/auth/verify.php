@@ -1,4 +1,7 @@
 <?php
+/* VYNX-FEATURE: ACCOUNT_SECURITY
+ * Giao diện bước xác minh 2FA; không đồng nghĩa người dùng đã hoàn tất đăng nhập.
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);

@@ -5,6 +5,7 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 }
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
+// VYNX-FEATURE: HOSTING_MANAGEMENT | Endpoint legacy nhận POST của user và kiểm tra CSRF trước khi đổi tùy chọn đơn Hosting.
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if ($user) {
         if (!isset($_POST["csrf_token"]) || $_POST["csrf_token"] != $_SESSION["csrf_token"]) {
@@ -16,10 +17,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             die(JsonMsg('error', 'Vui lòng chọn dữ liệu'));
         }
         $check_history = $db->get_row("SELECT * FROM `purchased_hosting` WHERE `id` = '$id' AND `user_id` = '" . $data_user['id'] . "'");
+        // VYNX-FEATURE: HOSTING_MANAGEMENT | Kết quả truy vấn phía trên đã ràng buộc id và user_id; không cập nhật đơn của người khác.
         if (!$check_history) {
             die(JsonMsg('error', 'Đơn hàng của bạn không tồn tại hoặc đã bị hủy'));
         }
         switch ($action) {
+            // VYNX-FEATURE: HOSTING_MANAGEMENT | Chỉ lưu cờ extend để worker đọc sau, không gọi WHM hoặc trừ tiền ngay tại đây.
             case 'updateTableHistoryHosting':
                 $isUpdate = $db->update("purchased_hosting", ["extend" => !empty($_POST["extend"]) ? Anti_xss($_POST["extend"]) : 0], " `id` = '" . Anti_xss($_POST["id"]) . "' ");
                 if ($isUpdate) {
@@ -29,7 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 break;
 
             default:
-                // code...
+                // VYNX-FEATURE: HOSTING_MANAGEMENT | Action ngoài nhánh hỗ trợ hiện không cập nhật dữ liệu; chưa có phản hồi JSON riêng.
                 break;
         }
     } else {

@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: AUTH_PASSWORD | Khôi phục và đổi mật khẩu
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);
@@ -11,6 +14,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         die(jsonMsg('error', 'Invalid CSRF Protection Token'));
     }
     if ($user) {
+        // VYNX-FEATURE: AUTH_PASSWORD | Sau CSRF/đăng nhập, chỉ nhận mật khẩu dạng chuỗi, đủ độ dài và xác nhận khớp.
+        // Bot có giới hạn mật khẩu riêng chặt hơn user thông thường, không dùng chung mức tối thiểu.
         foreach (['current_password', 'new_password', 'confirm_password'] as $field) {
             if (!is_string($_POST[$field] ?? null)) die(JsonMsg('error', 'Mật khẩu không hợp lệ'));
         }
@@ -29,6 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         if (!hash_equals($new_password, $confirm_password)) {
             die(JsonMsg('error', 'Xác nhận mật khẩu không chính xác'));
         }
+        // VYNX-FEATURE: AUTH_PASSWORD | Chặn thao tác quá gần time_session rồi đối chiếu mật khẩu hiện tại, chưa rehash tại đây.
         if (time() - $data_user['time_session'] < 60) {
             die(JsonMsg('error', 'Vui lòng thử lại sau 60 giây'));
         }
@@ -36,12 +42,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             die(JsonMsg('error', 'Mật khẩu hiện tại không chính xác'));
         }
 
+        // VYNX-FEATURE: AUTH_PASSWORD | Service cập nhật khi hash cũ còn khớp, thu hồi phiên/token trong transaction.
         $isUpdate = vynx_change_password_atomic(
             $db,
             (int)$data_user['id'],
             (string)$data_user['password'],
             $new_password
         );
+        // VYNX-FEATURE: AUTH_PASSWORD | Thành công thì xóa cookie/session hiện tại, ghi log và yêu cầu đăng nhập lại.
         if ($isUpdate) {
             vynx_clear_remember_cookie();
             vynx_destroy_php_session();

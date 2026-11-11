@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: WALLET_HISTORY | Số dư, lịch sử nạp và biến động ví
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);

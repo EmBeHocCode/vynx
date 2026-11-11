@@ -1,4 +1,5 @@
 (function () {
+    // VYNX-FEATURE: CARD_TOPUP_PAUSED | Chặn nút/form ở UI và báo tạm đóng, không gọi API thẻ; backend vẫn phải có guard độc lập.
     'use strict';
 
     const message = document.currentScript.dataset.pausedMessage;

@@ -1,4 +1,5 @@
 <?php
+// VYNX-FEATURE: ADMIN_SETTINGS | Form sửa bank theo system.write; các field là thông tin cấu hình nhận tiền, không phải sổ giao dịch.
 $title = "Dashboard";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
@@ -13,6 +14,7 @@ if (isset($_GET['id']) && vynx_admin_can($data_user, 'system.write')) {
 }
 
 if (isset($_POST['LuuNganHang']) && vynx_admin_can($data_user, 'system.write')) {
+    // VYNX-FEATURE: ADMIN_SETTINGS | Ghi DB, log và redirect riêng; luồng legacy không có kiểm CSRF cục bộ hoặc transaction chung trong file này.
     $isUpdate = $db->update("bank", [
         'short_name'    => strtoupper(Anti_xss($_POST['short_name'])),
         'accountNumber' => Anti_xss($_POST['accountNumber']),

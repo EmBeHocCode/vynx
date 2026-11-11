@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: AI_PRIVATE_MEMORY | Đồng bộ bộ nhớ riêng có hàng chờ
+ */
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit; }
 require_once dirname(__DIR__) . '/backend/bootstrap/init.php';
 require_once dirname(__DIR__) . '/backend/services/ai_private_memory.php';

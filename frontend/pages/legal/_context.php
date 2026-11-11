@@ -1,4 +1,5 @@
 <?php
+// VYNX-FEATURE: LEGAL_POLICIES | Chuẩn bị danh tính, URL subfolder, logo/avatar và liên kết landing dùng cho trang chính sách.
 
 $projectRoot = realpath(dirname(__DIR__, 3));
 if ($projectRoot === false) {
@@ -25,6 +26,7 @@ if (preg_match('~^(.*?)/policies(?:/|$)~', $requestPath, $basePathMatch)) {
 }
 
 $landingUrl = static function (string $path) use ($landingBasePath): string {
+    // VYNX-FEATURE: APP_ROUTING | Giữ URL ngoài/anchor và thêm prefix local cho route nội bộ; không phải hàm xác minh URL không tin cậy.
     if ($path === '' || preg_match('~^(?:https?:)?//|^#~i', $path)) {
         return $path;
     }

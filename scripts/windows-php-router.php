@@ -1,4 +1,8 @@
 <?php
+/*
+ * VYNX-FEATURE: ROUTING_LIMITS | Route tồn tại nhưng thiếu file xử lý
+ * Lưu ý: Route có mapping chưa chứng minh target tồn tại hoặc runtime đã đạt.
+ */
 $root = __DIR__;
 if (basename($root) === 'scripts') {
     $root = dirname($root);

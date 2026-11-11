@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: CRONJOB_ORDER | Đặt dịch vụ Cronjob
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);
@@ -17,6 +20,7 @@ if (!isset($_POST["csrf_token"]) || $_POST["csrf_token"] != $_SESSION["csrf_toke
 if (!$user) {
     die(JsonMsg('error', 'Vui lòng đăng nhập để tiếp tục!'));
 }
+// VYNX-FEATURE: CRONJOB_ORDER | Sau POST/CSRF/đăng nhập, yêu cầu hồ sơ đầy đủ và đồng ý chính sách trước bước thu tiền.
 vynx_require_complete_profile_for_checkout($data_user);
 
 if ((string)($_POST['accept_policies'] ?? '') !== '1') {
@@ -35,10 +39,12 @@ if (!$url || !$cron_expression || !$server_id || $months < 1) {
     die(JsonMsg('error', 'Vui lòng điền đầy đủ các thông tin bắt buộc.'));
 }
 
+// VYNX-FEATURE: CRONJOB_ORDER | Hiện kiểm tra URL hợp lệ và trường lịch không rỗng; chưa có parser cron expression tại controller này.
 if (!filter_var($url, FILTER_VALIDATE_URL)) {
     die(JsonMsg('error', 'Đường dẫn URL không hợp lệ.'));
 }
 
+// VYNX-FEATURE: CRONJOB_ORDER | Lấy danh sách máy chủ từ AgencyAPI và đối chiếu server_id trước khi tính giá.
 $agencyApi = new AgencyAPI();
 $serversRes = $agencyApi->getCronServers();
 
@@ -65,6 +71,7 @@ if ($db->site('cronjob_status') == '0') {
 $cost_price = $selected_server['price'];
 
 // 1. Tính giá bán (đã Markup)
+// VYNX-FEATURE: CRONJOB_ORDER | Giá bán từ giá server cộng markup; có thể trừ chiết khấu tài khoản nếu cấu hình cho phép.
 $markup_percent = (float)($db->site('cronjob_markup_percent') ?? 0);
 $sell_price = $cost_price + ($cost_price * $markup_percent / 100);
 
@@ -80,6 +87,7 @@ if ($data_user['money'] < $total_price) {
     die(JsonMsg('error', 'Số dư không đủ. Cần ' . format_cash($total_price) . 'đ để thanh toán.'));
 }
 
+// VYNX-FEATURE: LEGAL_POLICIES | Lưu chấp thuận service/payment_refund theo user/server đã chọn; lỗi lưu dừng trước RemoveCredits.
 if (!legal_record_acceptances(
     $db,
     (int)$data_user['id'],
@@ -92,6 +100,7 @@ if (!legal_record_acceptances(
 }
 
 // Trừ tiền
+// VYNX-FEATURE: CRONJOB_ORDER | Luồng legacy trừ ví rồi gọi API; không dùng state machine reserved/sending/review của VPS.
 $isMoney = RemoveCredits($data_user['id'], $total_price, "Thanh toán thuê Cronjob ($months tháng) tại máy chủ " . $selected_server['name']);
 if ($isMoney) {
     // Gọi API (truyền số tháng và giá gốc cho API mẹ)
@@ -109,6 +118,7 @@ if ($isMoney) {
     if (isset($res['error']) && $res['error'] == 0) {
         $trans_id = isset($res['data']['trans_id']) ? $res['data']['trans_id'] : (isset($res['data']['id']) ? $res['data']['id'] : uniqid('CRON_'));
         
+        // VYNX-FEATURE: CRONJOB_ORDER | Adapter báo thành công mới lưu Cronjob và hạn dùng gắn với tài khoản mua.
         $db->insert_safe('tbl_cronjobs', [
             'user_id' => $data_user['id'],
             'trans_id' => $trans_id,
@@ -126,6 +136,7 @@ if ($isMoney) {
         ]);
 
         // Tính hoa hồng Affiliate
+        // VYNX-FEATURE: AFFILIATE | Hoa hồng dựa trên tổng tiền và ref_id, được ghi vào ví giới thiệu/log_ref, không phải ví mua hàng.
         $affiliate_percent = (float)($db->site('cronjob_affiliate_percent') ?? 0);
         if ($affiliate_percent > 0 && $data_user['ref_id'] > 0) {
             $commission = $total_price * $affiliate_percent / 100;
@@ -145,6 +156,7 @@ if ($isMoney) {
         die(JsonMsg('success', 'Thuê Cronjob thành công!'));
     } else {
         // Hoàn tiền
+        // VYNX-FEATURE: CRONJOB_ORDER | Nhánh API không báo thành công hiện hoàn ví theo legacy; không mặc định có đối soát như VPS.
         PlusCredits($data_user['id'], $total_price, "Hoàn tiền do lỗi tạo Cronjob API");
         $msg = isset($res['message']) ? $res['message'] : 'Lỗi hệ thống mẹ';
         die(JsonMsg('error', 'Lỗi API: ' . $msg));

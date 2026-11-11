@@ -1,9 +1,11 @@
 <?php
+// VYNX-FEATURE: CARD_TOPUP_PAUSED | Cấu hình adapter thẻ còn tồn tại để quản trị; lưu cấu hình không chứng minh luồng nạp thẻ đang mở.
 $title = "Dashboard";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
 $rechargeFailed = false;
 if (isset($_POST['SaveSettings'])) {
+    // VYNX-FEATURE: ADMIN_SETTINGS | Service kiểm role/CSRF/allowlist nhóm card; form lỗi giữ input đã nhập để sửa, không gọi API thẻ để thử.
     try {
         vynx_settings_save($db, $_POST, (string)($data_user['level'] ?? ''), (string)($_SESSION['csrf_token'] ?? ''));
         vynx_admin_feedback_redirect('Lưu thành công!');

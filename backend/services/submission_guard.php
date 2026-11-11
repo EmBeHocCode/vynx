@@ -1,8 +1,10 @@
 <?php
+// VYNX-FEATURE: SUBMISSION_GUARD | Chặn double-click ngắn hạn trong cùng PHP session, không phải idempotency giao dịch toàn hệ thống.
 
 if (!function_exists('submission_guard_normalize')) {
     function submission_guard_normalize($value)
     {
+        // VYNX-FEATURE: SUBMISSION_GUARD | Trim chuỗi và sắp key mảng kết hợp để thứ tự field không làm đổi fingerprint cùng payload.
         if (!is_array($value)) {
             return is_string($value) ? trim($value) : $value;
         }
@@ -29,6 +31,7 @@ if (!function_exists('submission_guard_is_duplicate')) {
     function submission_guard_is_duplicate($scope, array $payload, $ttlSeconds = 3)
     {
         if (session_status() !== PHP_SESSION_ACTIVE) {
+            // VYNX-FEATURE: SUBMISSION_GUARD | Session đã nhả khóa/chưa mở thì không chặn; caller không được coi false là đã giữ lượt toàn cục.
             return false;
         }
 
@@ -37,6 +40,7 @@ if (!function_exists('submission_guard_is_duplicate')) {
         $entries = (array)($_SESSION['submission_guard_entries'] ?? []);
 
         foreach ($entries as $key => $timestamp) {
+            // VYNX-FEATURE: SUBMISSION_GUARD | Dọn dấu gửi quá 10 phút để dữ liệu session không giữ vô hạn các fingerprint cũ.
             if (!is_numeric($timestamp) || (float)$timestamp < $now - 600) {
                 unset($entries[$key]);
             }
@@ -45,6 +49,7 @@ if (!function_exists('submission_guard_is_duplicate')) {
         $normalized = submission_guard_normalize($payload);
         $encoded = json_encode($normalized, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $fingerprint = hash('sha256', (string)$scope . '|' . ($encoded === false ? serialize($normalized) : $encoded));
+        // VYNX-FEATURE: SUBMISSION_GUARD | Scope do caller đặt cần chứa user/tài nguyên/action; cùng nội dung ở scope khác không bị gộp.
         $previous = isset($entries[$fingerprint]) ? (float)$entries[$fingerprint] : 0.0;
 
         if ($previous > 0 && ($now - $previous) < $ttlSeconds) {
@@ -53,6 +58,7 @@ if (!function_exists('submission_guard_is_duplicate')) {
         }
 
         $entries[$fingerprint] = $now;
+        // VYNX-FEATURE: SUBMISSION_GUARD | Giữ dấu ngay khi nhận request, trước khi biết ghi DB thành công; lỗi sau đó vẫn bị chặn trong TTL.
         $_SESSION['submission_guard_entries'] = $entries;
         return false;
     }

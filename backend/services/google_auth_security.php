@@ -1,5 +1,9 @@
 <?php
+/*
+ * VYNX-FEATURE: AUTH_GOOGLE | Đăng nhập Google
+ */
 
+// VYNX-FEATURE: AUTH_GOOGLE | Đọc hồ sơ theo getter SDK, thuộc tính object hoặc array để thống nhất nguồn dữ liệu xác minh.
 function vynx_google_profile_value($profile, string $property, string $getter)
 {
     if (is_object($profile) && method_exists($profile, $getter)) {
@@ -14,13 +18,18 @@ function vynx_google_profile_value($profile, string $property, string $getter)
     return null;
 }
 
+/* VYNX-FEATURE: AUTH_GOOGLE
+ * Kiểm tra hồ sơ danh tính Google trước khi dùng email/ID cho luồng đăng nhập.
+ */
 function vynx_google_verified_profile($profile): array
 {
+    // VYNX-FEATURE: AUTH_GOOGLE | Chỉ nhận cờ email đã xác minh với giá trị cho phép; tên trường không tự chứng minh email hợp lệ.
     $verified = vynx_google_profile_value($profile, 'verifiedEmail', 'getVerifiedEmail');
     if (!in_array($verified, [true, 1, '1'], true)) {
         throw new InvalidArgumentException('Email Google chưa được xác minh.');
     }
 
+    // VYNX-FEATURE: AUTH_GOOGLE | Kiểm tra ID/email và giới hạn tên trước khi trả hồ sơ chuẩn hóa cho controller.
     $id = trim((string)vynx_google_profile_value($profile, 'id', 'getId'));
     $email = trim((string)vynx_google_profile_value($profile, 'email', 'getEmail'));
     $name = trim((string)vynx_google_profile_value($profile, 'name', 'getName'));
@@ -30,6 +39,7 @@ function vynx_google_verified_profile($profile): array
     if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 255) {
         throw new InvalidArgumentException('Email Google không hợp lệ.');
     }
+    // VYNX-FEATURE: AUTH_GOOGLE | Không có tên thì dùng phần trước @; cắt theo UTF-8 khi runtime hỗ trợ mbstring.
     if ($name === '') {
         $name = strstr($email, '@', true) ?: 'Người dùng Google';
     }
@@ -42,6 +52,8 @@ function vynx_google_verified_profile($profile): array
     return ['id' => $id, 'email' => strtolower($email), 'name' => $name];
 }
 
+// VYNX-FEATURE: ACCOUNT_SECURITY | Thứ tự quyết định: tài khoản bị khóa → cần 2FA → có thể xác thực.
+// Hàm chỉ trả quyết định; controller mới chịu trách nhiệm tạo pending_2fa hoặc auth_session.
 function vynx_google_login_decision(array $user): string
 {
     if ((int)($user['banned'] ?? 0) === 1) {

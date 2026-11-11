@@ -21,8 +21,10 @@ if (isset($_GET['id'])) {
         exit;
     }
     $hostingError = '';
-    try { $whm = vynx_hosting_whm($db, $row); }
+    $isDemoHosting = vynx_hosting_is_demo($row);
+    try { $whm = $isDemoHosting ? ['id'=>0, 'ip'=>'demo.invalid'] : vynx_hosting_whm($db, $row); }
     catch (Throwable $error) { $whm = ['id' => 0, 'ip' => '']; $hostingError = 'Không xác định được máy chủ Hosting. Vui lòng liên hệ hỗ trợ.'; }
+    if (!$isDemoHosting && vynx_hosting_demo_enabled($db)) $hostingError = 'Dịch vụ cũ được giữ nguyên. Kết nối nhà cung cấp thật đã tắt trong chế độ đồ án.';
     $info_package = json_decode((string)$row['info_package'], true) ?: [];
     $is_expired = (int)$row['end_date'] <= time() || $row['status'] === 'expired';
     $canManage = !$is_expired && $row['status'] === 'active' && $hostingError === '';
@@ -41,6 +43,8 @@ if (isset($_GET['id'])) {
         
 <div class="pc-container">
     <div class="pc-content vynx-page service-dashboard-page hosting-dashboard-page">
+        <?php require $__vynxRoot . '/frontend/components/hosting-demo-notice.php'; ?>
+        <?php if ($isDemoHosting && !vynx_hosting_demo_enabled($db)): ?><div class="alert alert-info">Dịch vụ Hosting mô phỏng · Không cấp tài nguyên thật.</div><?php endif; ?>
         <div class="mb-4">
             <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
                 <div>
@@ -53,11 +57,13 @@ if (isset($_GET['id'])) {
                 </div>
                 <div class="d-flex gap-2 flex-wrap">
                     <button type="button" onclick="openHostingPanel()" class="btn btn-primary btn-sm" <?= $canManage ? '' : 'disabled' ?>>
-                        <i class="bx bx-log-in"></i> Vào cPanel
+                        <i class="bx bx-log-in" aria-hidden="true"></i> <?= $isDemoHosting ? 'Bảng điều khiển demo' : 'Vào cPanel' ?>
                     </button>
-                    <a href="https://<?= htmlspecialchars($row['domain_name']) ?>" target="_blank" class="btn btn-outline-success btn-sm">
+                    <?php if (!$isDemoHosting): ?>
+                    <a href="https://<?= htmlspecialchars($row['domain_name']) ?>" target="_blank" rel="noopener" class="btn btn-outline-success btn-sm">
                         <i class="bx bx-link-external"></i> Xem website
                     </a>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
@@ -83,9 +89,9 @@ if (isset($_GET['id'])) {
                             <h5 class="fw-bold mb-2"><?= htmlspecialchars($info_package['name'] ?? $info_package['package_name'] ?? 'Hosting') ?></h5>
                             <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
                                 <?= status_hosting($row['status']) ?>
-                                <a href="https://<?= htmlspecialchars($row['domain_name']) ?>" target="_blank" class="text-primary small">
+                                <span class="text-primary small">
                                     <?= htmlspecialchars($row['domain_name']) ?>
-                                </a>
+                                </span>
                             </div>
 
                             <div class="row g-3 mb-4 small">
@@ -111,10 +117,12 @@ if (isset($_GET['id'])) {
 
                             <div class="border rounded p-3 bg-light mb-4">
                                 <div class="d-flex justify-content-between mb-2 small">
-                                    <span>Link cPanel:</span>
+                                    <span><?= $isDemoHosting ? 'Môi trường:' : 'Link cPanel:' ?></span>
                                     <div>
+                                        <?php if ($isDemoHosting): ?><strong>Mô phỏng nội bộ</strong><?php else: ?>
                                         <strong>https://<?= htmlspecialchars($whm['ip']) ?>:2083</strong>
                                         <i class="bx bx-copy ms-1 text-primary cursor-pointer" onclick="copyToClipboard('https://<?= htmlspecialchars($whm['ip']) ?>:2083')"></i>
+                                        <?php endif; ?>
                                     </div>
                                 </div>
                                 <div class="d-flex justify-content-between mb-2 small">
@@ -244,7 +252,9 @@ if (isset($_GET['id'])) {
                 <label class="form-label fw-semibold">Chọn gói mới</label>
                 <select class="form-select mb-3" id="selectedPackage">
                     <option value="">-- Chọn gói --</option>
-                    <?php foreach ($db->get_list_safe('SELECT * FROM hosting_packages WHERE whm_id=? AND id<>? AND status=1 AND price*?>? ORDER BY price ASC', [(int)$whm['id'], (int)$row['package_id'], (int)$row['month'], (int)$row['price']]) as $pkg): ?>
+                    <?php foreach (($isDemoHosting
+                        ? $db->get_list_safe('SELECT * FROM hosting_packages WHERE id<>? AND status=1 AND price*?>? ORDER BY price ASC', [(int)$row['package_id'], (int)$row['month'], (int)$row['price']])
+                        : $db->get_list_safe('SELECT * FROM hosting_packages WHERE whm_id=? AND id<>? AND status=1 AND price*?>? ORDER BY price ASC', [(int)$whm['id'], (int)$row['package_id'], (int)$row['month'], (int)$row['price']])) as $pkg): ?>
                         <option value="<?= $pkg['id'] ?>"><?= $pkg['name'] ?> - <?= $pkg['disk_quota'] ?>MB</option>
                     <?php endforeach; ?>
                 </select>
@@ -381,6 +391,20 @@ const hostingIntents = VynxServiceIntents({
 document.addEventListener('DOMContentLoaded', () => hostingIntents.recover());
 
 function openHostingPanel() {
+    <?php if ($isDemoHosting): ?>
+    $.ajax({ url: <?= json_encode(vynx_url('/model/action/hosting')) ?>, type: 'POST', dataType: 'json',
+        data: { csrf_token: csrf_token, param: <?= (int)$row['id'] ?>, action: 'cpanel' },
+        success: response => {
+            const fields = { addon: 'Tên miền bổ sung', subdomain: 'Tên miền con', cron: 'Cron', block: 'IP bị chặn' };
+            const lines = Object.entries(response.settings || {}).map(([kind, entries]) =>
+                (fields[kind] || kind) + ': ' + entries.map(entry => { try { return JSON.parse(entry).join(' · '); } catch (_) { return entry; } }).join('; '));
+            Swal.fire({ title: 'Bảng điều khiển mô phỏng', text: response.status === 'success'
+                ? (lines.join('\n') || 'Chưa có cấu hình bổ sung. Không có phiên cPanel hoặc website thật.') : response.msg, icon: 'info' });
+        },
+        error: () => Swal.fire('Chưa tải được', 'Không đọc được dữ liệu mô phỏng.', 'warning')
+    });
+    return;
+    <?php endif; ?>
     const tab = window.open('about:blank', '_blank');
     if (tab) tab.opener = null;
     $.ajax({ url: <?= json_encode(vynx_url('/model/action/hosting')) ?>, type: 'POST', dataType: 'json',

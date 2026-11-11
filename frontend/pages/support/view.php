@@ -1,4 +1,7 @@
 <?php
+/* VYNX-FEATURE: SUPPORT_TICKETS
+ * Giao diện hội thoại ticket; gửi/phản hồi/lấy tin mới qua endpoint ticket.
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);

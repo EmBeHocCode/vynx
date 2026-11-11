@@ -1,10 +1,20 @@
 <?php
+/*
+ * VYNX-FEATURE: AUTH_REGISTER | Đăng ký tài khoản
+ * VYNX-FEATURE: AUTH_LOGIN | Đăng nhập bằng tài khoản
+ * VYNX-FEATURE: AUTH_PASSWORD | Khôi phục và đổi mật khẩu
+ * VYNX-FEATURE: ACCOUNT_SECURITY | 2FA, thiết bị và thu hồi phiên
+ * VYNX-FEATURE: AUTH_LOGOUT | Đăng xuất và kết thúc phiên đăng nhập
+ */
 
+// VYNX-FEATURE: ACCOUNT_SECURITY | Hạn tuyệt đối remember/session là 30 ngày; idle remember 14 ngày, idle session 12 giờ.
+// Gia hạn hoạt động không tự kéo dài hạn tuyệt đối của bản ghi đã cấp.
 const VYNX_REMEMBER_TTL = 2592000;
 const VYNX_REMEMBER_IDLE_TTL = 1209600;
 const VYNX_SESSION_TTL = 2592000;
 const VYNX_SESSION_IDLE_TTL = 43200;
 
+// VYNX-FEATURE: AUTH_PASSWORD | Ưu tiên Argon2id nếu runtime hỗ trợ, còn lại dùng bcrypt; không tạo hash SHA-1 mới.
 function vynx_password_algorithm()
 {
     if (defined('PASSWORD_ARGON2ID') && in_array('argon2id', password_algos(), true)) {
@@ -13,6 +23,9 @@ function vynx_password_algorithm()
     return PASSWORD_BCRYPT;
 }
 
+/* VYNX-FEATURE: AUTH_PASSWORD
+ * Băm mật khẩu mới bằng thuật toán của hệ thống; không lưu mật khẩu rõ.
+ */
 function vynx_password_hash(string $password): string
 {
     $hash = password_hash($password, vynx_password_algorithm());
@@ -22,6 +35,7 @@ function vynx_password_hash(string $password): string
     return $hash;
 }
 
+// VYNX-FEATURE: AUTH_PASSWORD | Tái hiện cách biến đổi mật khẩu cũ chỉ để kiểm tra SHA-1 trước khi chuyển sang hash mới.
 function vynx_legacy_password_hash(string $password): string
 {
     // Legacy Vynx hashed the Anti_xss-transformed value. Keep this transformation
@@ -33,6 +47,7 @@ function vynx_legacy_password_hash(string $password): string
 function vynx_password_verify(string $password, string $storedHash, ?bool &$legacy = null): bool
 {
     $legacy = preg_match('/^[a-f0-9]{40}$/i', $storedHash) === 1;
+    // VYNX-FEATURE: AUTH_PASSWORD | SHA-1 chỉ để đối chiếu tài khoản cũ; hash mới dùng password_verify.
     if ($legacy) {
         return hash_equals(strtolower($storedHash), vynx_legacy_password_hash($password));
     }
@@ -46,6 +61,7 @@ function vynx_password_verify_user($db, array $user, string $password, bool $reh
     if (!vynx_password_verify($password, $storedHash, $legacy)) {
         return false;
     }
+    // VYNX-FEATURE: AUTH_LOGIN | Chỉ rehash khi hash cũ còn khớp, tránh ghi đè mật khẩu vừa đổi ở request khác.
     if ($rehash && ($legacy || password_needs_rehash($storedHash, vynx_password_algorithm()))) {
         // Compare-and-swap prevents a concurrent password reset/change from being
         // overwritten by a login request that verified the previous hash.
@@ -59,6 +75,7 @@ function vynx_password_verify_user($db, array $user, string $password, bool $reh
     return true;
 }
 
+// VYNX-FEATURE: ACCOUNT_SECURITY | Chỉ tin proxy loopback theo triển khai hiện tại; header forwarded từ IP khác không được ưu tiên.
 function vynx_trusted_proxy_request(): bool
 {
     return in_array((string)($_SERVER['REMOTE_ADDR'] ?? ''), ['127.0.0.1', '::1'], true);
@@ -72,15 +89,18 @@ function vynx_request_is_https(): bool
     if (!vynx_trusted_proxy_request()) {
         return false;
     }
+    // VYNX-FEATURE: ACCOUNT_SECURITY | Chỉ sau khi kiểm tra proxy mới suy HTTPS từ forwarded header để đặt cookie Secure.
     $proto = strtolower(trim(explode(',', (string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))[0]));
     return $proto === 'https' || strtolower((string)($_SERVER['HTTP_X_FORWARDED_SSL'] ?? '')) === 'on';
 }
 
+// VYNX-FEATURE: ACCOUNT_SECURITY | Cookie theo base path khi chạy thư mục con, tránh ghi sai phạm vi local/deploy.
 function vynx_cookie_path(): string
 {
     return defined('VYNX_BASE_PATH') && VYNX_BASE_PATH !== '' ? VYNX_BASE_PATH . '/' : '/';
 }
 
+// VYNX-FEATURE: ACCOUNT_SECURITY | Dùng chung Secure theo HTTPS, HttpOnly và SameSite=Lax cho cookie xác thực.
 function vynx_cookie_options(int $expires): array
 {
     return [
@@ -97,6 +117,7 @@ function vynx_prepare_session_cookie(): void
     if (session_status() !== PHP_SESSION_NONE) {
         return;
     }
+    // VYNX-FEATURE: ACCOUNT_SECURITY | Chỉ cấu hình trước session_start: strict mode và chỉ truyền session ID qua cookie.
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
     ini_set('session.cookie_httponly', '1');
@@ -113,6 +134,7 @@ function vynx_clear_remember_cookie(): void
     unset($_COOKIE['remember_me']);
 }
 
+// VYNX-FEATURE: ACCOUNT_SECURITY | IP dùng ghi lịch sử: mặc định REMOTE_ADDR, chỉ dùng forwarded hợp lệ từ proxy tin cậy.
 function vynx_request_ip(): string
 {
     $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
@@ -125,6 +147,7 @@ function vynx_request_ip(): string
     return filter_var($ip, FILTER_VALIDATE_IP) ? $ip : '';
 }
 
+// VYNX-FEATURE: ACCOUNT_SECURITY | Tạo nhãn trình duyệt/hệ điều hành từ User-Agent để hiển thị thiết bị, không dùng làm bằng chứng xác thực.
 function vynx_device_name(string $userAgent): string
 {
     $platform = preg_match('/Android/i', $userAgent) ? 'Android'
@@ -151,6 +174,7 @@ function vynx_create_auth_session($db, int $userId, string $source = 'password')
 {
     $now = time();
     $userAgent = substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255);
+    // VYNX-FEATURE: ACCOUNT_SECURITY | Ghi digest phiên, thiết bị, hạn tuyệt đối và hạn do không hoạt động.
     $inserted = $db->insert_safe('auth_sessions', [
         'user_id' => $userId,
         'session_digest' => hash('sha256', session_id()),
@@ -175,6 +199,7 @@ function vynx_create_auth_session($db, int $userId, string $source = 'password')
 
 function vynx_issue_remember_token($db, int $userId): string
 {
+    // VYNX-FEATURE: ACCOUNT_SECURITY | Cookie chứa selector.secret; database chỉ giữ digest của secret cho token mới.
     $selector = bin2hex(random_bytes(9));
     $secret = bin2hex(random_bytes(32));
     $digest = hash('sha256', $secret);
@@ -203,12 +228,17 @@ function vynx_issue_remember_token($db, int $userId): string
     return $cookie;
 }
 
+/* VYNX-FEATURE: AUTH_LOGIN
+ * Sau khi xác minh danh tính: xoay phiên, tạo auth session và liên kết tùy chọn ghi nhớ.
+ */
 function vynx_establish_authenticated_session($db, array $user, string $source = 'password', bool $remember = false): void
 {
+    // VYNX-FEATURE: AUTH_LOGIN | Đổi PHP session ID trước khi gắn danh tính để hạn chế session fixation.
     vynx_rotate_php_session();
     $authSessionId = vynx_create_auth_session($db, (int)$user['id'], $source);
     $rememberSelector = null;
     try {
+        // VYNX-FEATURE: AUTH_LOGIN | Nếu ghi nhớ, cấp cookie mới và liên kết selector với auth_session để có thể thu hồi theo thiết bị.
         if ($remember) {
             $cookie = vynx_issue_remember_token($db, (int)$user['id']);
             $rememberSelector = explode('.', $cookie, 2)[0];
@@ -217,12 +247,14 @@ function vynx_establish_authenticated_session($db, array $user, string $source =
                 throw new RuntimeException('Không thể liên kết phiên ghi nhớ đăng nhập.');
             }
         }
+        // VYNX-FEATURE: AUTH_LOGIN | Chỉ gắn user sau khi tạo và liên kết phiên theo dõi thành công.
         $_SESSION['user'] = (string)$user['username'];
         $_SESSION['auth_user_id'] = (int)$user['id'];
         $_SESSION['auth_session_id'] = $authSessionId;
         $_SESSION['auth_last_sync'] = time();
         unset($_SESSION['pending_2fa']);
     } catch (Throwable $error) {
+        // VYNX-FEATURE: AUTH_LOGIN | Tạo/liên kết phiên dở dang thì thu hồi bản ghi đã tạo và xóa danh tính session, không để đăng nhập một phần.
         $db->query_safe('UPDATE `auth_sessions` SET `revoked_at` = NOW() WHERE `id` = ? AND `revoked_at` IS NULL', [$authSessionId]);
         if ($rememberSelector !== null) {
             $db->query_safe('UPDATE `auth_tokens` SET `revoked_at` = NOW() WHERE `selector` = ? AND `revoked_at` IS NULL', [$rememberSelector]);
@@ -233,6 +265,7 @@ function vynx_establish_authenticated_session($db, array $user, string $source =
     }
 }
 
+// VYNX-FEATURE: ACCOUNT_SECURITY | UPDATE có điều kiện chỉ claim token chưa thu hồi và còn cả hai hạn; request đồng thời không được dùng lại.
 function vynx_claim_remember_token($db, int $tokenId): bool
 {
     return (bool)$db->query_safe(
@@ -241,6 +274,7 @@ function vynx_claim_remember_token($db, int $tokenId): bool
     );
 }
 
+// VYNX-FEATURE: AUTH_LOGOUT | Thu hồi token từ selector hoặc xóa token legacy rồi xóa cookie ở trình duyệt.
 function vynx_revoke_remember_cookie($db): void
 {
     $cookie = (string)($_COOKIE['remember_me'] ?? '');
@@ -259,6 +293,8 @@ function vynx_redeem_remember_token($db, string $cookie)
 {
     $parts = explode('.', $cookie, 2);
     $row = false;
+    // VYNX-FEATURE: AUTH_LOGIN | Tách selector/secret đúng mẫu, truy vấn selector rồi so digest secret bằng hash_equals.
+    // Cookie legacy chỉ đi nhánh tương thích riêng, sau claim thành công sẽ chuyển sang phiên/cookie mới.
     if (count($parts) === 2 && preg_match('/^[a-f0-9]{18}$/', $parts[0]) && preg_match('/^[a-f0-9]{64}$/', $parts[1])) {
         $row = $db->get_row_safe(
             'SELECT * FROM `auth_tokens` WHERE `selector` = ? AND `revoked_at` IS NULL LIMIT 1',
@@ -275,6 +311,7 @@ function vynx_redeem_remember_token($db, string $cookie)
             [$cookie]
         );
     }
+    // VYNX-FEATURE: ACCOUNT_SECURITY | Token hết hạn tuyệt đối/idle hoặc đã thu hồi đều không được khôi phục đăng nhập.
     if (!$row || !empty($row['revoked_at']) || strtotime((string)$row['expires_at']) <= time()
         || (!empty($row['idle_expires_at']) && strtotime((string)$row['idle_expires_at']) <= time())) {
         if ($row) {
@@ -285,6 +322,7 @@ function vynx_redeem_remember_token($db, string $cookie)
     }
     // The conditional UPDATE is the single-use claim. Only one concurrent
     // request can move this token from active to revoked.
+    // VYNX-FEATURE: ACCOUNT_SECURITY | Tiêu thụ token một lần bằng UPDATE có điều kiện trước khi phát hành phiên/cookie mới.
     if (!vynx_claim_remember_token($db, (int)$row['id'])) {
         vynx_clear_remember_cookie();
         return false;
@@ -298,9 +336,13 @@ function vynx_redeem_remember_token($db, string $cookie)
     return $user;
 }
 
+/* VYNX-FEATURE: ACCOUNT_SECURITY
+ * Đối chiếu phiên với chủ tài khoản, digest và hạn dùng trước khi tiếp tục truy cập.
+ */
 function vynx_validate_auth_session($db, int $userId): bool
 {
     $sessionId = (int)($_SESSION['auth_session_id'] ?? 0);
+    // VYNX-FEATURE: ACCOUNT_SECURITY | Session cũ không có ID theo dõi phải đăng nhập lại, không tự hợp thức hóa thành phiên mới.
     if ($sessionId <= 0) {
         // Sessions created before tracked device sessions were introduced cannot
         // be revoked reliably. Require a fresh login instead of silently
@@ -313,6 +355,7 @@ function vynx_validate_auth_session($db, int $userId): bool
         || !hash_equals((string)$row['session_digest'], hash('sha256', session_id()))) {
         return false;
     }
+    // VYNX-FEATURE: ACCOUNT_SECURITY | Gia hạn idle tối đa mỗi 60 giây để giảm số lần ghi database.
     if (time() - (int)($_SESSION['auth_last_sync'] ?? 0) >= 60) {
         $db->update_safe('auth_sessions', [
             'last_activity_at' => date('Y-m-d H:i:s'),
@@ -323,6 +366,9 @@ function vynx_validate_auth_session($db, int $userId): bool
     return true;
 }
 
+/* VYNX-FEATURE: AUTH_PASSWORD
+ * Tiêu thụ yêu cầu reset hợp lệ theo transaction; không coi link reset là quyền đăng nhập vô hạn.
+ */
 function vynx_consume_password_reset($db, string $token, string $newPassword): array
 {
     $tokenDigest = hash('sha256', $token);
@@ -333,6 +379,7 @@ function vynx_consume_password_reset($db, string $token, string $newPassword): a
             [$tokenDigest]
         );
         $legacy = false;
+        // VYNX-FEATURE: AUTH_PASSWORD | Chỉ thử token reset legacy nếu không có digest mới; giữ khóa hàng để tránh tiêu thụ đồng thời.
         if (!$user && preg_match('/^[a-f0-9]{32}$/i', $token)) {
             $user = $db->get_row_safe(
                 'SELECT * FROM `users` WHERE `password_reset_digest` IS NULL AND `otp` = ? LIMIT 1 FOR UPDATE',
@@ -344,6 +391,7 @@ function vynx_consume_password_reset($db, string $token, string $newPassword): a
             return ['status' => 'invalid'];
         }
 
+        // VYNX-FEATURE: AUTH_PASSWORD | Kiểm tra hạn reset dưới khóa; xóa token hết hạn để không thể dùng lại.
         $expiresAt = !empty($user['password_reset_expires_at'])
             ? strtotime((string)$user['password_reset_expires_at'])
             : ((int)$user['time_session'] + 3600);
@@ -361,6 +409,7 @@ function vynx_consume_password_reset($db, string $token, string $newPassword): a
 
         $where = $legacy ? '`id` = ? AND `otp` = ?' : '`id` = ? AND `password_reset_digest` = ?';
         $selector = $legacy ? $token : $tokenDigest;
+        // VYNX-FEATURE: AUTH_PASSWORD | Tiêu thụ token và thay hash cùng lần ghi có điều kiện; token cũ không thể reset lần hai.
         $updated = $db->update_safe('users', [
             'otp' => null,
             'password_reset_digest' => null,
@@ -372,11 +421,13 @@ function vynx_consume_password_reset($db, string $token, string $newPassword): a
             return ['status' => 'invalid'];
         }
 
+        // VYNX-FEATURE: AUTH_PASSWORD | Reset thành công phải thu hồi các phiên/token cũ, không chỉ thay hash mật khẩu.
         vynx_revoke_user_auth($db, (int)$user['id']);
         return ['status' => 'success', 'user' => $user];
     });
 }
 
+// VYNX-FEATURE: AUTH_PASSWORD | Phát token reset ngẫu nhiên, lưu digest; SQL giới hạn cấp lại trong 5 phút, hạn dùng 1 giờ.
 function vynx_issue_password_reset($db, int $userId): array
 {
     $token = bin2hex(random_bytes(32));
@@ -391,6 +442,7 @@ function vynx_issue_password_reset($db, int $userId): array
         : ['status' => 'rate_limited'];
 }
 
+// VYNX-FEATURE: AUTH_PASSWORD | Hủy đúng digest đã gửi lỗi, không xóa một yêu cầu reset mới vừa được phát ở request khác.
 function vynx_cancel_password_reset($db, int $userId, string $digest): bool
 {
     return (bool)$db->update_safe('users', [
@@ -400,6 +452,9 @@ function vynx_cancel_password_reset($db, int $userId, string $digest): bool
     ], '`id` = ? AND `password_reset_digest` = ?', [$userId, $digest]);
 }
 
+/* VYNX-FEATURE: AUTH_PASSWORD
+ * Đổi mật khẩu có đối chiếu hash cũ và thu hồi xác thực liên quan trong cùng luồng.
+ */
 function vynx_change_password_atomic($db, int $userId, string $expectedHash, string $newPassword): bool
 {
     return (bool)$db->transaction(function ($db) use ($userId, $expectedHash, $newPassword): bool {
@@ -421,6 +476,7 @@ function vynx_change_password_atomic($db, int $userId, string $expectedHash, str
     });
 }
 
+// VYNX-FEATURE: AUTH_LOGOUT | Thu hồi auth_session hiện tại và remember selector liên kết, không đăng xuất mọi thiết bị.
 function vynx_revoke_current_session($db): void
 {
     $sessionId = (int)($_SESSION['auth_session_id'] ?? 0);
@@ -433,6 +489,7 @@ function vynx_revoke_current_session($db): void
     }
 }
 
+// VYNX-FEATURE: ACCOUNT_SECURITY | Thu hồi mọi remember token của user; có thể chừa một auth_session theo tham số của bên gọi.
 function vynx_revoke_user_auth($db, int $userId, ?int $exceptSessionId = null): void
 {
     $db->query_safe('UPDATE `auth_tokens` SET `revoked_at` = NOW() WHERE `user_id` = ? AND `revoked_at` IS NULL', [$userId]);
@@ -443,6 +500,7 @@ function vynx_revoke_user_auth($db, int $userId, ?int $exceptSessionId = null): 
     }
 }
 
+// VYNX-FEATURE: ACCOUNT_SECURITY | Đăng xuất thiết bị khác: thu hồi token gắn các phiên khác rồi thu hồi chính các phiên đó.
 function vynx_revoke_other_sessions($db, int $userId, int $currentSessionId): void
 {
     $db->query_safe(
@@ -455,6 +513,9 @@ function vynx_revoke_other_sessions($db, int $userId, int $currentSessionId): vo
     );
 }
 
+/* VYNX-FEATURE: ACCOUNT_SECURITY
+ * Chỉ thu hồi phiên có ID thuộc người dùng đang được xử lý, không phải phiên tùy ý.
+ */
 function vynx_revoke_session_by_id($db, int $userId, int $sessionId): bool
 {
     $row = $db->get_row_safe(
@@ -471,6 +532,7 @@ function vynx_revoke_session_by_id($db, int $userId, int $sessionId): bool
     return true;
 }
 
+// VYNX-FEATURE: AUTH_LOGOUT | Xóa dữ liệu PHP session và cookie phiên; việc thu hồi bản ghi xác thực do helper khác xử lý.
 function vynx_destroy_php_session(): void
 {
     $_SESSION = [];
@@ -480,6 +542,7 @@ function vynx_destroy_php_session(): void
     }
 }
 
+// VYNX-FEATURE: ACCOUNT_SECURITY | Tạo phiên ẩn danh mới sau khi hủy phiên cũ, không mang theo danh tính đã đăng xuất.
 function vynx_restart_anonymous_session(): void
 {
     vynx_destroy_php_session();
@@ -490,6 +553,7 @@ function vynx_restart_anonymous_session(): void
     }
 }
 
+// VYNX-FEATURE: ACCOUNT_SECURITY | Chỉ liệt kê phiên của user còn hạn/chưa thu hồi; không trả digest session hoặc remember secret ra UI.
 function vynx_active_sessions($db, int $userId): array
 {
     return $db->get_list_safe(

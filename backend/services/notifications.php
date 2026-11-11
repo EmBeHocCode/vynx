@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: NOTIFICATIONS | Chuông thông báo và đánh dấu đã đọc
+ */
 
 /**
  * Unified, database-backed notifications for Console, Ticket and Forum.
@@ -17,6 +20,7 @@ function notification_excerpt($value, $length = 150)
 
 function notification_create($db, $userId, $type, $title, $message, $relatedType = null, $relatedId = null)
 {
+    // VYNX-FEATURE: NOTIFICATIONS | Lưu đoạn trích giới hạn độ dài vào bảng dùng chung; ID đích dùng để dựng link nội bộ.
     $userId = (int)$userId;
     if ($userId <= 0) {
         return false;
@@ -36,6 +40,7 @@ function notification_create($db, $userId, $type, $title, $message, $relatedType
 
 function notification_create_for_admins($db, $type, $title, $message, $relatedType = null, $relatedId = null, $excludeUserId = 0)
 {
+    // VYNX-FEATURE: NOTIFICATIONS | Gửi từng admin chưa khóa, bỏ người được loại trừ; hiện chỉ chọn level admin, không mọi vai trò nhân viên.
     $admins = $db->get_list_safe(
         "SELECT `id` FROM `users` WHERE `level` = ? AND `banned` = 0 ORDER BY `id` ASC",
         ['admin']
@@ -57,6 +62,8 @@ function notification_create_for_admins($db, $type, $title, $message, $relatedTy
 
 function notification_url(array $notification, $isAdmin = false)
 {
+    // VYNX-FEATURE: NOTIFICATIONS | Dựng route cố định theo loại đối tượng/người xem, không dùng URL tùy ý từ nội dung thông báo.
+    // Link là điều hướng, không cấp quyền; trang đích vẫn phải kiểm quyền sở hữu hoặc RBAC.
     $relatedType = (string)($notification['related_type'] ?? '');
     $relatedId = max(0, (int)($notification['related_id'] ?? 0));
 
@@ -95,6 +102,7 @@ function notification_icon($type)
 
 function notification_counts($db, $userId)
 {
+    // VYNX-FEATURE: NOTIFICATIONS | Đếm mục chưa đọc của một user: total gồm mọi loại, ticket/forum chỉ là các nhóm con.
     $row = $db->get_row_safe(
         "SELECT
             COUNT(*) AS `total`,
@@ -112,6 +120,9 @@ function notification_counts($db, $userId)
     ];
 }
 
+/* VYNX-FEATURE: NOTIFICATIONS
+ * Chỉ nạp thông báo của người dùng được truyền vào, không phải inbox chung toàn hệ thống.
+ */
 function notification_load_inbox($db, $userId, $isAdmin = false, $limit = 12)
 {
     $limit = max(1, min(30, (int)$limit));
@@ -146,6 +157,9 @@ function notification_load_inbox($db, $userId, $isAdmin = false, $limit = 12)
     ];
 }
 
+/* VYNX-FEATURE: NOTIFICATIONS
+ * Đánh dấu đã đọc có điều kiện user_id để không sửa thông báo của tài khoản khác.
+ */
 function notification_mark_read($db, $userId, $notificationId = 0)
 {
     if ((int)$notificationId > 0) {
@@ -165,6 +179,8 @@ function notification_mark_read($db, $userId, $notificationId = 0)
 
 function notification_mark_related_read($db, $userId, $relatedType, $relatedId, array $types = [])
 {
+    // VYNX-FEATURE: NOTIFICATIONS | Đánh dấu theo user + đối tượng; nếu truyền types chỉ cập nhật đúng nhóm sự kiện đó.
+    // Placeholder sinh theo số loại, còn giá trị vẫn bind để không ghép nội dung vào SQL.
     $sql = 'UPDATE `forum_notifications` SET `is_read` = 1 WHERE `user_id` = ? AND `related_type` = ? AND `related_id` = ? AND `is_read` = 0';
     $params = [(int)$userId, (string)$relatedType, (int)$relatedId];
 

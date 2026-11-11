@@ -2,6 +2,7 @@
 require_once __DIR__ . '/auth_email.php';
 require_once __DIR__ . '/service_management.php';
 
+// VYNX-FEATURE: NOTIFICATIONS | Chỉ enqueue đơn buy đã paid, INSERT IGNORE theo operation_key để không xếp mail lại khi retry checkout.
 function vynx_vps_mail_enqueue($db, string $key): bool
 {
     try {
@@ -18,6 +19,7 @@ function vynx_vps_mail_render($db, string $key): ?array
 {
     $order = $db->get_row_safe("SELECT * FROM vps_checkout WHERE operation_key=? AND status='paid' AND operation='buy'", [$key]);
     if (!$order) return null;
+    // VYNX-FEATURE: VPS_FULFILLMENT | Render từ checkout paid, biên nhận và dịch vụ cùng user/provider; không lấy thông tin cấp phát từ request khách.
     $receipt = json_decode((string)$order['provider_receipt'], true);
     $context = json_decode((string)$order['request_json'], true);
     if (!isset($receipt['vps_id']) || !in_array($context['provider'] ?? '', ['demo','live'], true)) return null;
@@ -29,6 +31,8 @@ function vynx_vps_mail_render($db, string $key): ?array
     $siteTitle = (string)($db->site('title') ?: 'Vynx');
     $body = '<p>Cảm ơn bạn đã sử dụng dịch vụ tại ' . $escape($siteTitle) . '.</p>';
     if ($context['provider'] === 'demo') $body .= '<p><b>VPS mô phỏng; không có máy chủ thật hoặc kết nối SSH/RDP.</b></p>';
+    // VYNX-FEATURE: NOTIFICATIONS | Email này có thông tin đăng nhập VPS: giải mã tại lúc dựng mail cho chủ dịch vụ, escape trước khi ghép HTML.
+    // Không ghi nội dung mail/mật khẩu vào log; demo phải ghi rõ không có SSH/RDP thật.
     $body .= '<p>IP: <b>' . $escape($service['ip_address']) . '</b><br>'
         . 'Mật khẩu: <b>' . $escape(decryptAES($service['password'])) . '</b><br>'
         . 'Chu kỳ: ' . $escape($context['payload']['billing_cycle'] ?? '') . ' tháng</p>';
@@ -37,11 +41,12 @@ function vynx_vps_mail_render($db, string $key): ?array
         'body'=>vynx_render_basic_email($siteTitle, '', '#e11d48', 'Khởi tạo Cloud VPS thành công', $body)];
 }
 
-// SMTP runs only in the CLI worker, never inside the checkout HTTP response.
+// VYNX-FEATURE: NOTIFICATIONS | Luồng hiện tại gọi SMTP từ worker CLI thay vì chờ trong checkout HTTP; hàm gửi không tự kiểm tra PHP_SAPI.
 function vynx_vps_mail_send($db, array $message): bool
 {
     $config = vynx_smtp_config($db);
     if (!$config['enabled'] || $config['username'] === '' || $config['password'] === '') return false;
+    // VYNX-FEATURE: NOTIFICATIONS | Dùng SMTP backend, tắt debug, timeout ngắn; thiếu cấu hình trả false để worker quyết định lần thử tiếp.
     $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
     $mail->isSMTP();
     $mail->SMTPDebug = 0;
@@ -65,6 +70,7 @@ function vynx_vps_mail_send($db, array $message): bool
 
 function vynx_vps_mail_tick($db, callable $sender, int $limit = 5): array
 {
+    // VYNX-FEATURE: NOTIFICATIONS | Tick xử lý outbox dịch vụ chung trước, rồi outbox thông tin VPS; kết quả mail không tạo lại checkout.
     $summary = vynx_service_mail_tick($db, $sender, $limit);
     if (!$db->get_row_safe("SHOW TABLES LIKE 'vps_order_mail'")) return $summary;
     foreach ($db->get_list_safe("SELECT operation_key FROM vps_order_mail WHERE status='pending' AND attempts<3 AND next_attempt_at<=NOW() ORDER BY created_at LIMIT ?", [max(1,min(10,$limit))]) as $candidate) {
@@ -75,7 +81,7 @@ function vynx_vps_mail_tick($db, callable $sender, int $limit = 5): array
             $item = $db->get_row_safe("SELECT * FROM vps_order_mail WHERE operation_key=? AND status='pending' AND next_attempt_at<=NOW()", [$key]);
             if (!$item) continue;
             $attempts = (int)$item['attempts'] + 1;
-            // Persist the attempt before external IO: crashes cannot retry indefinitely.
+            // VYNX-FEATURE: NOTIFICATIONS | Ghi số lần thử trước SMTP để crash không retry vô hạn; tối đa 3 lần, cách nhau 5 phút.
             $db->query_safe("UPDATE vps_order_mail SET attempts=?,status=?,next_attempt_at=DATE_ADD(NOW(),INTERVAL 5 MINUTE) WHERE operation_key=?", [$attempts,$attempts>=3?'failed':'pending',$key]);
             $sent = false;
             try {

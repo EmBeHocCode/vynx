@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: ADMIN_SETTINGS | Cấu hình website, theme và kiểm duyệt nội dung
+ */
 $title = "Cấu hình hệ thống";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 vynx_admin_require($data_user, 'system.view');

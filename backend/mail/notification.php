@@ -1,4 +1,6 @@
 <?php
+// VYNX-FEATURE: NOTIFICATION_TEMPLATE | Template HTML email, không tự gửi mail; caller thay {title}/{content} trước khi gọi SMTP.
+// File vẫn nạp bootstrap nên có thể tạo session/schema như request web; không thực thi khi chỉ cần phân tích source.
 define("IN_SITE", true);
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
@@ -86,12 +88,12 @@ require_once $__vynxRoot . '/backend/bootstrap/init.php';
             <td align="center" style="background-color: #eeeeee;" bgcolor="#eeeeee">
                 <table align="center" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px;">
                     <tr>
-                        <td align="center" valign="top" style="font-size:0; padding: 35px;" bgcolor="<?=$db->site('theme_color');?>">
+                        <td align="center" valign="top" style="font-size:0; padding: 35px;" bgcolor="<?= /* VYNX-FEATURE: NOTIFICATION_TEMPLATE | Màu header lấy option theme, không quyết định trạng thái giao dịch. */ $db->site('theme_color');?>">
                             <div style="display:inline-block; max-width:50%; min-width:100px; vertical-align:top; width:100%;">
                                 <table align="center" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:300px;">
                                     <tr>
                                         <td class="mobile-center" align="center">
-                                            <center><img src="<?=DOMAIN.$db->site('logo');?>" width="100%"></center>
+                                            <center><img src="<?= /* VYNX-FEATURE: NOTIFICATION_TEMPLATE | Logo dùng URL tuyệt đối để email mở ảnh ngoài website. */ DOMAIN.$db->site('logo');?>" width="100%"></center>
                                         </td>
                                     </tr>
                                 </table>
@@ -130,7 +132,7 @@ require_once $__vynxRoot . '/backend/bootstrap/init.php';
                             <table align="center" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px;">
                                 <tr>
                                     <td align="center" style="font-family: Open Sans, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 400; line-height: 24px; padding-top: 25px;">
-                                        <h3 style="font-size: 25px; font-weight: 800; line-height: 36px; color: white; margin: 0;"> <?=$db->site('title');?> </h2>
+                                        <h3 style="font-size: 25px; font-weight: 800; line-height: 36px; color: white; margin: 0;"> <?= /* VYNX-FEATURE: NOTIFICATION_TEMPLATE | Tên thương hiệu từ options; nội dung thay placeholder do caller chịu trách nhiệm kiểm/escape. */ $db->site('title');?> </h2>
                                     </td>
                                 </tr>
                             </table>

@@ -1,0 +1,36 @@
+.vynx-monthly-sales { margin: 16px 0 24px; padding: 22px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); color: var(--foreground); letter-spacing: 0; }
+.vynx-sales-heading { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 22px; }
+.vynx-monthly-sales h2 { margin: 0; font-size: 1.1rem; font-weight: 650; }
+.vynx-monthly-sales h3 { margin: 0 0 14px; font-size: .9rem; font-weight: 600; }
+.vynx-sales-heading p, .vynx-sales-scope { margin: 6px 0 0; color: var(--muted-foreground); font-size: .78rem; line-height: 1.6; }
+.vynx-sales-filter { display: grid; grid-template-columns: minmax(145px,1fr) auto; align-items: end; gap: 6px 8px; }
+.vynx-sales-filter label { grid-column: 1 / -1; margin: 0; font-size: .75rem; color: var(--muted-foreground); }
+.vynx-sales-filter input { width: 100%; min-width: 0; height: 38px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; color: var(--foreground); background: var(--card); font: inherit; font-size: .83rem; }
+.vynx-sales-filter .btn { height: 38px; white-space: nowrap; }
+.vynx-sales-filter input:focus-visible, .vynx-sales-daily summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.vynx-sales-kpis { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px; margin-bottom: 28px; }
+.vynx-sales-kpis > div { min-width: 0; padding-left: 16px; border-left: 2px solid var(--border); }
+.vynx-sales-kpis > div:nth-child(2) { border-color: var(--primary); }
+.vynx-sales-kpis span, .vynx-sales-kpis small { display: block; color: var(--muted-foreground); font-size: .76rem; }
+.vynx-sales-kpis strong { display: block; margin: 7px 0; font-size: 1.65rem; line-height: 1.3; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.vynx-sales-kpis small { font-size: .72rem; line-height: 1.5; }
+.vynx-sales-detail { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(280px,1fr); gap: 28px; }
+.vynx-sales-trend, .vynx-sales-breakdown { min-width: 0; }
+.vynx-sales-bars { display: flex; align-items: stretch; gap: 4px; height: 160px; padding: 0 0 24px; border-bottom: 1px solid var(--border); }
+.vynx-sales-bars > div { position: relative; display: flex; align-items: end; flex: 1; min-width: 0; height: 100%; background: color-mix(in srgb,var(--muted-foreground) 5%,transparent); }
+.vynx-sales-bars span { width: 100%; min-height: 0; background: var(--primary); border-radius: 2px 2px 0 0; }
+.vynx-sales-bars small { position: absolute; bottom: -22px; left: 50%; transform: translateX(-50%); color: var(--muted-foreground); font-size: .6rem; }
+.vynx-sales-bars > div:first-child small { left: 0; transform: none; }
+.vynx-sales-bars > div:last-child small { left: auto; right: 0; transform: none; }
+.vynx-monthly-sales table { width: 100%; border-collapse: collapse; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.vynx-monthly-sales th, .vynx-monthly-sales td { padding: 10px 6px; border-bottom: 1px solid var(--border); text-align: right; overflow-wrap: anywhere; }
+.vynx-monthly-sales th:first-child { text-align: left; }
+.vynx-monthly-sales thead th { color: var(--muted-foreground); font-weight: 500; }
+.vynx-sales-daily { margin-top: 14px; font-size: .8rem; }
+.vynx-sales-daily summary { cursor: pointer; color: var(--foreground); }
+.vynx-sales-daily[open] { max-height: 280px; overflow-y: auto; }
+.vynx-sales-status { padding: 12px 14px; margin: 12px 0; border-left: 3px solid var(--primary); background: var(--card); color: var(--foreground); font-size: .84rem; }
+.vynx-sales-empty { margin: 0 0 18px; font-size: .85rem; color: var(--muted-foreground); }
+.vynx-sales-scope { margin-top: 20px; }
+@media(max-width: 1000px) { .vynx-sales-heading { align-items: start; flex-direction: column; } .vynx-sales-detail { grid-template-columns: minmax(0,1fr); } }
+@media(max-width: 560px) { .vynx-sales-kpis { grid-template-columns: minmax(0,1fr); gap: 18px; } .vynx-sales-kpis strong { font-size: 1.5rem; } .vynx-sales-filter { width: 100%; } .vynx-sales-bars { gap: 2px; } .vynx-sales-bars > div:nth-child(even) small { visibility: hidden; } }

@@ -1,6 +1,8 @@
 <?php
+// VYNX-FEATURE: AI_ACCOUNT | Layout riêng ai_bot chưa bị khóa; không dùng header admin để trao menu/quyền quản trị chung cho bot.
 if (!vynx_is_ai_account($data_user ?? []) || !empty($data_user['banned'])) { http_response_code(403); exit; }
 $aiEscape = static fn($value) => htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+// CSS mở rộng chỉ nhận đường dẫn assets/css; liên kết tài chính vẫn cần kiểm quyền riêng ở trang/endpoint đích.
 ?>
 <!doctype html>
 <html lang="vi">

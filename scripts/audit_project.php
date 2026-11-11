@@ -1,4 +1,5 @@
 <?php
+// VYNX-FEATURE: SOURCE_AUDIT | Công cụ kiểm file đích RewriteRule tĩnh và PHP -l; không gửi request nghiệp vụ, không nạp bootstrap hay ghi DB.
 
 declare(strict_types=1);
 
@@ -9,6 +10,7 @@ $syntaxErrors = [];
 $phpCount = 0;
 
 $rewriteLines = file($root . DIRECTORY_SEPARATOR . '.htaccess', FILE_IGNORE_NEW_LINES) ?: [];
+// Route có biến hoặc URL ngoài không được kết luận từ kiểm tồn tại file; --strict làm thiếu target tĩnh thành exit code lỗi.
 foreach ($rewriteLines as $lineNumber => $line) {
     if (!preg_match('/^\s*RewriteRule\s+\S+\s+(\S+)/', $line, $matches)) {
         continue;

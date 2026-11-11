@@ -1,4 +1,7 @@
 <?php
+/* VYNX-FEATURE: CRONJOB_ORDER
+ * Giao diện đặt lịch gọi URL; backend xác minh dữ liệu/giá và gọi AgencyAPI.
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);

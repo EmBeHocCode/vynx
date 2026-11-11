@@ -1,4 +1,5 @@
 <?php
+// VYNX-FEATURE: HOSTING_MANAGEMENT | Form sửa đơn Hosting local dành services.write; thao tác provider nằm ở endpoint action riêng.
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
 if (isset($_GET['id']) && vynx_admin_can($data_user, 'services.write')) {
@@ -11,6 +12,7 @@ if (isset($_GET['id']) && vynx_admin_can($data_user, 'services.write')) {
     new Redirect("/cpanel/hosting/history");
 }
 if (isset($_POST['updateOrder']) && vynx_admin_can($data_user, 'services.write')) {
+    // VYNX-FEATURE: HOSTING_MANAGEMENT | Kiểm CSRF rồi gọi service edit_local; phản hồi flash không tự đồng bộ các field lên WHM.
     require_once dirname(__DIR__, 4) . '/backend/services/hosting_management.php';
     if (!vynx_management_csrf($_POST, $_SESSION)) {
         http_response_code(403);

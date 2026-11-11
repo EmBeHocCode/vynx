@@ -1,4 +1,7 @@
 <?php
+/* VYNX-FEATURE: AUTH_LOGIN
+ * Giao diện đăng nhập; gửi form tới /model/login, không tự xác minh mật khẩu ở trình duyệt.
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);

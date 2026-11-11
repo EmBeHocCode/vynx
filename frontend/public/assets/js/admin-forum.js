@@ -1,4 +1,5 @@
 document.querySelectorAll('[data-admin-forum-form]').forEach(function (form) {
+    // VYNX-FEATURE: FORUM | Chặn submit chồng, giữ CSRF trong FormData và hỏi lại khi ẩn bài; quyền thật do forum/action kiểm.
     let busy = false;
     form.addEventListener('submit', async function (event) {
         event.preventDefault();
@@ -13,6 +14,7 @@ document.querySelectorAll('[data-admin-forum-form]').forEach(function (form) {
         button.disabled = true;
         errorBox.classList.add('d-none');
         try {
+            // VYNX-FEATURE: FORUM | Chỉ chuyển về danh sách khi HTTP và envelope cùng thành công; lỗi gán textContent để không chèn HTML.
             const response = await fetch(form.dataset.api, {method: 'POST', credentials: 'same-origin', body: data});
             const result = await response.json();
             if (!response.ok || result.status !== 'success') throw new Error(result.message || 'Không thể lưu bài viết.');

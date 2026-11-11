@@ -1,4 +1,5 @@
 <?php
+// VYNX-FEATURE: FORUM | Trang quản trị liệt kê/sửa bài từ DB, tách composer và bộ lọc; thao tác ghi gửi controller forum/action qua JS.
 $title = 'Bài viết diễn đàn';
 require_once dirname(__DIR__, 3) . '/layouts/admin/header.php';
 require_once dirname(__DIR__, 3) . '/layouts/admin/sidebar.php';
@@ -15,6 +16,7 @@ $where = ['1=1']; $params = [];
 if ($query !== '') { $where[] = '(p.title LIKE ? OR u.username LIKE ?)'; array_push($params, '%' . $query . '%', '%' . $query . '%'); }
 if ($status !== '') { $where[] = 'p.status = ?'; $params[] = $status; }
 $whereSql = implode(' AND ', $where);
+// VYNX-FEATURE: SEARCH_FILTERS | Đếm cùng điều kiện rồi chặn page trước offset; giá trị tìm kiếm/status bind, trạng thái giới hạn allowlist.
 $count = $db->get_row_safe('SELECT COUNT(*) AS total FROM forum_posts p JOIN users u ON u.id = p.user_id WHERE ' . $whereSql, $params);
 $total = (int)($count['total'] ?? 0);
 $page = min($page, max(1, (int)ceil($total / 25)));

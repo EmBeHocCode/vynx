@@ -1,5 +1,7 @@
 <?php
+// VYNX-FEATURE: SUPPORT_CHAT | Cấu hình widget chỉ chứa route, CSRF và danh tính hiển thị; không gửi khóa bridge/model cho browser.
 $supportChatConfig = [
+    // VYNX-FEATURE: AI_SUPPORT_CHAT | Widget là chat khách, không phải phòng admin; backend kiểm user/guest/visit và ca trước trả lời AI.
     'endpoint' => $landingUrl('/model/support-chat'),
     'csrfToken' => generate_csrf_token(),
     'isAuthenticated' => $landingIsAuthenticated,

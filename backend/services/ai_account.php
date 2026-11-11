@@ -1,4 +1,8 @@
 <?php
+/*
+ * VYNX-FEATURE: AI_ACCOUNT | Danh tính tài khoản AI không phải quản trị viên
+ * Lưu ý: Danh tính ai_bot bị giới hạn, không đồng nghĩa quyền admin.
+ */
 require_once __DIR__ . '/auth_security.php';
 
 function vynx_is_ai_account(array $user): bool
@@ -8,6 +12,7 @@ function vynx_is_ai_account(array $user): bool
 
 function vynx_ai_account_route(string $path, string $method): string
 {
+    // VYNX-FEATURE: AI_ACCOUNT | Allowlist theo route/phương thức: ngoài danh sách là deny, không kế thừa toàn bộ cpanel.
     if ($method === 'GET' && in_array($path, ['/cpanel', '/login', '/cpanel/meow-ai'], true)) return 'redirect';
     if ($method === 'GET' && in_array($path, ['/', '/home', '/customer/profile', '/customer/log', '/customer/balance',
         '/cpanel/meow-finance', '/logout', '/policies/terms', '/policies/privacy',
@@ -20,6 +25,7 @@ function vynx_ai_account_route(string $path, string $method): string
 
 function vynx_ai_account_update_name($db, array $user, array $input): void
 {
+    // VYNX-FEATURE: AI_ACCOUNT | Chỉ nhận tên hiển thị, từ chối field dư để không biến form hồ sơ thành nơi tự nâng quyền.
     if (($input['action'] ?? null) !== 'changeInfo' || array_diff(array_keys($input), ['action', 'csrf_token', 'name'])) {
         throw new InvalidArgumentException('Bot chỉ được sửa tên hiển thị tại đây.');
     }
@@ -28,6 +34,7 @@ function vynx_ai_account_update_name($db, array $user, array $input): void
         throw new InvalidArgumentException('Tên hiển thị phải có 2-80 ký tự, không chứa mã HTML.');
     }
     $db->transaction(static function ($db) use ($user, $name) {
+        // VYNX-FEATURE: AI_ACCOUNT | Khóa tài khoản và đối chiếu mapping bot chuẩn trước ghi, kể cả khi session còn cờ ai_bot.
         $row = $db->get_row_safe('SELECT id,level,banned,name FROM users WHERE id=? FOR UPDATE', [(int)($user['id'] ?? 0)]);
         $identity = vynx_ai_account_identity($db);
         if (!$row || !empty($row['banned']) || $row['level'] !== 'ai_bot' || !$identity || (int)$identity['id'] !== (int)$row['id']) {
@@ -42,6 +49,8 @@ function vynx_ai_account_update_name($db, array $user, array $input): void
 
 function vynx_ai_account_guard(array $user): void
 {
+    // VYNX-FEATURE: AI_ACCOUNT | Áp dụng giới hạn ở request web sau khi bỏ base path; CLI không chạy guard route này.
+    // Đây là lớp bổ sung, endpoint nghiệp vụ vẫn phải tự xác thực quyền của thao tác.
     if (!vynx_is_ai_account($user) || PHP_SAPI === 'cli') return;
     $path = (string)(parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) ?: '/');
     if (VYNX_BASE_PATH !== '' && str_starts_with($path, VYNX_BASE_PATH . '/')) $path = substr($path, strlen(VYNX_BASE_PATH));
@@ -61,12 +70,14 @@ function vynx_ai_account_guard(array $user): void
 
 function vynx_ai_account_identity($db): ?array
 {
+    // VYNX-FEATURE: AI_ACCOUNT | Bot hợp lệ phải được đăng ký bot_key, còn level ai_bot và chưa bị khóa; thiếu bảng trả null.
     if (!$db->get_row_safe("SHOW TABLES LIKE 'vynx_ai_bot_accounts'")) return null;
     return $db->get_row_safe("SELECT u.id, u.username, u.name, u.avatar FROM vynx_ai_bot_accounts b JOIN users u ON u.id=b.user_id WHERE b.bot_key='meow-ai' AND u.level='ai_bot' AND u.banned=0") ?: null;
 }
 
 function vynx_ai_account_public_profile($db): ?array
 {
+    // VYNX-FEATURE: AI_ACCOUNT | Chỉ xuất thông tin trình bày của bot, không kèm mật khẩu hoặc phiên đăng nhập.
     $account = vynx_ai_account_identity($db);
     if (!$account) return null;
     return [
@@ -77,7 +88,9 @@ function vynx_ai_account_public_profile($db): ?array
     ];
 }
 
-// Run only from a trusted CLI/deployment; passwords never enter migrations or Git.
+// VYNX-FEATURE: AI_ACCOUNT | Hàm cấp danh tính dành cho CLI/deploy tin cậy; bản thân hàm không tự kiểm PHP_SAPI.
+// Tái dùng mapping nhất quán, không chiếm tài khoản trùng username; mật khẩu mới chỉ được hash khi tạo tài khoản.
+// Không ghi mật khẩu vào migration/Git và không coi lần gọi lại là thao tác reset mật khẩu bot.
 function vynx_ai_account_provision($db, string $password): int
 {
     if (strlen($password) < 20 || strlen($password) > 128 || str_contains($password, "\0")) throw new InvalidArgumentException('Bot password must have 20-128 bytes');

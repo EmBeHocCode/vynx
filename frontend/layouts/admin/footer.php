@@ -1,4 +1,5 @@
 <?php
+// VYNX-FEATURE: ADMIN_NAVIGATION | Footer cpanel vẫn yêu cầu đăng nhập/admin.access trước khi xuất markup và bộ script quản trị.
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);
@@ -9,6 +10,7 @@ if (!@$user || !vynx_admin_can($data_user, 'admin.access')) {
     new Redirect('/');
     exit;
 }
+// VYNX-FEATURE: ADMIN_FEEDBACK | Flash JSON được đọc một lần bởi admin-feedback; chỉ nạp helper Dashmix khi plugin tương ứng tồn tại.
 ?>
 <footer id="page-footer" class="bg-body-light">
     <div class="content py-0">

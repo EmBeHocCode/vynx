@@ -8,6 +8,18 @@ if (!$root || !$source || !preg_match('/^vynx-http-[a-f0-9]{16}$/D', basename($r
 $_SERVER['DOCUMENT_ROOT'] = $root;
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 if ($path === '/__health') { header('Content-Type: text/plain'); exit('checkout-fixture'); }
+if ($path === '/__hosting_demo_state' && ($_SERVER['HTTP_X_VYNX_TEST_CONTROL'] ?? '') === 'fixture') {
+    require $root . '/config.php';
+    $connection = new mysqli('localhost',username,password,database);
+    header('Content-Type: application/json');
+    echo json_encode([
+        'real_money'=>(int)$connection->query('SELECT money FROM users WHERE id=9')->fetch_row()[0],
+        'demo_balance'=>(int)($connection->query('SELECT balance FROM hosting_demo_wallets WHERE user_id=9')->fetch_row()[0]??1000000),
+        'receipts'=>(int)$connection->query('SELECT COUNT(*) FROM hosting_demo_orders WHERE user_id=9')->fetch_row()[0],
+        'demo_services'=>$connection->query("SELECT id,status,domain_name,package_id,end_date FROM purchased_hosting WHERE user_id=9 AND provider='demo' ORDER BY id")->fetch_all(MYSQLI_ASSOC),
+        'real_invoices'=>(int)$connection->query('SELECT COUNT(*) FROM tbl_invoices WHERE user_id=9')->fetch_row()[0],
+    ]); exit;
+}
 if (in_array($path, ['/model/update/features', '/deposit', '/customer/security'], true)) {
     require $root . '/backend/bootstrap/init.php';
     http_response_code(404); exit;
@@ -74,10 +86,14 @@ $routes = [
     '/model/upgrade/vps' => '/backend/controllers/client/upgradevps.php',
     '/model/action/vps' => '/backend/controllers/client/actionvps.php',
     '/model/action/hosting' => '/backend/controllers/client/actionhosting.php',
+    '/model/order/hosting' => '/backend/controllers/client/buyhosting.php',
+    '/hosting' => '/frontend/pages/hosting/index.php',
+    '/customer/history/hosting' => '/frontend/pages/hosting/history.php',
     '/model/admin/hosting' => '/backend/controllers/admin/hosting.php',
     '/cpanel/hosting/history' => '/frontend/pages/admin/hosting/history.php',
     '/model/admin/action/vps' => '/backend/controllers/admin/actionvps.php',
     '/cpanel/vps/config' => '/frontend/pages/admin/vps/config.php',
+    '/cpanel/vps/history' => '/frontend/pages/admin/vps/history.php',
     '/cpanel/settings' => '/frontend/pages/admin/system/settings.php',
     '/cpanel/vps/reconciliation' => '/frontend/pages/admin/vps/reconciliation.php',
     '/model/admin/vps/reconcile' => '/backend/controllers/admin/vps_reconcile.php',
@@ -118,6 +134,9 @@ if (preg_match('~^/customer/history/hosting/dashboard/(\d+)$~D', $path, $match))
     $_GET['id'] = $match[1];
     require $root . '/frontend/pages/hosting/dashboard.php';
     exit;
+}
+if (preg_match('~^/hosting/(\d+)$~D', $path, $match)) {
+    $_GET['id'] = $match[1]; require $root . '/frontend/pages/hosting/order.php'; exit;
 }
 if (preg_match('~^/(?:user|profile)/(\d+)$~D', $path, $match)) {
     $_GET['id'] = $match[1];

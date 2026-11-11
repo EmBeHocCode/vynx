@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: ADMIN_SUPPORT | Quản trị ticket và hồi đáp hỗ trợ
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);
@@ -8,6 +11,7 @@ require_once $__vynxRoot . '/backend/bootstrap/init.php';
 require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/submission_guard.php';
 require_once $__vynxRoot . '/backend/services/support_chat_lifecycle.php';
 
+// VYNX-FEATURE: ADMIN_SUPPORT | Mọi action, kể cả fetch, phải qua POST, CSRF và quyền ticket.write.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     die(JsonMsg('error', 'Invalid request method'));
 }
@@ -26,6 +30,7 @@ $ticket_id = isset($_POST['ticket_id']) ? (int)$_POST['ticket_id'] : 0;
 if (!function_exists('ticket_reply_payload')) {
     function ticket_reply_payload($reply)
     {
+        // VYNX-FEATURE: ADMIN_SUPPORT | Chuẩn hóa người gửi khách/nhân viên/AI, avatar và nhãn giờ cho cùng giao diện chat.
         $senderName = trim((string)($reply['name'] ?? ''));
         if ($senderName === '') {
             $senderName = trim((string)($reply['username'] ?? ''));
@@ -80,6 +85,8 @@ if (!$ticket) {
 }
 
 if (($ticket['channel'] ?? '') === 'landing_chat' && in_array($action, ['reply', 'close'], true)) {
+    // VYNX-FEATURE: SUPPORT_TICKETS | Landing chat dùng khóa vòng đời chung để không ghi vào phòng đang bị đóng/xóa.
+    // Close ở đây chuyển sang chờ khách chọn tiếp tục, không xóa ngay hội thoại.
     try {
         $result = support_chat_ticket_write($db, $ticket_id, function ($db, $locked) use ($action, $ticket_id, $data_user) {
             if ($action === 'close') {
@@ -109,6 +116,8 @@ if (($ticket['channel'] ?? '') === 'landing_chat' && in_array($action, ['reply',
 }
 
 if ($action == 'reply') {
+    // VYNX-FEATURE: ADMIN_SUPPORT | Ticket thường: chặn tin trùng, lưu phản hồi nhân viên rồi chuyển trạng thái answered.
+    // Nhánh legacy này không bọc toàn bộ reply/trạng thái/thông báo trong một transaction như landing chat.
     $message = Anti_xss($_POST['message'] ?? '');
 
     if (empty($message)) {
@@ -147,7 +156,7 @@ if ($action == 'reply') {
         );
     }
 
-    // Send email notification to user
+    // VYNX-FEATURE: ADMIN_SUPPORT | Gửi email khi có cấu hình SMTP; nội dung chỉ mời khách đăng nhập xem phản hồi.
     if ($db->site('pass_email_smtp') != '' && $db->site('email_smtp') != '') {
         $tk_user = $db->get_row("SELECT * FROM `users` WHERE `id` = '{$ticket['user_id']}'");
         if ($tk_user) {
@@ -158,7 +167,7 @@ if ($action == 'reply') {
 
             $chu_de = 'Ticket #' . $ticket['id'] . ' đã được phản hồi - ' . $db->site('title');
             
-            // Fix session deadlock: close session write lock before making HTTP request to same server
+            // Nhả khóa session trước HTTP nội bộ để request gửi mail không phải chờ chính phiên đang giữ khóa.
             session_write_close();
             
             $content = file_get_contents(DOMAIN . '/libs/mails/notification', false, stream_context_create($arrContextOptions ?? []));
@@ -174,6 +183,7 @@ if ($action == 'reply') {
         'ticket_status' => 'answered'
     ]);
 } elseif ($action == 'close') {
+    // VYNX-FEATURE: ADMIN_SUPPORT | Ticket thường chỉ chuyển closed; khác end của landing chat vốn xóa cả lịch sử.
     $db->update("tbl_tickets", [
         'status' => 'closed',
         'updated_at' => date('Y-m-d H:i:s')
@@ -181,6 +191,7 @@ if ($action == 'reply') {
 
     die(JsonMsg('success', 'Đã đóng ticket thành công!'));
 } elseif ($action == 'fetch') {
+    // VYNX-FEATURE: ADMIN_SUPPORT | Polling từ last_id, đánh dấu thông báo của nhân viên đang xem và trả cờ deleted nếu ticket đã mất.
     $last_id = (int)($_POST['last_id'] ?? 0);
     $incoming_notification_id = (int)($db->get_row_safe(
         "SELECT MAX(id) AS id FROM forum_notifications WHERE user_id = ? AND type = 'ticket_message' AND related_type = 'ticket' AND related_id = ? AND is_read = 0",

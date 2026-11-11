@@ -1,4 +1,5 @@
 <?php
+// VYNX-FEATURE: HOSTING_MANAGEMENT | Lịch sử chỉ lấy purchased_hosting có user_id của phiên; tách nhãn hết hạn theo end_date hiện tại.
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);
@@ -22,11 +23,12 @@ $status = isset($_GET['status']) ? Anti_xss($_GET['status']) : '';
 $domain = isset($_GET['domain']) ? Anti_xss($_GET['domain']) : '';
 
 $where = " `user_id` = '" . $data_user["id"] . "' ";
+// VYNX-FEATURE: HOSTING_MANAGEMENT | Filter trạng thái/tên miền và phân trang là nhánh legacy SQL ghép; không chứng minh trạng thái WHM realtime.
 
 if ($status === 'active') {
-    $where .= " AND `status` = 1 ";
+    $where .= " AND `status` = 'active' AND end_date>UNIX_TIMESTAMP() ";
 } elseif ($status === 'expired') {
-    $where .= " AND `status` = 0 ";
+    $where .= " AND (`status` = 'expired' OR (`status`='active' AND end_date<=UNIX_TIMESTAMP())) ";
 }
 
 if ($domain) {
@@ -40,6 +42,7 @@ $total = $db->num_rows("SELECT id FROM `purchased_hosting` WHERE $where");
 <body data-pc-preset="preset-1" data-pc-sidebar-theme="dark" data-pc-sidebar-caption="true" data-pc-direction="ltr" data-pc-theme="dark">
 <div class="pc-container">
     <div class="pc-content vynx-page service-history-page hosting-history-page">
+        <?php require $__vynxRoot . '/frontend/components/hosting-demo-notice.php'; ?>
 
         <style>
             .history-card {
@@ -197,14 +200,16 @@ $total = $db->num_rows("SELECT id FROM `purchased_hosting` WHERE $where");
                             <?php else: ?>
                                 <?php foreach ($list as $order):
                                     $info_package = json_decode($order['info_package'], true);
-                                    $status_class = $order['status'] == 1 ? 'bg-light-success text-success border border-success-subtle' : 'bg-light-danger text-danger border border-danger-subtle';
-                                    $status_text = $order['status'] == 1 ? 'Hoạt động' : 'Hết hạn';
+                                    $active = $order['status'] === 'active' && (int)$order['end_date'] > time();
+                                    $status_class = $active ? 'bg-light-success text-success border border-success-subtle' : 'bg-light-danger text-danger border border-danger-subtle';
+                                    $status_text = $active ? 'Hoạt động' : ($order['status'] === 'suspended' ? 'Đã khóa' : 'Hết hạn');
                                 ?>
                                     <tr>
                                         <td>
                                             <div class="d-flex align-items-center">
                                                 <div class="service-icon-box"><i class="bx bx-server"></i></div>
                                                 <div class="fw-bold text-dark"><?= htmlspecialchars($info_package['name'] ?? 'Gói Hosting') ?></div>
+                                                <?php if (vynx_hosting_is_demo($order)): ?><span class="badge bg-info text-dark ms-2">Mô phỏng</span><?php endif; ?>
                                             </div>
                                         </td>
                                         <td><span class="badge bg-light text-dark border">#<?= $order['order_id'] ?? $order['id'] ?></span></td>

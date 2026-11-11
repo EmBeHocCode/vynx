@@ -1,4 +1,7 @@
 <?php
+/* VYNX-FEATURE: ADMIN_NAVIGATION
+ * Menu quản trị theo quyền; ẩn/hiện menu không thay kiểm tra quyền tại backend.
+ */
 $adminRoleLabel = function_exists('vynx_admin_role_label') ? vynx_admin_role_label($data_user ?? []) : 'Admin';
 $canAiChat = vynx_admin_can($data_user ?? [], 'ai.chat');
 $canSystemView = vynx_admin_can($data_user ?? [], 'system.view');

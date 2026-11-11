@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: ADMIN_HOSTING_CATALOG | Server và gói Hosting quản trị
+ */
 $title = "Cập nhật gói hosting";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');

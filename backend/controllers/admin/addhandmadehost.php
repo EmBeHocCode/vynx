@@ -8,6 +8,8 @@ require_once $__vynxRoot . '/backend/bootstrap/init.php';
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if ($user) {
         try {
+            // VYNX-FEATURE: ADMIN_HOSTING_CATALOG | Nhập Hosting có sẵn cần services.write và các thông tin dịch vụ bắt buộc.
+            // Luồng legacy này không có kiểm tra CSRF trực tiếp trong file, không coi tương đương endpoint hosting.php mới.
             if (!vynx_admin_can($data_user, 'services.write')) {
                 die(JsonMsg('error', 'Bạn không có quyền truy cập vào trang này'));
             }
@@ -41,6 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             if (!$whm = $db->get_row("SELECT * FROM `whm_info` WHERE `id`='" . $product['whm_id'] . "' AND `status`=1")) {
                 die(JsonMsg('error', 'Máy chủ đang bảo trì, vui lòng quay lại sau'));
             }
+            // VYNX-FEATURE: HOSTING_MANAGEMENT | Đối chiếu gói/WHM đang bật rồi tìm tài khoản khách còn hoạt động để gán chủ sở hữu.
             $username = Anti_xss($_POST["username"]);
 
             if (!$getUser = $db->get_row("SELECT * FROM `users` WHERE `username` = '" . $username . "' AND `banned` = 0 ")) {
@@ -54,11 +57,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $account = Anti_xss($_POST["account"]);
             $password = Anti_xss($_POST["password"]);
             $account_server = Anti_xss($_POST["account_server"]);
+            // VYNX-FEATURE: HOSTING_MANAGEMENT | Giá/thời hạn được ghi theo số tháng nhập; không trừ ví hoặc tạo hóa đơn checkout ở đây.
             $total = $month * $product["price"];
 
             $info_whm = array();
             $info_whm['ip'] = $ip;
             $info_whm['username'] = $account_server;
+            // VYNX-FEATURE: HOSTING_MANAGEMENT | Chỉ nhập bản ghi Hosting từ thông tin quản trị cung cấp, không gọi createHostingViaAPI.
+            // Lưu snapshot gói và định danh server để các thao tác quản lý sau có dữ liệu đối chiếu.
             $db->insert("purchased_hosting", array(
                 'user_id' => $getUser['id'],
                 'package_id' => $product['id'],
@@ -77,6 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 'status' => 'active',
                 'created_at' => gettime(),
             ));
+            // VYNX-FEATURE: ADMIN_HOSTING_CATALOG | Ghi log và trả kết quả theo luồng legacy; chưa có transaction/đối soát như checkout VPS.
             insert_log($data_user['id'], 'Thực hiện tạo thủ công hosting tên miền: ' . $domain);
             die(JsonMsg('success', 'Đã tạo hosting thành công'));
         } catch (Exception $e) {

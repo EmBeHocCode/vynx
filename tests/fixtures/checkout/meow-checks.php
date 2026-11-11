@@ -43,7 +43,7 @@ fixture_check('Bot tắt không gửi tin', $post(['action'=>'send','id'=>$id,'m
 fixture_check('Cài đặt ngoài khoảng bị chặn', $post(['action'=>'settings','enabled'=>'1','fast'=>'0','timeout'=>'100','max_message'=>'2000'])[0] === 400);
 fixture_check('Lưu cài đặt hợp lệ', $post(['action'=>'settings','enabled'=>'1','fast'=>'0','timeout'=>'5','max_message'=>'2000'])[0] === 200);
 fixture_check('Tin nhắn vượt giới hạn bị chặn', $post(['action'=>'send','id'=>$id,'message'=>str_repeat('x', 2001)])[0] === 400);
-fixture_check('Chat thật qua HTTP bot giả, không gửi thông tin tài khoản', $post(['action'=>'send','id'=>$id,'message'=>'Tư vấn VPS giúp em 🌸'])[0] === 200);
+fixture_check('Chat thật qua HTTP bot giả, không gửi thông tin tài khoản', $post(['action'=>'send','id'=>$id,'message'=>'Giải thích VPS là gì giúp em 🌸'])[0] === 200);
 $messages = $request($clients[8], ['action'=>'messages','id'=>$id], false)[1]['messages'];
 fixture_check('Lưu cả hai phía, emoji và thời gian server', count($messages) === 2 && $messages[0]['speaker'] === 'user' && $messages[1]['speaker'] === 'assistant' && str_contains($messages[1]['content'], '🌸') && (int)$messages[1]['timestamp'] > time()-60);
 fixture_check('Đổi tên hỗ trợ ký tự tiếng Việt', $post(['action'=>'rename','id'=>$id,'title'=>'Tư vấn VPS tháng 10'])[0] === 200);
@@ -166,5 +166,6 @@ foreach (['staff','sp_admin'] as $role) {
     fixture_check($role . ' không đọc phòng admin dù biết ID', $request($clients[9],['action'=>'messages','id'=>$previewId],false)[0]===404);
     fixture_check('Admin tối cao cũng không đọc phòng riêng '.$role, $request($clients[8],['action'=>'messages','id'=>$privateId],false)[0]===404);
 }
+require $source . '/tests/fixtures/checkout/meow-readonly-checks.php';
 $admin->query("UPDATE users SET banned=1 WHERE id=8");
 fixture_check('Admin bị khóa không được truy cập', $request($clients[8], ['action'=>'state'], false)[0] !== 200);

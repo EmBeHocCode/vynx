@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: ADMIN_AFFILIATE | Cấu hình và lịch sử hoa hồng quản trị
+ */
 $title = "Nhật ký hoa hồng";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');

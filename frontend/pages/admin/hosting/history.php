@@ -39,7 +39,8 @@ $listOrder = $db->get_list_safe("SELECT * FROM `purchased_hosting` WHERE $where 
 $total_hosting_active = $db->get_row("SELECT COUNT(id) as total FROM purchased_hosting WHERE `status` = 'active'")['total'] ?? 0;
 $total_hosting_expired = $db->get_row("SELECT COUNT(id) as total FROM purchased_hosting WHERE `status` = 'expired'")['total'] ?? 0;
 $total_hosting_suspended = $db->get_row("SELECT COUNT(id) as total FROM purchased_hosting WHERE `status`='suspended'")['total'] ?? 0;
-$total_amount = $db->get_row("SELECT SUM(total) as total FROM purchased_hosting")['total'] ?? 0;
+$hasHostingProvider = (bool)$db->get_row_safe("SHOW COLUMNS FROM purchased_hosting LIKE 'provider'");
+$total_amount = $db->get_row('SELECT SUM(total) as total FROM purchased_hosting' . ($hasHostingProvider ? " WHERE provider='live'" : ''))['total'] ?? 0;
 $activeWhm = $db->get_row_safe('SELECT id FROM whm_info WHERE status = 1 ORDER BY id ASC LIMIT 1');
 $activeWhmId = (int)($activeWhm['id'] ?? 0);
 ?>
@@ -94,7 +95,7 @@ $activeWhmId = (int)($activeWhm['id'] ?? 0);
                 <div class="block block-rounded block-link-pop border-start border-primary border-4 mb-0 shadow-sm">
                     <div class="block-content block-content-full d-flex align-items-center justify-content-between p-4">
                         <div>
-                            <div class="fs-sm fw-semibold text-uppercase text-muted">Doanh thu</div>
+                            <div class="fs-sm fw-semibold text-uppercase text-muted">Doanh thu<?= $hasHostingProvider ? ' (không gồm demo)' : '' ?></div>
                             <div class="fs-2 fw-bold text-dark mt-1"><?= format_cash($total_amount) ?>đ</div>
                         </div>
                         <div class="avatar text-bg-primary">
@@ -227,6 +228,7 @@ $activeWhmId = (int)($activeWhm['id'] ?? 0);
                                                     <span class="fw-bold text-dark"><?= htmlspecialchars(getRowRealtime('users', $row['user_id'], 'username')) ?></span>
                                                     <div class="text-muted fs-xs">ID Khách: #<?= $row['user_id'] ?></div>
                                                     <div class="mt-1"><span class="badge bg-primary-light text-primary fw-bold"><?= htmlspecialchars($info_package['package_name']) ?></span></div>
+                                                    <?php if (vynx_hosting_is_demo($row)): ?><span class="badge bg-info text-dark mt-1">Mô phỏng · ví demo</span><?php endif; ?>
                                                 </div>
                                             </div>
                                         </td>

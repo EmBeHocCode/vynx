@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: PAYMENT_SETTLEMENT | Tiếp nhận và đối soát nạp ngân hàng
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);
@@ -22,6 +25,7 @@ function sepay_json_response(bool $success, string $message = '', int $httpCode 
     exit;
 }
 
+// VYNX-FEATURE: PAYMENT_SETTLEMENT | Đọc header ở các cách PHP/webserver có thể truyền vào, kể cả REDIRECT_HTTP_AUTHORIZATION sau rewrite.
 function sepay_header_value(string $name): string
 {
     $serverKey = 'HTTP_' . strtoupper(str_replace('-', '_', $name));
@@ -49,6 +53,7 @@ function sepay_extract_user_id(array $payload, string $memoPrefix): int
     return sepay_payment_user_id($payload, $memoPrefix);
 }
 
+// VYNX-FEATURE: NOTIFICATIONS | Sau commit, thông báo UI/Pusher/hoa hồng-Telegram chạy tách các try; lỗi thông báo không rollback nạp ví đã chốt.
 function sepay_notify_success(array $user, string $method, float $amount, float $received, int $invoiceId): void
 {
     global $db;
@@ -94,6 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     sepay_json_response(false, 'Method not allowed', 405);
 }
 
+// VYNX-FEATURE: PAYMENT_SETTLEMENT | Xác thực webhook trên raw body trước khi xử lý tiền; HMAC có timestamp hoặc API key fallback.
 $rawBody = file_get_contents('php://input') ?: '';
 $secret = trim((string)getenv('SEPAY_WEBHOOK_SECRET'));
 if ($secret !== '') {
@@ -101,7 +107,7 @@ if ($secret !== '') {
         sepay_json_response(false, 'Invalid or expired signature', 401);
     }
 } else {
-    // Keep API Key deployments working until HMAC is configured.
+    // VYNX-FEATURE: PAYMENT_SETTLEMENT | Chưa có HMAC secret thì yêu cầu Apikey cấu hình và hash_equals; không có credential phải trả 503, không bỏ xác thực.
     $expectedKey = trim((string)$db->site('sepay_webhook_api_key'));
     $authorization = sepay_header_value('Authorization');
     if ($expectedKey === '') {
@@ -117,6 +123,7 @@ if (!is_array($payload)) {
     sepay_json_response(false, 'Invalid JSON payload', 400);
 }
 
+// VYNX-FEATURE: PAYMENT_SETTLEMENT | Chỉ nhận chuyển tiền vào với số tiền nguyên dương; giao dịch ra không cộng ví.
 $transferType = strtolower(trim((string)($payload['transferType'] ?? '')));
 if ($transferType === 'out') {
     sepay_json_response(true, 'Ignored outgoing transaction');
@@ -130,6 +137,7 @@ if (!is_finite($amount) || $amount <= 0 || floor($amount) !== $amount) {
     sepay_json_response(false, 'Invalid transfer amount', 400);
 }
 
+// VYNX-FEATURE: PAYMENT_SETTLEMENT | Tài khoản ngân hàng nhận phải đang được cấu hình; không suy user chỉ từ số tiền.
 $accountNumber = trim((string)($payload['accountNumber'] ?? ''));
 $bank = $db->get_row_safe('SELECT * FROM `bank` WHERE `accountNumber` = ? AND `status` = 1 LIMIT 1', [$accountNumber]);
 if (!$bank) {
@@ -140,6 +148,7 @@ $memoPrefix = trim((string)$db->site('prefix_autobank'));
 if ($memoPrefix === '') {
     sepay_json_response(false, 'Payment prefix is not configured', 503);
 }
+// VYNX-FEATURE: WALLET_TOPUP | Tách user từ mã nội dung chuyển khoản theo prefix của hệ thống rồi kiểm tra tài khoản nhận.
 $userId = sepay_extract_user_id($payload, $memoPrefix);
 if ($userId <= 0) {
     sepay_json_response(true, 'No matching payment code');
@@ -150,6 +159,7 @@ if (!$user) {
     sepay_json_response(true, 'User not found or banned');
 }
 
+// VYNX-FEATURE: PAYMENT_SETTLEMENT | ID ngân hàng ổn định phục vụ chống trùng; thiếu/sai ID từ chối, không sinh mã random cho mỗi callback.
 try {
     $transactionId = sepay_transaction_identity($payload);
 } catch (InvalidArgumentException $exception) {
@@ -159,13 +169,16 @@ $method = trim((string)($payload['gateway'] ?? 'SePay')) ?: 'SePay';
 $description = trim((string)($payload['content'] ?? $payload['description'] ?? 'SePay webhook'));
 
 try {
+    // VYNX-FEATURE: PAYMENT_SETTLEMENT | Service chung chịu trách nhiệm khóa giao dịch, chống cộng trùng và commit ví/sổ nạp.
     $payment = sepay_apply_payment($db, $transactionId, $userId, $amount, $method, $description, 'checkPromotion');
 } catch (SePayPaymentBusy $exception) {
+    // VYNX-FEATURE: PAYMENT_SETTLEMENT | Khóa bận yêu cầu provider retry; lỗi hệ thống trả 500, không phản hồi đã nạp thành công khi chưa commit.
     sepay_json_response(false, 'Transaction is being processed; retry later', 503);
 } catch (Throwable $exception) {
     error_log('SePay payment failed (' . get_class($exception) . ')');
     sepay_json_response(false, 'Payment could not be processed; retry later', 500);
 }
+// VYNX-FEATURE: NOTIFICATIONS | Chỉ gửi thông báo sau settlement; lỗi thông báo không được dùng để cộng lại tiền.
 if ($payment['notify']) {
     sepay_notify_success($payment['user'], $method, $amount, $payment['received'], $payment['invoice_id']);
 }

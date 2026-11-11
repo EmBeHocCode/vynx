@@ -1,8 +1,10 @@
+# VYNX-FEATURE: WINDOWS_DEPLOYMENT | Script dừng mọi process php trước tạo launcher/task; không dùng như restart chọn lọc hoặc kiểm chú thích.
 Stop-Process -Name php -Force -ErrorAction SilentlyContinue
 
 $root = 'C:\Sites\VynxCloud'
 $runFile = Join-Path $root 'run-vynx.cmd'
 $lines = @(
+# VYNX-FEATURE: WINDOWS_DEPLOYMENT | Launcher nạp môi trường bí mật ngoài webroot rồi chạy PHP loopback; không đưa file secrets vào Git.
     '@echo off',
     'if exist "%~dp0..\VynxCloud-secrets\sepay-env.cmd" call "%~dp0..\VynxCloud-secrets\sepay-env.cmd"',
     'cd /d C:\Sites\VynxCloud',

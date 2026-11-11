@@ -1,4 +1,7 @@
 <?php
+/* VYNX-FEATURE: ACCOUNT_PROFILE
+ * Menu các trang tài khoản; logic cập nhật và xác thực nằm ở controller/service.
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);

@@ -1,4 +1,5 @@
 <?php
+// VYNX-FEATURE: DATABASE_LAYER | Wrapper MySQLi dùng chung; lớp này không tự xác thực user, quyền hoặc sở hữu tài nguyên.
 include_once(__DIR__ . '/../../vendor/autoload.php');
 date_default_timezone_set('Asia/Ho_Chi_Minh');
 class DB
@@ -7,7 +8,7 @@ class DB
     private $transactionActive = false;
     function connect()
     {
-        // Never reconnect halfway through a transaction and lose its locks.
+        // VYNX-FEATURE: DATABASE_TRANSACTION | Giữ nguyên kết nối khi đang transaction để không âm thầm mất khóa FOR UPDATE.
         if ($this->transactionActive && $this->connect) {
             return;
         }
@@ -25,10 +26,12 @@ class DB
         }
 
         $this->connect = mysqli_connect('localhost', username, password, database) or die('Error => DATABASE');
+        // VYNX-FEATURE: DATABASE_LAYER | Mặc định kết nối utf8; luồng cần ký tự 4 byte phải chủ động SET NAMES utf8mb4.
         mysqli_query($this->connect, "set names 'utf8'");
     }
     public function get_id_insert()
     {
+        // VYNX-FEATURE: DATABASE_LAYER | Lấy insert ID của kết nối hiện tại ngay sau INSERT; không dùng làm bằng chứng COMMIT đã hoàn tất.
         $this->connect();
         return mysqli_insert_id($this->connect);
     }
@@ -39,6 +42,8 @@ class DB
     }
     public function transaction(callable $callback)
     {
+        // VYNX-FEATURE: DATABASE_TRANSACTION | Không hỗ trợ transaction lồng nhau; callback thành công mới COMMIT, Throwable thì ROLLBACK và ném lại.
+        // Bảo đảm còn phụ thuộc engine bảng và tránh DDL gây implicit commit; không hoàn tác API/provider đã gọi ngoài DB.
         if ($this->transactionActive) {
             throw new RuntimeException('Nested database transactions are not supported');
         }
@@ -62,6 +67,7 @@ class DB
     }
     private function safe_query_error()
     {
+        // VYNX-FEATURE: DATABASE_LAYER | Trong wrapper transaction ném lỗi để rollback; ngoài nó dừng bằng die, không phải lúc nào caller cũng catch được.
         if ($this->transactionActive) {
             throw new RuntimeException('Database statement failed');
         }
@@ -75,12 +81,14 @@ class DB
     }
     public function query($sql)
     {
+        // VYNX-FEATURE: DATABASE_LAYER | Chạy SQL thô của caller; không bind giá trị, không nên ghép input người dùng vào đây.
         $this->connect();
         $row = $this->connect->query($sql);
         return $row;
     }
     public function insert($table, $data)
     {
+        // VYNX-FEATURE: DATABASE_LAYER | INSERT legacy escape giá trị nhưng ghép tên bảng/cột; identifier phải là hằng/allowlist phía server.
         $this->connect();
         $field_list = '';
         $value_list = '';
@@ -94,6 +102,7 @@ class DB
     }
     public function update($table, $data, $where)
     {
+        // VYNX-FEATURE: DATABASE_LAYER | Giá trị SET được escape, còn where là SQL thô do caller chịu trách nhiệm kiểm/bind ở luồng khác.
         $this->connect();
 
         $sql = '';
@@ -117,6 +126,7 @@ class DB
 
     public function update_value($table, $data, $where, $value1)
     {
+        // VYNX-FEATURE: DATABASE_LAYER | UPDATE legacy có LIMIT ghép trực tiếp; không nhận where/limit/tên bảng từ request chưa kiểm tra.
         $this->connect();
         $sql = '';
         foreach ($data as $key => $value) {
@@ -127,29 +137,34 @@ class DB
     }
     function cong($table, $data, $sotien, $where)
     {
+        // VYNX-FEATURE: ADMIN_WALLET | Helper cộng số học legacy không tự kiểm số tiền, số dư, quyền, log hoặc idempotency.
         $this->connect();
         $row = $this->connect->query("UPDATE `$table` SET `$data` = `$data` + '$sotien' WHERE $where ");
         return $row;
     }
     function tru($table, $data, $sotien, $where)
     {
+        // VYNX-FEATURE: ADMIN_WALLET | Helper trừ không có điều kiện đủ số dư; an toàn ví phải do workflow gọi nó bảo đảm.
         $this->connect();
         $row = $this->connect->query("UPDATE `$table` SET `$data` = `$data` - '$sotien' WHERE $where ");
         return $row;
     }
     public function site($data)
     {
+        // VYNX-FEATURE: ADMIN_SETTINGS | Đọc option bằng key bind; thiếu hàng trả null, không có cache options trong helper này.
         $row = $this->get_row_safe("SELECT * FROM `options` WHERE `key` = ?", [$data]);
         return isset($row['value']) ? $row['value'] : null;
     }
     public function remove($table, $where)
     {
+        // VYNX-FEATURE: DATABASE_LAYER | DELETE thô không tự kiểm quyền hoặc giới hạn số hàng; caller phải ràng buộc ID/scope.
         $this->connect();
         $sql = "DELETE FROM $table WHERE $where";
         return mysqli_query($this->connect, $sql);
     }
     public function get_list($sql)
     {
+        // VYNX-FEATURE: DATABASE_LAYER | SELECT legacy trả toàn bộ danh sách vào RAM; caller cần LIMIT khi dữ liệu có thể lớn.
         $this->connect();
         $result = mysqli_query($this->connect, $sql);
         if (!$result) {
@@ -164,6 +179,7 @@ class DB
     }
     public function get_row($sql)
     {
+        // VYNX-FEATURE: DATABASE_LAYER | Trả hàng đầu hoặc false khi không có dữ liệu; lỗi SQL dừng request, không đồng nghĩa kết quả rỗng.
         $this->connect();
         $result = mysqli_query($this->connect, $sql);
         if (!$result) {
@@ -193,11 +209,14 @@ class DB
     // --- Bắt đầu: Các hàm an toàn chống SQL Injection (Sử dụng Prepared Statements) ---
     public function query_safe($sql, $params = [])
     {
+        // VYNX-FEATURE: DATABASE_LAYER | Bind giá trị qua prepared statement khi có mysqlnd; tên bảng/cột vẫn do caller cung cấp.
         $this->connect();
 
         // Trên một số hosting không có mysqlnd, mysqli_stmt::bind_result() có thể gây lỗi cấp phát bộ nhớ.
         // Vì vậy nếu thiếu get_result(), dùng fallback mysqli_query() với params đã escape an toàn.
         if (!method_exists('mysqli_stmt', 'get_result')) {
+            // VYNX-FEATURE: DATABASE_LAYER | Fallback thay placeholder bằng giá trị escape, không có đầy đủ ngữ nghĩa parser của prepared statement.
+            // Không dùng SQL chứa dấu ? literal/phức tạp hoặc input định danh tùy ý với đường fallback này.
             $query = $this->build_safe_query($sql, $params);
             $result = mysqli_query($this->connect, $query);
             if ($result === false) {
@@ -232,6 +251,7 @@ class DB
 
         $result = $stmt->get_result();
         if ($result === false) {
+            // VYNX-FEATURE: DATABASE_LAYER | Lệnh ghi trả affected_rows > 0: UPDATE không đổi dữ liệu trả false dù không có lỗi SQL.
             $affectedRows = $stmt->affected_rows;
             $stmt->close();
             return $affectedRows > 0;
@@ -281,6 +301,7 @@ class DB
 
     public function get_row_safe($sql, $params = [])
     {
+        // VYNX-FEATURE: DATABASE_LAYER | Wrapper lấy cả list rồi chọn hàng đầu; cần LIMIT 1 ở SQL nếu chỉ muốn một bản ghi.
         $list = $this->get_list_safe($sql, $params);
         return !empty($list) ? $list[0] : false;
     }
@@ -300,6 +321,7 @@ class DB
 
     public function insert_safe($table, $data)
     {
+        // VYNX-FEATURE: DATABASE_LAYER | Sinh placeholder cho từng value; table/key phải tin cậy vì không thể bind identifier bằng dấu ?.
         $this->connect();
         $field_list = implode(',', array_keys($data));
         $placeholders = implode(',', array_fill(0, count($data), '?'));
@@ -312,6 +334,7 @@ class DB
 
     public function update_safe($table, $data, $where, $where_params = [])
     {
+        // VYNX-FEATURE: DATABASE_LAYER | Bind SET trước WHERE, giữ NULL đúng kiểu SQL; điều kiện where phải do backend tự dựng.
         $this->connect();
         $set_parts = [];
         $params = [];

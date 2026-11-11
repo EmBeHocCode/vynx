@@ -1,4 +1,5 @@
 <?php
+// VYNX-FEATURE: LEGAL_POLICIES | Trang đọc chính sách theo slug/version đang hiệu lực, không tự ghi nhận người dùng đã đồng ý khi chỉ mở xem.
 require __DIR__ . '/_context.php';
 
 $documentSlug = strtolower(trim((string)($_GET['doc'] ?? 'terms')));

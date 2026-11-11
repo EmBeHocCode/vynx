@@ -1,4 +1,5 @@
 (() => {
+  // VYNX-FEATURE: AI_FINANCE | UI evidence/đề nghị/audit; data-can-* không cấp quyền ghi tiền, mọi action vẫn do server xác thực.
   'use strict';
   const root = document.getElementById('meow-finance');
   if (!root) return;
@@ -15,6 +16,7 @@
     notice.hidden = false;
   }
   async function request(action, data) {
+    // VYNX-FEATURE: AI_FINANCE | GET đọc state, POST kèm CSRF cho thay đổi; chỉ dùng endpoint backend đã cấu hình ở trang.
     const url = new URL(root.dataset.endpoint, location.origin);
     const options = { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } };
     if (data) {
@@ -37,6 +39,7 @@
     });
   }
   async function mutate(action, data, message) {
+    // VYNX-FEATURE: AI_FINANCE | Khóa thao tác đồng thời và chờ dialog xác nhận; nhãn replayed là kết quả server, không tự cộng tiền client.
     if (busy) return;
     busy = true;
     try {
@@ -56,6 +59,7 @@
     return button;
   }
   function table(container, headings, rows, render) {
+    // VYNX-FEATURE: AI_FINANCE | Dựng bảng bằng DOM/textContent, dữ liệu giao dịch không được đưa nguyên vào innerHTML.
     container.replaceChildren();
     if (!rows.length) { const empty = document.createElement('p'); empty.className = 'text-muted'; empty.textContent = 'Chưa có dữ liệu.'; container.append(empty); return; }
     const element = document.createElement('table'); element.className = 'table';
@@ -69,6 +73,7 @@
     container.append(element);
   }
   async function load() {
+    // VYNX-FEATURE: AI_FINANCE | Tải lại policy/evidence/request/transaction/audit từ nguồn thật; không suy số liệu tài chính từ câu chat.
     const { data } = await request('state');
     byId('finance-mode').textContent = Number(data.policy.auto_enabled) ? 'AI tự duyệt ngoài ca: bật' : 'AI tự duyệt ngoài ca: tắt';
     byId('finance-budget').textContent = data.day + ' · ' + money(data.daily_used) + ' / ' + money(data.policy.daily_limit);

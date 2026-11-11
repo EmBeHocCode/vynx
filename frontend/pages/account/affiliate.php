@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: AFFILIATE | Giới thiệu, hoa hồng và chuyển về ví chính
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);

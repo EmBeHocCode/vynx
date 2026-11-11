@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: ACCOUNT_AVATAR | Avatar và khung avatar
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);
@@ -19,6 +22,7 @@ function avatar_response($status, $message, $extra = [], $httpStatus = 200)
     exit;
 }
 
+// VYNX-FEATURE: ACCOUNT_AVATAR | Kiểm tra POST, user và CSRF trước khi chấp nhận tệp upload.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     avatar_response('error', 'Phương thức không hợp lệ', [], 405);
 }
@@ -37,6 +41,7 @@ if (!isset($_FILES['avatar']) || !is_array($_FILES['avatar'])) {
     avatar_response('error', 'Vui lòng chọn một ảnh đại diện');
 }
 
+// VYNX-FEATURE: ACCOUNT_AVATAR | Phân loại lỗi upload PHP, xác nhận HTTP upload và giới hạn dung lượng 1 MB.
 $upload = $_FILES['avatar'];
 $uploadError = (int)($upload['error'] ?? UPLOAD_ERR_NO_FILE);
 if ($uploadError !== UPLOAD_ERR_OK) {
@@ -61,6 +66,7 @@ if ($fileSize < 1 || $fileSize > $maxFileSize) {
     avatar_response('error', 'Ảnh sau khi nén phải nhỏ hơn 1 MB');
 }
 
+// VYNX-FEATURE: ACCOUNT_AVATAR | Dò MIME từ nội dung thay vì tin đuôi tên; chỉ nhận JPG/PNG/WebP.
 $finfo = new finfo(FILEINFO_MIME_TYPE);
 $mimeType = (string)$finfo->file($tmpFile);
 $allowedTypes = [
@@ -73,6 +79,7 @@ if (!isset($allowedTypes[$mimeType])) {
     avatar_response('error', 'Chỉ chấp nhận ảnh JPG, PNG hoặc WebP');
 }
 
+// VYNX-FEATURE: ACCOUNT_AVATAR | Kiểm tra nội dung ảnh và giới hạn mỗi chiều 64–4096 pixel, từ chối tệp không giải mã được.
 $imageInfo = @getimagesize($tmpFile);
 if (!$imageInfo || empty($imageInfo[0]) || empty($imageInfo[1])) {
     avatar_response('error', 'Nội dung ảnh không hợp lệ');
@@ -84,6 +91,7 @@ if ($imageWidth < 64 || $imageHeight < 64 || $imageWidth > 4096 || $imageHeight 
     avatar_response('error', 'Kích thước ảnh phải từ 64×64 đến 4096×4096 pixel');
 }
 
+// VYNX-FEATURE: ACCOUNT_AVATAR | Khung phải đúng mẫu ID và có PNG trong thư mục khung, không nhận đường dẫn tùy ý.
 $frameId = strtolower(trim((string)($_POST['avatar_frame'] ?? '')));
 if ($frameId !== '') {
     $frameRoot = realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/images/frame');
@@ -100,6 +108,7 @@ if (!is_dir($uploadRoot) && !mkdir($uploadRoot, 0755, true) && !is_dir($uploadRo
     avatar_response('error', 'Không thể tạo thư mục lưu avatar', [], 500);
 }
 
+// VYNX-FEATURE: ACCOUNT_AVATAR | Tự sinh tên ngẫu nhiên theo user; đuôi tệp lấy từ MIME đã kiểm tra.
 $extension = $allowedTypes[$mimeType];
 $frameSegment = $frameId !== '' ? '-layer-' . $frameId : '';
 $filename = 'avatar-' . (int)$data_user['id'] . $frameSegment . '-' . bin2hex(random_bytes(16)) . '.' . $extension;
@@ -115,12 +124,14 @@ $updated = $db->update_safe('users', [
     'avatar' => $avatarUrl,
 ], '`id` = ?', [(int)$data_user['id']]);
 
+// VYNX-FEATURE: ACCOUNT_AVATAR | Ghi database lỗi thì xóa ảnh vừa upload; chỉ dọn ảnh cũ sau khi cập nhật thành công.
 if (!$updated) {
     @unlink($targetFile);
     avatar_response('error', 'Không thể cập nhật avatar trong cơ sở dữ liệu', [], 500);
 }
 
 if (preg_match('#^/upload/avatars/avatar-[0-9]+(?:-(?:frame|layer)-a[1-9][0-9]{0,2})?-[a-f0-9]{32}\.(webp|jpg|png)$#i', $oldAvatar)) {
+    // VYNX-FEATURE: ACCOUNT_AVATAR | Chỉ xóa ảnh cũ đúng mẫu và realpath nằm trong upload/avatars, không xóa tệp bên ngoài.
     $oldFile = realpath($_SERVER['DOCUMENT_ROOT'] . $oldAvatar);
     $avatarRoot = realpath($uploadRoot);
     if ($oldFile && $avatarRoot) {

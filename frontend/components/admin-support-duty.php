@@ -1,4 +1,4 @@
-<?php if (($data_user['level'] ?? '') !== 'admin' || !empty($data_user['banned'])) return; ?>
+<?php /* VYNX-FEATURE: SUPPORT_SHIFTS | Widget chỉ hiện cho admin; ca trực và quyền nhân viên vẫn được endpoint/service kiểm độc lập. */ if (($data_user['level'] ?? '') !== 'admin' || !empty($data_user['banned'])) return; ?>
 <section id="support-duty" class="vynx-support-duty" aria-labelledby="support-duty-title"
     data-endpoint="<?= htmlspecialchars(vynx_url('/model/admin/meow-ai'), ENT_QUOTES, 'UTF-8') ?>"
     data-csrf="<?= htmlspecialchars(generate_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">

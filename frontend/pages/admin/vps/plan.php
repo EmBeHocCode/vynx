@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: ADMIN_VPS_CATALOG | Quản trị danh mục VPS và cấu hình kinh doanh
+ */
 $title = "Quản lý Gói VPS";
 require_once dirname(__DIR__, 4) . '/frontend/layouts/admin/header.php';
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');

@@ -1,4 +1,5 @@
 <?php
+// VYNX-FEATURE: FORUM | Partial bình luận đệ quy: escape nội dung, giữ dấu xóa mềm và giới hạn độ thụt hiển thị ở 3.
 $commentDepth = isset($commentDepth) ? min(3, (int)$commentDepth) : 0;
 ?>
 <article class="forum-comment<?= $commentDepth > 0 ? ' is-reply' : '' ?>" data-comment-id="<?= (int)$comment['id'] ?>" data-parent-id="<?= (int)($comment['parent_id'] ?? 0) ?>" style="--comment-depth: <?= $commentDepth ?>">
@@ -36,6 +37,7 @@ $commentDepth = isset($commentDepth) ? min(3, (int)$commentDepth) : 0;
     <?php foreach ($comment['replies'] as $replyComment) : ?>
         <?php
         $comment = $replyComment;
+        // VYNX-FEATURE: FORUM | Duyệt replies đã dựng ở backend; can_delete chỉ ẩn/hiện nút, endpoint vẫn kiểm lại quyền xóa.
         $commentDepth++;
         require realpath($_SERVER['DOCUMENT_ROOT']) . '/frontend/pages/forum/_comment.php';
         $commentDepth--;

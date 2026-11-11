@@ -1,4 +1,6 @@
 <?php
+// VYNX-FEATURE: ADMIN_DELETE | Dispatcher xóa dữ liệu legacy theo action; không có kiểm CSRF chung trong file này.
+// admin.access chỉ mở cổng, từng case còn yêu cầu permission riêng; chú thích không thay việc bổ sung bảo vệ còn thiếu.
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);
@@ -16,8 +18,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             die(JsonMsg('error', 'Vui lòng chọn dữ liệu'));
         }
         $id = (string)(int)$id;
+        // VYNX-FEATURE: ADMIN_DELETE | ID được ép về số nguyên dương trước truy vấn; tên bảng cố định theo case, không lấy từ form.
         switch ($action) {
             case 'removeUser':
+                // VYNX-FEATURE: ADMIN_PERMISSIONS | Cần users.delete và quyền quản lý target; chặn tự xóa qua can_manage_user.
+                // Đây là xóa hàng users, không tự cấp lệnh hủy VPS/Hosting tại nhà cung cấp.
                 vynx_admin_require($data_user, 'users.delete', true);
                 $check_user = $db->get_row("SELECT * FROM `users` WHERE `id` = {$id}");
                 if (!$check_user) {
@@ -34,6 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 die(JsonMsg('error', 'Đã xảy ra lỗi khi xóa người dùng'));
                 break;
             case 'removeBank':
+                // VYNX-FEATURE: ADMIN_SETTINGS | Xóa cấu hình tài khoản ngân hàng local, không xóa lịch sử giao dịch tại ngân hàng.
                 vynx_admin_require($data_user, 'system.write', true);
                 $check_bank = $db->get_row("SELECT * FROM `bank` WHERE `id` = {$id}");
                 if (!$check_bank) {
@@ -47,6 +53,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 die(JsonMsg('error', 'Đã xảy ra lỗi khi xóa ngân hàng'));
                 break;
             case 'removePost':
+                // VYNX-FEATURE: ADMIN_CONTENT | Xóa bài blog trong posts rồi unlink ảnh theo đường dẫn đang lưu; khác forum_posts.
+                // Xóa DB/ảnh/log là các bước riêng, chưa có rollback chung hoặc kiểm containment đường dẫn ảnh tại đây.
                 vynx_admin_require($data_user, 'content.write', true);
                 $post = $db->get_row("SELECT * FROM `posts` WHERE `id` = {$id}");
                 if (!$post) {
@@ -61,6 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 die(JsonMsg('error', 'Đã xảy ra lỗi khi xóa bài viết'));
                 break;
             case 'removeCategoryBlog':
+                // VYNX-FEATURE: ADMIN_CONTENT | Xóa chuyên mục blog và icon local; không có bước chuyển bài sang chuyên mục khác trong case này.
                 vynx_admin_require($data_user, 'content.write', true);
                 $check_category = $db->get_row("SELECT * FROM `post_category` WHERE `id` = {$id}");
                 if (!$check_category) {
@@ -75,6 +84,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 die(JsonMsg('error', 'Đã xảy ra lỗi khi xóa chuyên mục bài viết'));
                 break;
             case 'removePromotion':
+                // VYNX-FEATURE: COUPONS | Xóa mốc khuyến mãi, không tính lại các giao dịch đã hưởng khuyến mãi trước đó.
                 vynx_admin_require($data_user, 'coupon.write', true);
                 $check_promotions = $db->get_row("SELECT * FROM `promotions` WHERE `id` = {$id}");
                 if (!$check_promotions) {
@@ -88,6 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 die(JsonMsg('error', 'Đã xảy ra lỗi khi xóa mốc khuyến mãi'));
                 break;
             case 'removeCoupon':
+                // VYNX-FEATURE: COUPONS | Kiểm mã tồn tại rồi xóa cấu hình coupon; không hoàn tiền hay điều chỉnh hóa đơn cũ.
                 vynx_admin_require($data_user, 'coupon.write', true);
                 $check_coupon = $db->get_row("SELECT * FROM `tbl_coupons` WHERE `id` = {$id}");
                 if (!$check_coupon) {
@@ -101,6 +112,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 die(JsonMsg('error', 'Đã xảy ra lỗi khi xóa mã giảm giá'));
                 break;
             case 'removeWHM':
+                // VYNX-FEATURE: ADMIN_HOSTING_CATALOG | Chỉ xóa cấu hình WHM local; không gọi API hủy server/tài khoản Hosting.
                 vynx_admin_require($data_user, 'services.write', true);
                 $check_server = $db->get_row("SELECT * FROM `whm_info` WHERE `id` = {$id}");
                 if (!$check_server) {
@@ -114,6 +126,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 die(JsonMsg('error', 'Đã xảy ra lỗi khi xóa máy chủ'));
                 break;
             case 'removePackage':
+                // VYNX-FEATURE: ADMIN_HOSTING_CATALOG | Từ chối xóa gói còn bản ghi purchased_hosting, tránh mất liên kết gói của khách.
                 vynx_admin_require($data_user, 'services.write', true);
                 $package = $db->get_row("SELECT * FROM hosting_packages WHERE id = {$id}");
                 if (!$package) {
@@ -131,7 +144,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 die(JsonMsg('error', 'Đã xảy ra lỗi khi xóa gói'));
                 break;
             default:
-                // code...
+                // VYNX-FEATURE: ADMIN_DELETE | Action ngoài switch không được thực thi; nhánh legacy chưa trả JSON lỗi tường minh.
                 break;
         }
     } else {

@@ -1,5 +1,7 @@
 <?php
+// VYNX-FEATURE: AUTH_GOOGLE | Form OAuth chỉ báo secret đã cấu hình hay chưa; tuyệt đối không điền lại secret lưu trong DB vào input.
 $googleSecretConfigured = trim((string)$db->site('google_app_secret')) !== '';
+// Callback URI lấy từ bootstrap; kiểm cặp Client ID/Secret và quyền ghi thuộc service site_settings khi submit.
 ?>
 <div class="settings-card mb-4" id="google-login-settings">
     <div class="settings-card-header">

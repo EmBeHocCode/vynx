@@ -1,4 +1,7 @@
 <?php
+/* VYNX-FEATURE: VPS_CATALOG
+ * Console chọn dịch vụ; giá và thao tác đặt mua được kiểm tra lại ở backend.
+ */
 $projectRoot = realpath(dirname(__DIR__, 3));
 if ($projectRoot !== false) {
     $_SERVER['DOCUMENT_ROOT'] = $projectRoot;

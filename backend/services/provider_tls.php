@@ -1,5 +1,7 @@
 <?php
 
+// VYNX-FEATURE: VPS_MANAGEMENT | Chính sách TLS dùng chung cho provider: bắt buộc HTTPS, xác minh chứng chỉ/hostname và không tự theo redirect.
+// Helper chỉ trả cURL options, không xác thực quyền sở hữu dịch vụ hoặc kiểm tra JSON provider.
 function vynx_provider_tls_options(string $url): array
 {
     if (strtolower((string)parse_url($url, PHP_URL_SCHEME)) !== 'https') {

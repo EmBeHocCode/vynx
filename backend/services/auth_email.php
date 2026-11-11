@@ -2,6 +2,8 @@
 
 function vynx_password_reset_url(string $baseUrl, string $token): string
 {
+    // VYNX-FEATURE: AUTH_PASSWORD | Chỉ dựng URL khi token đúng 64 ký tự hex và base URL hợp lệ HTTP/HTTPS.
+    // Helper này không kiểm tra token đã tồn tại/hết hạn; việc đó thuộc vynx_consume_password_reset.
     if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
         throw new InvalidArgumentException('Token đặt lại mật khẩu không hợp lệ.');
     }
@@ -12,12 +14,14 @@ function vynx_password_reset_url(string $baseUrl, string $token): string
     return $baseUrl . '/reset-password/' . rawurlencode($token);
 }
 
+// VYNX-FEATURE: AUTH_PASSWORD | Render email HTML cho luồng reset; không tự gửi SMTP hoặc phát token tại hàm này.
 function vynx_render_password_reset_email(string $siteTitle, string $logoUrl, string $themeColor, string $resetUrl): string
 {
     $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $siteTitle = trim($siteTitle) !== '' ? trim($siteTitle) : 'Vynx';
     $themeColor = preg_match('/^#[0-9a-f]{6}$/i', $themeColor) ? $themeColor : '#e11d48';
     $safeTitle = $escape($siteTitle);
+    // VYNX-FEATURE: AUTH_PASSWORD | Escape URL/tên site khi chèn HTML và giới hạn theme về màu hex; không ghép thẳng dữ liệu cấu hình.
     $safeUrl = $escape($resetUrl);
     $logo = '';
     if ($logoUrl !== '' && filter_var($logoUrl, FILTER_VALIDATE_URL)) {
@@ -40,6 +44,8 @@ function vynx_render_password_reset_email(string $siteTitle, string $logoUrl, st
         . '</table></td></tr></table></body></html>';
 }
 
+// VYNX-FEATURE: NOTIFICATIONS | Mẫu email chung escape tiêu đề nhưng giữ nguyên bodyHtml do bên gọi cung cấp.
+// Bên gọi phải bảo đảm nội dung HTML đã an toàn; không đưa trực tiếp nội dung người dùng vào bodyHtml.
 function vynx_render_basic_email(string $siteTitle, string $logoUrl, string $themeColor, string $heading, string $bodyHtml): string
 {
     $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');

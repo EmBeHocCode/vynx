@@ -1,9 +1,11 @@
 <?php
+// VYNX-FEATURE: VPS_RECONCILIATION | Danh sách checkout và form căn cứ đối soát; trạng thái chờ chưa đủ kết luận cấp máy thất bại.
 $title = 'Đối soát thanh toán VPS';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/admin/header.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/admin/sidebar.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/backend/services/vps_reconciliation.php';
 $history = vps_reconciliation_history($db, $_GET);
+// VYNX-FEATURE: VPS_RECONCILIATION | UI yêu cầu evidence/xác nhận và field bàn giao khi live buy; endpoint mới quyết định chốt paid/refunded.
 $escape = static function ($value) { return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); };
 $labels = ['reserved'=>'Đã giữ tiền','sending'=>'Đang gửi','review'=>'Chờ đối soát','paid'=>'Thành công','refunded'=>'Đã hoàn tiền'];
 $operations = ['buy'=>'Mua mới','renew'=>'Gia hạn','upgrade'=>'Nâng cấp'];

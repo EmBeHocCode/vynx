@@ -1,4 +1,8 @@
 <?php
+/*
+ * VYNX-FEATURE: AUTH_PASSWORD | Khôi phục và đổi mật khẩu
+ */
+// VYNX-FEATURE: AUTH_PASSWORD | Tìm thư mục gốc để nạp bootstrap đúng cả khi chạy trong thư mục con; chưa xử lý yêu cầu reset.
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);
@@ -6,13 +10,16 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
 require_once $__vynxRoot . '/backend/services/auth_email.php';
+// VYNX-FEATURE: AUTH_PASSWORD | Endpoint gồm hai nhánh POST: forgot gửi link, change tiêu thụ link để đặt mật khẩu mới.
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if (isset($_POST['action']) && $_POST['action'] == 'forgot') {
+        // VYNX-FEATURE: AUTH_PASSWORD | Đối chiếu CSRF của phiên trước khi xác minh CAPTCHA, tra email hoặc phát token.
         $csrfToken = $_POST['csrf_token'] ?? null;
         $sessionCsrf = $_SESSION['csrf_token'] ?? null;
         if (!is_string($csrfToken) || !is_string($sessionCsrf) || $sessionCsrf === '' || !hash_equals($sessionCsrf, $csrfToken)) {
             die(jsonMsg('error', 'Invalid CSRF Protection Token'));
         }
+        // VYNX-FEATURE: AUTH_PASSWORD | Khi bật CAPTCHA, gửi token tới Google ở server; JSON lỗi/thiếu success đều bị từ chối.
         if ($db->site('status_captcha') == 1) {
             if (empty($_POST['captcha'])) {
                 die(JsonMsg('error', 'Vui lòng xác thực captcha'));
@@ -31,6 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 die(JsonMsg('error', 'Vui lòng xác thực captcha'));
             }
         }
+        // VYNX-FEATURE: AUTH_PASSWORD | Chỉ nhận email dạng chuỗi, chuẩn hóa và kiểm tra định dạng trước khi truy vấn tham số hóa.
         $email = is_string($_POST['email'] ?? null) ? strtolower(trim($_POST['email'])) : '';
         if (empty($email)) {
             die(JsonMsg('error', 'Vui lòng nhập email'));
@@ -38,22 +46,26 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         if (check_email($email) != true) {
             die(JsonMsg('error', 'Email không đúng định dạng'));
         }
+        // VYNX-FEATURE: AUTH_PASSWORD | SMTP chưa sẵn sàng thì dừng, tránh phát hành link mà hệ thống không thể gửi.
         $smtp = vynx_smtp_config($db);
         if (!$smtp['enabled'] || $smtp['username'] === '' || $smtp['password'] === '') {
             die(JsonMsg('error', 'SMTP chưa được cấu hình'));
         }
         $getUser = $db->get_row_safe('SELECT * FROM `users` WHERE `email` = ? LIMIT 1', [$email]);
+        // VYNX-FEATURE: AUTH_PASSWORD | Email không tồn tại nhận cùng câu thành công chung, hạn chế dò danh sách tài khoản.
         $genericSuccess = 'Nếu email tồn tại trong hệ thống, Vynx đã gửi hướng dẫn đặt lại mật khẩu.';
         if (!$getUser) {
             die(JsonMsg('success', $genericSuccess));
         }
 
+        // VYNX-FEATURE: AUTH_PASSWORD | Service phát token ngẫu nhiên, lưu digest/hạn dùng và giới hạn yêu cầu lại trong 5 phút.
         $issued = vynx_issue_password_reset($db, (int)$getUser['id']);
         if (($issued['status'] ?? '') !== 'issued') {
             die(JsonMsg('error', 'Bạn thao tác quá nhanh, vui lòng thử lại sau 5 phút.'));
         }
         $token = $issued['token'];
         $tokenDigest = $issued['digest'];
+        // VYNX-FEATURE: AUTH_PASSWORD | Dựng link từ DOMAIN của hệ thống và render email qua helper, không nhận URL đích từ khách.
         $resetUrl = vynx_password_reset_url((string)DOMAIN, $token);
         $siteTitle = (string)($db->site('title') ?: 'Vynx');
         $logoValue = (string)$db->site('logo');
@@ -61,6 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             ? $logoValue
             : rtrim((string)DOMAIN, '/') . '/' . ltrim($logoValue, '/');
         $content = vynx_render_password_reset_email($siteTitle, $logoUrl, (string)$db->site('theme_color'), $resetUrl);
+        // VYNX-FEATURE: AUTH_PASSWORD | Nhả khóa PHP session trước khi chờ SMTP để các request khác của người dùng không bị giữ theo.
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_write_close();
         }
@@ -70,6 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $sent = false;
             error_log('Password reset mail failed: ' . get_class($error));
         }
+        // VYNX-FEATURE: AUTH_PASSWORD | Gửi mail thất bại thì hủy đúng digest vừa phát; không hủy token mới do request khác tạo.
         if (!$sent) {
             vynx_cancel_password_reset($db, (int)$getUser['id'], $tokenDigest);
             die(JsonMsg('error', 'Không thể gửi email. Vui lòng liên hệ hỗ trợ.'));
@@ -77,6 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         die(JsonMsg('success', $genericSuccess));
 
     }
+    // VYNX-FEATURE: AUTH_PASSWORD | Nhánh đặt lại kiểm tra CSRF độc lập; có link reset không có nghĩa đã đăng nhập.
     if (isset($_POST['action']) && $_POST['action'] == 'change') {
         $csrfToken = $_POST['csrf_token'] ?? null;
         $sessionCsrf = $_SESSION['csrf_token'] ?? null;
@@ -89,6 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $otp = (string)$_POST['otp'];
         $newPassword = (string)($_POST['newpassword'] ?? '');
         $renewPassword = (string)($_POST['renewpassword'] ?? '');
+        // VYNX-FEATURE: AUTH_PASSWORD | Kiểm tra độ dài và xác nhận khớp trước khi tiêu thụ token một lần.
         if (strlen($newPassword) < 8) {
             die(JsonMsg('error', 'Mật khẩu mới quá ngắn, phải từ 8 ký tự trở lên'));
         }
@@ -98,10 +114,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         if (!hash_equals($newPassword, $renewPassword)) {
             die(JsonMsg('error', 'Xác nhận mật khẩu không chính xác'));
         }
+        // VYNX-FEATURE: AUTH_PASSWORD | Service khóa bản ghi, kiểm tra hạn/token, băm mật khẩu và thu hồi phiên cũ trong transaction.
         $result = vynx_consume_password_reset($db, $otp, $newPassword);
         if (($result['status'] ?? '') === 'expired') {
             die(JsonMsg('error', 'Liên kết đặt lại mật khẩu đã hết hạn'));
         }
+        // VYNX-FEATURE: AUTH_PASSWORD | Chỉ báo thành công theo kết quả service; xóa cookie ghi nhớ và ghi log, không tự đăng nhập.
         if (($result['status'] ?? '') === 'success') {
             $getUser = $result['user'];
             vynx_clear_remember_cookie();

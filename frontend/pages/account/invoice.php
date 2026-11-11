@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: SERVICE_INVOICES | Hóa đơn dịch vụ
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);

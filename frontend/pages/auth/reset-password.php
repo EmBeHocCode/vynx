@@ -1,4 +1,7 @@
 <?php
+/* VYNX-FEATURE: AUTH_PASSWORD
+ * Giao diện đặt mật khẩu mới theo link reset; quyền và hạn dùng phải do backend xác minh.
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);

@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: WALLET_HISTORY | Số dư, lịch sử nạp và biến động ví
+ */
 $__vynxRoot = dirname(__DIR__, 3);
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';

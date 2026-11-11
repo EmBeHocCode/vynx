@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: VPS_UPGRADE | Nâng cấp tài nguyên VPS
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);
@@ -22,12 +25,14 @@ if (!$user) {
 
 $vps_id = isset($_POST['vps_id']) ? (int)$_POST['vps_id'] : 0;
 try {
+    // VYNX-FEATURE: VPS_UPGRADE | Tra mã giao dịch cũ trước khi tính giá lại để retry không nâng tài nguyên hai lần.
     $previous = vynx_vps_request_status($db, (int)$data_user['id'], 'upgrade', $vps_id, $_POST);
     if ($previous !== null) vynx_management_reply($previous);
 } catch (Throwable $exception) {
     vynx_management_reply(['status' => 'error', 'terminal' => false, 'msg' => vps_checkout_error($exception)]);
 }
 try {
+    // VYNX-FEATURE: VPS_UPGRADE | Chỉ nhận số nguyên không âm; disk phải tăng theo bước 10 GB.
     $up_cpu = vps_checkout_resource($_POST['cpu'] ?? 0);
     $up_ram = vps_checkout_resource($_POST['ram'] ?? 0);
     $up_disk = vps_checkout_resource($_POST['disk'] ?? 0, 10);
@@ -44,6 +49,7 @@ if (!$vps_id || ($up_cpu == 0 && $up_ram == 0 && $up_disk == 0)) {
     vynx_management_reply(['status' => 'error', 'terminal' => true, 'msg' => 'Vui lòng chọn tài nguyên cần nâng cấp!']);
 }
 
+// VYNX-FEATURE: VPS_UPGRADE | Kiểm tra sở hữu, trạng thái active và hạn dùng trước khi tính tiền nâng cấp.
 $vps = $db->get_row("SELECT * FROM `tbl_cloudvps` WHERE `id` = '{$vps_id}' AND `user_id` = '{$data_user['id']}'");
 if (!$vps) {
     vynx_management_reply(['status' => 'error', 'terminal' => true, 'msg' => 'VPS không tồn tại hoặc bạn không có quyền!']);
@@ -52,6 +58,7 @@ if ($vps['status'] !== 'active') {
     vynx_management_reply(['status' => 'error', 'terminal' => true, 'msg' => 'VPS không ở trạng thái hoạt động nên không thể nâng cấp.']);
 }
 
+// VYNX-FEATURE: VPS_UPGRADE | Làm tròn lên số ngày còn hạn; hết hạn phải gia hạn trước, không gửi upgrade với phí bằng 0.
 $remaining_days = max(0, ceil(($vps['end_date'] - time()) / (24*3600)));
 if ($remaining_days <= 0) {
     vynx_management_reply(['status' => 'error', 'terminal' => true, 'msg' => 'VPS đã hết hạn, vui lòng gia hạn trước khi nâng cấp tài nguyên!']);
@@ -66,6 +73,7 @@ $cpu_price = $cpu_price_raw + ($cpu_price_raw * $margin / 100);
 $ram_price = $ram_price_raw + ($ram_price_raw * $margin / 100);
 $disk_price = $disk_price_raw + ($disk_price_raw * $margin / 100);
 
+// VYNX-FEATURE: VPS_UPGRADE | Phí addon theo tháng được phân bổ theo số ngày còn lại/30, làm tròn lên.
 $monthlyTotal = ($up_cpu * $cpu_price) + ($up_ram * $ram_price) + (($up_disk / 10) * $disk_price);
 $proratedTotal = ceil($monthlyTotal * ($remaining_days / 30));
 
@@ -81,8 +89,7 @@ try {
 
 $vpsApi = new TdhostAPI($vps['provider'] ?? 'live');
 
-// Tính tổng tài nguyên mới để truyền vào API nếu API yêu cầu tổng (ở đây giả sử API nhận thông số cộng thêm hoặc tổng số)
-// Giả định API Sunihost action=upgrade nhận vào số lượng tài nguyên mới TỔNG.
+// VYNX-FEATURE: VPS_UPGRADE | Luồng hiện tại truyền tổng tài nguyên mới cho adapter; contract live cần đối chiếu nhà cung cấp.
 $new_cpu = $vps['cpu'] + $up_cpu;
 $new_ram = $vps['ram'] + $up_ram;
 $new_disk = $vps['disk'] + $up_disk;
@@ -98,11 +105,13 @@ $operationPayload = [
     'disk' => $up_disk,
     'price_total' => (string)$proratedTotal
 ];
+// VYNX-FEATURE: VPS_UPGRADE | Payload lưu phần tăng, context checkout lưu tổng trước/sau; cùng key khác tài nguyên phải bị phát hiện.
 $operationKey = operation_request_key('upgrade_vps', (int)$data_user['id'], $operationPayload, 900);
 $operationState = operation_begin($db, 'upgrade_vps', $operationKey, (int)$data_user['id'], $operationPayload, 900);
 operation_replay_or_wait($operationState);
 
 try {
+    // VYNX-FEATURE: VPS_UPGRADE | Lưu cấu hình trước/sau cùng khoản giữ ví, làm căn cứ khi provider trả kết quả không rõ.
     $state = vps_checkout_prepare($db, $operationKey, (int)$data_user['id'], $proratedTotal,
         "Nâng cấp VPS #" . $vps['id'] . " (Thêm: +{$up_cpu} Core CPU, +{$up_ram}GB RAM, +{$up_disk}GB SSD)",
         'upgrade', $vps_id, operation_payload_hash($operationPayload), [
@@ -113,6 +122,7 @@ try {
     vps_checkout_replay($state);
     $response = vps_checkout_execute($db, $operationKey, (int)$data_user['id'],
         function () use ($vpsApi, $vps, $new_cpu, $new_ram, $new_disk) { return $vpsApi->upgradeVps($vps['vps_id'], $new_cpu, $new_ram, $new_disk); },
+        // VYNX-FEATURE: VPS_UPGRADE | Callback chỉ chạy khi checkout nhận thành công; cập nhật đúng VPS thuộc tài khoản.
         function ($db, $result) use ($vps, $data_user, $new_cpu, $new_ram, $new_disk) {
             if (!$db->update_safe('tbl_cloudvps', ['cpu' => $new_cpu, 'ram' => $new_ram, 'disk' => $new_disk], '`id` = ? AND `user_id` = ?', [(int)$vps['id'], (int)$data_user['id']])) {
                 throw new RuntimeException('Cannot persist VPS upgrade');
@@ -121,11 +131,13 @@ try {
 } catch (Throwable $exception) {
     $response = ['status' => 'error', 'terminal' => false, 'msg' => vps_checkout_error($exception)];
     try {
+        // VYNX-FEATURE: VPS_UPGRADE | Exception thì tra kết quả bền bằng khóa cũ; chỉ lỗi nghiệp vụ chắc chắn mới coi terminal khi chưa có checkout.
         $record = vynx_vps_request_status($db, (int)$data_user['id'], 'upgrade', $vps_id, $_POST);
         if ($record !== null) $response = $record;
         elseif ($exception instanceof VpsCheckoutException) $response['terminal'] = true;
     } catch (Throwable $ignored) {}
 }
+// VYNX-FEATURE: VPS_UPGRADE | Chốt cache phản hồi, log và mail sau kết quả; không tự cộng tài nguyên lại khi cập nhật cache/mail lỗi.
 vynx_management_finish($db, $operationKey, $response);
 if ($response['status'] === 'success') {
     $addon_desc = " (Thêm: +{$up_cpu} Core CPU, +{$up_ram}GB RAM, +{$up_disk}GB SSD)";

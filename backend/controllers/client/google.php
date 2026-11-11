@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: AUTH_GOOGLE | Đăng nhập Google
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);
@@ -7,6 +10,7 @@ $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
 require_once $__vynxRoot . '/backend/services/google_auth_security.php';
 use PragmaRX\Google2FA\Google2FA;
+// VYNX-FEATURE: AUTH_GOOGLE | Chuẩn bị OAuth với callback server và scope email/profile, chưa tạo phiên Vynx.
 $client = new Google_Client();
 $client->setClientId(GOOGLE_APP_ID);
 $client->setClientSecret(GOOGLE_APP_SECRET);
@@ -15,6 +19,7 @@ $client->addScope("email");
 $client->addScope("profile");
 
 if (isset($_GET['code']) || isset($_GET['error'])) {
+    // VYNX-FEATURE: AUTH_GOOGLE | Tiêu thụ state một lần và đối chiếu với phiên đã khởi tạo OAuth để chống tráo callback.
     $expectedState = (string)($_SESSION['google_oauth_state'] ?? '');
     $receivedState = is_string($_GET['state'] ?? null) ? $_GET['state'] : '';
     unset($_SESSION['google_oauth_state']);
@@ -28,6 +33,7 @@ if (isset($_GET['code']) || isset($_GET['error'])) {
     if ($authorizationCode === '') {
         die(JsonMsg('error', 'Mã xác thực Google không hợp lệ'));
     }
+    // VYNX-FEATURE: AUTH_GOOGLE | Đổi code lấy token rồi tải hồ sơ trực tiếp từ Google; không tin email client tự khai.
     $token = $client->fetchAccessTokenWithAuthCode($authorizationCode);
     if (is_array($token) && empty($token['error'])) {
         $client->setAccessToken($token);
@@ -45,12 +51,15 @@ if (isset($_GET['code']) || isset($_GET['error'])) {
         $userName = $googleProfile['name'];
         $userId = $googleProfile['id'];
         $user = $db->get_row_safe("SELECT * FROM `users` WHERE `provider` = 'google' AND `provider_id` = ? LIMIT 1", [$userId]);
+        // VYNX-FEATURE: AUTH_GOOGLE | Tìm theo provider_id; không tự liên kết Google vào tài khoản chỉ vì email trùng.
         if (!$user) {
             $emailOwner = $db->get_row_safe('SELECT `id` FROM `users` WHERE `email` = ? LIMIT 1', [$userEmail]);
             if ($emailOwner) {
                 die(JsonMsg('error', 'Email này đã thuộc một tài khoản Vynx. Vui lòng đăng nhập bằng phương thức hiện có và liên hệ hỗ trợ để liên kết Google.'));
             }
             $google2fa = new Google2FA();
+            // VYNX-FEATURE: AUTH_REGISTER | User Google mới có mật khẩu ngẫu nhiên đã băm và khóa 2FA riêng.
+            // Chỉ sau khi insert thành công mới tải lại user và thiết lập phiên đăng nhập theo dõi.
             $create = $db->insert_safe("users", [
                 'username' => $userId,
                 'name' => $userName,
@@ -78,6 +87,7 @@ if (isset($_GET['code']) || isset($_GET['error'])) {
             if (strcasecmp((string)$user['email'], $userEmail) !== 0) {
                 die(JsonMsg('error', 'Email Google đã thay đổi. Vui lòng liên hệ hỗ trợ để xác minh tài khoản.'));
             }
+            // VYNX-FEATURE: ACCOUNT_SECURITY | User cũ vẫn chịu khóa/2FA; xác thực Google không được bỏ qua hai điều kiện này.
             $loginDecision = vynx_google_login_decision($user);
             if ($loginDecision === 'banned') {
                 die(JsonMsg('error', 'Tài khoản của bạn đã bị tạm khoá, liên hệ admin để hỗ trợ'));
@@ -103,6 +113,7 @@ if (isset($_GET['code']) || isset($_GET['error'])) {
         die(JsonMsg('error', 'Không thể xác thực với Google, vui lòng thử lại'));
     }
 } else {
+    // VYNX-FEATURE: AUTH_GOOGLE | Lượt bắt đầu lưu state ngẫu nhiên vào session rồi chuyển trình duyệt sang Google.
     $oauthState = bin2hex(random_bytes(24));
     $_SESSION['google_oauth_state'] = $oauthState;
     $client->setState($oauthState);

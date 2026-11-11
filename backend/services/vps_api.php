@@ -1,4 +1,8 @@
 <?php
+/*
+ * VYNX-FEATURE: VPS_CATALOG | Danh mục và báo giá VPS
+ * VYNX-FEATURE: VPS_STATUS_LIMITS | Telemetry VPS, backup và snapshot
+ */
 require_once __DIR__ . '/provider_tls.php';
 require_once __DIR__ . '/vps_demo.php';
 
@@ -9,6 +13,8 @@ class TdhostAPI {
 
     public function __construct(?string $provider = null) {
         global $db;
+        // VYNX-FEATURE: VPS_DEMO | Provider truyền rõ từ dịch vụ được ưu tiên; khi không truyền mới chọn theo cờ hệ thống.
+        // Demo dùng adapter DB riêng, còn live đọc URL/token backend; không đồng nghĩa hệ thống có hypervisor nội bộ.
         $mode = $provider ?? ($db->site('vps_external_enabled') === '0' ? 'demo' : ($db->site('vps_provider_mode') ?: 'live'));
         if (!in_array($mode, ['live', 'demo'], true)) throw new RuntimeException('Chế độ VPS không hợp lệ.');
         $this->demo = $mode === 'demo' ? new VynxDemoVpsAPI($db) : null;
@@ -18,6 +24,7 @@ class TdhostAPI {
 
     private function request($endpoint, $method = 'GET', $data = []) {
         global $db;
+        // VYNX-FEATURE: VPS_MANAGEMENT | Cờ tắt kết nối chặn request live trước cURL; demo được các hàm công khai chuyển nhánh trước đó.
         if ($db->site('vps_external_enabled') === '0') {
             return ['error'=>1,'status'=>'error','outcome'=>'rejected','message'=>'Kết nối nhà cung cấp VPS đang tắt.'];
         }
@@ -38,6 +45,7 @@ class TdhostAPI {
         curl_setopt($ch, CURLOPT_URL, $url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+        // VYNX-FEATURE: VPS_MANAGEMENT | JSON/Bearer chỉ ở server, TLS kiểm tra hostname/chứng chỉ; không tắt xác minh để chữa lỗi mạng.
         try {
             curl_setopt_array($ch, vynx_provider_tls_options($url));
         } catch (InvalidArgumentException $exception) {
@@ -60,6 +68,7 @@ class TdhostAPI {
         $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
 
+        // VYNX-FEATURE: VPS_RECONCILIATION | Lỗi mạng, HTTP ngoài 2xx hoặc JSON sai là unknown: có thể provider đã nhận lệnh, không tự retry.
         if ($error) {
             return [
                 'status' => false,
@@ -85,6 +94,9 @@ class TdhostAPI {
         return $this->request('info', 'GET');
     }
 
+    /* VYNX-FEATURE: VPS_CATALOG
+     * Lấy danh mục qua adapter đang dùng; nhánh live và demo không có cùng ý nghĩa cấp máy thật.
+     */
     public function getProducts($type = 'vps') {
         if ($this->demo) return $this->demo->getProducts($type);
         $root_dir = realpath(($_SERVER['DOCUMENT_ROOT'] ?? '') ?: __DIR__ . '/../..');
@@ -92,6 +104,7 @@ class TdhostAPI {
         if (!is_dir($cache_dir)) {
             @mkdir($cache_dir, 0755, true);
         }
+        // VYNX-FEATURE: VPS_CATALOG | Cache catalog live 5 phút để giảm gọi API; đây là danh mục/giá, không phải dữ liệu trạng thái máy.
         $cache_file = $cache_dir . '/cache_vps_plans.json';
         $cache_time = 300; // 5 minutes cache
 
@@ -105,6 +118,7 @@ class TdhostAPI {
         $response = $this->request('plans', 'GET');
         
         if (isset($response['status']) && $response['status'] == 'success') {
+            // VYNX-FEATURE: VPS_CATALOG | Làm phẳng plans từ từng server và giữ server_id để chọn đúng danh sách hệ điều hành.
             $flat_plans = [];
             foreach ($response['data'] as $server) {
                 foreach ($server['plans'] as $plan) {
@@ -116,7 +130,7 @@ class TdhostAPI {
             return ['error' => 0, 'data' => $flat_plans];
         }
         
-        // Fallback to stale cache if API fails
+        // VYNX-FEATURE: VPS_CATALOG | API lỗi vẫn có thể trả cache cũ; không diễn giải giá cache là vừa được xác nhận từ provider.
         if (file_exists($cache_file)) {
             $cached_data = json_decode(file_get_contents($cache_file), true);
             if ($cached_data) {
@@ -127,6 +141,7 @@ class TdhostAPI {
         return ['error' => 1, 'msg' => $response['msg'] ?? 'Lỗi API danh sách gói'];
     }
 
+    // VYNX-FEATURE: VPS_REINSTALL | OS cache theo server trong 1 giờ; fallback cache cũ khi API lỗi, không tự suy OS từ tên gói.
     public function getOsList($server_id = 1) {
         if ($this->demo) return $this->demo->getOsList($server_id);
         $root_dir = realpath(($_SERVER['DOCUMENT_ROOT'] ?? '') ?: __DIR__ . '/../..');
@@ -170,10 +185,13 @@ class TdhostAPI {
     }
 
     public function getBillingCycles() {
-        // Return error to trigger fallback to product pricing in the UI
+        // VYNX-FEATURE: VPS_CATALOG | Không có nguồn chu kỳ độc lập ở đây; trả lỗi chủ đích để UI đọc pricing của từng gói.
         return ['error' => 1, 'msg' => 'Use product pricing instead'];
     }
 
+    /* VYNX-FEATURE: VPS_ORDER
+     * Gửi yêu cầu cấp phát qua adapter; checkout chịu trách nhiệm giữ tiền và xử lý kết quả.
+     */
     public function createOrder($params) {
         if ($this->demo) return $this->demo->createOrder($params);
         /*
@@ -187,7 +205,7 @@ class TdhostAPI {
          * ]
          */
          
-        // Map numeric months to string cycles
+        // VYNX-FEATURE: VPS_ORDER | Chuyển số tháng sang tên chu kỳ và product_id thành plan_id theo contract adapter hiện tại.
         $cycle_map = [
             1 => 'monthly',
             2 => 'twomonthly',
@@ -208,8 +226,10 @@ class TdhostAPI {
             'disk' => isset($params['disk']) ? (int)$params['disk'] : 0
         ];
         
+        // VYNX-FEATURE: VPS_ORDER | Chỉ gửi một request buy; phần giữ/hoàn ví và chống tạo lại nằm ở checkout, không ở adapter.
         $res = $this->request('buy', 'POST', $payload);
         
+        // VYNX-FEATURE: VPS_FULFILLMENT | Chuẩn hóa thành vps_id/ip_address/password chỉ khi có đủ thông tin; thiếu biên nhận không báo cấp thành công.
         if (($res['status'] ?? null) === 'success' && !empty($res['data']['order_id']) && isset($res['data']['ip'], $res['data']['password'])) {
             return [
                 'error' => 0,
@@ -230,7 +250,8 @@ class TdhostAPI {
 
     public function actionVps($vps_id, $action, $os_id = null) {
         if ($this->demo) return $this->demo->actionVps($vps_id, $action, $os_id);
-        // action: start, stop, restart, reinstall (rebuild)
+        // VYNX-FEATURE: VPS_POWER | Start/stop/restart dùng endpoint tương ứng; reinstall ánh xạ sang rebuild với os_id.
+        // Bên gọi phải xác minh quyền dịch vụ trước vì adapter không tự biết người dùng HTTP.
         $endpoint = $action;
         if ($action == 'reinstall') {
             $endpoint = 'rebuild';
@@ -253,6 +274,7 @@ class TdhostAPI {
         return ['error' => 1, 'message' => $res['msg'] ?? 'Lỗi API Action', 'outcome' => $res['outcome'] ?? (($res['status'] ?? null) === 'error' ? 'rejected' : 'unknown')];
     }
 
+    // VYNX-FEATURE: VPS_RENEW | Chỉ gửi lệnh renew theo ID provider/chu kỳ; hạn local và chốt ví do callback checkout cập nhật.
     public function renewVps($vps_id, $billingcycle) {
         if ($this->demo) return $this->demo->renewVps($vps_id, $billingcycle);
         $res = $this->request('renew', 'POST', [
@@ -269,6 +291,7 @@ class TdhostAPI {
         return ['error' => 1, 'message' => $res['msg'] ?? 'Lỗi API Gia hạn', 'outcome' => $res['outcome'] ?? (($res['status'] ?? null) === 'error' ? 'rejected' : 'unknown')];
     }
 
+    // VYNX-FEATURE: VPS_UPGRADE | Adapter chuyển cpu/ram/disk do controller tính sang lệnh upgrade, không tự tính phí hoặc cộng tài nguyên lại.
     public function upgradeVps($vps_id, $cpu, $ram, $disk) {
         if ($this->demo) return $this->demo->upgradeVps($vps_id, $cpu, $ram, $disk);
         $res = $this->request('vps/action', 'POST', [
@@ -288,17 +311,21 @@ class TdhostAPI {
         return ['error' => 1, 'message' => $res['msg'] ?? 'Lỗi API Nâng cấp', 'outcome' => $res['outcome'] ?? (($res['status'] ?? null) === 'error' ? 'rejected' : 'unknown')];
     }
 
+    // VYNX-FEATURE: VPS_MANAGEMENT | Danh sách từ tài khoản API nhà cung cấp; phải lọc/ràng buộc sở hữu trước khi đưa vào giao diện khách hoặc AI.
     public function getListVps($page = 1, $limit = 50) {
         if ($this->demo) return $this->demo->getListVps($page, $limit);
         return $this->request('list-vps', 'GET', ['page' => $page, 'limit' => $limit]);
     }
 
+    /* VYNX-FEATURE: VPS_STATUS_LIMITS
+     * Lấy thông tin/trạng thái do adapter trả về, không tự đo telemetry CPU/RAM bên trong máy.
+     */
     public function getInfoVps($vps_id) {
         if ($this->demo) return $this->demo->getInfoVps($vps_id);
         // Sunihost returns detailed info including vps_status instead of status in some cases
         $res = $this->request('info', 'GET', ['id' => $vps_id]);
         
-        // Map vps_status to status if needed by dashboard.php
+        // VYNX-FEATURE: VPS_STATUS_LIMITS | Chuẩn hóa vps_status thành status cho dashboard; không tự sinh phần trăm CPU/RAM hay backup/snapshot.
         if (isset($res['status']) && $res['status'] == 'success' && isset($res['data'])) {
             $res['error'] = 0;
             if (isset($res['data']['vps_status']) && !isset($res['data']['status'])) {

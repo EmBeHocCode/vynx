@@ -1,4 +1,5 @@
 (function () {
+    // VYNX-FEATURE: UI_PREFERENCES | Cursor và select tùy biến cho Console; landing được bỏ qua để không chồng hiệu ứng riêng.
     'use strict';
 
     var root = document.documentElement;
@@ -49,6 +50,7 @@
         var selectSequence = 0;
 
         function canRunCursor() {
+            // VYNX-FEATURE: UI_PREFERENCES | Chỉ bật trên desktop/pointer fine, khi asset sẵn sàng và không reduced-motion hoặc cờ tắt.
             return root.dataset.vynxCustomCursor !== 'off'
                 && window.innerWidth >= 768
                 && finePointer.matches
@@ -57,6 +59,7 @@
         }
 
         function shouldSkipSelect(select) {
+            // VYNX-FEATURE: UI_PREFERENCES | Không bọc lại multiple, listbox, Select2 hay select được đánh dấu native.
             if (!select || select.tagName !== 'SELECT' || select.dataset.vynxSelectEnhanced === 'true') {
                 return true;
             }
@@ -242,6 +245,7 @@
         }
 
         function createSelectEnhancement(select) {
+            // VYNX-FEATURE: UI_PREFERENCES | Giữ select gốc làm nguồn value/form, đo kích thước và tạo nút/menu có điều hướng bàn phím.
             if (shouldSkipSelect(select)) return null;
 
             var selectRect = select.getBoundingClientRect();
@@ -389,6 +393,7 @@
         }
 
         function destroySelectEnhancement(controller) {
+            // VYNX-FEATURE: UI_PREFERENCES | Khi tắt hoặc tháo DOM phải nhả listener/timer và khôi phục margin, tabindex, aria gốc của select.
             if (!controller) return;
             closeSelectMenu(controller, false);
             window.clearTimeout(controller.typeaheadTimer);
@@ -447,6 +452,7 @@
         }
 
         function startSelectObserver() {
+            // VYNX-FEATURE: UI_PREFERENCES | Theo dõi select thêm/đổi option và dọn controller bị tháo, không cần reload trang để đồng bộ.
             if (selectObserver || !window.MutationObserver) return;
             selectObserver = new MutationObserver(function (mutations) {
                 mutations.forEach(function (mutation) {
@@ -629,6 +635,7 @@
         }
 
         function queueRender() {
+            // VYNX-FEATURE: UI_PREFERENCES | Gộp pointermove thành tối đa một requestAnimationFrame đang chờ để giảm cập nhật transform thừa.
             if (rafId === null) {
                 rafId = window.requestAnimationFrame(renderCursor);
             }
@@ -671,6 +678,7 @@
         }
 
         function disableCursor() {
+            // VYNX-FEATURE: UI_PREFERENCES | Tắt phải hủy RAF/listener và node cursor; syncSelectEnhancements riêng khôi phục select native.
             root.classList.remove('vynx-custom-cursor-enabled');
             window.removeEventListener('pointermove', handlePointerMove);
             window.removeEventListener('blur', handlePointerLeave);

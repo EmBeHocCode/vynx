@@ -1,3 +1,7 @@
+/*
+ * VYNX-FEATURE: CHAT_RENDERING | Renderer hội thoại và Markdown
+ * Lưu ý: Hiển thị textContent là lớp riêng với logic tạo câu trả lời.
+ */
 (function () {
     'use strict';
 
@@ -353,6 +357,9 @@
         meta.appendChild(time);
         renderedReplyIds[reply.id] = { sender: sender, avatar: avatar, isAi: !reply.is_own && Boolean(reply.is_ai), userId: Number(reply.user_id) };
         var text = document.createElement('div');
+        /* VYNX-FEATURE: CHAT_RENDERING
+         * Lớp hiển thị chat hỗ trợ nhận câu PHP/model như văn bản, không tự thực thi HTML.
+         */
         text.textContent = reply.message || '';
         bubble.appendChild(meta);
         bubble.appendChild(text);

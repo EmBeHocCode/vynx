@@ -1,4 +1,5 @@
 <?php
+// VYNX-FEATURE: SITE_ANALYTICS | Chỉ nạp Google Analytics khi cờ bật và ID đúng mẫu; không đặt API key hay credential backend vào script.
 $analyticsId = (string)$db->site('google_analytics_id');
 if ((string)$db->site('google_analytics_status') === '1' && preg_match('/^G-[A-Z0-9]+$/', $analyticsId)):
 ?>

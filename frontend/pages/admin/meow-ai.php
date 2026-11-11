@@ -1,9 +1,11 @@
 <?php
+// VYNX-FEATURE: AI_ADMIN_CHAT | Trang phòng chat riêng yêu cầu ai.chat; nút cấu hình chỉ hiện khi có system.write.
 $title = 'Meow-AI';
 $pageStyles = ['/assets/css/meow-ai-admin.css?v=7'];
 require_once dirname(__DIR__, 3) . '/backend/bootstrap/init.php';
 require_once dirname(__DIR__, 3) . '/backend/services/meow_ai.php';
 $canManage = vynx_ai_can($data_user, 'system.write');
+// VYNX-FEATURE: AI_ADMIN_CHAT | Browser nhận endpoint/CSRF và chủ tùy chọn giao diện; API key/model và quyền dữ liệu không lấy từ DOM.
 if (!vynx_ai_can($data_user, 'ai.chat')) { http_response_code(403); exit; }
 require_once dirname(__DIR__, 2) . '/layouts/admin/header.php';
 $escape = static function ($value) { return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); };

@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: WALLET_TOPUP | Nạp ví ngân hàng và kiểm tra ghi nhận
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);

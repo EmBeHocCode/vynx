@@ -1,4 +1,8 @@
 <?php
+/*
+ * VYNX-FEATURE: ACCOUNT_PROFILE | Hồ sơ cá nhân và điều kiện mua
+ * VYNX-FEATURE: PUBLIC_PROFILE | Hồ sơ công khai và riêng tư
+ */
 
 function vynx_profile_public_url($userId): string
 {
@@ -10,6 +14,8 @@ function vynx_profile_url_for_viewer($profileUserId, $viewerUserId = null): stri
     $profileUserId = max(0, (int)$profileUserId);
     $viewerUserId = $viewerUserId === null ? 0 : (int)$viewerUserId;
 
+    // VYNX-FEATURE: PUBLIC_PROFILE | Chủ tài khoản mở trang chỉnh hồ sơ; người xem khác nhận URL hồ sơ công khai.
+    // Đây chỉ là tạo link, không thay bước kiểm tra quyền/visibility của trang nhận request.
     if ($profileUserId > 0 && $profileUserId === $viewerUserId) {
         return '/customer/profile';
     }
@@ -17,6 +23,7 @@ function vynx_profile_url_for_viewer($profileUserId, $viewerUserId = null): stri
     return vynx_profile_public_url($profileUserId);
 }
 
+// VYNX-FEATURE: ACCOUNT_PROFILE | Danh sách trường cần có trước checkout, dùng chung để tạo thông báo thiếu hồ sơ.
 function vynx_profile_required_fields(): array
 {
     return [
@@ -32,6 +39,7 @@ function vynx_profile_required_fields(): array
 function vynx_profile_missing_required_fields(array $userData): array
 {
     $missing = [];
+    // VYNX-FEATURE: ACCOUNT_PROFILE | Gom trường rỗng rồi kiểm tra thêm email/CCCD; không ghi hồ sơ hoặc xác minh danh tính thật.
     foreach (vynx_profile_required_fields() as $field => $label) {
         if (trim((string)($userData[$field] ?? '')) === '') {
             $missing[$field] = $label;
@@ -56,6 +64,9 @@ function vynx_profile_completion_message(array $missing): string
     return 'Vui lòng cập nhật hồ sơ trước khi thanh toán: ' . implode(', ', array_values($missing)) . '.';
 }
 
+/* VYNX-FEATURE: ACCOUNT_PROFILE
+ * Chặn checkout khi hồ sơ thiếu trường bắt buộc; giao diện nhập liệu không thay kiểm tra backend.
+ */
 function vynx_require_complete_profile_for_checkout(array $userData): void
 {
     $missing = vynx_profile_missing_required_fields($userData);
@@ -64,7 +75,11 @@ function vynx_require_complete_profile_for_checkout(array $userData): void
     }
 }
 
+/* VYNX-FEATURE: PUBLIC_PROFILE
+ * Quyết định hiển thị theo lựa chọn công khai/riêng tư của chủ hồ sơ.
+ */
 function vynx_profile_is_public(array $userData): bool
 {
+    // VYNX-FEATURE: PUBLIC_PROFILE | Thiếu cờ thì theo mặc định public hiện tại; private mới trả false.
     return (string)($userData['profile_visibility'] ?? 'public') !== 'private';
 }

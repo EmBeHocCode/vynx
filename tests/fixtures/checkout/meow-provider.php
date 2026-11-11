@@ -20,6 +20,7 @@ $valid = is_array($data) && ($support
 if (!$valid) {
     http_response_code(400); echo json_encode(['success'=>false]); exit;
 }
+file_put_contents(getenv('VYNX_HTTP_TEST_ROOT').'/meow-chat-calls.jsonl', json_encode(['integration'=>$data['integration'],'message'=>$data['message']], JSON_UNESCAPED_UNICODE)."\n", FILE_APPEND | LOCK_EX);
 if ($support && getenv('VYNX_MEOW_TEST_PAYLOAD_FILE')) file_put_contents(getenv('VYNX_MEOW_TEST_PAYLOAD_FILE'), json_encode($data,JSON_UNESCAPED_UNICODE));
 if (($data['message'] ?? '') === '__failure') { http_response_code(503); echo json_encode(['success'=>false,'error'=>'private upstream error']); exit; }
 if (($data['message'] ?? '') === '__key_rejected') { http_response_code(401); echo json_encode(['success'=>false]); exit; }

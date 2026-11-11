@@ -1,10 +1,15 @@
 <?php
+/*
+ * VYNX-FEATURE: ACCOUNT_PROFILE | Hồ sơ cá nhân và điều kiện mua
+ * VYNX-FEATURE: PUBLIC_PROFILE | Hồ sơ công khai và riêng tư
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);
 }
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
+// VYNX-FEATURE: AI_ACCOUNT | Bot cập nhật tên qua helper riêng, không đi vào nhánh đổi hồ sơ/API key/IP của khách.
 if (vynx_is_ai_account($data_user ?? [])) {
     header('Content-Type: application/json; charset=UTF-8');
     header('Cache-Control: no-store, private');
@@ -31,6 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         die(jsonMsg('error', 'Invalid CSRF Protection Token'));
     }
     if ($user) {
+        // VYNX-FEATURE: ACCOUNT_PROFILE | Chuẩn hóa hồ sơ rồi kiểm tra định dạng, trùng email/điện thoại/CCCD và độ dài địa chỉ.
         if ($_POST['action'] == 'changeInfo') {
             $email = Anti_xss($_POST['email']);
             $name = trim(Anti_xss($_POST['name'] ?? ''));
@@ -74,6 +80,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             if ($permanentAddress === '' || $permanentAddressLength < 5 || $permanentAddressLength > 255) {
                 die(JsonMsg('error', 'Vui lòng nhập địa chỉ thường trú hợp lệ'));
             }
+            // VYNX-FEATURE: PUBLIC_PROFILE | Chỉ lưu các trường hồ sơ liệt kê và cờ public/private vào đúng user đang đăng nhập.
+            // Cập nhật time_session làm mốc hạn chế thao tác tiếp; không nhận trường role từ request này.
             $isUpdate = $db->update_safe("users", array(
                 'name' => $name,
                 'email' => $email,
@@ -91,6 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 die(JsonMsg('error', 'Đã xảy ra lỗi cập nhập dữ liệu'));
             }
         }
+        // VYNX-FEATURE: ACCOUNT_PROFILE | Nhánh legacy đổi token tài khoản sau khoảng nghỉ; khác API key server kết nối Meow-AI.
         if ($_POST['action'] == 'changeAPIKey') {
             if (time() - $data_user['time_session'] < 60) {
                 die(JsonMsg('error', 'Vui lòng thử lại sau 60 giây'));
@@ -106,6 +115,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 die(JsonMsg('error', 'Đã xảy ra lỗi cập nhập dữ liệu'));
             }
         }
+        // VYNX-FEATURE: ACCOUNT_PROFILE | Chỉ lưu IP khách nhập theo luồng legacy, không cấu hình firewall hoặc mạng VPS.
         if ($_POST['action'] == 'changeIP') {
             $ip = Anti_xss($_POST['ip']);
             if(empty($ip)){

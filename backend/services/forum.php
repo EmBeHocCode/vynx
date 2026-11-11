@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: FORUM_CHAT | Hội thoại và thông báo trong forum
+ */
 
 function forum_json_response($status, $message, $data = [], $httpCode = 200)
 {
@@ -25,6 +28,7 @@ function forum_time_label($dateTime)
 
 function forum_excerpt($content, $length = 220)
 {
+    // VYNX-FEATURE: FORUM | Tạo đoạn trích văn bản thuần cho danh sách/thông báo; đây không phải bộ render HTML bài viết.
     $plain = trim(preg_replace('/\s+/u', ' ', strip_tags((string)$content)));
     if (function_exists('mb_strlen') && mb_strlen($plain, 'UTF-8') > $length) {
         return mb_substr($plain, 0, $length, 'UTF-8') . '…';
@@ -37,6 +41,7 @@ function forum_excerpt($content, $length = 220)
 
 function forum_create_notification($db, $userId, $type, $title, $message, $relatedType = null, $relatedId = null)
 {
+    // VYNX-FEATURE: NOTIFICATIONS | Sự kiện forum dùng chung bảng forum_notifications với chuông Console và ticket.
     if ((int)$userId <= 0) {
         return false;
     }
@@ -55,6 +60,7 @@ function forum_create_notification($db, $userId, $type, $title, $message, $relat
 
 function forum_find_admin($db)
 {
+    // VYNX-FEATURE: FORUM_CHAT | Chọn admin chưa khóa có ID nhỏ nhất, không dùng lịch ca trực của landing chat để phân công.
     return $db->get_row_safe(
         "SELECT `id`, `username`, `name`, `avatar`, `level` FROM `users` WHERE `level` = ? AND `banned` = 0 ORDER BY `id` ASC LIMIT 1",
         ['admin']
@@ -63,6 +69,7 @@ function forum_find_admin($db)
 
 function forum_guest_view_key()
 {
+    // VYNX-FEATURE: FORUM | Cookie định danh lượt xem ẩn danh được hash trước lưu; không phải token đăng nhập hay quyền đọc chat.
     $cookieName = 'vynx_forum_viewer';
     $token = trim((string)($_COOKIE[$cookieName] ?? ''));
     if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
@@ -87,6 +94,8 @@ function forum_guest_view_key()
 
 function forum_record_post_view($db, $postId, $currentUser = null)
 {
+    // VYNX-FEATURE: FORUM | INSERT IGNORE dựa vào unique post/user hoặc post/guest trong migration 20260913 để chặn lượt trùng.
+    // query_safe trả affected_rows > 0 nên chỉ tăng view_count khi có hàng mới; cần schema thực tế đã áp dụng migration đó.
     $postId = max(0, (int)$postId);
     if ($postId <= 0) {
         return false;
@@ -112,6 +121,9 @@ function forum_record_post_view($db, $postId, $currentUser = null)
     return (bool)$inserted;
 }
 
+/* VYNX-FEATURE: FORUM_CHAT
+ * Nạp sidebar/thông báo/hội thoại theo người xem, đối chiếu quyền tham gia trước hiển thị chat.
+ */
 function forum_load_sidebar_data($db, $currentUser, $requestedConversationId = 0)
 {
     $userId = (int)$currentUser['id'];
@@ -135,6 +147,7 @@ function forum_load_sidebar_data($db, $currentUser, $requestedConversationId = 0
     $conversation = false;
     $conversationList = [];
     if ($isAdmin) {
+        // VYNX-FEATURE: FORUM_CHAT | Admin xem danh sách 12 phòng; khách chỉ truy vấn phòng có user_id của mình.
         $conversationList = $db->get_list_safe(
             "SELECT c.*, u.username, u.name, u.avatar,
                     (SELECT COUNT(*) FROM forum_chat_messages m WHERE m.conversation_id = c.id AND m.receiver_id = ? AND m.is_read = 0) AS unread_count
@@ -164,6 +177,7 @@ function forum_load_sidebar_data($db, $currentUser, $requestedConversationId = 0
         $authorized = $isAdmin || (int)$conversation['user_id'] === $userId;
         if ($authorized) {
             $messages = $db->get_list_safe(
+                // VYNX-FEATURE: FORUM_CHAT | Lần render đầu lấy 100 tin theo thời gian tăng; đây không phải 100 tin gần nhất.
                 "SELECT m.*, u.username, u.name, u.avatar, u.level
                  FROM forum_chat_messages m
                  JOIN users u ON u.id = m.sender_id
@@ -191,6 +205,7 @@ function forum_load_sidebar_data($db, $currentUser, $requestedConversationId = 0
 
 function forum_build_comment_tree($comments)
 {
+    // VYNX-FEATURE: FORUM | Lập map ID rồi nối node bằng tham chiếu; thiếu cha thì đưa về gốc để không mất bình luận.
     $nodes = [];
     foreach ($comments as $comment) {
         $comment['replies'] = [];

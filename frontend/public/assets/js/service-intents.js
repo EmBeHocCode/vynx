@@ -1,4 +1,5 @@
 (function (root) {
+    // VYNX-FEATURE: SERVICE_IDEMPOTENCY | Giữ ý định và mã chống lặp trong sessionStorage; server mới là nơi giữ khóa và chốt kết quả tiền/dịch vụ.
     'use strict';
     root.VynxServiceIntents = function (options) {
         const storageKey = 'vynx-service-intent:v1:' + options.scope;
@@ -12,6 +13,7 @@
         }
         function inform(message) { return root.Swal.fire('Kiểm tra kết quả', message, 'info'); }
         function finish(intent, response, onSuccess) {
+            // VYNX-FEATURE: SERVICE_IDEMPOTENCY | Chỉ xóa intent khi terminal=true; timeout hoặc kết quả chưa rõ không được tạo mã mới để thanh toán lại.
             if (response.terminal === true) root.sessionStorage.removeItem(storageKey);
             if (response.status === 'success' && response.terminal === true) {
                 root.Swal.fire('Thành công', response.msg || 'Thao tác đã hoàn tất.', 'success').then(function () {
@@ -25,6 +27,7 @@
             }
         }
         function check() {
+            // VYNX-FEATURE: SERVICE_IDEMPOTENCY | Tra trạng thái bằng mã cũ thay gửi lại thao tác; busy ngăn kiểm tra/gửi cùng lúc trong instance.
             if (busy) return;
             let intent;
             try { intent = read(); } catch (error) { inform('Không đọc được mã thao tác đã lưu. Vui lòng liên hệ hỗ trợ trước khi thanh toán lại.'); return; }
@@ -50,6 +53,7 @@
                     return;
                 }
                 if (!intent) {
+                    // VYNX-FEATURE: SERVICE_IDEMPOTENCY | Phải lưu key/payload trước POST; storage lỗi thì dừng để không mất căn cứ khôi phục sau reload.
                     const token = root.crypto && root.crypto.randomUUID ? root.crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2);
                     intent = { version: 1, key: 'service-' + token, kind: String(kind), payload: payload };
                     root.sessionStorage.setItem(storageKey, JSON.stringify(intent));

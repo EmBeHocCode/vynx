@@ -1,10 +1,12 @@
 <?php
+// VYNX-FEATURE: ADMIN_LEGACY | Cấu hình giá gói API BANK cũ từ option JSON, không phải bảng giá VPS hoặc xác nhận nạp tiền.
 $title = "Cấu hình gói API BANK";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
 $price = json_decode($db->site('list_price_bank'), true)['pricing'];
 $prices = json_decode($db->site('list_price_bank'), true);
 if (isset($_POST['btnSaveOption']) && vynx_admin_can($data_user, 'system.write')) {
+    // VYNX-FEATURE: ADMIN_SETTINGS | Nhánh lưu legacy ghi option trực tiếp; không có kiểm CSRF cục bộ như settings_save mới.
     $prices['limit'] = Anti_xss($_POST['limit']);
     $prices['pricing']['monthly']['amount'] = Anti_xss($_POST['monthly']);
     $prices['pricing']['twomonthly']['amount'] = Anti_xss($_POST['twomonthly']);

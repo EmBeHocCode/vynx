@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi"<?= !empty($landingV2) ? ' data-landing-theme="dark"' : '' ?> data-vynx-custom-cursor="<?= (!empty($landingV2) || (string)($db->site('custom_cursor_status') ?? '1') === '0') ? 'off' : 'on' ?>">
 <head>
-    <?php require $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/ui-sounds.php'; ?>
+    <?php /* VYNX-FEATURE: LANDING_NAVIGATION | Header landing nạp theme, assets, menu responsive và trạng thái tài khoản; các link đi qua landingUrl để giữ base path. */ require $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/ui-sounds.php'; ?>
     <?php require $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/site-analytics.php'; ?>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

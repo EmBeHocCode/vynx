@@ -1,5 +1,5 @@
 <section class="vynx-server-metrics" id="server-metrics" aria-labelledby="server-metrics-title"
-    data-endpoint="<?= htmlspecialchars(vynx_url('/model/admin/server-metrics'), ENT_QUOTES, 'UTF-8') ?>">
+    data-endpoint="<?= /* VYNX-FEATURE: WEB_SERVER_METRICS | Panel OS host webshop, JS đọc endpoint đã kiểm quyền; không phải số đo từng VPS khách. */ htmlspecialchars(vynx_url('/model/admin/server-metrics'), ENT_QUOTES, 'UTF-8') ?>">
     <header class="vynx-server-metrics-heading">
         <div>
             <h2 id="server-metrics-title"><i class="ri-server-line" aria-hidden="true"></i> Máy chủ web</h2>

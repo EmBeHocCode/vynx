@@ -1,10 +1,12 @@
 <?php
+// VYNX-FEATURE: ADMIN_VPS_CATALOG | Cấu hình đơn giá CPU/RAM/Disk thêm; chỉ đổi giá option, không nâng tài nguyên máy đang chạy.
 $title = "Cấu hình Addon VPS";
 require_once dirname(__DIR__, 4) . '/frontend/layouts/admin/header.php';
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/admin_vps_catalog.php');
 
 if (isset($_POST['SaveSettings'])) {
+    // VYNX-FEATURE: ADMIN_VPS_CATALOG | Service kiểm quyền, CSRF và mức giá nguyên không âm; lỗi hệ thống trả thông báo chung thay chi tiết SQL.
     try {
         vynx_admin_vps_save_addons($db, $data_user, $_POST, (string)($_SESSION['csrf_token'] ?? ''));
         vynx_admin_feedback_redirect('Lưu thành công!', 'success');

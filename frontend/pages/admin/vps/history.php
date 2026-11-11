@@ -1,39 +1,52 @@
 <?php
-require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
+require_once dirname(__DIR__, 4) . '/frontend/layouts/admin/header.php';
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
 
-$limit = 20;
-if (isset($_GET['page'])) {
-    $page = Anti_xss(intval($_GET['page']));
-} else {
-    $page = 1;
-}
-$from = ($page - 1) * $limit;
-$where = ' `id` > 0 ';
-$username = '';
-$status = '';
-$ip = '';
-
-if (!empty($_GET['username'])) {
-    $username = Anti_xss($_GET['username']);
-    $dataUser = $db->get_row("SELECT * FROM `users` WHERE `username` = '$username'");
-    if ($dataUser) {
-        $where .= ' AND `user_id` = "' . $dataUser['id'] . '" ';
+require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/search_filters.php');
+require_once dirname(__DIR__, 4) . '/backend/services/vps_health.php';
+$username = vynx_search_input($_GET, 'username');
+$status = vynx_search_input($_GET, 'status');
+$ip = vynx_search_input($_GET, 'ip');
+$q = vynx_search_input($_GET, 'q');
+$clauses = ['`id` > 0'];
+$params = [];
+vynx_search_user_filter($clauses, $params, 'tbl_cloudvps.user_id', $username);
+vynx_search_text_filter($clauses, $params, ['`ip_address`'], $ip);
+$queryClauses = [];
+vynx_search_text_filter($queryClauses, $params, ['CAST(`id` AS CHAR)', 'CAST(`vps_id` AS CHAR)', '`ip_address`', '`status`'], $q);
+vynx_search_user_filter($queryClauses, $params, 'tbl_cloudvps.user_id', $q);
+if ($queryClauses) $clauses[] = '(' . implode(' OR ', $queryClauses) . ')';
+if ($status !== '') {
+    if (in_array($status, ['pending', 'active', 'suspended', 'expired'], true)) {
+        $clauses[] = '`status` = ?';
+        $params[] = $status;
+    } else {
+        $clauses[] = '0=1';
     }
 }
-if (!empty($_GET['ip'])) {
-    $ip = Anti_xss($_GET['ip']);
-    $where .= ' AND `ip_address` LIKE "%' . $ip . '%" ';
+$healthValue = $_GET['health'] ?? '';
+$health = is_string($healthValue) ? $healthValue : '';
+$healthFilter = vynx_vps_health_filter($healthValue, time());
+$healthInvalid = $healthValue !== '' && !$healthFilter;
+if ($healthFilter) {
+    $clauses[] = '(' . $healthFilter['sql'] . ')';
+    array_push($params, ...$healthFilter['params']);
+} elseif ($healthInvalid) {
+    $clauses[] = '0=1';
+    $health = '';
 }
-if (!empty($_GET['status'])) {
-    $status = Anti_xss($_GET['status']);
-    $where .= ' AND `status` = "'.$status.'" ';
-}
-
-$listOrder = $db->get_list(" SELECT * FROM `tbl_cloudvps` WHERE $where ORDER BY id DESC LIMIT $from,$limit ");
-$total_vps_active = $db->get_row("SELECT COUNT(id) as total FROM tbl_cloudvps WHERE `status` = 'active'")['total'] ?? 0;
-$total_vps_expired = $db->get_row("SELECT COUNT(id) as total FROM tbl_cloudvps WHERE `status` = 'expired'")['total'] ?? 0;
-$total_vps_suspended = $db->get_row("SELECT COUNT(id) as total FROM tbl_cloudvps WHERE `status`='suspended' OR `status`='pending'")['total'] ?? 0;
+$where = implode(' AND ', $clauses);
+$total = (int)($db->get_row_safe("SELECT COUNT(*) AS total FROM `tbl_cloudvps` WHERE $where", $params)['total'] ?? 0);
+$paging = vynx_search_paging($_GET, $total, [20], 20);
+$limit = $paging['limit'];
+$page = $paging['page'];
+$from = $paging['offset'];
+$searchUrl = htmlspecialchars(vynx_search_url('/cpanel/vps/history', compact('username', 'status', 'ip', 'q', 'health')), ENT_QUOTES, 'UTF-8');
+$listOrder = $db->get_list_safe("SELECT * FROM `tbl_cloudvps` WHERE $where ORDER BY id DESC LIMIT $from,$limit", $params);
+$historyHealth = vynx_vps_health_report($db, $data_user);
+$total_vps_active = $historyHealth['counts']['active'] ?? null;
+$total_vps_expired = $historyHealth['counts']['expired'] ?? null;
+$total_vps_suspended = $historyHealth['counts']['attention'] ?? null;
 
 $vpsApi = new TdhostAPI();
 $pkg_data = $vpsApi->getProducts('vps');
@@ -56,8 +69,8 @@ if (isset($pkg_data['error']) && $pkg_data['error'] == 0 && isset($pkg_data['dat
                 <div class="block block-rounded block-link-pop border-start border-success border-4 mb-0 shadow-sm">
                     <div class="block-content block-content-full d-flex align-items-center justify-content-between p-4">
                         <div>
-                            <div class="fs-sm fw-semibold text-uppercase text-muted">Đang hoạt động</div>
-                            <div class="fs-1 fw-bold text-dark mt-1"><?= $total_vps_active ?></div>
+                            <div class="fs-sm fw-semibold text-uppercase text-muted">Đang hoạt động · VPS thật</div>
+                            <div class="fs-1 fw-bold text-dark mt-1"><?= $total_vps_active ?? '--' ?></div>
                         </div>
                         <div class="vps-stat-icon bg-success-light text-success">
                             <i class="fa fa-check-circle fa-2x"></i>
@@ -69,8 +82,8 @@ if (isset($pkg_data['error']) && $pkg_data['error'] == 0 && isset($pkg_data['dat
                 <div class="block block-rounded block-link-pop border-start border-danger border-4 mb-0 shadow-sm">
                     <div class="block-content block-content-full d-flex align-items-center justify-content-between p-4">
                         <div>
-                            <div class="fs-sm fw-semibold text-uppercase text-muted">Hết hạn</div>
-                            <div class="fs-1 fw-bold text-dark mt-1"><?= $total_vps_expired ?></div>
+                            <div class="fs-sm fw-semibold text-uppercase text-muted">Hết hạn · VPS thật</div>
+                            <div class="fs-1 fw-bold text-dark mt-1"><?= $total_vps_expired ?? '--' ?></div>
                         </div>
                         <div class="vps-stat-icon bg-danger-light text-danger">
                             <i class="fa fa-times-circle fa-2x"></i>
@@ -82,8 +95,8 @@ if (isset($pkg_data['error']) && $pkg_data['error'] == 0 && isset($pkg_data['dat
                 <div class="block block-rounded block-link-pop border-start border-warning border-4 mb-0 shadow-sm">
                     <div class="block-content block-content-full d-flex align-items-center justify-content-between p-4">
                         <div>
-                            <div class="fs-sm fw-semibold text-uppercase text-muted">Tạm dừng / Khởi tạo</div>
-                            <div class="fs-1 fw-bold text-dark mt-1"><?= $total_vps_suspended ?></div>
+                            <div class="fs-sm fw-semibold text-uppercase text-muted">Cần chú ý · VPS thật</div>
+                            <div class="fs-1 fw-bold text-dark mt-1"><?= $total_vps_suspended ?? '--' ?></div>
                         </div>
                         <div class="vps-stat-icon bg-warning-light text-warning">
                             <i class="fa fa-exclamation-triangle fa-2x"></i>
@@ -97,17 +110,32 @@ if (isset($pkg_data['error']) && $pkg_data['error'] == 0 && isset($pkg_data['dat
         <div class="block block-rounded mb-4 shadow-sm border">
             <div class="block-content block-content-full bg-body-light">
                 <form action="" method="GET">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <input class="form-control" value="<?= htmlspecialchars($q, ENT_QUOTES, 'UTF-8') ?>" name="q" placeholder="ID, mã VPS, IP, khách hàng, trạng thái">
+                        </div>
+                    </div>
                     <div class="row g-3 align-items-center">
+                        <div class="col-12">
+                            <label class="form-label" for="vps-health-filter">Theo dõi dịch vụ</label>
+                            <select class="form-select" id="vps-health-filter" name="health">
+                                <option value="">Tất cả dịch vụ</option>
+                                <?php foreach (vynx_vps_health_filters(time()) as $healthKey => $option): ?>
+                                    <option value="<?= $healthKey ?>" <?= $health === $healthKey ? 'selected' : '' ?>><?= htmlspecialchars($option['label'], ENT_QUOTES, 'UTF-8') ?> · VPS thật</option>
+                                <?php endforeach; ?>
+                            </select>
+                            <?php if ($healthInvalid): ?><p class="text-danger mt-2" role="alert">Bộ lọc dịch vụ không hợp lệ. Vui lòng chọn lại.</p><?php endif; ?>
+                        </div>
                         <div class="col-md-3">
                             <div class="input-group">
                                 <span class="input-group-text bg-white border-end-0 text-muted"><i class="fa fa-user"></i></span>
-                                <input class="form-control border-start-0 ps-0" value="<?= htmlspecialchars($username) ?>" name="username" placeholder="Tên khách hàng...">
+                                <input class="form-control border-start-0 ps-0" value="<?= htmlspecialchars($username, ENT_QUOTES, 'UTF-8') ?>" name="username" placeholder="Tên khách hàng...">
                             </div>
                         </div>
                         <div class="col-md-3">
                             <div class="input-group">
                                 <span class="input-group-text bg-white border-end-0 text-muted"><i class="fa fa-network-wired"></i></span>
-                                <input class="form-control border-start-0 ps-0" value="<?= htmlspecialchars($ip) ?>" name="ip" placeholder="IP Address...">
+                                <input class="form-control border-start-0 ps-0" value="<?= htmlspecialchars($ip, ENT_QUOTES, 'UTF-8') ?>" name="ip" placeholder="IP Address...">
                             </div>
                         </div>
                         <div class="col-md-3">
@@ -237,9 +265,8 @@ if (isset($pkg_data['error']) && $pkg_data['error'] == 0 && isset($pkg_data['dat
                 <!-- Pagination -->
                 <div class="p-3 d-flex justify-content-center border-top">
                     <?php
-                    $total = $db->num_rows("SELECT * FROM `tbl_cloudvps` WHERE $where");
                     if ($total > $limit) {
-                        echo pagination("/cpanel/vps/history?limit=" . $limit . "&ip=" . $ip . "&username=" . $username . "&status=" . $status . "&", $from, $total, $limit);
+                        echo pagination($searchUrl, $from, $total, $limit);
                     } ?>
                 </div>
             </div>

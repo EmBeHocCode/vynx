@@ -1,4 +1,5 @@
     <?php
+    // VYNX-FEATURE: LANDING_FOOTER | Chuẩn bị liên hệ/social và route dùng chung cho footer thường/V2; không chứa xử lý ticket hay thanh toán.
     $landingContactUrl = trim((string)$db->site('telegram')) ?: $landingUrl('/customer/ticket');
     $landingProductPath = $landingProductPath ?? '/home?tab=vps';
     $landingZaloUrl = trim((string)$db->site('zalo'));

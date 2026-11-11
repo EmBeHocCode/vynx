@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: AUTH_REGISTER | Đăng ký tài khoản
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);
@@ -9,6 +12,7 @@ use PragmaRX\Google2FA\Google2FA;
 if (!isset($_POST["csrf_token"]) || $_POST["csrf_token"] != $_SESSION["csrf_token"]) {
     die(jsonMsg('error', 'Invalid CSRF Protection Token'));
 }
+// VYNX-FEATURE: AUTH_REGISTER | Chuẩn hóa hồ sơ để kiểm tra; mật khẩu giữ nguyên đầu vào cho hàm băm.
 $username = Anti_xss($_POST['username']);
 $password = (string)($_POST['password'] ?? '');
 $email = Anti_xss($_POST['email']);
@@ -24,6 +28,7 @@ $acceptPolicies = isset($_POST['accept_policies']) ? (string)$_POST['accept_poli
 $Cuser = "/^[A-Za-z0-9_.]{3,32}$/";
 $ipRegister = myip();
 // checkAccountCreationLimit();
+// VYNX-FEATURE: AUTH_REGISTER | CAPTCHA theo cấu hình; xác minh phía server trước chuỗi điều kiện hồ sơ/chính sách.
 if ($db->site('status_captcha') == 1) {
     if (empty($_POST['captcha'])) {
         die(JsonMsg('error', 'Vui lòng xác thực captcha'));
@@ -38,6 +43,7 @@ if ($db->site('status_captcha') == 1) {
         die(JsonMsg('error', 'Vui lòng xác thực captcha'));
     }
 }
+// VYNX-FEATURE: AUTH_REGISTER | Dừng ở lỗi đầu tiên: chính sách, hồ sơ, dữ liệu trùng hoặc mật khẩu không hợp lệ.
 if ($acceptPolicies !== '1') {
     echo JsonMsg('error', 'Vui lòng đồng ý Điều khoản sử dụng và xác nhận đã đọc Chính sách bảo mật');
 } elseif (empty($email)) {
@@ -80,13 +86,18 @@ if ($acceptPolicies !== '1') {
     echo JsonMsg('error', 'Mật khẩu có nhiều hơn 6 ký tự trở lên');
 } else {
    
+    // VYNX-FEATURE: LEGAL_POLICIES | Phải tải đủ hai chính sách hiện hành trước khi tạo người dùng.
     $requiredPolicies = legal_get_active_documents($db, ['terms', 'privacy']);
     if (count($requiredPolicies) !== 2) {
         die(JsonMsg('error', 'Chưa thể tải phiên bản chính sách hiện hành, vui lòng thử lại sau'));
     }
 
+    /* VYNX-FEATURE: AUTH_REGISTER
+     * Sau kiểm tra dữ liệu/chính sách: băm mật khẩu rồi tạo bản ghi tài khoản.
+     */
     $realPass = vynx_password_hash($password);
     $google2fa = new Google2FA();
+    // VYNX-FEATURE: AUTH_REGISTER | Ghi hồ sơ đã kiểm tra, hash mật khẩu, khóa 2FA và ref_id; không cấp quyền admin từ form.
     $isInsert = $db->insert_safe("users", array(
         'username' => $username,
         'password' => $realPass,
@@ -105,12 +116,15 @@ if ($acceptPolicies !== '1') {
         'create_date' => gettime()
     ));
     
+    // VYNX-FEATURE: AUTH_REGISTER | Không lưu được chấp thuận thì xóa user vừa tạo và báo lỗi, không báo đăng ký thành công.
     if ($isInsert) {
         $newUserId = (int)$db->get_id_insert();
+        // VYNX-FEATURE: LEGAL_POLICIES | Gắn phiên bản terms/privacy vào user mới; lỗi thì chỉ xóa bản ghi vừa tạo.
         if (!legal_record_acceptances($db, $newUserId, ['terms', 'privacy'], 'register')) {
             $db->query_safe('DELETE FROM `users` WHERE `id` = ?', [$newUserId]);
             die(JsonMsg('error', 'Không thể lưu xác nhận chính sách, vui lòng liên hệ hỗ trợ'));
         }
+        // VYNX-FEATURE: AUTH_REGISTER | Trạng thái chờ của luồng đăng ký, không phải auth_session đã xác thực.
         $_SESSION['pending_login'] = [
             'username' => $username,
             'password' => $password

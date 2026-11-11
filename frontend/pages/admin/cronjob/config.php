@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: ADMIN_CRONJOB | Cấu hình và lịch sử Cronjob quản trị
+ */
 $title = "Cấu hình Dịch vụ Cronjob";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 vynx_admin_require($data_user, 'system.view');

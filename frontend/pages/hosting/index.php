@@ -5,6 +5,7 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 }
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
+$demoHosting = vynx_hosting_demo_enabled($db);
 $title = 'Hosting Giá Rẻ - ' . $db->site('title');
 require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.php'); 
 ?>
@@ -13,6 +14,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
 
 <div class="pc-container">
     <div class="pc-content vynx-page service-catalog-page hosting-catalog-page">
+        <?php require $__vynxRoot . '/frontend/components/hosting-demo-notice.php'; ?>
 
         <!-- Premium Hero Banner -->
         <div class="card welcome-banner mb-4 overflow-hidden">
@@ -33,7 +35,8 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
             $whm = $db->get_row("SELECT * FROM `whm_info` WHERE `status` = 1");
             $whm_id = $whm ? $whm['id'] : 0;
 
-            $packages = $db->get_list("SELECT * FROM `hosting_packages` WHERE `status` = 1 AND `whm_id` = '$whm_id' ORDER BY `id` ASC");
+            $packages = $demoHosting ? $db->get_list_safe('SELECT * FROM hosting_packages WHERE status=1 ORDER BY price,id', [])
+                : $db->get_list("SELECT * FROM `hosting_packages` WHERE `status` = 1 AND `whm_id` = '$whm_id' ORDER BY `id` ASC");
             if (empty($packages)):
             ?>
                 <div class="col-12 text-center py-5">
@@ -46,7 +49,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
             <?php
             else:
                 foreach ($packages as $host) :
-                    $ck = @$user ? $data_user['chietkhau'] : 0;
+                    $ck = !$demoHosting && @$user ? $data_user['chietkhau'] : 0;
                     $price_final = $host['price'] - ($host['price'] * $ck / 100);
                     
                     // Determine Badge Tier from price or name

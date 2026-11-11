@@ -1,3 +1,5 @@
+<!-- VYNX-FEATURE: CUSTOMER_NAVIGATION
+     Menu Console dẫn tới dịch vụ, ví và tài khoản; quyền vẫn được kiểm tra ở backend. -->
 <!-- Sidebar -->
 <nav class="pc-sidebar">
     <div class="navbar-wrapper">

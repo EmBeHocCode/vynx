@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: AFFILIATE | Giới thiệu, hoa hồng và chuyển về ví chính
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);
@@ -6,6 +9,7 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
 
+// VYNX-FEATURE: AFFILIATE | Cần POST, CSRF và đăng nhập; đây là chuyển hoa hồng về ví webshop, không rút tiền ra ngân hàng.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     die(JsonMsg('error', 'Invalid request method'));
 }
@@ -18,7 +22,7 @@ if (!$user) {
     die(JsonMsg('error', 'Vui lòng đăng nhập!'));
 }
 
-// Lấy dữ liệu user mới nhất từ DB
+// VYNX-FEATURE: AFFILIATE | Đọc ref_money mới từ DB và từ chối số dư không dương; không nhận số tiền chuyển tùy ý từ khách.
 $current_user = $db->get_row("SELECT ref_money FROM users WHERE id = '{$data_user['id']}'");
 $ref_money = (int)$current_user['ref_money'];
 
@@ -26,14 +30,15 @@ if ($ref_money <= 0) {
     die(JsonMsg('error', 'Số dư hoa hồng không đủ để thực hiện rút tiền!'));
 }
 
-// Chuyển tiền từ ref_money sang money thông qua hàm PlusCredits
+// VYNX-FEATURE: AFFILIATE | Luồng legacy cộng money qua PlusCredits rồi mới trừ ref_money ở dưới.
+// File này không bọc toàn bộ chuỗi trong transaction/khóa hàng, không mô tả là chuyển ví nguyên tử đã được bảo đảm.
 $isPlus = PlusCredits($data_user['id'], $ref_money, 'Chuyển hoa hồng Affiliate sang số dư chính');
 
 if ($isPlus) {
     // Trừ tiền hoa hồng
     $db->tru("users", "ref_money", $ref_money, " `id` = '{$data_user['id']}' ");
     
-    // Lưu vào log_ref
+    // VYNX-FEATURE: AFFILIATE | Ghi riêng lịch sử ví hoa hồng; số thay đổi âm tương ứng khoản chuyển sang ví chính, không phải doanh số bán VPS.
     $db->insert('log_ref', [
         'user_id'       => $data_user['id'],
         'reason'        => 'Rút tiền hoa hồng về ví chính',
@@ -45,6 +50,7 @@ if ($isPlus) {
     
     // Ghi log người dùng
     insert_log($data_user['id'], "Rút " . format_cash($ref_money) . "đ hoa hồng về ví chính");
+    // VYNX-FEATURE: NOTIFICATIONS | Telegram chỉ thông báo sau chuyển; lỗi gửi bị bắt riêng, không dùng làm lý do chuyển thêm tiền.
     try {
         sendMessAdmin(vynx_telegram_template($db, 'noti_affiliate_withdraw', [
             'domain' => DOMAIN,

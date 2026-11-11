@@ -1,4 +1,7 @@
 <?php
+/* VYNX-FEATURE: VPS_MANAGEMENT
+ * Danh sách VPS của tài khoản; mở dashboard để xem và quản lý từng dịch vụ.
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);

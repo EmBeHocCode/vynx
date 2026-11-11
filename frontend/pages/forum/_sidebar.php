@@ -1,8 +1,10 @@
 <?php
+// VYNX-FEATURE: FORUM_CHAT | Render online, thông báo và chat riêng từ payload backend đã phân scope; không tự nhận conversation của người khác.
 $sidebar = $forumData['sidebar'];
 $currentUser = $forumData['current_user'];
 $lastSidebarMessage = !empty($sidebar['messages']) ? end($sidebar['messages']) : [];
 $lastSidebarMessageId = (int)($lastSidebarMessage['id'] ?? 0);
+// VYNX-FEATURE: FORUM_CHAT | Mốc ID này giúp polling chỉ lấy tin mới; nhãn trực tuyến là UI, không xác minh admin đang trực landing chat.
 ?>
 <aside class="forum-aside" aria-label="Thông tin cộng đồng">
     <section class="forum-panel">

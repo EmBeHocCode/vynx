@@ -5,7 +5,9 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 }
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
+// VYNX-FEATURE: PAYMENT_SETTLEMENT | Job ngân hàng legacy có bước dọn captcha cũ trước xử lý type; chỉ đọc source, không chạy job để kiểm tra comment.
 $db->remove("history_captcha", "".time()." - '3600' > `create_time`");
+// VYNX-FEATURE: PAYMENT_SETTLEMENT | Chọn ngân hàng theo tham số GET type, đọc URL API cấu hình; file không có cổng CLI riêng như worker VPS.
 if (isset($_GET['type']) || !empty($_GET['type'])) {
     $type = Anti_xss($_GET['type']);
     if (!$bank = $db->get_row("SELECT * FROM `bank` WHERE `short_name` = '" . $type . "'")) {
@@ -19,6 +21,7 @@ if (isset($_GET['type']) || !empty($_GET['type'])) {
 
     $result = curl_get("$url");
     $result = json_decode($result, true);
+    // VYNX-FEATURE: PAYMENT_SETTLEMENT | Có xuất payload API trực tiếp theo legacy; không dùng output này làm log/an toàn chia sẻ dữ liệu ngân hàng.
     print_r($result);
     if (!isset($result['transactions'])) {
         die(JsonMsg('error', 'Không thể lấy được dữ liệu'));
@@ -28,6 +31,7 @@ if (isset($_GET['type']) || !empty($_GET['type'])) {
         $des = $data['description'];
         $amount = $data['amount'];
         $tid = $data['transactionID'];
+        // VYNX-FEATURE: WALLET_TOPUP | Bỏ giao dịch OUT, tách user ID từ nội dung/prefix; không đoán người nhận chỉ theo số tiền.
         $id = parse_order_id($des, $MEMO_PREFIX);
         if ($id) {
             $row = $db->get_row(" SELECT * FROM `users` WHERE `id` = '$id' ");
@@ -38,6 +42,7 @@ if (isset($_GET['type']) || !empty($_GET['type'])) {
                     'amount' => (string)$amount,
                     'user_id' => (int)$row['id']
                 ];
+                // VYNX-FEATURE: PAYMENT_SETTLEMENT | Cache chống lặp và kiểm tra trans_id hóa đơn ở dưới; không dùng khóa/transaction của sepay_apply_payment.
                 $operationKey = operation_request_key('bank_topup', (int)$row['id'], $operationPayload, 86400);
                 $operationState = operation_begin($db, 'bank_topup', $operationKey, (int)$row['id'], $operationPayload, 86400);
                 if ($operationState['state'] !== 'started' && $operationState['state'] !== 'retry') {
@@ -45,6 +50,7 @@ if (isset($_GET['type']) || !empty($_GET['type'])) {
                 }
 
                 if ($db->num_rows(" SELECT * FROM `invoices` WHERE `trans_id` = '$tid' ") == 0) {
+                    // VYNX-FEATURE: WALLET_TOPUP | Ghi hóa đơn nạp trước thao tác ví; luồng legacy chưa commit hóa đơn/ví/sổ tiền trong transaction chung.
                     $create = $db->insert("invoices", array(
                         'trans_id' => $tid,
                         'payment_method' => $type,
@@ -54,6 +60,7 @@ if (isset($_GET['type']) || !empty($_GET['type'])) {
                         'user_id' => $row['id']
                     ));
                     if ($create) {
+                        // VYNX-FEATURE: WALLET_TOPUP | Có ghi nợ wallet thì tính phần còn lại mới cộng money; các nhánh cấn nợ ở đây khác service SePay mới.
                         if ($row['wallet'] > 0) {
                             $real_amount = $amount - $row['wallet'];
                             if ($real_amount > 0) {
@@ -73,6 +80,7 @@ if (isset($_GET['type']) || !empty($_GET['type'])) {
                                 operation_finish($db, $operationKey, 'success', ['status' => 'success', 'msg' => 'Đã trừ ghi nợ bằng giao dịch ngân hàng']);
                             }
                         } else {
+                            // VYNX-FEATURE: WALLET_TOPUP | Không có nợ: áp khuyến mại, cộng ví, tăng total_money rồi phát thông báo/hoa hồng theo legacy.
                             $received = checkPromotion($amount);
                             $isCheckMoney = PlusCredits($row['id'], $received, 'Nạp tiền tự động ngân hàng (' . $type . ' | ' . $tid . ')');
                             if ($isCheckMoney) {

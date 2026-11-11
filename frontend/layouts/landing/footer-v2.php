@@ -2,7 +2,7 @@
     <div class="landing-container">
         <div class="v2-footer-main">
             <div class="v2-footer-brand" data-footer-reveal>
-                <a class="v2-footer-brand-link" href="<?= htmlspecialchars($landingUrl('/'), ENT_QUOTES, 'UTF-8') ?>" aria-label="VynxCloud - Trang chủ">
+                <a class="v2-footer-brand-link" href="<?= /* VYNX-FEATURE: LANDING_FOOTER | Footer V2 nhóm brand/sản phẩm/tài khoản/chính sách/liên hệ; data-footer-reveal là móc animation riêng. */ htmlspecialchars($landingUrl('/'), ENT_QUOTES, 'UTF-8') ?>" aria-label="VynxCloud - Trang chủ">
                     <?php if ($landingLogoUrl !== '') : ?>
                         <span class="v2-footer-logo"><img src="<?= htmlspecialchars($landingLogoUrl, ENT_QUOTES, 'UTF-8') ?>" alt="Vynx" width="110" height="36" loading="lazy"></span>
                     <?php else : ?>

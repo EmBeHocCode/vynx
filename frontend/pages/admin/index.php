@@ -1,7 +1,12 @@
 <?php
+/*
+ * VYNX-FEATURE: ADMIN_DASHBOARD | Dashboard quản trị
+ */
 $root = dirname(__DIR__, 3);
 $title = "Bảng điều khiển Quản trị";
-$pageStyles = ['/assets/css/server-metrics.css?v=' . filemtime($root . '/frontend/public/assets/css/server-metrics.css'),
+$pageStyles = ['/assets/css/admin-monthly-sales.css?v=' . filemtime($root . '/frontend/public/assets/css/admin-monthly-sales.css'),
+    '/assets/css/admin-vps-health.css?v=' . filemtime($root . '/frontend/public/assets/css/admin-vps-health.css'),
+    '/assets/css/server-metrics.css?v=' . filemtime($root . '/frontend/public/assets/css/server-metrics.css'),
     '/assets/css/support-duty.css?v=' . filemtime($root . '/frontend/public/assets/css/support-duty.css')];
 require_once $root . '/frontend/layouts/admin/header.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/backend/services/site_settings.php';
@@ -84,6 +89,9 @@ $recent_deposits = $db->get_list("SELECT * FROM `invoices` ORDER BY `id` DESC LI
                 </span>
             </article>
         </section>
+
+        <?php require $root . '/frontend/components/admin-vps-health.php'; ?>
+        <?php require $root . '/frontend/components/admin-monthly-sales.php'; ?>
 
         <?php require $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/admin-server-metrics.php'; ?>
 

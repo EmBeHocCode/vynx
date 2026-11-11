@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: VPS_ORDER | Đặt VPS và giữ/trừ số dư
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);
@@ -9,6 +12,7 @@ require_once $__vynxRoot . '/backend/services/vps_checkout.php';
 require_once $__vynxRoot . '/backend/services/vps_order_mail.php';
 require_once $__vynxRoot . '/backend/services/vps_order_workflow.php';
 
+// VYNX-FEATURE: VPS_ORDER | Chỉ nhận POST có CSRF và tài khoản đăng nhập; chưa tính giá hoặc trừ ví ở bước này.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     die(JsonMsg('error', 'Invalid request method'));
 }
@@ -23,6 +27,7 @@ if (!$user) {
 if (($_POST['action'] ?? '') !== 'quote') {
     vynx_require_complete_profile_for_checkout($data_user);
 }
+// VYNX-FEATURE: VPS_ORDER | Khóa theo tài khoản trước khi xử lý để hai request mua/gia hạn không chạy chồng.
 try {
     vps_checkout_account_lock($db, (int)$data_user['id']);
 } catch (Throwable $exception) {
@@ -47,6 +52,7 @@ if ($cpu < 0) $cpu = 0;
 if ($ram < 0) $ram = 0;
 if ($disk < 0) $disk = 0;
 
+// VYNX-FEATURE: VPS_ORDER | Form mua thêm disk tính theo đơn vị 10 GB; adapter và bản ghi dịch vụ nhận GB, không dùng lẫn hai đơn vị.
 $disk_gb = $disk * 10; // Convert 1 unit (10GB) to GB
 
 if (!$package_id || !$os_id || !$billing_cycle) {
@@ -55,9 +61,11 @@ if (!$package_id || !$os_id || !$billing_cycle) {
 
 // Gọi API lấy giá gốc
 $vpsApi = new TdhostAPI();
+// VYNX-FEATURE: VPS_DEMO | Mua VPS mô phỏng vẫn dùng checkout ví tài khoản và cần accept_demo, khác Hosting demo dùng ví riêng.
 if ($vpsApi->isDemo() && ($_POST['action'] ?? '') !== 'quote' && (string)($_POST['accept_demo'] ?? '') !== '1') {
     die(JsonMsg('error', 'Dịch vụ chưa cấp kết nối SSH/RDP thật. Vui lòng xác nhận trước khi thanh toán bằng số dư ví.'));
 }
+// VYNX-FEATURE: VPS_CATALOG | Tìm lại package_id trong catalog của adapter; không nhận giá do trình duyệt tự khai.
 $products = $vpsApi->getProducts('vps');
 $manualApproval = $db->site('vps_order_manual_approval') === '1';
 if ($manualApproval && !vynx_vps_orders_ready($db)) {
@@ -78,6 +86,7 @@ if (!$current_product) {
     die(JsonMsg('error', 'Gói VPS không tồn tại hoặc đã ngừng bán!'));
 }
 
+// VYNX-FEATURE: VPS_ORDER | Chọn giá theo chu kỳ, sau đó cộng biên giá bán và tài nguyên mua thêm.
 $price_total = 0;
 if ($billing_cycle == 1) $price_total = $current_product['pricing']['monthly']['amount'] ?? 0;
 if ($billing_cycle == 2) $price_total = $current_product['pricing']['twomonthly']['amount'] ?? 0;
@@ -91,11 +100,11 @@ if ($price_total == 0) {
     die(JsonMsg('error', 'Chu kỳ thanh toán không hợp lệ hoặc gói không hỗ trợ chu kỳ này!'));
 }
 
-// Apply profit margin to base price
+// VYNX-FEATURE: VPS_ORDER | Cộng phần trăm biên giá bán cấu hình vào giá catalog, không đồng nghĩa đã lưu đủ giá vốn để tính lợi nhuận.
 $margin = $db->site('vps_profit_margin_percent') ?: 0;
 $price_total = $price_total + ($price_total * $margin / 100);
 
-// Calculate addon price with cycle discount rates
+// VYNX-FEATURE: VPS_ORDER | Addon có đơn giá tháng riêng và hệ số giảm theo chu kỳ; cộng vào giá gói trước khi áp coupon.
 $rates = [
     1 => 1.0,
     2 => 0.98,
@@ -116,6 +125,7 @@ $addon_total = $addon_monthly * $billing_cycle * $rate;
 
 $price_total += $addon_total;
 
+// VYNX-FEATURE: COUPONS | Tính lại mã giảm giá ở server; quote chỉ trả báo giá, chưa tạo đơn hoặc giữ tiền.
 try {
     $price_total = vps_checkout_amount($price_total);
     if (isset($_POST['coupon']) && !is_string($_POST['coupon'])) throw new VpsCheckoutException('Mã giảm giá không hợp lệ.');
@@ -144,6 +154,7 @@ $apiParams = [
     'disk' => $disk_gb
 ];
 
+// VYNX-FEATURE: LEGAL_POLICIES | Lưu bằng chứng đồng ý chính sách; thất bại thì dừng trước bước trừ ví.
 if (!legal_record_acceptances(
     $db,
     (int)$data_user['id'],
@@ -165,8 +176,9 @@ $operationPayload = [
     'disk' => $disk,
     'price_total' => (string)$price_total
 ];
-// Keep existing no-coupon operation fingerprints compatible with earlier checkouts.
+// VYNX-FEATURE: COUPONS | Chỉ đưa coupon có mã vào payload, giữ fingerprint đơn không coupon tương thích với checkout trước.
 if ($quote['code'] !== '') $operationPayload['coupon'] = $quote['code'];
+// VYNX-FEATURE: VPS_ORDER | Gắn khóa chống lặp vào payload; request cũ được phát lại/chờ thay vì cấp VPS lần nữa.
 $operationKey = operation_request_key('buy_vps', (int)$data_user['id'], $operationPayload, 900);
 $apiParams['operation_key'] = $operationKey;
 $operationState = operation_begin($db, 'buy_vps', $operationKey, (int)$data_user['id'], $operationPayload, 900);
@@ -178,6 +190,7 @@ if ($cpu > 0 || $ram > 0 || $disk > 0) {
 }
 
 try {
+    // VYNX-FEATURE: VPS_ORDER | Giữ tiền và lượt dùng coupon trong cùng transaction với bản ghi checkout.
     $state = vps_checkout_prepare($db, $operationKey, (int)$data_user['id'], $price_total,
         "Thanh toán mua gói VPS: " . $current_product['name'] . " ($billing_cycle tháng)" . $addon_desc,
         'buy', 0, operation_payload_hash($operationPayload), [
@@ -187,11 +200,13 @@ try {
             vynx_vps_coupon_reserve($db, (int)$data_user['id'], $operationKey, $quote);
         });
     vps_checkout_replay($state);
+    // VYNX-FEATURE: VPS_FULFILLMENT | Nếu bật duyệt tay, đưa vào hàng chờ; không gọi createOrder ngay.
     if ($manualApproval) {
         $response = vynx_vps_orders_enqueue($db, $operationKey, (int)$data_user['id'], $apiParams);
         operation_finish($db, $operationKey, 'success', $response);
         die(json_encode($response, JSON_UNESCAPED_UNICODE));
     }
+    // VYNX-FEATURE: VPS_FULFILLMENT | Gọi adapter rồi lưu VPS theo chủ sở hữu; mã hóa mật khẩu trước khi ghi database.
     $response = vps_checkout_execute($db, $operationKey, (int)$data_user['id'],
         function () use ($vpsApi, $apiParams) { return $vpsApi->createOrder($apiParams); },
         function ($db, $result) use ($data_user, $os_id, $package_id, $billing_cycle, $cpu, $ram, $disk_gb, &$api_ip, &$api_password) {
@@ -212,6 +227,7 @@ try {
 } catch (Throwable $exception) {
     $response = ['status' => 'error', 'msg' => vps_checkout_error($exception)];
 }
+// VYNX-FEATURE: VPS_ORDER | Lưu kết quả cho retry; chỉ xếp hàng email khi checkout trả thành công.
 operation_finish($db, $operationKey, $response['status'] === 'success' ? 'success' : 'failed', $response);
 if ($response['status'] === 'success') {
     insert_log($data_user['id'], 'Khởi tạo Cloud VPS (' . $current_product['name'] . ') thành công!');

@@ -1,4 +1,8 @@
 <?php
+/*
+ * VYNX-FEATURE: SUPPORT_CHAT | Chat hỗ trợ công khai và vòng đời phiên
+ */
+$meowRequestStarted=hrtime(true)/1e6;
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);
@@ -38,6 +42,7 @@ function support_chat_sender_name(array $row)
 
 function support_chat_reply_payload(array $reply)
 {
+    // VYNX-FEATURE: SUPPORT_CHAT | Cờ is_admin phân biệt phía hỗ trợ; is_ai nhận diện bot riêng, không suy bot là admin thật.
     $isAi = vynx_is_ai_account($reply);
     $hasAvatar = $isAi || trim((string)($reply['avatar'] ?? '')) !== '';
     $avatarUrl = $hasAvatar ? user_avatar_url($reply) : '';
@@ -64,6 +69,7 @@ function support_chat_reply_payload(array $reply)
 
 function support_chat_fetch_replies($db, $ticketId, $lastId = 0)
 {
+    // VYNX-FEATURE: SUPPORT_CHAT | Hàm lấy tin không tự kiểm quyền; caller phải xác minh visit/ticket trước khi gọi.
     $rows = $db->get_list_safe(
         "SELECT r.*, u.username, u.name, u.avatar, u.level, t.guest_name
          FROM `tbl_ticket_replies` r
@@ -80,6 +86,7 @@ function support_chat_fetch_replies($db, $ticketId, $lastId = 0)
 $csrfToken = (string)($_POST['csrf_token'] ?? '');
 $sessionToken = (string)($_SESSION['csrf_token'] ?? '');
 $validCsrf = $sessionToken !== '' && $csrfToken !== '' && hash_equals($sessionToken, $csrfToken);
+// VYNX-FEATURE: SUPPORT_CHAT | Tách danh tính user và khách vãng lai; guest token không thay quyền tài khoản đăng nhập.
 $isAuthenticated = !empty($user) && !empty($data_user);
 $userId = $isAuthenticated ? (int)$data_user['id'] : null;
 $guestTokenHash = $isAuthenticated ? null : support_chat_token_hash($_POST['guest_token'] ?? '');
@@ -91,6 +98,7 @@ if (!in_array($action, ['bootstrap', 'fetch', 'mark_read', 'send', 'continue', '
 if ($action !== 'end' && (!$validCsrf || (!$isAuthenticated && $guestTokenHash === ''))) {
     support_chat_respond('error', 'Phiên chat đã hết hạn. Vui lòng tải lại trang.');
 }
+// VYNX-FEATURE: SUPPORT_CHAT | Đối chiếu Origin/Fetch-Site; action end có quy tắc CSRF riêng do service vòng đời kiểm tra.
 $origin = (string)($_SERVER['HTTP_ORIGIN'] ?? '');
 $expectedOrigin = parse_url(DOMAIN, PHP_URL_SCHEME) . '://' . parse_url(DOMAIN, PHP_URL_HOST);
 $port = parse_url(DOMAIN, PHP_URL_PORT);
@@ -107,16 +115,19 @@ try {
         'guest_token_hash' => $guestTokenHash ?: null,
     ];
     $visitToken = (string)($_POST['visit_token'] ?? '');
+    // VYNX-FEATURE: SUPPORT_CHAT | Service xác minh visit và ticket thuộc danh tính này trước khi chạy callback đọc/ghi bên trong.
     $result = support_chat_visit($db, $visitToken, $identity, $action, $validCsrf, function ($db, $ticket, $visit) use ($action, $isAuthenticated, $userId, $guestTokenHash, $data_user) {
         if ($action === 'ai_reply') return ['job'=>vynx_support_ai_reserve($db,$ticket,$visit,$_POST['reply_id'] ?? 0)];
         if ($ticket && $isAuthenticated && ($action === 'mark_read' || !empty($_POST['mark_read']))) {
             notification_mark_related_read($db, $userId, 'ticket', (int)$ticket['id'], ['ticket_reply']);
         }
         if ($action === 'continue' && $ticket) {
+            // VYNX-FEATURE: SUPPORT_CHAT | Khách đồng ý tiếp tục thì mở lại ticket; end được service xử lý trước callback này.
             $db->update_safe('tbl_tickets', ['status' => 'open', 'updated_at' => date('Y-m-d H:i:s')], '`id` = ?', [(int)$ticket['id']]);
             $ticket['status'] = 'open';
         }
         if ($action !== 'send') {
+            // VYNX-FEATURE: SUPPORT_CHAT | Bootstrap/fetch/mark_read không tạo ticket mới; fetch chỉ lấy tin sau last_id.
             return [
                 'ticket_id' => $ticket ? (int)$ticket['id'] : null,
                 'ticket_status' => $ticket ? (string)$ticket['status'] : null,
@@ -131,6 +142,7 @@ try {
         if ($ticket && $ticket['status'] === 'closed') {
             throw new DomainException('Vui lòng chọn Tiếp tục để mở lại hội thoại.');
         }
+        // VYNX-FEATURE: SUPPORT_CHAT | Giới hạn gửi theo PHP session: tối đa 20 tin/10 phút và có khoảng nghỉ giữa hai lần gửi.
         $recentSends = array_values(array_filter((array)($_SESSION['landing_support_chat_sends'] ?? []), static function ($timestamp) { return (int)$timestamp > time() - 600; }));
         if (count($recentSends) >= 20 || (!empty($recentSends) && (int)end($recentSends) >= time() - 1)) {
             throw new DomainException('Bạn gửi quá nhanh. Vui lòng chờ trước khi gửi tiếp.');
@@ -140,6 +152,7 @@ try {
         if (!$isAuthenticated && ($guestName === '' || mb_strlen($guestName) > 100 || !filter_var($guestEmail, FILTER_VALIDATE_EMAIL) || mb_strlen($guestEmail) > 190)) {
             throw new DomainException('Vui lòng nhập tên liên hệ và email hợp lệ.');
         }
+        // VYNX-FEATURE: SUPPORT_CHAT | Chỉ tạo ticket landing khi cần gửi tin; ghi danh tính user hoặc thông tin liên hệ guest.
         if (!$ticket) {
             $now = date('Y-m-d H:i:s');
             $db->insert_safe('tbl_tickets', [
@@ -168,19 +181,28 @@ try {
         $replies = support_chat_fetch_replies($db, (int)$ticket['id'], $replyId - 1);
         return ['ticket_id' => (int)$ticket['id'], 'ticket_status' => 'open', 'requires_identity' => false, 'reply' => $replies[0] ?? null];
     });
+    // VYNX-FEATURE: AI_SUPPORT_CHAT | Sinh câu AI sau khi đặt job; lỗi AI không xóa tin khách đã gửi tới hệ thống hỗ trợ.
     if ($action === 'ai_reply' && !empty($result['job'])) {
-        $job = $result['job'];
-        $settings = vynx_ai_settings($db);
-        if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
-        $text = null;
-        try { $text = vynx_support_ai_response($job,$settings); }
-        catch (Throwable $error) { error_log('Support AI unavailable: '.get_class($error)); }
-        $result = support_chat_visit($db,$visitToken,$identity,'ai_reply',$validCsrf,static function ($db,$ticket,$visit) use ($job,$text) {
-            $delivered = vynx_support_ai_commit($db,$ticket,$visit,$job,$text);
-            return ['ticket_id'=>$ticket?(int)$ticket['id']:null,'ticket_status'=>$ticket['status'] ?? null,'ai_unavailable'=>$text===null || (!$delivered && !vynx_ai_account_identity($db)),'ai_delivered'=>$delivered,'replies'=>$ticket?support_chat_fetch_replies($db,(int)$ticket['id'],$job['id']):[]];
-        });
+        $meowMetrics=vynx_meow_staging_selected() ? new MeowReadTelemetry() : null;
+        $meowRequestOutcome='error';
+        try {
+            $job = $result['job'];
+            $settings = vynx_ai_settings($db);
+            $text = null;
+            try { $text = vynx_support_ai_handle_reserved($job,$settings,$db,$visitToken,(string)($_POST['csrf_token'] ?? ''),(string)($_POST['guest_token'] ?? ''),$meowMetrics===null?null:['telemetry'=>$meowMetrics]); }
+            catch (Throwable $error) { error_log('Support AI unavailable: '.get_class($error)); }
+            finally { if (session_status() === PHP_SESSION_ACTIVE) session_write_close(); }
+            // VYNX-FEATURE: AI_SUPPORT_CHAT | Mở lại bước xác minh visit/ca trực trước commit, không dùng quyền đã kiểm tra từ trước khi chờ AI.
+            $result = vynx_support_ai_finalize(static fn()=>support_chat_visit($db,$visitToken,$identity,'ai_reply',$validCsrf,static function ($db,$ticket,$visit) use ($job,$text) {
+                $delivered = vynx_support_ai_commit($db,$ticket,$visit,$job,$text);
+                return ['ticket_id'=>$ticket?(int)$ticket['id']:null,'ticket_status'=>$ticket['status'] ?? null,'ai_unavailable'=>$text===null || (!$delivered && !vynx_ai_account_identity($db)),'ai_delivered'=>$delivered,'replies'=>$ticket?support_chat_fetch_replies($db,(int)$ticket['id'],$job['id']):[]];
+            }),$meowMetrics);
+            $meowRequestOutcome=!empty($result['ai_delivered'])?'success':(!empty($result['ai_unavailable'])?'unavailable':'cancelled');
+        } finally { $meowMetrics?->record('php_total',$meowRequestOutcome,max(0,hrtime(true)/1e6-$meowRequestStarted)); }
     }
     unset($result['job']);
+    // VYNX-FEATURE: AI_SUPPORT_CHAT | Không gửi payload job nội bộ về browser; chỉ trả ID tin để client yêu cầu ai_reply riêng.
+    // Mode/profile giúp UI hiển thị người/AI, không trao quyền quản trị cho khách.
     $duty = vynx_support_duty($db);
     support_chat_respond('success', $action === 'end' ? 'Đã kết thúc và xóa hội thoại ở cả hai phía.' : 'Đã cập nhật hội thoại.', array_merge([
         'is_authenticated' => $isAuthenticated, 'user_id' => $userId, 'support_mode'=>$duty['mode'],
@@ -188,6 +210,7 @@ try {
         'ai_request_id'=>$action === 'send' && $duty['mode']==='ai' ? (int)($result['reply']['id'] ?? 0) : 0,
     ], $result));
 } catch (DomainException $exception) {
+    // VYNX-FEATURE: SUPPORT_CHAT | Lỗi đổi danh tính yêu cầu reset UI; lỗi hệ thống chỉ ghi loại exception, không trả SQL/secret.
     support_chat_respond('error', $exception->getMessage(), ['reset_chat' => $exception->getCode() === 403]);
 } catch (Throwable $exception) {
     error_log('Support chat request failed: ' . get_class($exception));

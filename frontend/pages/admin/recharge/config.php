@@ -1,9 +1,11 @@
 <?php
+// VYNX-FEATURE: WALLET_TOPUP | Trang cấu hình ngân hàng chứa hai luồng: lưu nhóm settings bank và thêm tài khoản nhận tiền local.
 $title = "Dashboard";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
 $rechargeFailed = false;
 if (isset($_POST['SaveSettings'])) {
+    // VYNX-FEATURE: ADMIN_SETTINGS | Cờ, giới hạn và webhook key đi qua settings_save để kiểm quyền/CSRF; không nhập giao dịch ngân hàng tại đây.
     try {
         vynx_settings_save($db, $_POST, (string)($data_user['level'] ?? ''), (string)($_SESSION['csrf_token'] ?? ''));
         vynx_admin_feedback_redirect('Lưu thành công!');
@@ -22,6 +24,7 @@ $rechargeField = static function (string $key) use ($rechargeValue): string {
 };
 
 if (isset($_POST['ThemNganHang']) && vynx_admin_can($data_user, 'system.write')) {
+    // VYNX-FEATURE: ADMIN_SETTINGS | Thêm bank là nhánh legacy riêng, không được suy có cùng kiểm CSRF/validation với service settings_save.
     $isInsert = $db->insert("bank", [
         'short_name'    => strtoupper(Anti_xss($_POST['short_name'])),
         'accountNumber' => Anti_xss($_POST['accountNumber']),

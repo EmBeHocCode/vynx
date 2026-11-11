@@ -1,4 +1,5 @@
 (() => {
+    // VYNX-FEATURE: WEB_SERVER_METRICS | Polling OS host webshop, không phải telemetry VPS; không có số đo thì hiển thị thiếu, không giả 0%.
     'use strict';
     const panel = document.getElementById('server-metrics');
     if (!panel) return;
@@ -24,6 +25,7 @@
         updated.textContent = 'Chưa cập nhật'; updated.removeAttribute('datetime');
     }
     function render(data) {
+        // VYNX-FEATURE: WEB_SERVER_METRICS | Kiểm loại snapshot và tuổi mẫu tối đa 120 giây trước hiển thị; stale vẫn cần nhãn rõ.
         if (!['ok', 'partial', 'unavailable'].includes(data.status) || !finite(data.sampled_at)) throw new Error('Invalid metrics');
         const age = Date.now() / 1000 - data.sampled_at;
         if (age > 120 || age < -60) throw new Error('Expired metrics');
@@ -44,6 +46,7 @@
         updated.textContent = 'Cập nhật ' + date.toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
     }
     function schedule() {
+        // VYNX-FEATURE: WEB_SERVER_METRICS | Tự cập nhật mỗi 30 giây chỉ khi tab hiện và chưa dừng; không tạo polling chồng.
         clearTimeout(timer);
         if (automatic.checked && !document.hidden && !stopped) timer = setTimeout(load, 30000);
     }
@@ -56,6 +59,7 @@
         try {
             const response = await fetch(panel.dataset.endpoint, { credentials: 'same-origin', cache: 'no-store', signal: controller.signal, headers: { Accept: 'application/json' } });
             if (response.status === 401 || response.status === 403) {
+                // VYNX-FEATURE: WEB_SERVER_METRICS | Mất phiên/quyền thì tắt tự cập nhật, không tiếp tục gọi vô hạn endpoint bị từ chối.
                 stopped = true; automatic.checked = false; automatic.disabled = true;
                 throw new Error('Access denied');
             }

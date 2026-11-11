@@ -1,4 +1,5 @@
 <?php
+// VYNX-FEATURE: FORUM | Điểm vào danh sách diễn đàn; chỉ người đăng nhập được nạp dữ liệu cộng đồng và chat riêng.
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);
@@ -12,6 +13,7 @@ if (!$user || empty($data_user)) {
     exit;
 }
 
+// VYNX-FEATURE: FORUM_CHAT | Mở từ thông báo: chỉ đánh dấu thông báo thuộc tài khoản hiện tại, không đổi quyền truy cập phòng.
 $requestedConversationId = max(0, (int)($_GET['conversation'] ?? 0));
 $initialForumNotificationId = 0;
 if ($requestedConversationId > 0) {
@@ -33,6 +35,7 @@ if (!in_array($filter, $allowedFilters, true)) {
     $filter = 'all';
 }
 
+// VYNX-FEATURE: FORUM | Tìm kiếm/danh mục dùng tham số SQL; bộ lọc chỉ nhận allowlist và không hiển thị bài hidden.
 $where = ["p.status IN ('published', 'solved')"];
 $whereParams = [];
 if ($search !== '') {
@@ -54,6 +57,7 @@ if ($filter === 'pinned') {
 }
 $whereSql = implode(' AND ', $where);
 
+// VYNX-FEATURE: FORUM | Phân trang 10 bài, ưu tiên bài ghim; truy vấn kèm số tương tác và reaction của chính người xem.
 $postSql = "SELECT p.*, c.name AS category_name, c.slug AS category_slug,
                    u.username, u.name, u.avatar, u.level,
                    (SELECT COUNT(*) FROM forum_comments fc WHERE fc.post_id = p.id AND fc.is_deleted = 0) AS comment_count,
@@ -76,6 +80,7 @@ foreach ($posts as &$post) {
 }
 unset($post);
 
+// VYNX-FEATURE: FORUM | Đếm tổng bằng cùng điều kiện lọc; lưu ý page được chặn sau truy vấn danh sách, không truy vấn lại offset.
 $totalRow = $db->get_row_safe("SELECT COUNT(*) AS total FROM forum_posts p WHERE $whereSql", $whereParams);
 $totalPosts = (int)($totalRow['total'] ?? 0);
 $totalPages = max(1, (int)ceil($totalPosts / $limit));
@@ -83,6 +88,7 @@ if ($page > $totalPages) {
     $page = $totalPages;
 }
 
+// VYNX-FEATURE: FORUM | Danh mục đang bật và thống kê cộng đồng lấy từ DB; online dựa vào hoạt động trong 5 phút.
 $categories = $db->get_list_safe(
     "SELECT c.*,
             (SELECT COUNT(*) FROM forum_posts p WHERE p.category_id = c.id AND p.status IN ('published', 'solved')) AS post_count

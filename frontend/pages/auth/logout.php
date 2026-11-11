@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: AUTH_LOGOUT | Đăng xuất và kết thúc phiên đăng nhập
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);

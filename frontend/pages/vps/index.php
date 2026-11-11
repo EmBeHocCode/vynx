@@ -1,4 +1,7 @@
 <?php
+/* VYNX-FEATURE: VPS_CATALOG
+ * Trang chọn gói/tài nguyên và gửi yêu cầu VPS; không tự cấp máy ở frontend.
+ */
 $projectRoot = realpath(dirname(__DIR__, 3));
 if ($projectRoot !== false) {
     $_SERVER['DOCUMENT_ROOT'] = $projectRoot;

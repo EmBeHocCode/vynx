@@ -1,0 +1,2690 @@
+{
+  "schema_version": 1,
+  "artifact_type": "source_provenance_not_deployment_certificate",
+  "checked_at": "2026-11-06T21:23:59.230Z",
+  "local_repository": "https://github.com/EmBeHocCode/vynx.git",
+  "base_commit": "5e8f8a9592ddd68c4a05d1d9c367bd385aee647c",
+  "local_working_tree": "dirty before this task; no unrelated edits reverted",
+  "production_root": "C:/Sites/VynxCloud",
+  "source_check_at": "2026-11-06T21:01:10.8523702Z",
+  "route_check_at": "2026-11-06T21:07:41.2851353Z",
+  "renderer_check_at": "2026-11-06T21:23:59.230Z",
+  "method": "Read-only Azure VM Run Command. Normalized SHA-256 ignores UTF-8 BOM and CRLF-vs-LF only; no whitespace/semantic normalization.",
+  "comparison_legend": {
+    "m": "byte-identical",
+    "n": "only BOM/newline encoding differs",
+    "d": "content differs; do not use local body as deployed proof",
+    "x": "absent at production path",
+    "e": "read error"
+  },
+  "counts": {
+    "d": 45,
+    "m": 42,
+    "n": 119,
+    "x": 10
+  },
+  "total_files": 216,
+  "files": [
+    {
+      "path": ".htaccess",
+      "sha256": "89b25925ae633d1b20b92ba6f58e23b95b64225e4f1c906770de416464096237",
+      "normalized_sha256": "3e0ae54714021b8c45a07aea0dc04c1d726a4a501e24be7706a74a43260de478",
+      "production_comparison": "d"
+    },
+    {
+      "path": "backend/controllers/admin/actionvps.php",
+      "sha256": "570e61a0fc92884da53e2c684b749472c91130d189df8dbaec30ad021d1131d1",
+      "normalized_sha256": "dcd621931cd9fb5769cb429891d433423aa35ec7b14beb7591e96e01e63548cc",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/controllers/admin/addhandmadehost.php",
+      "sha256": "59ea41ceffc87ab7e3b4fbf1a7138e54a00b5014dc3a4f088db69decfce0ba17",
+      "normalized_sha256": "2a64c73ce30831a16b172d38049c480446a1e31e49a7d202138da9b01635b55c",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/controllers/admin/addhost.php",
+      "sha256": "0cb07ed67b3f6a52291f71c2c686741ebc0f3d768fa821447035b9909bf015c6",
+      "normalized_sha256": "9c4076a06eb6c9dcc37a46d5d0f0553ace61790b847e68189694394f215ed49f",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/controllers/admin/database_export.php",
+      "sha256": "f7939e5fdb39d311dcbecbe19883fab673c8f3cb158a88200f3632c4341f1210",
+      "normalized_sha256": "05e8cdb8b38a27583bb59644c4671f519ef2cb74fe1632467e0f1d6590369eaf",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/controllers/admin/del_cronjob.php",
+      "sha256": "50d32bbb3d9d0dcf33f332e081149e26cb755036d220898335bb4f85324608bd",
+      "normalized_sha256": "86e10fe54aa25ca75a60d0601906f1e879158b15012d42d6aaf33b3c2dc8b91a",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/controllers/admin/delete.php",
+      "sha256": "4de2674c96ccdc02ab9e1b66a08b8ff8a69f5ccee13e73d1212cfb106647ead7",
+      "normalized_sha256": "d5fd3d5b2cb9d8e1a13548688bccd9ba1898ef0205be3db24b4b23bb87beedc3",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/controllers/admin/hosting.php",
+      "sha256": "9fe42bbcd9e2ca4eebf8a27fa2a1448a0fb439552e368ea76c0801111a1127e2",
+      "normalized_sha256": "9fe42bbcd9e2ca4eebf8a27fa2a1448a0fb439552e368ea76c0801111a1127e2",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/controllers/admin/meow_ai.php",
+      "sha256": "357a6edcb5bbb4b853ef9f99608a1583d7b0520055b8823f61b998b8453ee741",
+      "normalized_sha256": "a160d6b2554d9079f4c2b9631067cc486883fa22125510f9581ee902285f63f9",
+      "production_comparison": "d"
+    },
+    {
+      "path": "backend/controllers/admin/meow_finance.php",
+      "sha256": "5b1cf7c55973f5c338d5c0d8271ebc14c2947662adf14f9af0abccc507f43c9a",
+      "normalized_sha256": "44133b6bcc4db5606e8741280141db2e06e4e479da6479459b83bb49d15cf70b",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/controllers/admin/server_metrics.php",
+      "sha256": "b2d38b4a8e9259318369125fc1ae7a798cfd64a61c6f29e81426e51cdf16c0f4",
+      "normalized_sha256": "bccc3f44ea04f2949be497a546cc390fda15214aed18e518eb600d345af909d1",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/controllers/admin/ticket.php",
+      "sha256": "64d2b74df32c33c19b30481357e7cbaa65e6839ed434688e4a9b127c973856cb",
+      "normalized_sha256": "8c5d50b6d1c87a7527141853bf7e81f338be9890fe0493eb251077180fedc283",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/controllers/admin/update.php",
+      "sha256": "dcb7f3e3b219bc83b4f35f2b06fe2415668315804d4e4fb05d0003ea7b77ffd7",
+      "normalized_sha256": "384a4347ba6c3fa33bc3b5eb06c49033c86cd0630cf4d7cb7f23d1d2ce7cf2e1",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/controllers/admin/vps_reconcile.php",
+      "sha256": "a82c0c424fe81dc26c0ec0a440be9950109a5feddc9a8715d33a568089f55ade",
+      "normalized_sha256": "c1542ef5723986fc34a756952d2fe245a3ec6673cef99188dd236f6ce744eb48",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/controllers/callbacks/card.php",
+      "sha256": "7a48c502d68baf46e4d32997b9bd663699dad9cf690f61f1a2c4dcdfb06d2a84",
+      "normalized_sha256": "4d03cf1cec61680088d30cab4465ff256b07f3b0c1371ee3f586f916ce54a3fa",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/controllers/callbacks/sepay.php",
+      "sha256": "782f1dbebd84f7ec4e6bca34e6cc3a9b9e43eebda92b48bc088af910d458dfb7",
+      "normalized_sha256": "7d6c08b97581b970e872d1be69d58efc25576dd97154658c8a7ade7e1e96f804",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/controllers/client/actioncronjob.php",
+      "sha256": "495b90044c6119e212330d9422c7b7c8c410f9072a9d099898c4dbe300edc9e9",
+      "normalized_sha256": "3c582173b8bea8a36a493b4fce323dcd9300819c78f9c2a5cfbe50c43630823d",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/controllers/client/actionhosting.php",
+      "sha256": "e765a966fbe091232a73b5344e10cf11aadc05ae00133e07bef8169dd7eb3e13",
+      "normalized_sha256": "e765a966fbe091232a73b5344e10cf11aadc05ae00133e07bef8169dd7eb3e13",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/controllers/client/actionvps.php",
+      "sha256": "ee1d7658cc7442a109d602c0c912d763ab559f1da9dbada1f582093b36758839",
+      "normalized_sha256": "e32043075143048abec7538811d7e5550014d077212276f65fac1d56b221c902",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/controllers/client/affiliate_withdraw.php",
+      "sha256": "da52087bbf6ac242b8b2a7ca68ccb0fc22f34d24fa31cace3a66a2f9266e09c9",
+      "normalized_sha256": "543bc0bb7340b841329e99f77898bcce84fe199597caf26fe2bc35dd83446697",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/controllers/client/authenticator.php",
+      "sha256": "4c4cf1fa99108f32122ffad092c2a9d06bbefa123dbf36604227379dba61dfcc",
+      "normalized_sha256": "78f964279b311b8a53fe54dd5df65e90fb99ec051874d7a19b96aab8be7408c3",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/controllers/client/buycronjob.php",
+      "sha256": "5fe3cd1461ae766abcaf07307e1c8ff25e758241e5da2b50bfdbee62908a548e",
+      "normalized_sha256": "d3eb6a0938d66fd33a9d4c203871d1bf7417ded832c8b33c63baab95cf5fdfad",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/controllers/client/buyhosting.php",
+      "sha256": "488630ed69066e6855a2ef23679a71c4425eb29abf915f1c0fe9885856b7e433",
+      "normalized_sha256": "ed8eb4692a7622b431b9a4986bed55937e23dd66ee11f9c355242f51183b301a",
+      "production_comparison": "d"
+    },
+    {
+      "path": "backend/controllers/client/buyvps.php",
+      "sha256": "5eb28279649d66900669a793f101bd930a33298d0eedac574717c47e744b223c",
+      "normalized_sha256": "e7f1817e5c11f0b07faf28ce02a0a99b62e43ec8f7f6414102527612857fc7f6",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/controllers/client/card.php",
+      "sha256": "0d7c4a794a46026011841365a066ad3b3a174f7478bb36bc84a144182b4b8d8d",
+      "normalized_sha256": "eec445d9e0ca7f959cf37ecb27d02d966687def982a69da78cdf24b2bf1d1f44",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/controllers/client/deposit_status.php",
+      "sha256": "9269d632d3d5f4df4fb8088e8c2bb2f781ae2e4d02a2628de803107507ab8988",
+      "normalized_sha256": "770cd0b07bdbe798c6d06fff0d4912978aecee8d2a39c9db316f2d9d24742631",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/controllers/client/features.php",
+      "sha256": "167b795874be7fc0d30bfad8f815d0f8cdf7ba319af68e3bb3c7f86bc3a66fb1",
+      "normalized_sha256": "f97c85169212872441c5fd896096297e1697b12a63ec411b70b8322a05afa304",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/controllers/client/forgotpasword.php",
+      "sha256": "c27084141b072722309024d3cca4583e4c53717a4eeda55d52e505206aad6a18",
+      "normalized_sha256": "3251dc7d1a9f6772b2ae184e602ad4099c7e3335260cb269fd1f92c11fbfce99",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/controllers/client/google.php",
+      "sha256": "1df59dab12079f6f934fc5ed4c77de92c7d47f084c717738b27f95b566f9a171",
+      "normalized_sha256": "0c9b903d94405a8e6a5a225fa53952610a7e4047e971e8b9325797a475def1fb",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/controllers/client/legal_acceptance.php",
+      "sha256": "65b3be16ade842fb2230edef712b4f0c60b6b2b90f5a30640f0ad0660320016d",
+      "normalized_sha256": "9eda1e92e106e42f911f8d29af1cab41304396c9ebb4f0ba908557741d6466c9",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/controllers/client/login.php",
+      "sha256": "4c6b47dae07684ef9ed81a364a596d04829310394d6e69cc7baa127bcd7a3e16",
+      "normalized_sha256": "e8f4f90194a50d5cd9c9cf00f1cdf21b570a92361fcdf2db19dd8a7d4a01a50c",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/controllers/client/notifications.php",
+      "sha256": "94c510fde1042896d4c198c3e4103aaa112d72b412c0e6682425904aebd8c615",
+      "normalized_sha256": "3ac9f01086fa01a3e3c49bb8130c45b4ba445adf05fb04010f8e2484c52e9e14",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/controllers/client/register.php",
+      "sha256": "e38393e44bb03b655d52f83f512bb8a20e45d8c931376dc4a7d359d92f4ee9df",
+      "normalized_sha256": "3050b65b09ac4b7b0c432c28a309259296289e9b1508a5460f185e5ee7889157",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/controllers/client/renewcronjob.php",
+      "sha256": "ae5faafe616ef713134bec5fb1bc99320fdcf1157567c30746cd90d9b39bd002",
+      "normalized_sha256": "ac12b92a6133ad2f15acdedf97a93f24a3c7f5b3f3ee5c8e68c99130add23bd4",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/controllers/client/renewvps.php",
+      "sha256": "16629e82b0565600bbd35d1272be446f2b1f704661509a46bf4f47e5b13d1a66",
+      "normalized_sha256": "61d38390f9b4b04311c4e2c29a20ee052fe7fa3ae4a67b5fde8b7c065a29e59e",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/controllers/client/ticket.php",
+      "sha256": "7254d5bb1337f98080ef4eb1fe7136e899f8e8345d672bee298e9c4c7762a440",
+      "normalized_sha256": "bfe8fd020efe17207fd42a953bf5a943c3b256d8d1a3cc9981198f53cb936027",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/controllers/client/TotalCash.php",
+      "sha256": "6ee127024ece965e028de12e8ccbd635ac2da1248d4fdbb794832b01ef8ff734",
+      "normalized_sha256": "42c50495a59c06da3646df96dde937114483c22994ea64eabc06dc32de08d1bf",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/controllers/client/update.php",
+      "sha256": "44beb8731ea2ab245f5170ce570580efbfd9a51999e08158a082d7d61592a9e6",
+      "normalized_sha256": "e17ec6d6004f79a345dc4b2587a4673dcbf217d6e2bb7d11ec13fea2c623059f",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/controllers/client/updateavatar.php",
+      "sha256": "31cd15b4696871c28166370f70cdb09530be9e8413f945a516de5c8ca562aa85",
+      "normalized_sha256": "0ea462631fcc8b1a278e8851af24eed2a3ae9f92d2480d8fa4f5c8809e5662bb",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/controllers/client/updateinfo.php",
+      "sha256": "0d6c6e70d1c6f3fa9182897d4850da036b9acec809c0e4c90d30088cd757ee1e",
+      "normalized_sha256": "770edeb6ff8086e7f39575b2c7f9e0bbcc3ee5ff447957a1abdfa602d87ce157",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/controllers/client/updatepassword.php",
+      "sha256": "0b3f4c17c74ee9536e340d2550911ced1b3946487d8b2a458a98c42327fc72b8",
+      "normalized_sha256": "6fda47cb0d6f4fdbdd3abd46718990360346dbccc5136f89762cf76296d955a2",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/controllers/client/upgradevps.php",
+      "sha256": "ef3bd8a814489cbab3f07af392785188896441687e09590a8367259e32994724",
+      "normalized_sha256": "f91452282ec0e61a4aa8e5804d422552aa5b61beae4272c3185c1a4d14a7b6ad",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/controllers/forum/action.php",
+      "sha256": "4afa0c0a98b42f10b26ec45e97595ec4c8130c3ef6e51c4c2a82a1f5ded0204f",
+      "normalized_sha256": "2503ec083f1e0f369129b51346668728e0274ee21768de3a1533f786796d428e",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/controllers/forum/detail.php",
+      "sha256": "5c43849c5dd7eaa73344d0183f9b3473214952f4540739b09ad504e7296f2bd9",
+      "normalized_sha256": "b5fa30b2a3353019c6293f420414dbee7203693bcb27132839c3882333fc0931",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/controllers/forum/index.php",
+      "sha256": "f9a5ae3fc14c140b95d2dcf3670daba7c8d45abde4a83bf166150cd194d5a6c7",
+      "normalized_sha256": "144eef9d8ef70e99ea4eb76672bd0591e5a718fa3efdb5a51e5bc4a6c44f6bd3",
+      "production_comparison": "d"
+    },
+    {
+      "path": "backend/controllers/public/meow_read.php",
+      "sha256": "ff48e6484646ea4c41a768d8e2cbf29281f283d675eca169c746e2a561bb17aa",
+      "normalized_sha256": "ff48e6484646ea4c41a768d8e2cbf29281f283d675eca169c746e2a561bb17aa",
+      "production_comparison": "x"
+    },
+    {
+      "path": "backend/controllers/public/support_chat.php",
+      "sha256": "0bc2cd7b59eb42370692cd960294945e9792f7373eb083bd21fd050a96ce8365",
+      "normalized_sha256": "c7e0e27a5a6c72f0cc2d63c4ca6bd2de8dd3dbfa0754e9afb803383865e2b152",
+      "production_comparison": "d"
+    },
+    {
+      "path": "backend/jobs/cron/bank.php",
+      "sha256": "e5a8bd125db402d723568cd95c738f1d222dc318b7d0629372143a429ca8d29e",
+      "normalized_sha256": "756efac81389fdf2ad1c5a69080ea560fedbf487b4439b40c884233a235c2e7c",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/jobs/cron/hosting/expired.php",
+      "sha256": "2c7c973be69a471c57a98d90c900d97d3f847476e2e827ad47c35923943c8e12",
+      "normalized_sha256": "4d85ecaf58011336a3921fedb47bda3ea862e225254fcb548431ea1b6f9cf95a",
+      "production_comparison": "d"
+    },
+    {
+      "path": "backend/jobs/cron/hosting/extend.php",
+      "sha256": "c3c3fd5dfdce08deb70fd846e1b73456d50ace17f59931c0869c47090ee9bdf5",
+      "normalized_sha256": "21aca5d4c0741f8b038b72039683abca0961cbbd3ccb0ea760649b2ee0ff5411",
+      "production_comparison": "d"
+    },
+    {
+      "path": "backend/jobs/cron/hosting/remove.php",
+      "sha256": "a9eb25b27e9fe9cd97966ac16d08998ba7cd2a8e3ff219719250b1650d2080ca",
+      "normalized_sha256": "2b1aac6693f273935810d579844611ca5c67cb58e57f455254b2ede96f616607",
+      "production_comparison": "d"
+    },
+    {
+      "path": "backend/jobs/cron/vps/_lifecycle.php",
+      "sha256": "70520ed577a0e2c0bbfd9e5515abb252ce799d7938fa5ab011fabd16ddb158fc",
+      "normalized_sha256": "21417d77073776d57793d4e51a7369c0bc6bd2e70cae35f88bf11ca3be812d3c",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/jobs/cron/vps/expired.php",
+      "sha256": "937bac76fe5a893f9c723e8f06afd67ccade1324f1d261956f0cb71a66e4c4c3",
+      "normalized_sha256": "cddb1616407410c148b9b68994fdbabbbe4303fb372bb47655ccaf39df09d1fa",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/jobs/cron/vps/orders.php",
+      "sha256": "fbf806d7ca5174da28dfd1c2a1dfc940b0dfae3a861fbfa315abbc198badc84d",
+      "normalized_sha256": "1fb64fec2a339fc8fe07b5588abda61d79d8934474017e3b93315d8b0c9905e6",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/jobs/cron/vps/remove.php",
+      "sha256": "c213e57aaee1c0e21634d0026e9d072d829ec66c122ab6d49f76d2b86f9d7960",
+      "normalized_sha256": "17040fbe2b8cefed6049c1b4e49bc4add0745f288a1a95734e6c3ecb66f14026",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/services/admin_bank_history.php",
+      "sha256": "478f01fbed4b916daf5cf037eb8218c02b0fe56df59ffd055cf913c057affb4a",
+      "normalized_sha256": "5ba1ffccd18621f28d1680862cb5d2e3706c61becac400bb7664ccc456a43e91",
+      "production_comparison": "d"
+    },
+    {
+      "path": "backend/services/admin_feedback.php",
+      "sha256": "3510e2a6b6edcb67e2a5051712d7528125e2cd67a8d9b6639c761cbc06b3206f",
+      "normalized_sha256": "5c40ca5a8673773853f5d5f5451e6ee351c51a9db23048b1c7f8bbfb7e5896a5",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/services/admin_permissions.php",
+      "sha256": "ad656b128762503daf841a863d4a052fb9a3b5f203da699792eb1fe8ac5c69bf",
+      "normalized_sha256": "8002be975864f22a89e2aa888a7d0038e690e640a4023eadecc54d907f85c10b",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/services/admin_user_security.php",
+      "sha256": "68db20650423eaccd3e08e2b5ee2f99e6872365bd63769288d077d2900169f1a",
+      "normalized_sha256": "bfe8b25e6f43c5d43bd874090134ced8fea8b1a8b29409aa096c2d211f0e2cf5",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/services/admin_vps_catalog.php",
+      "sha256": "d336822dfe80c31f0bedc29fd445f0762b3c25c42eca09ff63d76abc5f188ed9",
+      "normalized_sha256": "d336822dfe80c31f0bedc29fd445f0762b3c25c42eca09ff63d76abc5f188ed9",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/services/agency_api.php",
+      "sha256": "b3beeba3e2efd10f4026a9cd0181346e34c48f6ec6264f1efd4901eb979f92e4",
+      "normalized_sha256": "352052f6824f05e280384c39ff1526343bc6c91b2cbd0e78b0fa4f23d41dd561",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/services/ai_account.php",
+      "sha256": "56e694307796874f96f17e11ebc9fe1d343f50260224ef806f9bb4ee58a59cf7",
+      "normalized_sha256": "36880df11d58ff1c9194525225d4074a9dbff1cb72278024b8f0ec31cf3caa7b",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/services/ai_finance.php",
+      "sha256": "68361b9ea7b584c470deb949041052bb06710a80b600a13c64148b9a49749183",
+      "normalized_sha256": "085b685858e28160bcb922ba4769584e502162ccccde8a9d96a9e3df5ac791ea",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/services/ai_private_memory.php",
+      "sha256": "ccdb67a13723facf530091228b33591c89d94fa9de2855b7d7445ab6e51832ee",
+      "normalized_sha256": "e38c77385de68ba1c02e11215eecf90f8c656d9c72f3b94b51a330aec18cf62c",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/services/auth_email.php",
+      "sha256": "ce88d8c3a7d62ad809c1c4d3edaa2414d987cf6ed35a6251c2639718832296bd",
+      "normalized_sha256": "552be7702d4bb5331f3312e581209628ef6aa93f95e0e81ec1bf9f9e01859141",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/services/auth_security.php",
+      "sha256": "e923f33f47d327db03f050f343e20f691aea5fa7155c6d7523f2e9bcf2b01c4d",
+      "normalized_sha256": "914ee477ed0cbbb0ff4855f1491c5b235638e8fa2c4b360357c5877feb4af0ec",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/services/card_topup.php",
+      "sha256": "2218de96147d29034993933ddd82f2ae41aa2d63671d79cbcc0055394593384f",
+      "normalized_sha256": "453fb9170f5b96f6d283b9841346dc0fde98af7591850d1482456ff82b271c84",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/services/database_export.php",
+      "sha256": "49396715be8d2e47514c8f65f36e4f38d74f117d4bd1927673c97ab5bdb3a2cf",
+      "normalized_sha256": "a8188b2ab04327e0dd78592d190abe22cd693ee19f1a4bf02ed8176bc6cc04ea",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/services/deposit_status.php",
+      "sha256": "10f261dda57918a9fcc563a38ebc6655b5b7e6f0a3572766507864f41cbcc8c3",
+      "normalized_sha256": "9313b71b14da6b384ad40315bbf3396f7107a58c85a538cffec78224130705c7",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/services/forum_admin.php",
+      "sha256": "5f7b25f7c2131ada511bdba884157084fa056987e29df6782c7ea3c1e7ec412a",
+      "normalized_sha256": "ff1bbf0d58e24417db26201950b09507729e0d2c0986da34935c6fc7268985ee",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/services/forum.php",
+      "sha256": "37a362863b7dc04a157a6488da54bf2174d0e2d899dfd2027dc2d8746e105b1f",
+      "normalized_sha256": "32f757346102a0dbaaa688f568a119f592da02ccfc381c8dd8bbf1ed7b94c2bf",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/services/functions.php",
+      "sha256": "1b6d895af2da51e63dbe4d1096fcc022f673cb7121c9618c6833cbc26b249386",
+      "normalized_sha256": "9df7988bcd42c892e9195c5a0f5acca032b367d80342ba9ee5c05d4078f3a0e4",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/services/google_auth_security.php",
+      "sha256": "3255b6d7c81cd7028a735b679ef47250f23dc0bf6cce9faf804cc50be63a013f",
+      "normalized_sha256": "5ad9e18715c52ae42b0252027e9f3b8d668a06dec125c8bdde5de486e870699c",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/services/hosting_demo.php",
+      "sha256": "83e7d5a3b7f5ac51959b89ccda701cf1d9dd2845515272130f5cb99136d6599d",
+      "normalized_sha256": "83e7d5a3b7f5ac51959b89ccda701cf1d9dd2845515272130f5cb99136d6599d",
+      "production_comparison": "x"
+    },
+    {
+      "path": "backend/services/hosting_management.php",
+      "sha256": "eddb14dab42e2c4ad8d3d44134116112051a7f08c8170ecd5477251b4171ee80",
+      "normalized_sha256": "eddb14dab42e2c4ad8d3d44134116112051a7f08c8170ecd5477251b4171ee80",
+      "production_comparison": "d"
+    },
+    {
+      "path": "backend/services/hosting_mode.php",
+      "sha256": "08966d180ae6fb76581be42ae03a2f5a67f00c2fcd83b41c206946cad3dbc979",
+      "normalized_sha256": "08966d180ae6fb76581be42ae03a2f5a67f00c2fcd83b41c206946cad3dbc979",
+      "production_comparison": "x"
+    },
+    {
+      "path": "backend/services/hosting.php",
+      "sha256": "7f252d2fd785c0f7027d3d02ab47bb52c34d08b2e100bf8cf39e1e62a83a362e",
+      "normalized_sha256": "f0f643dbe0fcf6569e3692f71b03889762259a020227ddb698554bc0a2414244",
+      "production_comparison": "d"
+    },
+    {
+      "path": "backend/services/idempotency.php",
+      "sha256": "3e580e804b89fc52d6d9ab3afa06809f6ce433db3a1bc47600c0ce2695f2390b",
+      "normalized_sha256": "529c23dc659910c94001cb8eaa026f7e1965a565b1b5574fdcfa883efd159297",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/services/legal.php",
+      "sha256": "71db05b22817942cf64adeebb7e131452c4338e7d7a4c083539a3bc84eb9d15f",
+      "normalized_sha256": "6db6e1f7f1eb08293f6327258a3f0aa63d8e958a90c3f31f2a078a3a9c7e8f94",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/services/meow_ai.php",
+      "sha256": "6ffb82036dfdaa1332b345adc4eff43bc87a0b37606126122bd82376c56a5b93",
+      "normalized_sha256": "0533530deb61b7114f29fc628d97c9a6187a9bd362f301fcf0c48c20912e66f2",
+      "production_comparison": "d"
+    },
+    {
+      "path": "backend/services/meow_read_facade.php",
+      "sha256": "d37bd7091c71a7012221da9920f0f52aeced3ecc33027c9e36a20a276bdcba55",
+      "normalized_sha256": "d37bd7091c71a7012221da9920f0f52aeced3ecc33027c9e36a20a276bdcba55",
+      "production_comparison": "x"
+    },
+    {
+      "path": "backend/services/meow_read_gateway.php",
+      "sha256": "3726993ac03aaf67584cb6a8e3c739e5d0f0741d517c8a89f6365d47872892bc",
+      "normalized_sha256": "3726993ac03aaf67584cb6a8e3c739e5d0f0741d517c8a89f6365d47872892bc",
+      "production_comparison": "x"
+    },
+    {
+      "path": "backend/services/meow_read_http.php",
+      "sha256": "bd7b1f974882f36a702f50ebb2c87181251f43bc0d19b034bbc5b082997bdfb8",
+      "normalized_sha256": "bd7b1f974882f36a702f50ebb2c87181251f43bc0d19b034bbc5b082997bdfb8",
+      "production_comparison": "x"
+    },
+    {
+      "path": "backend/services/meow_read_telemetry.php",
+      "sha256": "5188bfc119185c88be5950cea6e78366bb9cd5ddf84cb191b3bd71eaebf166d7",
+      "normalized_sha256": "5188bfc119185c88be5950cea6e78366bb9cd5ddf84cb191b3bd71eaebf166d7",
+      "production_comparison": "x"
+    },
+    {
+      "path": "backend/services/meow_readonly.php",
+      "sha256": "0db60ef117bdce8140a48c02aebb6cc9fce0abdcb3030346f8ca82e5da1c866c",
+      "normalized_sha256": "0db60ef117bdce8140a48c02aebb6cc9fce0abdcb3030346f8ca82e5da1c866c",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/services/meow_staging_chat.php",
+      "sha256": "296ed86b07d94166a68ea411c9cf7b21d191aa8e06a44187a152753c30a25f27",
+      "normalized_sha256": "296ed86b07d94166a68ea411c9cf7b21d191aa8e06a44187a152753c30a25f27",
+      "production_comparison": "x"
+    },
+    {
+      "path": "backend/services/notifications.php",
+      "sha256": "986df9f2ae4610272ec2a2da8eac93c6cf0ea2900aa1cc2d253220e7c41bfadc",
+      "normalized_sha256": "1392c4f92d95e278cb06e01520ede46b296804fa1b4aa58fdd84cea97dbeaf14",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/services/profile.php",
+      "sha256": "483325c2ede5794eab3ec40746490f1158fe91512f4791e0b81166942c25bdf4",
+      "normalized_sha256": "a86758ccbde2300ea49c5a58056b20114cfe9d3a0aea099aad6bdb8a01263bf1",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/services/provider_tls.php",
+      "sha256": "444b28e1a8bd863d24f350b9c6c94ce53722296a11429ed762056aab9545879f",
+      "normalized_sha256": "c43853ac87f2b4952c574ec60fb7ff60b7f87eb5c6b30de2876afe1ce7831d38",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/services/recharge_history.php",
+      "sha256": "9355657a9cb8a038070a1b63e303956a4285c36cdbc6ceafcc49b74dab932ecb",
+      "normalized_sha256": "cf6a91e67a766a338851fea200111b102fcd5ad94b7829e6ec20bc1370bcbb19",
+      "production_comparison": "d"
+    },
+    {
+      "path": "backend/services/sales_report.php",
+      "sha256": "6ffe36e432dc02a8d726bc6cc20430f58a445cb28b141a09b0132ae25dff4373",
+      "normalized_sha256": "6ffe36e432dc02a8d726bc6cc20430f58a445cb28b141a09b0132ae25dff4373",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/services/search_filters.php",
+      "sha256": "501c46a5a40e26572faeeb4441d6a72072fa20851e13f007cb3f2da6df422827",
+      "normalized_sha256": "501c46a5a40e26572faeeb4441d6a72072fa20851e13f007cb3f2da6df422827",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/services/sepay_payment.php",
+      "sha256": "1f8451f1b07f0afd5dcf11c27b6c8f6af4fb92d631785f485199c952e6380b03",
+      "normalized_sha256": "c67b12ec3989e0f93280e2b59e3233fc578d8d452592c587bc734a0171a26ae5",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/services/sepay_security.php",
+      "sha256": "f261453fa2d657bf2d3f32a34d37d9506b97ec52ada4f2f31f682eae30c69120",
+      "normalized_sha256": "0cc591263acd5d2bb5112464780cc0df315a7a376dd553cf1b97e5a86574506f",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/services/server_metrics.php",
+      "sha256": "2fee4cd8ffbd7b0b5a8fb1cfca4fc61577da27a90b5c32e9e8fb146d3b0fb6ef",
+      "normalized_sha256": "0ef32dd3704b52d86935cff6b267f4d9015b879129c49e484aac6a33a145c3a8",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/services/service_management.php",
+      "sha256": "7abb04bc9e94e0b9a0e338311eb9fba3129b3117445bf7a835719ec33340075c",
+      "normalized_sha256": "7abb04bc9e94e0b9a0e338311eb9fba3129b3117445bf7a835719ec33340075c",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/services/session.php",
+      "sha256": "c289e5410bdd6f44d0612a226abfb897d72a85cc57bdfc0991559534e759bca5",
+      "normalized_sha256": "d0ed6e6a1cf329df17589e584ac59a0582a66353a13628f648f45d782bcecb44",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/services/site_settings.php",
+      "sha256": "28373f5712cbf027a8f1460b9728594ae82a3a17f1ed34abe76ffbc4c4c0724f",
+      "normalized_sha256": "c869891acd308593c218ff2decbf9f5eee20f055b71d229abe606f26cdbd6400",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/services/submission_guard.php",
+      "sha256": "a1c60c279bf7464b8024c57432a899c3993405c235dab221e9d20df3a1f32316",
+      "normalized_sha256": "02b9e2baffb380d7d19b18e88f937f5e7f92d864fe6be2d43a53500f1301eae0",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/services/support_ai.php",
+      "sha256": "fd554d922709d16b4ba04854020e67dd460884f43f5f7932e534627171f25e70",
+      "normalized_sha256": "5f0e5821c64b7f118633f59bc78d91c26befd84cfa2c8876683e8069f5f3f997",
+      "production_comparison": "d"
+    },
+    {
+      "path": "backend/services/support_chat_lifecycle.php",
+      "sha256": "1975013c2ea5da5fe4001441a4b68bf5e4fe88be1add9a71e9b25613209144f7",
+      "normalized_sha256": "f2b8794050cfbb2d7f0b6991f6b3a5a76938b0852fa81a2da0e9dab8f52d5a4f",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/services/vps_api.php",
+      "sha256": "c58fe40adbfe8ee91248f583540f648f0811dd717d6e7f39f4bc22db90bb23ab",
+      "normalized_sha256": "89ee89ef85be3f0102a878fa0df60e6f835b7a32db18ff8054f7f3d034d94f79",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/services/vps_checkout.php",
+      "sha256": "ff6279f676501943ef50e4f377ca437ecb0ea1e9eb46d3a4cd04625d06c76032",
+      "normalized_sha256": "6d84223ca699424f353ffcc1352cbfc4ac753093b649e9bf1f7c0e3bd54af0c4",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/services/vps_coupon.php",
+      "sha256": "4da3bc33ce75468fc724f242d08abfc62888101eb74c04b2a3976b3f5e63c9f3",
+      "normalized_sha256": "ccd5316be9c9b9a7fd32ad54cf48bca709d215b25d472440f80bbb6f70ba5cbb",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/services/vps_demo.php",
+      "sha256": "edb982008be097d8694dcc91ab9a934c5b15fd2a217d88ed8856ad3c9eb73174",
+      "normalized_sha256": "5639dd8c80076d76837f66f5b8a37b07b1aedd8f44f8cdfc8952511d0755f64d",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/services/vps_health.php",
+      "sha256": "1b4d49fabcec3f5d280a7db711f2891f027bdbd75880176b80f2b72cfbda73a8",
+      "normalized_sha256": "1b4d49fabcec3f5d280a7db711f2891f027bdbd75880176b80f2b72cfbda73a8",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/services/vps_order_mail.php",
+      "sha256": "bc9e752818dad2a4b838fb66f15ccab3d538a81138b5e4f3933db51fe49e6c34",
+      "normalized_sha256": "6ec43f76f09ca669d32d891fa48f5e273470cc6cc92fe4455da570b12a15460d",
+      "production_comparison": "m"
+    },
+    {
+      "path": "backend/services/vps_order_workflow.php",
+      "sha256": "7f1babfca9b8133a571bd8fdc8a0785a693d42e875ef373b06ad392a4bf6602c",
+      "normalized_sha256": "c705150e93dba12873de10be53fb5225c4bee9b096112663da806f6cc39f49aa",
+      "production_comparison": "n"
+    },
+    {
+      "path": "backend/services/vps_reconciliation.php",
+      "sha256": "f8cc9aae375b592681feca56e0920c782a282796f480b042ace3a757a9ccc4fb",
+      "normalized_sha256": "ca41b604cd19f47cfbe54172f6f46172cca47ba4b524945a3b4798144288768b",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/components/admin-google-login.php",
+      "sha256": "99b41418df5606fed8b881b04ddc9a785b1728a5a081ec62580b88642fce03d2",
+      "normalized_sha256": "58a9d36ec035e9576d409ce698eb327b00caf8d3abff889db4006ad359c5c856",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/components/admin-monthly-sales.php",
+      "sha256": "57523af09312e97845633d07299b18fcbaf1608e870279a78eed059423871e69",
+      "normalized_sha256": "57523af09312e97845633d07299b18fcbaf1608e870279a78eed059423871e69",
+      "production_comparison": "m"
+    },
+    {
+      "path": "frontend/components/admin-server-metrics.php",
+      "sha256": "f690c7ba9252758e843d1d30907ac0164ffeab643bfe08cadaf41d1c53c47e90",
+      "normalized_sha256": "6a4057abaa555ccb7ddc6340885de498311295e74bae92fc70b88aba505684c2",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/components/admin-support-duty.php",
+      "sha256": "64d666cfa7695ac4ddec26910c5f7b218ca522176cad4a1fda62b46492b7be86",
+      "normalized_sha256": "da38ac4372093099783927d5b55a1df997f1f3c6e9f73976c22496a56846995f",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/components/admin-vps-health.php",
+      "sha256": "a655e507e3c35b76cd84cd0f47006a5d4c0d6da24da8f055060194ccbd247e1d",
+      "normalized_sha256": "a655e507e3c35b76cd84cd0f47006a5d4c0d6da24da8f055060194ccbd247e1d",
+      "production_comparison": "m"
+    },
+    {
+      "path": "frontend/components/hosting-demo-notice.php",
+      "sha256": "b9ea27d06b31859172f951099231618676bbeff5b52ca367a33b77bf8855e45e",
+      "normalized_sha256": "b9ea27d06b31859172f951099231618676bbeff5b52ca367a33b77bf8855e45e",
+      "production_comparison": "x"
+    },
+    {
+      "path": "frontend/components/notification-bell.php",
+      "sha256": "39a800ec81f13b5ef6c1d162a93c2221b40b92220e5e48bf6e052772e7d5079c",
+      "normalized_sha256": "eb35aa8be2e9f4d543d2c9971c1abb7e2abae8b3f019e6726a6c0c293ec4bb6b",
+      "production_comparison": "m"
+    },
+    {
+      "path": "frontend/components/site-analytics.php",
+      "sha256": "734482f523494231e66ea313f027cd52edeffea26d14f08ea709189d1106726f",
+      "normalized_sha256": "7a81896298f04f85fcd951904ad3dc163f8b13883a6f07cdfb8e192fce121323",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/components/ui-sounds.php",
+      "sha256": "48bd25eeb787403a477743454460d214dc0875148ecf431d052493d7a195d56d",
+      "normalized_sha256": "2d6ab7e5f5e3de98675c8df73b22858a8f7f0ac3b8582e573fc02d71bbf89853",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/layouts/account/menu.php",
+      "sha256": "d411d4ff032e70748ba86c0db243c41da0700517b0858f6aa36d071d8be9c1f5",
+      "normalized_sha256": "ef09df9c59187edf9b292ba0bc965b0e282a34afeb49c533b1e78a14314650c1",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/layouts/admin/footer.php",
+      "sha256": "1b3790bfd90d89dce89b04848518c4a5f5d241db6ecd96ac561d9b558a1234dc",
+      "normalized_sha256": "30dd8f041c755ffdf5abc74c409605f92110b20e01d0519845e2756c355c4ff6",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/layouts/admin/header.php",
+      "sha256": "ea12b98312798a8f43a1a2014f829c65403e8238665a3777c179179fea6be2b0",
+      "normalized_sha256": "44ce3205cfb801f834c138c3f555dd34cebdae6cad00f2eb53c98f294e8838b4",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/layouts/admin/sidebar.php",
+      "sha256": "f08e24eaf9f7c6716a90842c1af650626ab770baa5edcdf9eaf9a8ce57cf2c7a",
+      "normalized_sha256": "0e77401ad6960d3ffe3b8a1c7b8999d08e1916696455bcba0d6de19905676181",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/layouts/ai/footer.php",
+      "sha256": "a4d3488a7a5f2b225e010eefdfaee58755eae7598ec9d9fef3f570cfc51f9788",
+      "normalized_sha256": "02ed54edc42fbbbc36988b2a184b67e49568be4807832538ba9b7edda53744d8",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/layouts/ai/header.php",
+      "sha256": "6e5b0a4d3220aa3d05ac2a5e01f221ec5ee2a2ce70f25739f567176fe212d8e3",
+      "normalized_sha256": "7ee7027bd75fba11a2f553839b897301bd45c637addc2f613c9b60784e3ab0c5",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/layouts/app/footer.php",
+      "sha256": "b5573813bfee35b4f22a8ce43ba76b99abb7a4f7fde2472f96caa2c32e1b7198",
+      "normalized_sha256": "a7a8bfe5183e7c4903b0e28f8989f6bd7e7a3f222d1eb65333dd729bb91e0f87",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/layouts/app/header.php",
+      "sha256": "e8473d41aba373560f6ff913c33916940e15926a22d3c58aa846d07c69e55a9c",
+      "normalized_sha256": "6a2613405c0c33452594b68371667e73fa6d1ea5c7c90012dbecafb146d23a18",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/layouts/app/sidebar.php",
+      "sha256": "c1275fc1c37c9afdf8b4e51a1d5527b63c81cd87c753f831707d53dac5ca44d4",
+      "normalized_sha256": "4a570de05ea70642421ab527f2d99425e6c9418178e070bc8e60862602c27954",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/layouts/landing/atmosphere.php",
+      "sha256": "1b57b7ba1fe1f0b7f3ed8fb4eb1754647840daa19291eebe2e97e9c42f8aad84",
+      "normalized_sha256": "d21c6cef66e29fdb2319eceeb85ab61eab01492eb2f1037f1029020c27d0be12",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/layouts/landing/footer-v2.php",
+      "sha256": "19500a69a2ab1a60ae7bebe7617467590f70693a43b3f53e2feb883af7ea80db",
+      "normalized_sha256": "10d752e6b49fa553d771c4db655d01290df1602b45ae845040f9025ee3d46cc5",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/layouts/landing/footer.php",
+      "sha256": "d22a3b78802351a9ac9ae750b14c5962235a3558d9d0f52d66a8bda171cc4e24",
+      "normalized_sha256": "7ffc010ef24d2557027342702716f7d727be0044b6fb44c704812e95b08f05fb",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/layouts/landing/header.php",
+      "sha256": "e75e794e9d27116f2bdc7b8829c1c71b8b65a4d8e886d7bb720be1a82781422d",
+      "normalized_sha256": "bc0026e4360c797c38a0a7c580eea2dcc56ec8784b7962b7e642958593ea84c5",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/layouts/landing/hero-glitch.php",
+      "sha256": "f10d8000a36ee0390293527366962f8f0e745848cdc1980eab071add09157d53",
+      "normalized_sha256": "942eb6a5b6806e5efe68e4cf9d1fe93f3512d24df40f291f689b36bcde0958c1",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/layouts/landing/support-chat.php",
+      "sha256": "ab5b583f13a5ac831a25ce0fc0b84cafe1886ddeb86c77bb9f29f1ef4c0028c2",
+      "normalized_sha256": "06b37f45cfd58dab89c29a156002c7c9e97290713360f50ba7c798cce57f20ee",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/account/affiliate.php",
+      "sha256": "624e2e5dff32c6ce3332fdfc0992d9e4859a09c0fd8d50b2adc00cdbe55fc0b9",
+      "normalized_sha256": "b100b928b35c0e38caab7b0bfc15bdee455e88d155085bbaa959ceeae5963a2f",
+      "production_comparison": "m"
+    },
+    {
+      "path": "frontend/pages/account/balance.php",
+      "sha256": "6ab094833d68fcd38bed98d3f19f836f7c391f7291f2b9154865812c920d31b9",
+      "normalized_sha256": "5778e5176676dc8e98afca85e1cd4a07570a9c48ca6cddb691e65a980b8b19ba",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/pages/account/index.php",
+      "sha256": "76c7c7681bc0cd574d32a3a42900d6e4b8de0b37bcf90d9d7f51c9b09165987b",
+      "normalized_sha256": "37e0e3ff2580330fa5a3b7cc6ab1ea559778f243b8e763350b737857d06bcbb6",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/account/invoice.php",
+      "sha256": "b9e5211af0b026bfabf67e22201d08d379592f7de0d81ffb0ffe9a7a2e717e4e",
+      "normalized_sha256": "6e8f5ced20fa40d7a6e904244247c8884f7da9e9939fd686575a56bcc8f06ef0",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/pages/account/log.php",
+      "sha256": "479bb3f9d33f0f73f5c829737cb379a727025076f6d9c4ce2e4b392158211b74",
+      "normalized_sha256": "7e59bcc1bfbf85988ec2fa842dd213e7e5a559a9fa1a34c0e9b55d8b0a62d8d4",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/pages/account/recharge-history.php",
+      "sha256": "4fa8c2b7dc92e5efb2a27dc1b9f80a9f3cfc4774b7d4b5a674d53802335beb86",
+      "normalized_sha256": "d06f5a4ffe16c60c3eee80129c320345e4ae26485ee378f34b88097c963b7c50",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/pages/account/security.php",
+      "sha256": "3a3f16535a32e288c80b911ddca6801301637d8831d1147509ad9f9d88ec87dd",
+      "normalized_sha256": "5b2c8792e14d53cbbd2d3e1f46c996b41249c58490998432b823752cd68f6185",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/admin/affiliate/config.php",
+      "sha256": "e46713ba0a233c03cbec9a23457043cda9a985697d2234f09eaa8df87ae2d589",
+      "normalized_sha256": "d658b8b582fc372650ac49e0e3d5054a30452d89bf8fd7619a41f31e219a9374",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/admin/affiliate/history.php",
+      "sha256": "413824efb52a7406cb39f3591438f40295aa7ecb8fa28aa9f5caf85f74af2941",
+      "normalized_sha256": "851dfec91c9995bbaea07364ddbf69bc874b0bf0f8eae8838b61e43271c943ca",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/pages/admin/affiliate/withdraw.php",
+      "sha256": "68bf9f65e67fa660efa4a992474f21886be328067b61e8b0e66b55c5b5abe0de",
+      "normalized_sha256": "9103b6234f6b4e5b1a67d0e4373bdacf0cb916351105f4a6fb29372d76ece007",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/pages/admin/cronjob/config.php",
+      "sha256": "a2c44270a88558d7026274a718e648e19d671df16722c5bd03df19fdb2546e0b",
+      "normalized_sha256": "4a136dd26326129eb46f4093e5db84c7e679709919946b43ed6a2cf440547dd5",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/admin/cronjob/history.php",
+      "sha256": "f67d75d3a394ea3ddc782ce1936f1ce3b2f0a1e03d2bdee849a7829882379147",
+      "normalized_sha256": "58c4b0fcd9d731f5eef0f6d459ced4e0e7e4a377e76a8620de15c860de1481b9",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/pages/admin/forum/index.php",
+      "sha256": "8337aab8fb50824be4937647a9fe52a919b312697361686ffe29072374bcbcb3",
+      "normalized_sha256": "c0a2127fde644f3442b7526c168067788e4322f06bc436273e08df97e7443bb5",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/pages/admin/history/logs.php",
+      "sha256": "b30808ef01a6daeb6a87e77d71edd038af96a3a0d43e98a139fb999563ea3435",
+      "normalized_sha256": "10b4969dabc015f2c6901f596b08a9372177e85e2c3da50397f571279dc2d56e",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/pages/admin/history/transactions.php",
+      "sha256": "872e0209330316b6ea84e56d257d383cfb094d9ef1f706dd1b794a1db58af4e8",
+      "normalized_sha256": "e01bedb8499f381e2c4dc2577274b65d88f0950a20a5e9b4b591d3783bb570b0",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/pages/admin/hosting/history-edit.php",
+      "sha256": "6657f842d0ad42ddb0ba60696eba6ad3653981ef1a76b3fc155c452563f0dfc1",
+      "normalized_sha256": "deec5b2903f40020b4904d3ead39a08047190931e94f5573d04700b0981a8d4b",
+      "production_comparison": "m"
+    },
+    {
+      "path": "frontend/pages/admin/hosting/history.php",
+      "sha256": "1266c51d8d22f859671065591ec322906f128c62e51442a4d7b92d4b256ba2fd",
+      "normalized_sha256": "3d447c5215cf0e1d65735b1c01689c79ea1d811f8ad80beea922ed97086b55f3",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/pages/admin/hosting/package-edit.php",
+      "sha256": "8f29e13ecc394a432e424daa0398c28b3d672617464e04badc78dbba773f0f29",
+      "normalized_sha256": "1d604b79bb8e8094996d93ceae8f50694dd819e3d86bd35dee94bac167b60cfa",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/admin/hosting/package.php",
+      "sha256": "d32f284e29244dcfc4e166cbc6a36eca433fda998dad278f858c50115119a57a",
+      "normalized_sha256": "7700ce0452dc09cc20476821925cf0b1be1c4d12f65503fdecae00605f8fce28",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/pages/admin/hosting/whm-edit.php",
+      "sha256": "ddaef78f074c0c89de1b4a676b4d752abf69ee89a4a182eb41c3b3daf8451e72",
+      "normalized_sha256": "9fdaf2f6bf54c943ef90e38d36e5033ce15c64323fac279e10f3e7f88174ec58",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/admin/hosting/whm-list.php",
+      "sha256": "2cfb6c1b3a6dee74b96f2c5d6bb64aa833a512d850adf629700ee50f12f53db4",
+      "normalized_sha256": "9f61ef419fc0017764289f392e42e6fd407564c59424d03874eb399ae9ad227f",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/pages/admin/index.php",
+      "sha256": "5ae64081dd648ce02a1d4d78112122058bc6cd10e98b885c083a849cad17b837",
+      "normalized_sha256": "3a8a18c14100d3b5110ebe26ebba26c1e272be41618d38a2b2bd31e3046f3769",
+      "production_comparison": "m"
+    },
+    {
+      "path": "frontend/pages/admin/meow-ai.php",
+      "sha256": "41138222bcdc5201abce2152ed7cebbe904ef0a98e6cca62c2699f52aaf6bfd3",
+      "normalized_sha256": "7710ad642d7b7befd96314f8bd8a4c0b9e2071a19bc7b571554bb29b26fe39f1",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/admin/meow-finance.php",
+      "sha256": "a35589404ebe6e085bd3c41e0307123a3a47939d72f32092ee38f129c911f2b3",
+      "normalized_sha256": "1f50e63f2a815e0e80cc578e837e2199f6a596e7a083113ff157e3555833325d",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/admin/package/bank.php",
+      "sha256": "2b270cb91a26c16bec7937000063242713544aec4c8fef5939996172bad4eee7",
+      "normalized_sha256": "9cab947b06f170447b805a1f759e5f691024c7b853653aa2366916ed498e2708",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/admin/recharge/bank.php",
+      "sha256": "3ec1539cfa74d666cf7b77ce02f8915f47124117a3060834ed3d5a8c88be65b0",
+      "normalized_sha256": "c6be6877fa6217dafc7ebaa040df9cf15f00b17866e92458846f877d75df273f",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/pages/admin/recharge/card-config.php",
+      "sha256": "c5f1d54e51e39514e8ca7023b7ed5cb9276ec7e512e429b206208ee873dfe923",
+      "normalized_sha256": "3a0d639f977511efcdf646e3d9e87e9839bc0f9645d50f2eeb5cb997461a6aed",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/admin/recharge/card.php",
+      "sha256": "7d5fd211b273a75d0290dedc20f8fa5de9ddbb15c3494b3b380f26d09371a7f6",
+      "normalized_sha256": "a9af2a1090e5f740562bdcbfba73d8b13996c2f8b1d6f9518976291d93db4558",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/pages/admin/recharge/config.php",
+      "sha256": "1ee417f8fb460ecc97e316f5dc87903e5ef8afdb438a1d2296e22aaa082297cf",
+      "normalized_sha256": "486ea6d4ff8f6828afe3946d131e58eb40abd28a5790d50a5d4635fc4fd41000",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/admin/recharge/coupons.php",
+      "sha256": "c3271266682a8d21f8e95e99c2bb7efd6409d1f792881a1ad1840e8b227b01d4",
+      "normalized_sha256": "265d4c341d96a36e201854c33244e2aa32a6ff01e2bfee078db43fd287f0ddb5",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/pages/admin/recharge/edit-coupon.php",
+      "sha256": "a004d56c3b2e23b891b162c9c9b23e6e6bffbd717d7cc947b97bbb1b2f43a32e",
+      "normalized_sha256": "0277e5e7136ba0aa044f920f65c2c1465fd0a457cf01866e8b4cec4582ff7f7c",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/admin/recharge/edit.php",
+      "sha256": "0b080da3823cd841fd76128cc78efc39a4607be018e147cabba10cfe69bb6e04",
+      "normalized_sha256": "e7ad0aa481e271df25226ef71fa8715048898e550f5dfa4e2bca116c442ca1cd",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/admin/recharge/promotions.php",
+      "sha256": "8f5e9bbe4157852fa723f1128bd259f924e4339e4c5255fa121686d9d3e9e1da",
+      "normalized_sha256": "2d397275fc2de6325a0ed758b50596d18b6a696047c5769e98520dfa61535768",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/pages/admin/system/settings.php",
+      "sha256": "19bcb0dde5f6893a86a780b26b2863e0bd5203eeafb11be95153e63f1d4c1ac5",
+      "normalized_sha256": "7617ae7db3665ee88c14eb5255a76613c0fa4e3f91bc7da387f44348b9215602",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/admin/system/theme.php",
+      "sha256": "a3385b91758f563d1a903f5100036a1c198b3d368d86fcc39c5b38e378c92809",
+      "normalized_sha256": "e5c1a9f1aed6e6b1c79dac8ba6ef179c4186977a03a4a1d09416697390e29ecd",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/admin/ticket/index.php",
+      "sha256": "8fa4352118e5f2b1ff08371e550e18f946e6e44830ce818b47c0a9d9a70bec99",
+      "normalized_sha256": "0857712e9f7e9bc4f84ca7f56ad572550d7e65b52734ea03f2361c5bb4f0a350",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/pages/admin/ticket/view.php",
+      "sha256": "5cbd750e20f3c9916f9ce903ea2f19f2ebab961f9129bec1888d8801db591969",
+      "normalized_sha256": "cb7a96002cd7e3fd86aa3b740404896372f19eadf90c8f09cf6609a49f7127ff",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/admin/users/edit.php",
+      "sha256": "de137478c4c253960d3409b550b9911afad0d4ea5609984a980e015d06468d7e",
+      "normalized_sha256": "d386090711af6f240cdd7ef2482becda24b546785220269d53a776c46c3e2b25",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/admin/users/index.php",
+      "sha256": "9354ea318a4250901fddd64332e0fb885786e134884e396226891c5c31a82047",
+      "normalized_sha256": "935fc84279b31e55a5303e5fb8e073564ad750f9f94da80c7ed9283e56f206e1",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/pages/admin/vps/addon.php",
+      "sha256": "88eddcf55f574039d642bbc9fdb753e900e49cecf78c07667268ebd12f347255",
+      "normalized_sha256": "914d041a8c69327543e6f26802b37f52f7f6c7d4c491b17e0f9a9ba9e4362299",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/admin/vps/config.php",
+      "sha256": "192387baffcb8813b2cc74219be88d8a177599d0ebcd892dae37e17c11224a2c",
+      "normalized_sha256": "6769b2c421a70e4b756a72b9bf36139ce298e7dfab48103fb12f6919edc88772",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/admin/vps/history.php",
+      "sha256": "23bff8b61aac31c6e2c95140f6f59406dbd2b28b4072e6c2c9bf64fbc45f470d",
+      "normalized_sha256": "23bff8b61aac31c6e2c95140f6f59406dbd2b28b4072e6c2c9bf64fbc45f470d",
+      "production_comparison": "m"
+    },
+    {
+      "path": "frontend/pages/admin/vps/plan.php",
+      "sha256": "478930c5c076740fe78868728cad57f331dcf7733dc48716311db35ab46438b7",
+      "normalized_sha256": "9cd7e5a7afae0fd5af3018bae1c83f1e2f7397562c31123d8485c7cf656bd662",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/admin/vps/reconciliation.php",
+      "sha256": "9825b856e5eb5e05edb085bbb760076ebff07d12664d53a6cd4c1018f4bd3c76",
+      "normalized_sha256": "0fc49d97a9c68a7cf86359a60205261385f186541c45cb87bb527414cbf6b0b0",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/pages/auth/forgot-password.php",
+      "sha256": "8f049ad0c7032779ae6b0e6bcbc8558e5e716d3c53522bdf9e9fc4ebc9aad618",
+      "normalized_sha256": "425a1f1950e2cf72340d0e68e9618d546d4f61b180d0580b517b8cdd0ece240a",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/auth/login.php",
+      "sha256": "43b428f28b2a4f98848c56fc4a40904c1868b0f34de9d88831758effa79f5dbb",
+      "normalized_sha256": "5b60346b0737dca28d60de2898ea42996440db768a0c954fc5c11585648f8e1d",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/auth/logout.php",
+      "sha256": "7a8ef40ac88552f61c892f877cd05fc332e1bafacf2db51cf81b2f21d5d93438",
+      "normalized_sha256": "493de14c249fc1a95c1836dfd2d266a2191f2251086981343220b13b625de5d5",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/auth/reffer.php",
+      "sha256": "55f509da554ec1330d45f1269413d0456ab23d11d154a565a31d231fb9859103",
+      "normalized_sha256": "40a89b30c06a6dd5c139d57d45fe70fbd35dc5267ed7924855d76b6e3a81e9dc",
+      "production_comparison": "m"
+    },
+    {
+      "path": "frontend/pages/auth/register.php",
+      "sha256": "731fb8738397c07f19a9213e0e51788041ff445f4325f87a30b5a6b275c1705e",
+      "normalized_sha256": "4d30b272d5a903031833020aa7df727a831084097c85d7c28cbdccd479d052e9",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/auth/reset-password.php",
+      "sha256": "adedc6f36959d21817e9667690d4c693fe6f049d451621abf827decf45b32ae1",
+      "normalized_sha256": "f97af23ef790bd85c0fca4b8b3e3d27906c34078afa1390b1d61bef2a8e2aad2",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/auth/verify.php",
+      "sha256": "9d8bcba0894448bf0e85b92e6cfa259dc2bf6aa9639d7a6ec1ecc94d03548fcf",
+      "normalized_sha256": "25f9433c551f84d7f92681a38992ff75876577bf14402733a31333770515f896",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/billing/card.php",
+      "sha256": "48d33660eecd7bd25a4b91e397cf25381684f807674fcde13d2e6b581eb095ac",
+      "normalized_sha256": "a608d11421b5316a9af72ba39858274a3850ec9434b04faa390cfecedfd1128b",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/billing/index.php",
+      "sha256": "2536aa574a8be604d2456e1d728e1bd633c45c2a9a97958b4ee33d3f568c3492",
+      "normalized_sha256": "b28affcf124d9a0dfaca33ca9fb1f1eff989f945881013403ea99787f21dbb45",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/cronjob/dashboard.php",
+      "sha256": "ae6db049050cdb5f13b94f934ff14c33f12166434a7de0c6064f5fcd5cf584b7",
+      "normalized_sha256": "ab884cca2b77eb0d89dcaaaae7739b2b263aa56cbc80af81b8a742d35ca24b8f",
+      "production_comparison": "m"
+    },
+    {
+      "path": "frontend/pages/cronjob/history.php",
+      "sha256": "61781e494b858b40faeea74c6662f167f2c7f3a0d64e8d0d0982fb5552a893ef",
+      "normalized_sha256": "a6479121a5739db742d939cfde765714f3f39d14bc5b98bb944888ce8a7353ec",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/pages/cronjob/index.php",
+      "sha256": "2365c2baf11ccbc127b260a6700d29df482853f9b2c9f65bf564742aa0444cb6",
+      "normalized_sha256": "4f737cc5600d2a4a0e0e3bffa6020b5d8cafb9ada4e79aa2497d7a1044917299",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/forum/_comment.php",
+      "sha256": "c51ce321fa2bea7d3e98901591676950713e95a699eb5fc35aee112f368be810",
+      "normalized_sha256": "d4fc71acab804c1c7c00fbbc32f6cc2c07b9b6e02163d8276e683796e53e8780",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/forum/_sidebar.php",
+      "sha256": "190d1bd812f789088c02300beffcb8104839abf95088c007aa6c5448ed96a706",
+      "normalized_sha256": "8aad59eb56106b339564b73f44d5d91719e892a0988d1058ba7f8cd9f449e533",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/forum/detail.php",
+      "sha256": "341ab29d1c7d842bc12a47d619bb8541c06c2a73076a69accc41669e647cc256",
+      "normalized_sha256": "f139119386033d4583133f411c1d91478b406b741ae2f20f2ce8441e464d23c6",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/forum/index.php",
+      "sha256": "7a3d82c2768c01b8fed4f75296e531fb338b58c8cfc80affddb10c692a6dfbd0",
+      "normalized_sha256": "986cb8035a6d45ae6af3a04bd78fbe264b476ee2bbab0448901128536320c9ba",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/home/index.php",
+      "sha256": "a698ec46fb6b950321e3caf9e67e609cc3e39d66979904bec4ee9b0f6f66fb97",
+      "normalized_sha256": "7e89e615e80293dabbd0399ddeaca8fe5f2f4cebf5482fc368b88b9758fac27a",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/hosting/dashboard.php",
+      "sha256": "81d17c5fec9cfda68ffdab015a2d15b80ae2da9f92d4c3972bf7cc8955c2f5d9",
+      "normalized_sha256": "c28c77f6f5e5916ff14ae9a3d3b3ee8be642ada18ed23ff2073520d40ae65046",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/pages/hosting/history.php",
+      "sha256": "25d98747ebf48095f3d46311d9cd99e28b6c26f217dc6bf0e0dc2d610d093a39",
+      "normalized_sha256": "277dcf06c2f39f289606df2a49211c887cc72769e523af5d388bbb4f3629b8c1",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/pages/hosting/index.php",
+      "sha256": "0006474ca3974b10111258e8928913b761e6b1afec4c3961c99c3da35e15398f",
+      "normalized_sha256": "037302ed8439932429546b3386935ab00892efdd9f5bce2ec2910e24caf3b70b",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/pages/hosting/order.php",
+      "sha256": "b4ac193364937e6e06829c06087013e668475ebda9bfb738675104317625e843",
+      "normalized_sha256": "bf398964793f449521c908dd27b816275ad729fb8d44a88f15a502f83f3d0101",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/pages/landing/index.php",
+      "sha256": "32553868a765614426aa9d5e11c53437d98b89e1a4982269a2cbe64a78b3f67c",
+      "normalized_sha256": "c3c9647f6d948a52db700c598e3ad75a651832f8609ea778eeaf2141cec668fe",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/landing/plan-data.php",
+      "sha256": "3b430b19637bef400554c25b2f3619a93db788ff8687c523c3bd7a3296353c4f",
+      "normalized_sha256": "fb8e43281d6fb0638e3c5f3a6f30d2dc351d8ebaa70ca0a0a8dad63c0dc3dca3",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/landing/sections-v2.php",
+      "sha256": "ea7c5fd38c6e5363f744ff01b58aa988988f7e367e9dc32054566ec2aeb2405e",
+      "normalized_sha256": "e0f486203bec6b9c098b283b26effe288dc8a03218be3c5514ae32c280462d87",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/legal/_context.php",
+      "sha256": "f8752517823f968cc25f77fb5562f531011d8080e6b5c103036b6d42ba6d2ae6",
+      "normalized_sha256": "c6ad19cec781303cc1f62ad78953b736545a5877861575d22d292c27ec2442e8",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/legal/consent.php",
+      "sha256": "51018deecc2c77ce9f5c408348d40a6fb11bcdd653b0a98aee3b48b163bce25f",
+      "normalized_sha256": "fd2ae4eab58510c7e094b071088f7370ff653f3257427cab98643f39da58ffb6",
+      "production_comparison": "m"
+    },
+    {
+      "path": "frontend/pages/legal/index.php",
+      "sha256": "b2a712e3beb6d34e95c5c6e41dee71c4231be0d839c68f6ecb5aa369f5132cdf",
+      "normalized_sha256": "e0a99d2d48173b35abe3a2eb41504c4b248e6e1036414cb8756953afe112deb5",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/public-profile.php",
+      "sha256": "eb1316d0ecab42bf54c6a53364d1686e9525a0e9cb6cb1ccced87d6192e5b37e",
+      "normalized_sha256": "6722393e336574deb80c074a47b1e49277fbb98d209a71fe0d0c5c5cf8cf0392",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/support/index.php",
+      "sha256": "a4d4f4786d4cc0195a3dffee52659d4baadf70072c8ee6b0e53cfdf348807d44",
+      "normalized_sha256": "f864c93c0e89d4fa7718cb35f916ef1de5a09afce63f65bd283ec8aa1cf2c818",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/pages/support/view.php",
+      "sha256": "ef09f04eb2ba9c73b26ca5cc32d9b9fb337105dfd5c7386b44c9ef97849bc94e",
+      "normalized_sha256": "72d485bcb92d806154708a341f6ec8451b59687c848ffab244bcd6be65c39b96",
+      "production_comparison": "n"
+    },
+    {
+      "path": "frontend/pages/vps/dashboard.php",
+      "sha256": "290d9619bebbb1b1262c908832b95f5c47c92f93f9d2fdde24610e2e4f485ebd",
+      "normalized_sha256": "6844659e9a68bb3551d2c65d33fe84e6529527106820f18c620f714e7e8d79d0",
+      "production_comparison": "m"
+    },
+    {
+      "path": "frontend/pages/vps/history.php",
+      "sha256": "9c829a76ffd9865a26dec9dffeee32816ea2fd52505b0cadb0f90c1a66dc1e58",
+      "normalized_sha256": "3ffd417be38e1593bca0133f390b14d8c262efcaaf71279123fec7fe71dc8f94",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/pages/vps/index.php",
+      "sha256": "99734ef3bd5bef12cecd119f040b6866428b79769e754df6f161cef3d0fe4b01",
+      "normalized_sha256": "34353f57086e6c8e19f01d0739af994c9a17c1c05f81a91e70c2d3470dfa70ae",
+      "production_comparison": "d"
+    },
+    {
+      "path": "index.php",
+      "sha256": "1925ba7c2177cd2780b45643ccacc0fc0ebb485c3b478d944009bffc4880bd00",
+      "normalized_sha256": "5002b5ad0613f62c1427c5dd85cd953e66823a4ea23be398234cffe43ebec78d",
+      "production_comparison": "m"
+    },
+    {
+      "path": "scripts/process-meow-finance.php",
+      "sha256": "c1a10fb511325e7920864d797ab679f5021d5c17b3b7450b18b392a350897f21",
+      "normalized_sha256": "f41a8ee9f57a260a96500536e6976df80dbbf743f00046c6a8aa4fb488abadb3",
+      "production_comparison": "x"
+    },
+    {
+      "path": "scripts/process-meow-memory.php",
+      "sha256": "637b9f143e4290495bda09ca1a287121bbc9f978d2527de54f768651c8df6ecf",
+      "normalized_sha256": "ede84fd9c5d40f6b6df434535f31073b9b3a5fff46186f6f1674fd26f1d350d8",
+      "production_comparison": "n"
+    },
+    {
+      "path": "scripts/windows-php-router.php",
+      "sha256": "8eb68c630c062021bf90c568de2528281b3bcc699acfe88fb2b47f55a6271508",
+      "normalized_sha256": "64b92ee7e456133d8eb0ec98108296ade9a0891c9352fbb8ebc744cef1f71821",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/public/assets/js/meow-ai-admin.js",
+      "sha256": "f18d1989777f51c6ef85531afbd9b739ed2ed5e4026579e9657de43c669de0e6",
+      "normalized_sha256": "f1f9740052c062a9da631dfff564c0407fc69220223f6b999c7583619de88e56",
+      "production_comparison": "d"
+    },
+    {
+      "path": "frontend/public/assets/js/landing-support-chat.js",
+      "sha256": "7d02ac86ea8cd47a2784ce750b16487428182cd0e5b1350639dcd064e7fed5bf",
+      "normalized_sha256": "84b807c82e173a47b51a6288c44c3ec3906abf79d044df4c2f809b3865a20622",
+      "production_comparison": "n"
+    }
+  ],
+  "route_source_file": "scripts/windows-php-router.php",
+  "routes": [
+    {
+      "pattern": "#^reffer/([A-Za-z0-9-]+)$#",
+      "target": "frontend/pages/auth/reffer.php?ref=$1",
+      "local_line": 86,
+      "production_line": 86,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^verify/([A-Za-z0-9-]+)$#",
+      "target": "frontend/pages/auth/verify.php?token=$1",
+      "local_line": 87,
+      "production_line": 87,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^home$#",
+      "target": "frontend/pages/home/index.php",
+      "local_line": 88,
+      "production_line": 88,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^forum$#",
+      "target": "backend/controllers/forum/index.php",
+      "local_line": 89,
+      "production_line": 89,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^forum/post/([0-9]+)$#",
+      "target": "backend/controllers/forum/detail.php?id=$1",
+      "local_line": 90,
+      "production_line": 90,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^user/([0-9]+)$#",
+      "target": "frontend/pages/public-profile.php?id=$1",
+      "local_line": 91,
+      "production_line": 91,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^profile/([0-9]+)$#",
+      "target": "frontend/pages/public-profile.php?id=$1",
+      "local_line": 92,
+      "production_line": 92,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^login/google$#",
+      "target": "backend/controllers/client/google.php",
+      "local_line": 93,
+      "production_line": 93,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^login$#",
+      "target": "frontend/pages/auth/login.php",
+      "local_line": 94,
+      "production_line": 94,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^forgot-password$#",
+      "target": "frontend/pages/auth/forgot-password.php",
+      "local_line": 95,
+      "production_line": 95,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^reset-password/([a-zA-Z0-9_-]+)$#",
+      "target": "frontend/pages/auth/reset-password.php?token=$1",
+      "local_line": 96,
+      "production_line": 96,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^logout$#",
+      "target": "frontend/pages/auth/logout.php",
+      "local_line": 97,
+      "production_line": 97,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^register$#",
+      "target": "frontend/pages/auth/register.php",
+      "local_line": 98,
+      "production_line": 98,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^policies/consent$#",
+      "target": "frontend/pages/legal/consent.php",
+      "local_line": 99,
+      "production_line": 99,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^policies/?$#",
+      "target": "frontend/pages/legal/index.php",
+      "local_line": 100,
+      "production_line": 100,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^policies/(terms|privacy|payment-refund|service|support)$#",
+      "target": "frontend/pages/legal/index.php?doc=$1",
+      "local_line": 101,
+      "production_line": 101,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^chinh-sach-bao-mat$#",
+      "target": "frontend/pages/legal/index.php?doc=privacy",
+      "local_line": 102,
+      "production_line": 102,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^customer/ticket$#",
+      "target": "frontend/pages/support/index.php",
+      "local_line": 103,
+      "production_line": 103,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^customer/ticket/view/(.*)$#",
+      "target": "frontend/pages/support/view.php?id=$1",
+      "local_line": 104,
+      "production_line": 104,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/ticket/action$#",
+      "target": "backend/controllers/client/ticket.php",
+      "local_line": 105,
+      "production_line": 105,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/notifications$#",
+      "target": "backend/controllers/client/notifications.php",
+      "local_line": 106,
+      "production_line": 106,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/support-chat$#",
+      "target": "backend/controllers/public/support_chat.php",
+      "local_line": 107,
+      "production_line": 107,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/forum/action$#",
+      "target": "backend/controllers/forum/action.php",
+      "local_line": 108,
+      "production_line": 108,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^customer/profile$#",
+      "target": "frontend/pages/account/index.php",
+      "local_line": 109,
+      "production_line": 109,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^customer/log$#",
+      "target": "frontend/pages/account/log.php",
+      "local_line": 110,
+      "production_line": 110,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^customer/deposit$#",
+      "target": "frontend/pages/account/recharge-history.php?kind=bank",
+      "local_line": 111,
+      "production_line": 111,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^customer/card$#",
+      "target": "frontend/pages/account/recharge-history.php?kind=card",
+      "local_line": 112,
+      "production_line": 112,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^customer/balance$#",
+      "target": "frontend/pages/account/balance.php",
+      "local_line": 113,
+      "production_line": 113,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^customer/invoice$#",
+      "target": "frontend/pages/account/invoice.php",
+      "local_line": 114,
+      "production_line": 114,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^customer/security$#",
+      "target": "frontend/pages/account/security.php",
+      "local_line": 115,
+      "production_line": 115,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^deposit$#",
+      "target": "frontend/pages/billing/index.php",
+      "local_line": 116,
+      "production_line": 116,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^card$#",
+      "target": "frontend/pages/billing/card.php",
+      "local_line": 117,
+      "production_line": 117,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^customer/affiliate$#",
+      "target": "frontend/pages/account/affiliate.php",
+      "local_line": 118,
+      "production_line": 118,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^customer/history/hosting$#",
+      "target": "frontend/pages/hosting/history.php",
+      "local_line": 119,
+      "production_line": 119,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^customer/history/hosting/dashboard/([0-9]+)$#",
+      "target": "frontend/pages/hosting/dashboard.php?id=$1",
+      "local_line": 120,
+      "production_line": 120,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^hosting/([0-9]+)$#",
+      "target": "frontend/pages/hosting/order.php?id=$1",
+      "local_line": 121,
+      "production_line": 121,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^features$#",
+      "target": "frontend/pages/features/index.php",
+      "local_line": 122,
+      "production_line": 122,
+      "comparison": "t",
+      "binding_present": true,
+      "target_present": false
+    },
+    {
+      "pattern": "#^cron/deposit/check$#",
+      "target": "backend/jobs/cron/bank.php",
+      "local_line": 123,
+      "production_line": 123,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^api/deposit/card$#",
+      "target": "backend/controllers/callbacks/card.php",
+      "local_line": 124,
+      "production_line": 124,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^api/sepay/webhook$#",
+      "target": "backend/controllers/callbacks/sepay.php",
+      "local_line": 125,
+      "production_line": 125,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^api/deposit/status$#",
+      "target": "backend/controllers/client/deposit_status.php",
+      "local_line": 126,
+      "production_line": 126,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cron/hosting/expired$#",
+      "target": "backend/jobs/cron/hosting/expired.php",
+      "local_line": 127,
+      "production_line": 127,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cron/hosting/remove$#",
+      "target": "backend/jobs/cron/hosting/remove.php",
+      "local_line": 128,
+      "production_line": 128,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cron/hosting/extend$#",
+      "target": "backend/jobs/cron/hosting/extend.php",
+      "local_line": 129,
+      "production_line": 129,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cron/vps/expired$#",
+      "target": "backend/jobs/cron/vps/expired.php",
+      "local_line": 130,
+      "production_line": 130,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cron/vps/remove$#",
+      "target": "backend/jobs/cron/vps/remove.php",
+      "local_line": 131,
+      "production_line": 131,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^hosting$#",
+      "target": "frontend/pages/hosting/index.php",
+      "local_line": 132,
+      "production_line": 132,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^vps$#",
+      "target": "frontend/pages/vps/index.php",
+      "local_line": 133,
+      "production_line": 133,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^customer/history/vps$#",
+      "target": "frontend/pages/vps/history.php",
+      "local_line": 134,
+      "production_line": 134,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^customer/history/vps/dashboard/([0-9]+)$#",
+      "target": "frontend/pages/vps/dashboard.php?id=$1",
+      "local_line": 135,
+      "production_line": 135,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cronjob$#",
+      "target": "frontend/pages/cronjob/index.php",
+      "local_line": 136,
+      "production_line": 136,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^customer/history/cronjob$#",
+      "target": "frontend/pages/cronjob/history.php",
+      "local_line": 137,
+      "production_line": 137,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^customer/history/cronjob/dashboard/([0-9]+)$#",
+      "target": "frontend/pages/cronjob/dashboard.php?id=$1",
+      "local_line": 138,
+      "production_line": 138,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/register$#",
+      "target": "backend/controllers/client/register.php",
+      "local_line": 139,
+      "production_line": 139,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/legal/accept$#",
+      "target": "backend/controllers/client/legal_acceptance.php",
+      "local_line": 140,
+      "production_line": 140,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/login$#",
+      "target": "backend/controllers/client/login.php",
+      "local_line": 141,
+      "production_line": 141,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/forgotpassword$#",
+      "target": "backend/controllers/client/forgotpasword.php",
+      "local_line": 142,
+      "production_line": 142,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/update/info$#",
+      "target": "backend/controllers/client/updateinfo.php",
+      "local_line": 143,
+      "production_line": 143,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/update/avatar$#",
+      "target": "backend/controllers/client/updateavatar.php",
+      "local_line": 144,
+      "production_line": 144,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/update/features$#",
+      "target": "backend/controllers/client/features.php",
+      "local_line": 145,
+      "production_line": 145,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/update/password$#",
+      "target": "backend/controllers/client/updatepassword.php",
+      "local_line": 146,
+      "production_line": 146,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/authenticator$#",
+      "target": "backend/controllers/client/authenticator.php",
+      "local_line": 147,
+      "production_line": 147,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/order/hosting$#",
+      "target": "backend/controllers/client/buyhosting.php",
+      "local_line": 148,
+      "production_line": 148,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/card$#",
+      "target": "backend/controllers/client/card.php",
+      "local_line": 149,
+      "production_line": 149,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/action/hosting$#",
+      "target": "backend/controllers/client/actionhosting.php",
+      "local_line": 150,
+      "production_line": 150,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/order/vps$#",
+      "target": "backend/controllers/client/buyvps.php",
+      "local_line": 151,
+      "production_line": 151,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/action/vps$#",
+      "target": "backend/controllers/client/actionvps.php",
+      "local_line": 152,
+      "production_line": 152,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/renew/vps$#",
+      "target": "backend/controllers/client/renewvps.php",
+      "local_line": 153,
+      "production_line": 153,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/upgrade/vps$#",
+      "target": "backend/controllers/client/upgradevps.php",
+      "local_line": 154,
+      "production_line": 154,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/order/cronjob$#",
+      "target": "backend/controllers/client/buycronjob.php",
+      "local_line": 155,
+      "production_line": 155,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/action/cronjob$#",
+      "target": "backend/controllers/client/actioncronjob.php",
+      "local_line": 156,
+      "production_line": 156,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/renew/cronjob$#",
+      "target": "backend/controllers/client/renewcronjob.php",
+      "local_line": 157,
+      "production_line": 157,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/total/cash$#",
+      "target": "backend/controllers/client/totalcash.php",
+      "local_line": 158,
+      "production_line": 158,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/client/update$#",
+      "target": "backend/controllers/client/update.php",
+      "local_line": 159,
+      "production_line": 159,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/affiliate/withdraw$#",
+      "target": "backend/controllers/client/affiliate_withdraw.php",
+      "local_line": 160,
+      "production_line": 160,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^libs/mails/notification$#",
+      "target": "backend/mail/notification.php",
+      "local_line": 161,
+      "production_line": 161,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/admin/delete$#",
+      "target": "backend/controllers/admin/delete.php",
+      "local_line": 162,
+      "production_line": 162,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/admin/update$#",
+      "target": "backend/controllers/admin/update.php",
+      "local_line": 163,
+      "production_line": 163,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/admin/withdraw$#",
+      "target": "backend/controllers/admin/withdraw.php",
+      "local_line": 164,
+      "production_line": 164,
+      "comparison": "t",
+      "binding_present": true,
+      "target_present": false
+    },
+    {
+      "pattern": "#^model/admin/action/vps$#",
+      "target": "backend/controllers/admin/actionvps.php",
+      "local_line": 165,
+      "production_line": 165,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/admin/hosting$#",
+      "target": "backend/controllers/admin/hosting.php",
+      "local_line": 166,
+      "production_line": 166,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/admin/hosting/add$#",
+      "target": "backend/controllers/admin/addhost.php",
+      "local_line": 167,
+      "production_line": 167,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/admin/hosting/handmade$#",
+      "target": "backend/controllers/admin/addhandmadehost.php",
+      "local_line": 168,
+      "production_line": 168,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/home$#",
+      "target": "frontend/pages/admin/index.php",
+      "local_line": 169,
+      "production_line": 169,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/meow-ai$#",
+      "target": "frontend/pages/admin/meow-ai.php",
+      "local_line": 170,
+      "production_line": 171,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/admin/meow-ai$#",
+      "target": "backend/controllers/admin/meow_ai.php",
+      "local_line": 171,
+      "production_line": 172,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/meow-finance$#",
+      "target": "frontend/pages/admin/meow-finance.php",
+      "local_line": 172,
+      "production_line": 173,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/admin/meow-finance$#",
+      "target": "backend/controllers/admin/meow_finance.php",
+      "local_line": 173,
+      "production_line": 174,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/admin/server-metrics$#",
+      "target": "backend/controllers/admin/server_metrics.php",
+      "local_line": 174,
+      "production_line": 175,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/database/export$#",
+      "target": "backend/controllers/admin/database_export.php",
+      "local_line": 175,
+      "production_line": 176,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/logs$#",
+      "target": "frontend/pages/admin/history/logs.php",
+      "local_line": 176,
+      "production_line": 177,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/transactions$#",
+      "target": "frontend/pages/admin/history/transactions.php",
+      "local_line": 177,
+      "production_line": 178,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/recharge/card$#",
+      "target": "frontend/pages/admin/recharge/card.php",
+      "local_line": 178,
+      "production_line": 179,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/recharge/card/config$#",
+      "target": "frontend/pages/admin/recharge/card-config.php",
+      "local_line": 179,
+      "production_line": 180,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/recharge$#",
+      "target": "frontend/pages/admin/recharge/bank.php",
+      "local_line": 180,
+      "production_line": 181,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/recharge/bank/config$#",
+      "target": "frontend/pages/admin/recharge/config.php",
+      "local_line": 181,
+      "production_line": 182,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/recharge/bank/edit/([0-9]+)$#",
+      "target": "frontend/pages/admin/recharge/edit.php?id=$1",
+      "local_line": 182,
+      "production_line": 183,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/users/list$#",
+      "target": "frontend/pages/admin/users/index.php",
+      "local_line": 183,
+      "production_line": 184,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/user/edit/([0-9]+)$#",
+      "target": "frontend/pages/admin/users/edit.php?id=$1",
+      "local_line": 184,
+      "production_line": 185,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/promotions$#",
+      "target": "frontend/pages/admin/recharge/promotions.php",
+      "local_line": 185,
+      "production_line": 186,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/coupons$#",
+      "target": "frontend/pages/admin/recharge/coupons.php",
+      "local_line": 186,
+      "production_line": 187,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/coupon/edit/([0-9]+)$#",
+      "target": "frontend/pages/admin/recharge/edit-coupon.php?id=$1",
+      "local_line": 187,
+      "production_line": 188,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/affiliate/history$#",
+      "target": "frontend/pages/admin/affiliate/history.php",
+      "local_line": 188,
+      "production_line": 189,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/affiliate/withdraw$#",
+      "target": "frontend/pages/admin/affiliate/withdraw.php",
+      "local_line": 189,
+      "production_line": 190,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/affiliate/config$#",
+      "target": "frontend/pages/admin/affiliate/config.php",
+      "local_line": 190,
+      "production_line": 191,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/cronjob/history$#",
+      "target": "frontend/pages/admin/cronjob/history.php",
+      "local_line": 191,
+      "production_line": 192,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/cronjob/config$#",
+      "target": "frontend/pages/admin/cronjob/config.php",
+      "local_line": 192,
+      "production_line": 193,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/hosting/server$#",
+      "target": "frontend/pages/admin/hosting/whm-list.php",
+      "local_line": 193,
+      "production_line": 194,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/hosting/server/edit/([0-9]+)$#",
+      "target": "frontend/pages/admin/hosting/whm-edit.php?id=$1",
+      "local_line": 194,
+      "production_line": 195,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/hosting/package$#",
+      "target": "frontend/pages/admin/hosting/package.php",
+      "local_line": 195,
+      "production_line": 196,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/hosting/package/edit/([0-9]+)$#",
+      "target": "frontend/pages/admin/hosting/package-edit.php?id=$1",
+      "local_line": 196,
+      "production_line": 197,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/hosting/history$#",
+      "target": "frontend/pages/admin/hosting/history.php",
+      "local_line": 197,
+      "production_line": 198,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/hosting/history/edit/([0-9]+)$#",
+      "target": "frontend/pages/admin/hosting/history-edit.php?id=$1",
+      "local_line": 198,
+      "production_line": 199,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/ticket$#",
+      "target": "frontend/pages/admin/ticket/index.php",
+      "local_line": 199,
+      "production_line": 200,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/ticket/view/(.*)$#",
+      "target": "frontend/pages/admin/ticket/view.php?id=$1",
+      "local_line": 200,
+      "production_line": 201,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/admin/ticket/action$#",
+      "target": "backend/controllers/admin/ticket.php",
+      "local_line": 201,
+      "production_line": 202,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/admin/cronjob/delete$#",
+      "target": "backend/controllers/admin/del_cronjob.php",
+      "local_line": 202,
+      "production_line": 203,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/vps/plan$#",
+      "target": "frontend/pages/admin/vps/plan.php",
+      "local_line": 203,
+      "production_line": 204,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/cloudvps/plans$#",
+      "target": "frontend/pages/admin/vps/plan.php",
+      "local_line": 204,
+      "production_line": 205,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/vps/addon$#",
+      "target": "frontend/pages/admin/vps/addon.php",
+      "local_line": 205,
+      "production_line": 206,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/vps/history$#",
+      "target": "frontend/pages/admin/vps/history.php",
+      "local_line": 206,
+      "production_line": 207,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/vps/config$#",
+      "target": "frontend/pages/admin/vps/config.php",
+      "local_line": 207,
+      "production_line": 208,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/vps/reconciliation$#",
+      "target": "frontend/pages/admin/vps/reconciliation.php",
+      "local_line": 208,
+      "production_line": 209,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^model/admin/vps/reconcile$#",
+      "target": "backend/controllers/admin/vps_reconcile.php",
+      "local_line": 209,
+      "production_line": 210,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/theme$#",
+      "target": "frontend/pages/admin/system/theme.php",
+      "local_line": 210,
+      "production_line": 211,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/settings$#",
+      "target": "frontend/pages/admin/system/settings.php",
+      "local_line": 211,
+      "production_line": 212,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/forum/posts$#",
+      "target": "frontend/pages/admin/forum/index.php",
+      "local_line": 212,
+      "production_line": 213,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/blog/list$#",
+      "target": "frontend/pages/admin/forum/index.php",
+      "local_line": 213,
+      "production_line": 214,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    },
+    {
+      "pattern": "#^cpanel/blog/add$#",
+      "target": "frontend/pages/admin/forum/index.php?mode=add",
+      "local_line": 214,
+      "production_line": 215,
+      "comparison": "m",
+      "binding_present": true,
+      "target_present": true
+    }
+  ],
+  "route_legend": "m=binding and target present,x=binding absent,t=target missing",
+  "production_observations": [
+    [
+      "admin_readonly_hook",
+      [
+        206
+      ]
+    ],
+    [
+      "support_readonly_hook",
+      [
+        107
+      ]
+    ],
+    [
+      "admin_bridge_config",
+      [
+        56
+      ]
+    ],
+    [
+      "admin_live_context_flag",
+      [
+        214
+      ]
+    ],
+    [
+      "support_public_scope",
+      [
+        112
+      ]
+    ],
+    [
+      "support_live_context_flag",
+      [
+        112
+      ]
+    ],
+    [
+      "hosting_demo_buy_hook",
+      []
+    ],
+    [
+      "hosting_manage_entry",
+      [
+        208
+      ]
+    ],
+    [
+      "hosting_demo_manage_hook",
+      []
+    ],
+    [
+      "support_duty_function",
+      [
+        43
+      ]
+    ],
+    [
+      "support_shift_function",
+      [
+        58
+      ]
+    ],
+    [
+      "reconciliation_entry",
+      [
+        14
+      ]
+    ]
+  ],
+  "reply_anchors": [
+    {
+      "file": "backend/services/meow_ai.php",
+      "line": 206,
+      "code": "$text = vynx_ai_readonly_reply($db, $message, 'admin', $user, $history);"
+    },
+    {
+      "file": "backend/services/meow_ai.php",
+      "line": 210,
+      "code": "$reply = vynx_ai_bridge_request($config, 'POST', '', ["
+    },
+    {
+      "file": "backend/services/meow_ai.php",
+      "line": 214,
+      "code": "'context' => ['site' => 'VynxCloud', 'surface' => 'admin-dashboard', 'permissions' => ['chat_only'], 'live_data_available' => $finance['available'], 'finance'=>$finance,"
+    },
+    {
+      "file": "backend/services/support_ai.php",
+      "line": 107,
+      "code": "$direct = $db === null ? null : vynx_ai_readonly_reply($db, $job['message'], 'public', [], $history);"
+    },
+    {
+      "file": "backend/services/support_ai.php",
+      "line": 109,
+      "code": "$response = vynx_ai_bridge_request($config,'POST','',["
+    },
+    {
+      "file": "backend/services/support_ai.php",
+      "line": 112,
+      "code": "'context'=>['site'=>'VynxCloud','surface'=>'public-support','permissions'=>['public_support_only'],'live_data_available'=>false,'conversation'=>$job['history']],"
+    }
+  ],
+  "renderer_anchors": [
+    {
+      "line": 54,
+      "code": "function messageNode(item) {"
+    },
+    {
+      "line": 72,
+      "code": "const text = document.createElement('p'); text.textContent = item.content;"
+    },
+    {
+      "line": 93,
+      "code": "function notice(message, error = false) {"
+    },
+    {
+      "line": 192,
+      "code": "async function loadMessages(id = selected) {"
+    }
+  ],
+  "direct_branch_check_at": "2026-11-06T21:38:30.2720165Z",
+  "direct_branch_anchors": [
+    {
+      "file": "backend/services/meow_ai.php",
+      "line": 206,
+      "code": "$text = vynx_ai_readonly_reply($db, $message, 'admin', $user, $history);"
+    },
+    {
+      "file": "backend/services/meow_ai.php",
+      "line": 207,
+      "code": "if ($text === null) {"
+    },
+    {
+      "file": "backend/services/meow_ai.php",
+      "line": 208,
+      "code": "require_once __DIR__ . '/ai_finance.php';"
+    },
+    {
+      "file": "backend/services/meow_ai.php",
+      "line": 209,
+      "code": "$finance = vynx_ai_finance_context($db,$user);"
+    },
+    {
+      "file": "backend/services/meow_ai.php",
+      "line": 210,
+      "code": "$reply = vynx_ai_bridge_request($config, 'POST', '', ["
+    },
+    {
+      "file": "backend/services/meow_ai.php",
+      "line": 211,
+      "code": "'integration' => 'vynx_admin_v1', 'sessionId' => 'vynx-admin-' . $id,"
+    },
+    {
+      "file": "backend/services/meow_ai.php",
+      "line": 212,
+      "code": "'actor' => 'admin', 'role' => 'manager', 'responseMode' => 'chat', 'fast' => $settings['fast'],"
+    },
+    {
+      "file": "backend/services/support_ai.php",
+      "line": 107,
+      "code": "$direct = $db === null ? null : vynx_ai_readonly_reply($db, $job['message'], 'public', [], $history);"
+    },
+    {
+      "file": "backend/services/support_ai.php",
+      "line": 108,
+      "code": "if ($direct !== null) return vynx_ai_text($direct, 12000);"
+    },
+    {
+      "file": "backend/services/support_ai.php",
+      "line": 109,
+      "code": "$response = vynx_ai_bridge_request($config,'POST','',["
+    },
+    {
+      "file": "backend/services/support_ai.php",
+      "line": 110,
+      "code": "'integration'=>'vynx_support_v1','sessionId'=>$job['session'],'actor'=>'customer','role'=>'staff','responseMode'=>'chat',"
+    },
+    {
+      "file": "backend/services/support_ai.php",
+      "line": 111,
+      "code": "'message'=>$job['message'],'fast'=>$settings['fast'],"
+    },
+    {
+      "file": "backend/services/support_ai.php",
+      "line": 112,
+      "code": "'context'=>['site'=>'VynxCloud','surface'=>'public-support','permissions'=>['public_support_only'],'live_data_available'=>false,'conversation'=>$job['history']],"
+    },
+    {
+      "file": "backend/services/support_ai.php",
+      "line": 113,
+      "code": "],$settings['timeout']);"
+    }
+  ],
+  "limits": [
+    "Not a runtime test, full security audit or guarantee every PHP include/config/asset is deployed correctly.",
+    "Hashes cover the listed source paths only, not secrets, data, logs or databases.",
+    "Target presence was obtained by literal path before query parameters; final route probe supersedes the preliminary probe with target-splitting error.",
+    "Source snapshots are from a time window, not an atomic deploy snapshot. Recheck before promotion or deployment."
+  ]
+}
+

@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: NOTIFICATIONS | Chuông thông báo và đánh dấu đã đọc
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);
@@ -18,6 +21,7 @@ function notification_respond($status, $message, array $extra = [], $httpCode = 
     exit;
 }
 
+// VYNX-FEATURE: NOTIFICATIONS | Polling và đánh dấu đã đọc đều cần đăng nhập, POST và token CSRF trùng phiên.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     notification_respond('error', 'Phương thức không hợp lệ.', [], 405);
 }
@@ -36,10 +40,12 @@ $userId = (int)$data_user['id'];
 $isAdmin = vynx_admin_can($data_user, 'admin.access');
 
 if ($action === 'mark_read') {
+    // VYNX-FEATURE: NOTIFICATIONS | Service ràng buộc user_id khi cập nhật; không tin quyền sở hữu từ notification_id.
     notification_mark_read($db, $userId, max(0, (int)($_POST['notification_id'] ?? 0)));
 } elseif ($action !== 'list') {
     notification_respond('error', 'Thao tác không hợp lệ.', [], 400);
 }
 
+// VYNX-FEATURE: NOTIFICATIONS | Trả lại tối đa 12 mục và số chưa đọc sau thao tác để chuông đồng bộ một lần.
 $inbox = notification_load_inbox($db, $userId, $isAdmin, 12);
 notification_respond('success', 'Đã đồng bộ thông báo.', $inbox);

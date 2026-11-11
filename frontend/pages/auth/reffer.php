@@ -1,4 +1,5 @@
 <?php
+// VYNX-FEATURE: AFFILIATE | Ghi người giới thiệu vào session và tăng lượt click trước chuyển trang đăng ký; chưa phát sinh hoa hồng.
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);

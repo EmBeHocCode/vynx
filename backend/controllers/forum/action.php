@@ -1,4 +1,8 @@
 <?php
+/*
+ * VYNX-FEATURE: FORUM | Diễn đàn, bình luận và phản ứng
+ * VYNX-FEATURE: FORUM_CHAT | Hội thoại và thông báo trong forum
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);
@@ -8,6 +12,7 @@ require_once $__vynxRoot . '/backend/bootstrap/init.php';
 require_once realpath($_SERVER['DOCUMENT_ROOT']) . '/backend/services/forum.php';
 require_once realpath($_SERVER['DOCUMENT_ROOT']) . '/backend/services/submission_guard.php';
 
+// VYNX-FEATURE: FORUM | Chặn thao tác không đăng nhập/sai CSRF; cờ admin lấy từ tài khoản đã xác thực.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     forum_json_response('error', 'Phương thức không hợp lệ.', [], 405);
 }
@@ -60,6 +65,7 @@ $now = date('Y-m-d H:i:s');
 $actorName = forum_display_name($data_user);
 
 if ($action === 'admin_update_post') {
+    // VYNX-FEATURE: FORUM | Service kiểm duyệt xác minh admin và các giá trị trạng thái/danh mục trước khi cập nhật.
     require_once $__vynxRoot . '/backend/services/forum_admin.php';
     try {
         forum_admin_update_post($db, $_POST, $isAdmin);
@@ -72,6 +78,7 @@ if ($action === 'admin_update_post') {
 }
 
 if ($action === 'sync') {
+    // VYNX-FEATURE: FORUM_CHAT | Polling theo mốc ID: khách chỉ lấy phòng của mình, admin có thể chọn phòng cần hỗ trợ.
     $lastMessageId = max(0, (int)($_POST['last_message_id'] ?? 0));
     $requestedConversationId = max(0, (int)($_POST['conversation_id'] ?? 0));
     $requestedPostId = max(0, (int)($_POST['post_id'] ?? 0));
@@ -149,6 +156,7 @@ if ($action === 'sync') {
     }
 
     $newComments = [];
+    // VYNX-FEATURE: FORUM | Chỉ đồng bộ bình luận của bài published/solved; trả cả cờ xóa để UI xử lý nội dung đã gỡ.
     $commentCount = null;
     $incomingPostNotificationId = 0;
     if ($requestedPostId > 0) {
@@ -198,6 +206,9 @@ if ($action === 'sync') {
     ]);
 }
 
+/* VYNX-FEATURE: FORUM
+ * Nhánh tạo bài viết; quyền đăng nhập và CSRF được kiểm tra ở đầu endpoint.
+ */
 if ($action === 'create_post') {
     $title = forum_clean_text($_POST['title'] ?? '');
     $content = forum_clean_text($_POST['content'] ?? '');
@@ -238,6 +249,9 @@ if ($action === 'create_post') {
     forum_json_response('success', 'Bài viết đã được đăng.', ['post_id' => $postId, 'redirect' => '/forum/post/' . $postId]);
 }
 
+/* VYNX-FEATURE: FORUM
+ * Nhánh bình luận/trả lời: đối chiếu bài và bình luận cha, hạn chế gửi trùng.
+ */
 if ($action === 'comment' || $action === 'reply') {
     $postId = max(0, (int)($_POST['post_id'] ?? 0));
     $parentId = $action === 'reply' ? max(0, (int)($_POST['parent_id'] ?? 0)) : 0;
@@ -283,6 +297,7 @@ if ($action === 'comment' || $action === 'reply') {
     $db->update_safe('forum_posts', ['updated_at' => $now], '`id` = ?', [$postId]);
 
     $notificationUsers = [];
+    // VYNX-FEATURE: NOTIFICATIONS | Gom người nhận theo ID để chủ bài và chủ bình luận không nhận trùng cùng lần phản hồi.
     if ((int)$post['user_id'] !== $userId) {
         $notificationUsers[(int)$post['user_id']] = $parentId > 0 ? 'Có trả lời mới trong bài viết của bạn' : 'Có bình luận mới trong bài viết của bạn';
     }
@@ -304,6 +319,8 @@ if ($action === 'comment' || $action === 'reply') {
 }
 
 if ($action === 'reaction') {
+    // VYNX-FEATURE: FORUM | Giới hạn loại đích/cảm xúc và chỉ cho tương tác nội dung còn công khai.
+    // Chọn lại cùng cảm xúc là gỡ; chọn khác là đổi; sau đó trả tổng để UI không tự suy số lượt.
     $targetType = (string)($_POST['target_type'] ?? '');
     $targetId = max(0, (int)($_POST['target_id'] ?? 0));
     $reactionType = (string)($_POST['reaction_type'] ?? '');
@@ -406,6 +423,7 @@ if ($action === 'reaction') {
 }
 
 if ($action === 'delete_comment') {
+    // VYNX-FEATURE: FORUM | Chỉ tác giả hoặc admin được xóa mềm; giữ bản ghi để không phá cây trả lời.
     $commentId = max(0, (int)($_POST['comment_id'] ?? 0));
     $comment = $db->get_row_safe('SELECT id, user_id FROM forum_comments WHERE id = ? LIMIT 1', [$commentId]);
     if (!$comment || (!$isAdmin && (int)$comment['user_id'] !== $userId)) {
@@ -416,6 +434,7 @@ if ($action === 'delete_comment') {
 }
 
 if ($action === 'set_post_status') {
+    // VYNX-FEATURE: FORUM | Chủ bài chỉ đổi published/solved và không được tự khôi phục bài đã bị ẩn.
     $postId = max(0, (int)($_POST['post_id'] ?? 0));
     $status = (string)($_POST['status'] ?? '');
     if (!in_array($status, ['published', 'solved'], true)) {
@@ -430,6 +449,7 @@ if ($action === 'set_post_status') {
 }
 
 if ($action === 'toggle_pin') {
+    // VYNX-FEATURE: FORUM | Ghim/bỏ ghim là thao tác admin, không phải quyền mặc định của tác giả.
     if (!$isAdmin) {
         forum_json_response('error', 'Chỉ quản trị viên được ghim bài.', [], 403);
     }
@@ -443,6 +463,9 @@ if ($action === 'toggle_pin') {
     forum_json_response('success', $isPinned ? 'Đã ghim bài viết.' : 'Đã bỏ ghim bài viết.', ['is_pinned' => $isPinned]);
 }
 
+/* VYNX-FEATURE: FORUM_CHAT
+ * Hội thoại riêng trong forum, khác ticket, landing chat và phòng AI quản trị.
+ */
 if ($action === 'chat') {
     $message = forum_clean_text($_POST['message'] ?? '');
     if (forum_input_length($message) < 1 || forum_input_length($message) > 5000) {
@@ -451,6 +474,7 @@ if ($action === 'chat') {
 
     if ($isAdmin) {
         $conversationId = max(0, (int)($_POST['conversation_id'] ?? 0));
+        // VYNX-FEATURE: FORUM_CHAT | Admin chọn phòng có sẵn; khách dùng phòng gắn user_id và được tạo nếu chưa có.
         $conversation = $db->get_row_safe('SELECT * FROM forum_conversations WHERE id = ? LIMIT 1', [$conversationId]);
         if (!$conversation) {
             forum_json_response('error', 'Cuộc trò chuyện không tồn tại.');
@@ -521,6 +545,7 @@ if ($action === 'chat') {
 }
 
 if ($action === 'mark_notifications_read') {
+    // VYNX-FEATURE: NOTIFICATIONS | ID dương đánh dấu một mục, ID bằng 0 đánh dấu tất cả nhưng luôn giới hạn user_id.
     $notificationId = max(0, (int)($_POST['notification_id'] ?? 0));
     if ($notificationId > 0) {
         $db->update_safe('forum_notifications', ['is_read' => 1], '`id` = ? AND `user_id` = ?', [$notificationId, $userId]);

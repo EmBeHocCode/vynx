@@ -1,4 +1,5 @@
 (function () {
+    // VYNX-FEATURE: DATABASE_EXPORT | Cảnh báo SQL nhạy cảm và hỏi xác nhận trước POST form có CSRF; không nhập/restore SQL ở browser.
     'use strict';
     const form = document.getElementById('database-export-form');
     if (!form) return;
@@ -20,6 +21,7 @@
                 throw new Error(message);
             }
             const blob = await response.blob();
+            // VYNX-FEATURE: DATABASE_EXPORT | Chỉ tải khi HTTP/content-type đúng; URL blob tạm được thu hồi sau khi kích hoạt download.
             const url = URL.createObjectURL(blob);
             const download = document.createElement('a');
             const filename = /filename="([a-zA-Z0-9_.-]+)"/.exec(response.headers.get('Content-Disposition') || '');

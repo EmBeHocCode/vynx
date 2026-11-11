@@ -1,3 +1,7 @@
+/*
+ * VYNX-FEATURE: CHAT_RENDERING | Renderer hội thoại và Markdown
+ * Lưu ý: Tin nhắn dùng textContent, không mặc định có trình dựng Markdown.
+ */
 (() => {
     'use strict';
     const root = document.getElementById('meow-admin');
@@ -67,6 +71,9 @@
         const name = document.createElement('strong');
         const label = document.createElement(profileUrl ? 'a' : 'span'); label.textContent = identity?.name || (item.speaker === 'assistant' ? 'Meow-AI' : 'Bạn');
         if (profileUrl) label.href = profileUrl; name.append(label);
+        /* VYNX-FEATURE: CHAT_RENDERING
+         * Hiển thị nội dung dạng văn bản an toàn; dấu Markdown không tự chuyển thành HTML.
+         */
         const text = document.createElement('p'); text.textContent = item.content;
         const meta = document.createElement('div'); meta.className = 'meow-message-meta';
         const timestamp = document.createElement('time'); timestamp.dateTime = new Date(Number(item.timestamp) * 1000).toISOString(); timestamp.textContent = shortTime(Number(item.timestamp)); timestamp.title = time(Number(item.timestamp));

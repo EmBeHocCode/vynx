@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: LEGAL_POLICIES | Chính sách và chấp thuận phiên bản
+ */
 require __DIR__ . '/_context.php';
 
 if (!$landingIsAuthenticated) {

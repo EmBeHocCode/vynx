@@ -1,4 +1,5 @@
 <?php
+// VYNX-FEATURE: ADMIN_HOSTING_CATALOG | Form cấu hình WHM theo quyền services.write; credential thuộc cấu hình server, không đưa vào log/slide.
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 vynx_admin_require($data_user, 'system.view');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');

@@ -1,4 +1,7 @@
 <?php
+/* VYNX-FEATURE: AUTH_PASSWORD
+ * Giao diện yêu cầu khôi phục; logic phát hành/tiêu thụ reset nằm ở backend.
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);

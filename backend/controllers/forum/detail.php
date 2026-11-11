@@ -1,4 +1,5 @@
 <?php
+// VYNX-FEATURE: FORUM | Trang chi tiết: xác thực người xem trước khi nạp bài, bình luận và sidebar chat.
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);
@@ -19,6 +20,8 @@ if ($postId <= 0) {
     exit;
 }
 
+// VYNX-FEATURE: FORUM | Chỉ đọc bài published/solved; ID sai hoặc bài bị ẩn đều trả trang 404.
+// Reaction của người xem và tổng tương tác lấy cùng truy vấn, không nhận từ dữ liệu trình duyệt.
 $post = $db->get_row_safe(
     "SELECT p.*, c.name AS category_name, c.slug AS category_slug,
             u.username, u.name, u.avatar, u.level,
@@ -39,12 +42,14 @@ if (!$post) {
     exit;
 }
 
+// VYNX-FEATURE: NOTIFICATIONS | Ghi nhận mốc thông báo trước khi đánh dấu đã đọc các tương tác tại bài đang xem.
 $initialForumNotificationId = (int)($db->get_row_safe(
     "SELECT MAX(id) AS id FROM forum_notifications WHERE user_id = ? AND related_type = 'post' AND related_id = ? AND type IN ('comment', 'reply', 'reaction') AND is_read = 0",
     [(int)$data_user['id'], $postId]
 )['id'] ?? 0);
 notification_mark_related_read($db, (int)$data_user['id'], 'post', $postId, ['comment', 'reply', 'reaction']);
 
+// VYNX-FEATURE: FORUM | Service chống đếm lặp lượt xem theo tài khoản/cookie khách; chỉ tăng số hiển thị nếu ghi nhận mới.
 $viewRecorded = forum_record_post_view($db, $postId, $data_user);
 if ($viewRecorded) {
     $post['view_count'] = (int)$post['view_count'] + 1;
@@ -54,6 +59,7 @@ $post['avatar_url'] = user_avatar_url($post);
 $post['frame_url'] = user_avatar_frame_url($post);
 $post['time_label'] = forum_time_label($post['created_at']);
 
+// VYNX-FEATURE: FORUM | Nạp cả bản ghi xóa mềm để dựng cây không mất nhánh; frontend xử lý cờ is_deleted.
 $comments = $db->get_list_safe(
     "SELECT fc.*, u.username, u.name, u.avatar, u.level,
             (SELECT COUNT(*) FROM forum_reactions fr WHERE fr.target_type = 'comment' AND fr.target_id = fc.id AND fr.reaction_type = 'like') AS like_count,
@@ -78,6 +84,7 @@ foreach ($comments as &$comment) {
 unset($comment);
 
 $sidebar = forum_load_sidebar_data($db, $data_user, (int)($_GET['conversation'] ?? 0));
+// VYNX-FEATURE: FORUM | Dựng cây cha/con và payload render ban đầu; can_delete chỉ phục vụ UI, endpoint vẫn kiểm quyền lại.
 $forumData = [
     'post' => $post,
     'comments' => forum_build_comment_tree($comments),

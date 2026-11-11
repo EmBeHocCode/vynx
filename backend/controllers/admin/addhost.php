@@ -8,6 +8,8 @@ require_once $__vynxRoot . '/backend/bootstrap/init.php';
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if ($user) {
         try {
+            // VYNX-FEATURE: ADMIN_HOSTING_CATALOG | Quản trị cấp Hosting qua WHM cần services.write, gói/server bật và tài khoản khách hợp lệ.
+            // Đây là luồng legacy riêng, không mặc định dùng ví demo hay kiểm tra CSRF của hosting.php.
             if (!vynx_admin_can($data_user, 'services.write')) {
                 die(JsonMsg('error', 'Bạn không có quyền truy cập vào trang này'));
             }
@@ -37,6 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
             $month = Anti_xss($_POST["month"]);
             $domain = Anti_xss($_POST["domain"]);
+            // VYNX-FEATURE: HOSTING_ORDER | Kiểm tra domain qua WHM trước khi gửi cấp tài khoản; không phải chỉ nhập bản ghi local.
             $data = checkDomainHostingPackageViaAPI($whm['ip'], $whm['username'], $whm['password']);
             foreach ($data['data']['domains'] as $demo) {
                 if ($demo['domain'] == $domain) {
@@ -48,6 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             }
             $trans_id = random("QWERTYUOPASDFGHJKZXCVBNM123456789", 3) . uniqid();
 
+            // VYNX-FEATURE: HOSTING_ORDER | Tính giá ghi nhận theo tháng/gói; file này không gọi RemoveCredits để thu tiền khách.
             $total = $month * $product["price"];
 
             if ($total < 0) {
@@ -56,6 +60,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
             $username = strtolower(extractDomain($domain));
             $password = random('0123456789QWERTYUIOPASDGHJKLZXCVBNM@#%mnbvcxzlkjhgfdsapoiuytrewq', rand(15, 16));
+            // VYNX-FEATURE: ADMIN_HOSTING_CATALOG | Quy ước tên gói root/reseller khác nhau.
+            // Nhánh root hiện tham chiếu $row; nguồn biến này chưa được xác lập trong file, không coi là luồng đã nghiệm thu.
             if ($whm['username'] == 'root') {
                 $package = $row['package_name'];
             } else {
@@ -67,6 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                     $info_whm = array();
                     $info_whm['ip'] = $whm['ip'];
                     $info_whm['username'] = $whm['username'];
+                    // VYNX-FEATURE: HOSTING_ORDER | Chỉ khi WHM metadata.result=1 mới lưu thông tin dịch vụ theo user và snapshot gói/server.
                     $db->insert("purchased_hosting", array(
                         'user_id' => $getUser['id'],
                         'package_id' => $product['id'],
@@ -95,6 +102,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 exit(json_encode(array('status' => 'error', 'msg' => 'Đã xảy ra lỗi khi tạo hosting')));
             }
         } catch (Exception $e) {
+            // VYNX-FEATURE: HOSTING_ORDER | Exception trả lỗi chung, không có cơ chế review/hoàn tiền checkout VPS trong nhánh legacy này.
 
             die(JsonMsg('error', 'Đã xảy ra lỗi ngoại lệ'));
         }

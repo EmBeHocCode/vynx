@@ -1,4 +1,8 @@
 <?php
+/*
+ * VYNX-FEATURE: LEGAL_POLICIES | Chính sách và chấp thuận phiên bản
+ * VYNX-FEATURE: REFUND_BOUNDARY | Yêu cầu hoàn tiền và ranh giới tự động
+ */
 
 /**
  * Versioned legal-policy helpers for the Vynx storefront.
@@ -9,6 +13,8 @@
 
 function legal_default_documents(): array
 {
+    // VYNX-FEATURE: LEGAL_POLICIES | Năm bộ nội dung seed cho đồ án; bản đang có hiệu lực phải đọc từ DB, không suy từ mảng mặc định này.
+    // Mô tả SLA/provider/hoàn tiền là nội dung chính sách, không chứng minh hệ thống đã triển khai mọi khả năng nêu trong văn bản.
     return [
         'terms' => [
             'document_type' => 'terms',
@@ -156,6 +162,7 @@ function legal_default_documents(): array
 
 function legal_ensure_storage($db): void
 {
+    // VYNX-FEATURE: LEGAL_POLICIES | Có CREATE TABLE và seed dữ liệu khi được gọi, không phải hàm đọc thuần; ready chỉ cache trong request.
     static $ready = false;
     if ($ready) {
         return;
@@ -199,6 +206,7 @@ function legal_ensure_storage($db): void
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 
     foreach (legal_default_documents() as $document) {
+        // VYNX-FEATURE: LEGAL_POLICIES | Hash JSON và chỉ INSERT slug/version còn thiếu, không sửa nội dung version đã phát hành.
         $contentJson = json_encode($document['sections'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $contentHash = hash('sha256', $contentJson);
         $existing = $db->get_row_safe(
@@ -230,10 +238,11 @@ function legal_ensure_storage($db): void
 
 function legal_publish_admin_privacy($db, string $html): void
 {
-    // Publish a new immutable version; never rewrite an accepted document.
+    // VYNX-FEATURE: LEGAL_POLICIES | Tạo phiên bản privacy bất biến mới khi hash đổi; caller chịu transaction và quyền quản trị.
     $contentJson = json_encode(['html' => $html], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     $contentHash = hash('sha256', $contentJson);
     $existing = $db->get_row_safe("SELECT * FROM `legal_documents` WHERE `slug` = ? AND `status` = 'active' AND `effective_at` <= NOW() ORDER BY `effective_at` DESC, `id` DESC LIMIT 1 FOR UPDATE", ['privacy']);
+    // VYNX-FEATURE: LEGAL_POLICIES | Khóa bản hiệu lực hiện tại để so hash; bản mới ưu tiên theo effective_at rồi ID, không xóa lịch sử cũ.
     if (($existing['content_hash'] ?? '') === $contentHash) return;
     $now = date('Y-m-d H:i:s');
     $saved = $db->insert_safe('legal_documents', [
@@ -247,6 +256,9 @@ function legal_publish_admin_privacy($db, string $html): void
     if (!$saved) throw new RuntimeException('Không thể phát hành chính sách.');
 }
 
+/* VYNX-FEATURE: LEGAL_POLICIES
+ * Đọc phiên bản chính sách đang có hiệu lực; bản mặc định trong source chưa phải nội dung đang xuất bản.
+ */
 function legal_get_active_documents($db, array $types = []): array
 {
     legal_ensure_storage($db);
@@ -272,6 +284,7 @@ function legal_get_active_documents($db, array $types = []): array
 
 function legal_get_active_document_by_slug($db, string $slug)
 {
+    // VYNX-FEATURE: LEGAL_POLICIES | Bind slug và chỉ chọn active đã tới ngày hiệu lực; chưa có bản phù hợp trả false.
     legal_ensure_storage($db);
     $row = $db->get_row_safe(
         "SELECT * FROM `legal_documents`
@@ -286,6 +299,9 @@ function legal_get_active_document_by_slug($db, string $slug)
     return $row;
 }
 
+/* VYNX-FEATURE: LEGAL_POLICIES
+ * Ghi nhận người dùng đã chấp thuận đúng các phiên bản chính sách tại ngữ cảnh thao tác.
+ */
 function legal_record_acceptances(
     $db,
     int $userId,
@@ -300,11 +316,14 @@ function legal_record_acceptances(
 
     $documents = legal_get_active_documents($db, $types);
     if (count($documents) !== count(array_unique($types))) {
+        // VYNX-FEATURE: LEGAL_POLICIES | Thiếu một loại tài liệu yêu cầu thì không ghi nhận chấp thuận như đã đủ bộ.
         return false;
     }
 
     foreach ($documents as $document) {
         $alreadyAccepted = false;
+        // VYNX-FEATURE: LEGAL_POLICIES | Register/account_consent bỏ lần lặp cùng version; console_entry chỉ bỏ lặp trong 24 giờ.
+        // Các context khác vẫn tạo bằng chứng riêng gắn giao dịch; vòng lặp không tự mở transaction cho cả bộ.
         if ($context === 'account_consent' || $context === 'register') {
             $alreadyAccepted = (bool)$db->get_row_safe(
                 'SELECT `id` FROM `legal_acceptances` WHERE `user_id` = ? AND `document_id` = ? LIMIT 1',
@@ -325,6 +344,7 @@ function legal_record_acceptances(
         }
 
         $inserted = $db->insert_safe('legal_acceptances', [
+            // VYNX-FEATURE: LEGAL_POLICIES | Lưu ID/hash version, context/reference và dấu vết IP/device, không chỉ một cờ đồng ý chung.
             'user_id' => $userId,
             'document_id' => (int)$document['id'],
             'context' => substr($context, 0, 40),
@@ -345,6 +365,7 @@ function legal_record_acceptances(
 
 function legal_user_has_current_acceptances($db, int $userId, array $types = ['terms', 'privacy']): bool
 {
+    // VYNX-FEATURE: LEGAL_POLICIES | Chỉ đạt khi mọi bản hiện hành có acceptance đúng document_id và content_hash của người dùng.
     if ($userId <= 0) {
         return false;
     }
@@ -369,6 +390,7 @@ function legal_user_has_current_acceptances($db, int $userId, array $types = ['t
 
 function legal_safe_redirect(string $value, string $fallback = '/home'): string
 {
+    // VYNX-FEATURE: LEGAL_POLICIES | Chặn URL rỗng/không bắt đầu bằng /, dạng // và CR/LF; đây là kiểm cơ bản, không canonicalize mọi dạng URL.
     $value = trim($value);
     if ($value === '' || $value[0] !== '/' || str_starts_with($value, '//') || preg_match('/[\r\n]/', $value)) {
         return $fallback;

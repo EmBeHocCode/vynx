@@ -1,0 +1,21 @@
+.vynx-vps-health { margin: 24px 0; padding: 20px 0; border-top: 1px solid var(--border); color: var(--foreground); letter-spacing: 0; }
+.vynx-health-heading { display: flex; align-items: start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.vynx-health-heading h2 { margin: 0; font-size: 1.1rem; font-weight: 650; }
+.vynx-health-heading p, .vynx-health-scope { margin: 6px 0 0; color: var(--muted-foreground); font-size: .76rem; line-height: 1.6; }
+.vynx-health-all { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; color: var(--primary); font-size: .8rem; }
+.vynx-health-metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
+.vynx-vps-health .vynx-health-metric { display: block; min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--foreground); transition: border-color .15s, background-color .15s; }
+.vynx-vps-health .vynx-health-metric:hover { color: var(--foreground); border-color: var(--primary); background: var(--muted); }
+.vynx-health-metric:focus-visible, .vynx-health-all:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+/* Dashmix's dark link rule has a long :not() chain; keep metric text neutral. */
+.vynx-vps-health .vynx-health-metric, .vynx-vps-health .vynx-health-metric:hover { color: var(--foreground) !important; }
+.vynx-health-label { display: flex; align-items: center; gap: 7px; font-size: .8rem; font-weight: 550; }
+.vynx-health-label > i:first-child { color: var(--primary); font-size: 1rem; }
+.vynx-health-label > i:last-child { margin-left: auto; color: var(--muted-foreground); }
+.vynx-health-metric strong { display: block; margin: 10px 0 6px; font-size: 1.65rem; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.vynx-health-metric small { display: block; min-height: 2.8em; color: var(--muted-foreground); font-size: .72rem; line-height: 1.4; }
+.vynx-health-scope { margin-top: 14px; }
+.vynx-health-status { margin: 14px 0 0; padding-left: 12px; border-left: 2px solid var(--primary); font-size: .8rem; line-height: 1.6; }
+@media (max-width: 1100px) { .vynx-health-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 560px) { .vynx-health-heading { flex-direction: column; gap: 10px; } .vynx-health-metrics { grid-template-columns: minmax(0,1fr); } }
+@media (prefers-reduced-motion: reduce) { .vynx-health-metric { transition: none; } }

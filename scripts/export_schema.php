@@ -1,4 +1,6 @@
 <?php
+// VYNX-FEATURE: DATABASE_SCHEMA_EXPORT | Đọc dump local riêng và ghi schema.sql sau bỏ INSERT; không kết nối hoặc restore DB.
+// Đây là lọc theo dòng, chưa phải bộ kiểm secret tổng quát; artifact cần được rà trước commit, không đưa dump nguồn lên Git.
 
 declare(strict_types=1);
 

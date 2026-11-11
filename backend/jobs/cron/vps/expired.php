@@ -1,4 +1,5 @@
 <?php
+// VYNX-FEATURE: VPS_EXPIRY | Entry point chỉ CLI; file tồn tại chưa chứng minh scheduler production đã được cấu hình chạy.
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit('CLI scheduler only'); }
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
@@ -10,6 +11,7 @@ require_once __DIR__ . '/_lifecycle.php';
 require_once $__vynxRoot . '/backend/services/auth_email.php';
 
 $arrContextOptions = $arrContextOptions ?? [];
+// VYNX-FEATURE: VPS_EXPIRY | Giao thuật toán chọn/khóa/kiểm tra lại VPS và suspend cho _lifecycle.php, không tự lặp SQL tại entry point.
 $summary = vynx_vps_cron_run_expired(
     $db,
     time(),
@@ -22,6 +24,7 @@ $summary = vynx_vps_cron_run_expired(
         if (!$vps_user) {
             return;
         }
+        // VYNX-FEATURE: VPS_EXPIRY | Callback thông báo sau cập nhật: cần SMTP/user, escape dữ liệu và ghi rõ khi là VPS mô phỏng.
         $escape = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $body = 'Xin chào <b>' . $escape($vps_user['username'] ?? '') . '</b>,<br><br>';
         $body .= 'Hệ thống thông báo dịch vụ Cloud VPS của bạn (IP: <b>' . $escape($vps['ip_address'] ?? '') . '</b>) đã <b>hết hạn</b> và đang bị tạm khóa.<br>';

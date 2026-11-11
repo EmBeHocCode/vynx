@@ -1,13 +1,19 @@
 <?php
+/*
+ * VYNX-FEATURE: VPS_RENEW | Gia hạn VPS
+ * VYNX-FEATURE: VPS_UPGRADE | Nâng cấp tài nguyên VPS
+ */
 require_once __DIR__ . '/auth_email.php';
 require_once __DIR__ . '/idempotency.php';
 
+// VYNX-FEATURE: HOSTING_MANAGEMENT | Helper chung xác minh token request dạng chuỗi khớp token phiên; không thay kiểm tra user/quyền.
 function vynx_management_csrf(array $request, array $session): bool
 {
     return is_string($request['csrf_token'] ?? null) && !empty($session['csrf_token'])
         && hash_equals((string)$session['csrf_token'], $request['csrf_token']);
 }
 
+// VYNX-FEATURE: VPS_MANAGEMENT | Trả JSON UTF-8, no-store rồi kết thúc request; terminal/state do luồng nghiệp vụ quyết định.
 function vynx_management_reply(array $response): void
 {
     header('Content-Type: application/json; charset=UTF-8');
@@ -15,6 +21,7 @@ function vynx_management_reply(array $response): void
     exit(json_encode($response, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
 }
 
+// VYNX-FEATURE: VPS_MANAGEMENT | Ghi hoạt động sau thao tác; lỗi log được ghi riêng, không giả định thao tác đã hoàn tất có thể rollback.
 function vynx_management_log($db, int $userId, string $action): void
 {
     try {
@@ -30,6 +37,7 @@ function vynx_management_log($db, int $userId, string $action): void
     }
 }
 
+// VYNX-FEATURE: VPS_RECONCILIATION | operation_locks là cache chống lặp; lỗi cập nhật cache không thay trạng thái bền trong vps_checkout.
 function vynx_management_finish($db, string $key, array $response): void
 {
     try {
@@ -41,6 +49,8 @@ function vynx_management_finish($db, string $key, array $response): void
     }
 }
 
+// VYNX-FEATURE: NOTIFICATIONS | Hàng chờ mail dịch vụ dùng hash event_key và INSERT IGNORE để chống xếp trùng cùng sự kiện.
+// Thiếu bảng/lỗi enqueue trả false, không đảo ngược thanh toán hoặc trạng thái dịch vụ đã chốt.
 function vynx_service_mail_enqueue($db, string $event, int $userId, string $heading, string $body): bool
 {
     try {
@@ -61,11 +71,13 @@ function vynx_service_mail_tick($db, callable $sender, int $limit): array
     if (!$db->get_row_safe("SHOW TABLES LIKE 'service_mail_outbox'")) return $summary;
     foreach ($db->get_list_safe("SELECT event_key FROM service_mail_outbox WHERE status='pending' AND attempts<3 AND next_attempt_at<=NOW() ORDER BY created_at LIMIT ?", [max(1, min(10, $limit))]) as $item) {
         $key = $item['event_key'];
+        // VYNX-FEATURE: NOTIFICATIONS | Khóa theo mail để hai worker không gửi đồng thời; đọc lại điều kiện pending sau khi lấy khóa.
         $lock = 'vynx-service-mail:' . substr($key, 0, 40);
         if ((int)($db->get_row_safe('SELECT GET_LOCK(?,0) AS acquired', [$lock])['acquired'] ?? 0) !== 1) continue;
         try {
             $mail = $db->get_row_safe("SELECT * FROM service_mail_outbox WHERE event_key=? AND status='pending' AND attempts<3 AND next_attempt_at<=NOW()", [$key]);
             if (!$mail) continue;
+            // VYNX-FEATURE: NOTIFICATIONS | Ghi lần thử trước SMTP, tối đa 3 lần và cách 5 phút; lỗi mail không thay đổi ví/dịch vụ.
             $attempt = (int)$mail['attempts'] + 1;
             $db->query_safe("UPDATE service_mail_outbox SET attempts=?,status=?,next_attempt_at=DATE_ADD(NOW(),INTERVAL 5 MINUTE) WHERE event_key=?", [$attempt, $attempt >= 3 ? 'failed' : 'pending', $key]);
             $sent = false;
@@ -88,6 +100,7 @@ function vynx_service_mail_tick($db, callable $sender, int $limit): array
 
 function vynx_vps_request_status($db, int $userId, string $operation, int $resourceId, array $request): ?array
 {
+    // VYNX-FEATURE: VPS_MANAGEMENT | Dựng khóa từ user và client key rồi tra checkout của đúng user, không cho đọc giao dịch tài khoản khác.
     $clientKey = $request['idempotency_key'] ?? '';
     if (!is_string($clientKey) || !preg_match('/^[A-Za-z0-9._:-]{8,120}$/D', $clientKey)) return null;
     $key = $operation . '_vps:' . hash('sha256', $userId . ':' . $clientKey);
@@ -102,6 +115,7 @@ function vynx_vps_request_status($db, int $userId, string $operation, int $resou
             return ['status' => 'error', 'terminal' => false, 'msg' => 'Tham số khác giao dịch trước. Hãy kiểm tra kết quả trước khi tạo giao dịch mới.'];
         }
     }
+    // VYNX-FEATURE: VPS_MANAGEMENT | Chỉ paid/refunded là kết quả cuối; reserved/sending/review trả pending và không khuyến khích thanh toán lại.
     $terminal = in_array($order['status'], ['paid', 'refunded'], true);
     $response = json_decode((string)($order['response_json'] ?? ''), true);
     return ($terminal && is_array($response) ? $response : ['status' => 'pending', 'msg' => 'Giao dịch đang xử lý hoặc chờ đối soát. Không thanh toán lại.'])

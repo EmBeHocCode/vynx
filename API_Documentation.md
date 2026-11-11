@@ -1,5 +1,7 @@
 # Tài liệu Agency API — Tdhost - Cung cấp cloud vps, hosting rẻ nhất Việt Nam
 
+> **Tham khảo lịch sử, chưa xác minh lại contract nhà cung cấp trong đợt dọn tài liệu 29/10/2026.** Controller/adapter hiện tại là nguồn đối chiếu tích hợp Vynx. Không xem rate limit, endpoint hoặc ví dụ bên dưới là cấu hình production/SLA đã được phê duyệt. Tổng quan: [docs/KIEN_TRUC_VA_NGHIEP_VU.md](docs/KIEN_TRUC_VA_NGHIEP_VU.md).
+
 > API đại lý: quản lý VPS, Hosting, Tên miền, Cronjob tự động.
 
 ## 1. Xác thực & Cơ bản

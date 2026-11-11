@@ -1,5 +1,7 @@
 # Vynx — Implementation Roadmap
 
+> **Tài liệu lịch sử, baseline 12/09/2026.** Không dùng các checkbox/ước tính ở đây làm hiện trạng hoặc SLA đã duyệt. Công việc hiện hành đã gộp tại [docs/CONG_VIEC_TIEP_THEO.md](docs/CONG_VIEC_TIEP_THEO.md); kết quả và giới hạn ở [docs/KIEM_THU_VA_HAN_CHE.md](docs/KIEM_THU_VA_HAN_CHE.md).
+
 > Kế hoạch kỹ thuật cho các phần còn thiếu, cần điều chỉnh và cần cải tiến.
 >
 > Baseline: commit `eaa5ca1` — 2026-09-12  

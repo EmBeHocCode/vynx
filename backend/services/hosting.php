@@ -1,4 +1,11 @@
 <?php
+/*
+ * VYNX-FEATURE: HOSTING_ORDER | Mua Hosting live
+ * VYNX-FEATURE: HOSTING_CPANEL | cPanel và tài nguyên Hosting
+ * VYNX-FEATURE: ADMIN_HOSTING_CATALOG | Server và gói Hosting quản trị
+ */
+require_once __DIR__ . '/hosting_mode.php';
+// VYNX-FEATURE: HOSTING_ORDER | Lấy phần trước dấu chấm đầu cho tên tài khoản legacy, không phải bộ xác thực tên miền hoặc phân tích public suffix.
 function extractDomain($domain)
 {
     $dotPosition = strpos($domain, '.');
@@ -8,6 +15,7 @@ function extractDomain($domain)
         return $domain;
     }
 }
+// VYNX-FEATURE: HOSTING_CPANEL | Đọc quota qua cPanel UAPI cổng 2083; dữ liệu là JSON provider, caller phải kiểm tra status/data.
 function getDiskViaAPI($whmHost, $whmUser, $whmPass)
 {
     $apiUrl = "https://$whmHost:2083/execute/Quota/get_quota_info";
@@ -15,6 +23,7 @@ function getDiskViaAPI($whmHost, $whmUser, $whmPass)
     $addCronResult = json_decode($addCronResponse, true);
     return $addCronResult;
 }
+// VYNX-FEATURE: HOSTING_MANAGEMENT | Chặn IP ở tài khoản cPanel, không phải firewall toàn webshop hoặc VPS; IP phải được kiểm tra trước.
 function blockIP($whmHost, $whmUser, $whmPass, $ip)
 {
     $apiUrl = "https://$whmHost:2083/execute/BlockIP/add_ip?ip=$ip";
@@ -22,6 +31,7 @@ function blockIP($whmHost, $whmUser, $whmPass, $ip)
     $addCronResult = json_decode($addCronResponse, true);
     return $addCronResult;
 }
+// VYNX-FEATURE: HOSTING_MANAGEMENT | Gỡ IP khỏi danh sách chặn của cPanel, không tự sửa bản ghi dịch vụ local.
 function unBlockIP($whmHost, $whmUser, $whmPass, $ip)
 {
     $apiUrl = "https://$whmHost:2083/execute/BlockIP/remove_ip?ip=$ip";
@@ -29,6 +39,7 @@ function unBlockIP($whmHost, $whmUser, $whmPass, $ip)
     $addCronResult = json_decode($addCronResponse, true);
     return $addCronResult;
 }
+// VYNX-FEATURE: HOSTING_CPANEL | Wrapper hiện gọi Quota/get_local_quota_info; ý nghĩa bandwidth thực tế phải đối chiếu response, không suy từ tên hàm.
 function getBandWidthViaAPI($whmHost, $whmUser, $whmPass)
 {
     $apiUrl = "https://$whmHost:2083/execute/Quota/get_local_quota_info";
@@ -36,6 +47,7 @@ function getBandWidthViaAPI($whmHost, $whmUser, $whmPass)
     $addCronResult = json_decode($addCronResponse, true);
     return $addCronResult;
 }
+// VYNX-FEATURE: HOSTING_MANAGEMENT | Gửi modifyacct để đổi domain chính trên WHM; service chịu trách nhiệm đồng bộ local sau thành công.
 function changeDomainViaAPI($whmHost, $whmUser, $whmPass, $cpanelUser, $domain)
 {
     $data = array(
@@ -48,6 +60,7 @@ function changeDomainViaAPI($whmHost, $whmUser, $whmPass, $cpanelUser, $domain)
     $addCronResult = json_decode($addCronResponse, true);
     return $addCronResult;
 }
+// VYNX-FEATURE: HOSTING_MANAGEMENT | Tạo cron cPanel API v2 mỗi */minute, các trường lịch khác là *; command cần được dựng an toàn ở service.
 function addCronJobViaAPI($whmHost, $whmUser, $whmPass, $cpanelUser, $minute, $command)
 {
     $data = array(
@@ -67,6 +80,7 @@ function addCronJobViaAPI($whmHost, $whmUser, $whmPass, $cpanelUser, $minute, $c
     $addCronResult = json_decode($addCronResponse, true);
     return $addCronResult;
 }
+// VYNX-FEATURE: HOSTING_MANAGEMENT | Tạo subdomain dưới rootdomain và thư mục public_html tương ứng; caller xác minh rootdomain thuộc Hosting.
 function addSubDomainViaAPI($whmHost, $whmUser, $whmPass, $cpanelUser, $subdomain, $rootdomain)
 {
     $result = $subdomain . '.' . $rootdomain;
@@ -85,6 +99,7 @@ function addSubDomainViaAPI($whmHost, $whmUser, $whmPass, $cpanelUser, $subdomai
     $listCronResult = json_decode($listCronResponse, true);
     return $listCronResult;
 }
+// VYNX-FEATURE: HOSTING_MANAGEMENT | Thêm addon domain qua API v2, không mua/đăng ký quyền sở hữu tên miền tại registrar.
 function addAddonDomainViaAPI($whmHost, $whmUser, $whmPass, $cpanelUser, $domain)
 {
     $data = array(
@@ -101,6 +116,7 @@ function addAddonDomainViaAPI($whmHost, $whmUser, $whmPass, $cpanelUser, $domain
     $listCronResult = json_decode($listCronResponse, true);
     return $listCronResult;
 }
+// VYNX-FEATURE: HOSTING_MANAGEMENT | Mở khóa tài khoản trên WHM; không tự cộng hạn hoặc thu tiền, các bước đó thuộc service/worker gọi hàm.
 function unsuspendacctHostingViaAPI($whmHost, $whmUser, $whmPass, $cpanelUser)
 {
     $data = array(
@@ -111,6 +127,7 @@ function unsuspendacctHostingViaAPI($whmHost, $whmUser, $whmPass, $cpanelUser)
     $createResponse = callWHMAPI($apiUrl, $whmUser, $whmPass);
     return json_decode($createResponse, true);
 }
+// VYNX-FEATURE: HOSTING_CPANEL | Yêu cầu create_user_session cho tài khoản cPanel; URL trả về là phiên nhạy cảm, không đưa vào log.
 function loginCpanelHostingViaAPI($whmHost, $whmUser, $whmPass, $cpanelUser, $service)
 {
     $data = array(
@@ -124,6 +141,7 @@ function loginCpanelHostingViaAPI($whmHost, $whmUser, $whmPass, $cpanelUser, $se
     $createResponse = callWHMAPI($apiUrl, $whmUser, $whmPass);
     return json_decode($createResponse, true);
 }
+// VYNX-FEATURE: HOSTING_MANAGEMENT | Tạm khóa tài khoản với lý do, không xóa dữ liệu; caller phải kiểm tra metadata.result trước đổi trạng thái.
 function suspendacctHostingViaAPI($whmHost, $whmUser, $whmPass, $cpanelUser, $reason)
 {
     $data = array(
@@ -135,6 +153,7 @@ function suspendacctHostingViaAPI($whmHost, $whmUser, $whmPass, $cpanelUser, $re
     $createResponse = callWHMAPI($apiUrl, $whmUser, $whmPass);
     return json_decode($createResponse, true);
 }
+// VYNX-FEATURE: HOSTING_MANAGEMENT | Đổi mật khẩu và yêu cầu cập nhật mật khẩu database qua WHM; URL query có secret, không log nguyên URL.
 function changePasswordHostingViaAPI($whmHost, $whmUser, $whmPass, $cpanelUser, $password)
 {
 
@@ -150,6 +169,7 @@ function changePasswordHostingViaAPI($whmHost, $whmUser, $whmPass, $cpanelUser, 
     $createResponse = callWHMAPI($apiUrl, $whmUser, $whmPass);
     return json_decode($createResponse, true);
 }
+// VYNX-FEATURE: HOSTING_MANAGEMENT | Chuyển gói WHM theo tên đã chuẩn hóa root/reseller; không tự tính tiền chênh lệch tại wrapper này.
 function changePackageHostingViaAPI($whmHost, $whmUser, $whmPass, $cpanelUser, $package)
 {
     $data = array(
@@ -161,6 +181,7 @@ function changePackageHostingViaAPI($whmHost, $whmUser, $whmPass, $cpanelUser, $
     $createResponse = callWHMAPI($apiUrl, $whmUser, $whmPass);
     return json_decode($createResponse, true);
 }
+// VYNX-FEATURE: HOSTING_MANAGEMENT | removeacct xóa tài khoản với keepdns=0, có nguy cơ mất dữ liệu; tham số domain hiện không được gửi trong payload.
 function removeHostingViaAPI($whmHost, $whmUser, $whmPass, $cpanelUser, $domain)
 {
     $data = array(
@@ -172,6 +193,7 @@ function removeHostingViaAPI($whmHost, $whmUser, $whmPass, $cpanelUser, $domain)
     $createResponse = callWHMAPI($apiUrl, $whmUser, $whmPass);
     return json_decode($createResponse, true);
 }
+// VYNX-FEATURE: HOSTING_ORDER | Gửi createacct với user/domain/email/gói/password; không lưu purchased_hosting hoặc trừ ví trong wrapper.
 function createHostingViaAPI($whmHost, $whmUser, $whmPass, $cpanelUser, $domain, $email, $packageName, $password)
 {
     $data = array(
@@ -187,6 +209,7 @@ function createHostingViaAPI($whmHost, $whmUser, $whmPass, $cpanelUser, $domain,
     return json_decode($createResponse, true);
 }
 
+// VYNX-FEATURE: ADMIN_HOSTING_CATALOG | Biến thể createacct có reseller=1; hàm tồn tại không chứng minh đã có luồng bán reseller hoàn chỉnh.
 function createResellerHostingViaAPI($whmHost, $whmUser, $whmPass, $cpanelUser, $domain, $email, $packageName, $password)
 {
     $data = array(
@@ -203,6 +226,7 @@ function createResellerHostingViaAPI($whmHost, $whmUser, $whmPass, $cpanelUser, 
     return json_decode($createResponse, true);
 }
 
+// VYNX-FEATURE: ADMIN_HOSTING_CATALOG | Đặt giới hạn reseller trước, chỉ thành công mới áp ACL RSL; hai request remote không chung transaction.
 function setResellerAccount($whmHost, $whmUser, $whmPass, $cpanelUser, $accountLimit)
 {
     $data_accountlimit = array(
@@ -228,6 +252,7 @@ function setResellerAccount($whmHost, $whmUser, $whmPass, $cpanelUser, $accountL
     }
 }
 
+// VYNX-FEATURE: ADMIN_HOSTING_CATALOG | Chỉ thay giới hạn số tài khoản reseller; không tự áp ACL như setResellerAccount.
 function setResellerAccountLimit($whmHost, $whmUser, $whmPass, $cpanelUser, $AccountLimit)
 {
     $data = array(
@@ -240,6 +265,7 @@ function setResellerAccountLimit($whmHost, $whmUser, $whmPass, $cpanelUser, $Acc
     return json_decode($createResponse, true);
 }
 
+// VYNX-FEATURE: ADMIN_HOSTING_CATALOG | Đọc danh mục gói WHM để quản trị đối chiếu, không tự đồng bộ bảng hosting_packages.
 function getHostingPackageViaAPI($whmHost, $whmUser, $whmPass)
 {
     $data = array(
@@ -251,6 +277,7 @@ function getHostingPackageViaAPI($whmHost, $whmUser, $whmPass)
     return json_decode($packageResponse, true);
 }
 
+// VYNX-FEATURE: ADMIN_HOSTING_CATALOG | Tạo cấu hình gói remote bằng addpkg; các trường packageData cần được xác thực tại bên gọi.
 function createHostingPackageViaAPI($whmHost, $whmUser, $whmPass, $packageData)
 {
     $queryString = http_build_query($packageData);
@@ -258,6 +285,7 @@ function createHostingPackageViaAPI($whmHost, $whmUser, $whmPass, $packageData)
     $packageResponse = callWHMAPI($apiUrl, $whmUser, $whmPass);
     return json_decode($packageResponse, true);
 }
+// VYNX-FEATURE: ADMIN_HOSTING_CATALOG | Sửa gói remote bằng editpkg, khác thay giá/hiển thị gói local trên webshop.
 function updateHostingPackageViaAPI($whmHost, $whmUser, $whmPass, $packageData)
 {
     $queryString = http_build_query($packageData);
@@ -265,6 +293,7 @@ function updateHostingPackageViaAPI($whmHost, $whmUser, $whmPass, $packageData)
     $packageResponse = callWHMAPI($apiUrl, $whmUser, $whmPass);
     return json_decode($packageResponse, true);
 }
+// VYNX-FEATURE: HOSTING_ORDER | Đọc domain hiện có trên WHM để kiểm tra trùng trước tạo, không kiểm tra DNS hoặc quyền sở hữu domain thực.
 function checkDomainHostingPackageViaAPI($whmHost, $whmUser, $whmPass)
 {
     $apiUrl = "https://$whmHost:2087/json-api/get_domain_info?api.version=1";
@@ -273,6 +302,9 @@ function checkDomainHostingPackageViaAPI($whmHost, $whmUser, $whmPass)
 }
 function callWHMAPI($apiUrl, $whmUser, $whmPass)
 {
+    global $db;
+    // VYNX-FEATURE: HOSTING_DEMO | Chốt chặn chung: mode demo không gửi bất kỳ request WHM từ các wrapper phía trên.
+    if ($db && vynx_hosting_demo_enabled($db)) return false;
     $userAgent = "VPS_HOST_CLIENT/1.0";
 
     $ch = curl_init();
@@ -286,6 +318,7 @@ function callWHMAPI($apiUrl, $whmUser, $whmPass)
     }
     curl_setopt($ch, CURLOPT_HEADER, 0);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
+    // VYNX-FEATURE: HOSTING_CPANEL | HTTP Basic chỉ gửi qua TLS đã kiểm tra; timeout kết nối 3 giây, tổng 6 giây, không retry tự động.
     curl_setopt($ch, CURLOPT_HTTPAUTH, CURLAUTH_BASIC);
     curl_setopt($ch, CURLOPT_USERPWD, "$whmUser:$whmPass");
     curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 3); // 3 seconds connection timeout
@@ -296,8 +329,10 @@ function callWHMAPI($apiUrl, $whmUser, $whmPass)
     $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $failed = curl_errno($ch) !== 0;
     curl_close($ch);
+    // VYNX-FEATURE: HOSTING_CPANEL | Lỗi mạng/HTTP trả false, 2xx trả body thô; chưa đồng nghĩa metadata nghiệp vụ đã thành công.
     return $failed || $httpCode < 200 || $httpCode >= 300 ? false : $response;
 }
+// VYNX-FEATURE: HOSTING_EXPIRY | Helper legacy so theo ngày Y-m-d, không chính xác đến giờ/phút như so timestamp ở worker.
 function checkHetHan($timestamp)
 {
     $expiryDate = date('Y-m-d', $timestamp);
@@ -308,6 +343,7 @@ function checkHetHan($timestamp)
         return false;
     }
 }
+// VYNX-FEATURE: HOSTING_EXPIRY | Chỉ kiểm tra đã qua lockDays từ timestamp; tên hàm không có nghĩa tự gửi lệnh khóa Hosting.
 function blockHost($timestamp, $lockDays)
 {
     $lockTimestamp = $timestamp + ($lockDays * 24 * 60 * 60);
@@ -318,6 +354,7 @@ function blockHost($timestamp, $lockDays)
         return false;
     }
 }
+// VYNX-FEATURE: HOSTING_EXPIRY | Trả cờ đã đến ngưỡng nhắc trước hạn, không tự gửi mail/thông báo trong helper này.
 function notiExpkHost($expiryTimestamp, $reminderDays)
 {
     $reminderTimestamp = $expiryTimestamp - ($reminderDays * 24 * 60 * 60);

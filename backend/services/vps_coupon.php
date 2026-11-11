@@ -1,10 +1,17 @@
 <?php
+/*
+ * VYNX-FEATURE: COUPONS | Coupon VPS và khuyến mại
+ */
 
+/* VYNX-FEATURE: COUPONS
+ * Kiểm tra giá trị đơn, phần trăm giảm và lượt sử dụng để báo giá coupon phía server.
+ */
 function vynx_vps_coupon_quote($db, int $userId, string $code, int $subtotal, bool $checkAvailable = true, bool $lock = false): array
 {
     $code = trim($code);
     if ($code === '') return ['code' => '', 'subtotal' => $subtotal, 'discount' => 0, 'total' => $subtotal];
     if (strlen($code) > 64) throw new VpsCheckoutException('Mã giảm giá không hợp lệ.');
+    // VYNX-FEATURE: COUPONS | Mã phải khớp duy nhất một dòng; báo lỗi cả trường hợp dữ liệu trùng, không tùy tiện lấy dòng đầu.
     $rows = $db->get_list_safe('SELECT * FROM tbl_coupons WHERE code = ? LIMIT 2' . ($lock ? ' FOR UPDATE' : ''), [$code]);
     if (count($rows) !== 1) throw new VpsCheckoutException('Mã giảm giá không tồn tại hoặc bị trùng.');
     $coupon = $rows[0];
@@ -12,6 +19,7 @@ function vynx_vps_coupon_quote($db, int $userId, string $code, int $subtotal, bo
         || $subtotal < (int)$coupon['min'] || $subtotal > (int)$coupon['max']) {
         throw new VpsCheckoutException('Mã giảm giá không áp dụng cho giá trị đơn này (mức giảm phải dưới 100%).');
     }
+    // VYNX-FEATURE: COUPONS | Kiểm tra min/max, giảm dưới 100% và lượt theo user; hàm hiện không kiểm tra trường ngày hết hạn riêng.
     if ($checkAvailable && ((int)$coupon['used'] >= (int)$coupon['amount']
         || $db->get_row_safe('SELECT id FROM tbl_coupon_used WHERE coupon_id = ? AND user_id = ? LIMIT 1', [(int)$coupon['id'], $userId]))) {
         throw new VpsCheckoutException('Mã giảm giá đã hết lượt hoặc tài khoản đã sử dụng.');
@@ -22,6 +30,9 @@ function vynx_vps_coupon_quote($db, int $userId, string $code, int $subtotal, bo
 }
 
 // Called inside the same transaction as the wallet reservation, never in a quote request.
+/* VYNX-FEATURE: COUPONS
+ * Giữ lượt dùng theo checkout để tránh áp dụng quá giới hạn khi có yêu cầu cạnh tranh.
+ */
 function vynx_vps_coupon_reserve($db, int $userId, string $key, array $quote): void
 {
     if (empty($quote['id'])) return;
@@ -30,6 +41,7 @@ function vynx_vps_coupon_reserve($db, int $userId, string $key, array $quote): v
         if (strtoupper((string)($row['ENGINE'] ?? '')) !== 'INNODB') throw new VpsCheckoutException('Mã giảm giá chưa sẵn sàng. Chưa trừ tiền.');
     }
     $coupon = $db->get_row_safe('SELECT * FROM tbl_coupons WHERE id = ? FOR UPDATE', [$quote['id']]);
+    // VYNX-FEATURE: COUPONS | Khi giữ ví, khóa coupon và báo giá lại; quote đã thay đổi phải áp lại, không dùng giá cũ để thu tiền.
     $fresh = vynx_vps_coupon_quote($db, $userId, $quote['code'], $quote['subtotal'], true, true);
     if (!$coupon || $fresh !== $quote) throw new VpsCheckoutException('Mã giảm giá đã thay đổi. Vui lòng áp lại mã.');
     if (!$db->query_safe('UPDATE tbl_coupons SET used = used + 1 WHERE id = ? AND used < amount', [$quote['id']])
@@ -39,6 +51,7 @@ function vynx_vps_coupon_reserve($db, int $userId, string $key, array $quote): v
     }
 }
 
+// VYNX-FEATURE: COUPONS | Hoàn checkout thì trả lượt theo trans_id vps:key của đúng user; không có usage thì không giảm bộ đếm.
 function vynx_vps_coupon_release($db, int $userId, string $key): void
 {
     $usage = $db->get_row_safe('SELECT * FROM tbl_coupon_used WHERE trans_id = ? AND user_id = ? LIMIT 1', ['vps:' . $key, $userId]);

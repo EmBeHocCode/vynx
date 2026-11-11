@@ -1,4 +1,7 @@
 <?php
+/* VYNX-FEATURE: CRONJOB_MANAGEMENT
+ * Danh sách Cronjob đã mua của tài khoản; trạng thái và log phụ thuộc dữ liệu thực tế.
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);

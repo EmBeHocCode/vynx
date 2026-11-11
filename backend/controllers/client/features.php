@@ -9,6 +9,7 @@ require_once $__vynxRoot . '/backend/bootstrap/init.php';
 use PragmaRX\Google2FA\Google2FA;
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    // VYNX-FEATURE: NOTIFICATIONS | Nhánh legacy cấu hình Telegram cá nhân, kiểm tra user và dữ liệu bắt buộc trước khi lưu.
     if ($_POST['type'] == 'telegram') {
         if ($user) {
             if (!$getUser = $db->get_row(" SELECT * FROM `users` WHERE `username` = '" . Anti_xss($data_user['username']) . "' AND `banned` = '0' ")) {
@@ -33,6 +34,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             if (!isset($responData['result']['username'])){
                 die(JsonMsg('error', 'ID Không Đúng Hoặc Bạn Chưa Chat Với Bot'));
             }
+            // VYNX-FEATURE: NOTIFICATIONS | Đến đây đã gọi getMe/getChat; chỉ lưu cấu hình cho user vừa tra được.
+            // Token Telegram cá nhân khác token bot thông báo quản trị và khác credential kết nối AI.
             $isUpdate = $db->update("users", [
                 'telegram_id' => $telegram_id,
                 'status_telegram' => $status_telegram,
@@ -44,6 +47,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             die(JsonMsg('error', 'Vui lòng đăng nhập để thực hiện'));
         }
     }
+    // VYNX-FEATURE: ACCOUNT_SECURITY | Nhánh 2FA legacy dùng token/code và session->send, không cùng luồng pending_2fa mới.
+    // Không mặc định file này được route hiện tại sử dụng hoặc đã có đủ kiểm tra của authenticator.php.
     if ($_POST['type'] == 'VerifyGoogle2FA') {
         if (empty($_POST['token'])) {
             die(JsonMsg('error', 'Vui lòng đăng nhập !'));

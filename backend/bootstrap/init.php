@@ -1,4 +1,6 @@
 <?php
+// VYNX-FEATURE: APP_BOOTSTRAP | Khởi tạo dùng chung: đường dẫn, cấu hình, DB, service và danh tính phiên.
+// File này có tác dụng phụ khi thực thi; không require trong công cụ phân tích source hoặc gateway DB chỉ đọc.
 $projectRoot = realpath(dirname(__DIR__, 2));
 if ($projectRoot === false) {
     http_response_code(500);
@@ -7,6 +9,7 @@ if ($projectRoot === false) {
 
 $_SERVER['DOCUMENT_ROOT'] = $projectRoot;
 if (is_file($projectRoot . '/storage/maintenance.flag')) {
+    // VYNX-FEATURE: APP_BOOTSTRAP | Cờ bảo trì dừng trước khi kết nối DB; web trả 503/Retry-After, CLI cũng bị dừng.
     if (PHP_SAPI !== 'cli') {
         http_response_code(503);
         header('Retry-After: 60');
@@ -20,6 +23,7 @@ $scriptName = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''));
 $basePath = '';
 
 if ($projectFolder !== '') {
+    // VYNX-FEATURE: APP_ROUTING | Nhận diện chạy dưới thư mục con từ URL/script để không mất prefix ở XAMPP local.
     $folderPath = '/' . $projectFolder;
     if ($requestPath === $folderPath || str_starts_with($requestPath, $folderPath . '/')) {
         $basePath = $folderPath;
@@ -35,6 +39,8 @@ if (!defined('VYNX_BASE_PATH')) {
 if (!function_exists('vynx_url')) {
     function vynx_url(?string $path): string
     {
+        // VYNX-FEATURE: APP_ROUTING | Chỉ thêm base path cho đường dẫn gốc nội bộ và tránh thêm hai lần.
+        // URL ngoài, fragment và các scheme được giữ nguyên; đây không phải hàm lọc URL không tin cậy.
         $path = (string) $path;
         if ($path === '') {
             return VYNX_BASE_PATH !== '' ? VYNX_BASE_PATH : '/';
@@ -63,6 +69,7 @@ if (!function_exists('vynx_url')) {
 if (!function_exists('vynx_rewrite_root_urls')) {
     function vynx_client_config_script(): string
     {
+        // VYNX-FEATURE: APP_ROUTING | Xuất base path và helper JS tương ứng để AJAX/link phía client dùng cùng prefix với PHP.
         $basePath = json_encode(VYNX_BASE_PATH, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
         return '<script>' .
@@ -81,6 +88,8 @@ if (!function_exists('vynx_rewrite_root_urls')) {
 
     function vynx_rewrite_root_urls(string $html): string
     {
+        // VYNX-FEATURE: APP_ROUTING | Lớp tương thích HTML/JS legacy: chỉ rewrite các nhóm route liệt kê bằng regex.
+        // Không phải parser tổng quát; route mới hoặc cú pháp JS khác có thể cần gọi vynx_url/vynxUrl trực tiếp.
         if (VYNX_BASE_PATH === '' || $html === '') {
             return $html;
         }
@@ -130,11 +139,12 @@ if (!function_exists('vynx_rewrite_root_urls')) {
 }
 
 if (PHP_SAPI !== 'cli' && VYNX_BASE_PATH !== '' && empty($GLOBALS['vynx_url_rewriter_started'])) {
+    // VYNX-FEATURE: APP_ROUTING | Chỉ bật buffer rewrite một lần khi chạy web dưới subfolder; JSON/file tải phải chủ động bỏ buffer này.
     $GLOBALS['vynx_url_rewriter_started'] = true;
     ob_start('vynx_rewrite_root_urls');
 }
 
-// Require core PHP libraries.
+// VYNX-FEATURE: APP_BOOTSTRAP | Nạp phụ thuộc lõi; bí mật lấy từ config phía server, không xuất sang JavaScript.
 require_once $projectRoot . '/config.php';
 require_once $projectRoot . '/backend/services/db.php'; // Database
 require_once $projectRoot . '/backend/services/session.php'; // Session
@@ -159,6 +169,7 @@ ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 $db = new DB();
 $configuredTimezone = (string)$db->site('timezone');
+// VYNX-FEATURE: APP_BOOTSTRAP | Chỉ nhận timezone PHP hợp lệ, đồng thời đặt offset của kết nối MySQL để thống nhất timestamp.
 if (in_array($configuredTimezone, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
     date_default_timezone_set($configuredTimezone);
     $db->query("SET time_zone = '" . date('P') . "'");
@@ -167,6 +178,7 @@ if (in_array($configuredTimezone, DateTimeZone::listIdentifiers(DateTimeZone::AL
 if (!function_exists('vynx_column_exists')) {
     function vynx_column_exists(DB $db, string $table, string $column): bool
     {
+        // VYNX-FEATURE: APP_BOOTSTRAP | Tên bảng/cột phải là identifier đơn giản trước khi ghép câu metadata SQL.
         if (!preg_match('/^[A-Za-z0-9_]+$/', $table) || !preg_match('/^[A-Za-z0-9_]+$/', $column)) {
             return false;
         }
@@ -197,6 +209,7 @@ if (!function_exists('vynx_option_exists')) {
 if (!function_exists('vynx_ensure_option_secret')) {
     function vynx_ensure_option_secret(DB $db, string $key): void
     {
+        // VYNX-FEATURE: APP_BOOTSTRAP | Chỉ tạo secret option khi thiếu/rỗng; không xoay key đang tồn tại mỗi request.
         $row = $db->get_row_safe("SELECT `id`, `value` FROM `options` WHERE `key` = ? LIMIT 1", [$key]);
         $secret = bin2hex(random_bytes(24));
         if (!$row) {
@@ -213,6 +226,8 @@ if (!function_exists('vynx_ensure_option_secret')) {
 if (!function_exists('vynx_ensure_runtime_schema')) {
     function vynx_ensure_runtime_schema(DB $db): void
     {
+        // VYNX-FEATURE: APP_BOOTSTRAP | Cơ chế tương thích legacy có thể INSERT option và ALTER bảng/index ngay trong request.
+        // Không phải migration runner đầy đủ; catch bên dưới nuốt lỗi nên gọi xong không chứng minh schema đã sẵn sàng.
         try {
             vynx_ensure_option_secret($db, 'sepay_webhook_api_key');
 
@@ -250,6 +265,7 @@ if (!function_exists('vynx_ensure_runtime_schema')) {
 vynx_ensure_runtime_schema($db);
 $is_https = vynx_request_is_https();
 $host = $_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? 'localhost';
+// VYNX-FEATURE: APP_ROUTING | DOMAIN ghép từ HTTPS/Host request và base path; không phải origin cố định đã xác minh từ cấu hình.
 $base_url = ($is_https ? "https" : "http") . "://" . $host . VYNX_BASE_PATH;
 define('DOMAIN', $base_url);
 define('GOOGLE_APP_ID',$db->site('google_app_id'));
@@ -267,6 +283,7 @@ $list_api_stc = [
     'VIETTEL' => 'https://api.sieuthicode.net/historyapiviettelv2',
 ];
 $config_listbank = [
+    // VYNX-FEATURE: PAYMENT_CATALOG | Danh sách nhãn hiển thị ngân hàng/ví, không chứng minh từng phương thức đã tích hợp thanh toán.
     'THESIEURE'      => 'Ví THESIEURE.COM',
     'MOMO'      => 'Ví điện tử MOMO',
     'Zalo Pay'      => 'Ví điện tử Zalo Pay',
@@ -350,6 +367,7 @@ $config_listbank = [
     
 ];
 $arrContextOptions=array(
+    // VYNX-FEATURE: APP_BOOTSTRAP | Context HTTP legacy tắt kiểm chứng TLS; không mô tả nó như kết nối HTTPS được xác minh an toàn.
     "ssl"=>array(
         "verify_peer"=>false,
         "verify_peer_name"=>false,
@@ -357,6 +375,7 @@ $arrContextOptions=array(
 ); 
 //tạo session
 $session = new Session();
+// VYNX-FEATURE: AUTH_SESSION | Chuẩn bị cookie trước session_start; remember token chỉ được redeem khi chưa có username phiên.
 vynx_prepare_session_cookie();
 $session->start();
 // Kiểm tra session
@@ -380,16 +399,19 @@ if ($user) {
             unset($_SESSION['user']);
         } else {
             if (!vynx_validate_auth_session($db, (int)$data_user['id'])) {
+                // VYNX-FEATURE: AUTH_SESSION | Phiên DB bị thu hồi/hết hạn thì xóa remember cookie và khởi tạo lại phiên ẩn danh.
                 vynx_revoke_remember_cookie($db);
                 vynx_restart_anonymous_session();
                 $data_user = [];
                 $user = '';
             }
             vynx_ai_account_guard($data_user);
+            // VYNX-FEATURE: AI_ACCOUNT | Danh tính bot còn chịu allowlist route riêng sau kiểm phiên, không kế thừa quyền admin.
             // Presence is stored in the database; throttle writes while keeping
             // the five-minute online window accurate.
             $lastActivitySync = (int)($_SESSION['last_activity_sync'] ?? 0);
             if ($user !== '' && time() - $lastActivitySync >= 60) {
+                // VYNX-FEATURE: USER_PRESENCE | Ghi last_activity_at tối đa một lần/phút mỗi session, phục vụ cửa sổ online 5 phút.
                 $db->update_safe('users', [
                     'last_activity_at' => date('Y-m-d H:i:s'),
                 ], '`id` = ?', [(int)$data_user['id']]);

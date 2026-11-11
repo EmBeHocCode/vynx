@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: COUPONS | Coupon VPS và khuyến mại
+ */
 $title = "Quản lý Mã giảm giá";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');

@@ -1,4 +1,7 @@
 <?php
+/*
+ * VYNX-FEATURE: CRONJOB_MANAGEMENT | Quản lý, gia hạn và xem log Cronjob
+ */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);
@@ -6,6 +9,7 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
 
+// VYNX-FEATURE: CRONJOB_MANAGEMENT | Gia hạn cần POST, CSRF và đăng nhập; số tháng nhận dạng số nguyên và phải ít nhất 1.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     die(JsonMsg('error', 'Invalid request method'));
 }
@@ -25,15 +29,14 @@ if (!$id || $months < 1) {
     die(JsonMsg('error', 'Dữ liệu không hợp lệ.'));
 }
 
+// VYNX-FEATURE: CRONJOB_MANAGEMENT | Chỉ gia hạn lịch thuộc tài khoản hiện tại, không nhận trans_id tùy ý từ khách.
 $cronjob = $db->get_row("SELECT * FROM `tbl_cronjobs` WHERE `id` = '$id' AND `user_id` = '{$data_user['id']}'");
 
 if (!$cronjob) {
     die(JsonMsg('error', 'Cronjob không tồn tại hoặc bạn không có quyền truy cập.'));
 }
 
-// Fetch server price again or just use stored price
-// Wait, stored price is the total price for previous registration. Let's calculate from per-month price.
-// To be safe, we fetch servers from API again.
+// VYNX-FEATURE: CRONJOB_MANAGEMENT | Lấy lại giá theo server_id từ API vì price cũ là tổng giao dịch, không phải đơn giá mỗi tháng.
 $agencyApi = new AgencyAPI();
 $serversRes = $agencyApi->getCronServers();
 
@@ -48,8 +51,7 @@ if (isset($serversRes['error']) && $serversRes['error'] == 0 && !empty($serversR
 }
 
 if (!$selected_server) {
-    // Nếu API lỗi, dùng giá cũ (price lúc tạo chia cho tháng lúc tạo, nhưng tbl_cronjobs không lưu số tháng lúc tạo)
-    // Tạm bỏ qua, yêu cầu API phải chạy.
+    // VYNX-FEATURE: CRONJOB_MANAGEMENT | Không tìm được giá thì dừng, không tự đoán giá từ tổng tiền lịch sử.
     die(JsonMsg('error', 'Không thể lấy thông tin máy chủ để tính giá gia hạn.'));
 }
 
@@ -70,6 +72,7 @@ if ($db->site('cronjob_discount_status') == '1' && $data_user['chietkhau'] > 0) 
     $final_price = $sell_price - ($sell_price * $data_user['chietkhau'] / 100);
 }
 
+// VYNX-FEATURE: CRONJOB_MANAGEMENT | Tổng phí lấy giá API cộng markup, trừ chiết khấu nếu bật, nhân số tháng rồi kiểm tra ví.
 $total_price = $final_price * $months;
 
 if ($data_user['money'] < $total_price) {
@@ -77,12 +80,14 @@ if ($data_user['money'] < $total_price) {
 }
 
 // Trừ tiền
+// VYNX-FEATURE: CRONJOB_MANAGEMENT | Luồng legacy trừ ví rồi gửi renew; không có state machine reserved/sending/review của VPS.
 $isMoney = RemoveCredits($data_user['id'], $total_price, "Thanh toán gia hạn Cronjob (#{$cronjob['trans_id']} - $months tháng)");
 if ($isMoney) {
     // Gọi API
     $res = $agencyApi->actionCronjob($cronjob['trans_id'], 'renew', ['months' => $months]);
 
     if (isset($res['error']) && $res['error'] == 0) {
+        // VYNX-FEATURE: CRONJOB_MANAGEMENT | API thành công mới cộng hạn từ mốc lớn hơn giữa hiện tại và hạn cũ, đồng thời kích hoạt lịch.
         $new_end_date = max(time(), $cronjob['end_date']) + ($months * 30 * 24 * 3600);
         $db->update('tbl_cronjobs', [
             'end_date' => $new_end_date,
@@ -90,6 +95,7 @@ if ($isMoney) {
         ], " `id` = '$id' ");
 
         // Tính hoa hồng Affiliate
+        // VYNX-FEATURE: AFFILIATE | Hoa hồng gia hạn vào ref_money/ref_total_money của người giới thiệu và có log_ref riêng.
         $affiliate_percent = (float)($db->site('cronjob_affiliate_percent') ?? 0);
         if ($affiliate_percent > 0 && $data_user['ref_id'] > 0) {
             $commission = $total_price * $affiliate_percent / 100;
@@ -109,6 +115,7 @@ if ($isMoney) {
         die(JsonMsg('success', 'Gia hạn thành công!'));
     } else {
         // Hoàn tiền
+        // VYNX-FEATURE: CRONJOB_MANAGEMENT | Nhánh API không báo thành công hoàn đúng phí vừa trừ theo legacy, không có bước đối soát riêng.
         PlusCredits($data_user['id'], $total_price, "Hoàn tiền do lỗi gia hạn Cronjob API");
         $msg = isset($res['message']) ? $res['message'] : 'Lỗi hệ thống mẹ';
         die(JsonMsg('error', 'Lỗi API: ' . $msg));
