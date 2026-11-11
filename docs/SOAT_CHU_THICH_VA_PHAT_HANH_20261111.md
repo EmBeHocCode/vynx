@@ -25,3 +25,26 @@ Người dùng xác nhận **commit cả source hiện tại, chỉ deploy phầ
 Deploy chú thích chỉ áp dụng file production đã tồn tại và có mã thực thi tương đương ứng viên sau khi loại comment; file khác logic, thiếu file hoặc không xác minh được phải bỏ qua và báo rõ. Backup nằm ngoài webroot, đối chiếu hash trước thay thế, rollback file khi lỗi. Không mang config, dữ liệu, dump, secret, tài liệu nội bộ hoặc test ra web public. Không cài migration hoặc restart web/DB chỉ vì cập nhật comment.
 
 Tài liệu này ghi phạm vi và kiểm tra local; không tự là bằng chứng deploy thành công. Kết quả commit/push/deploy được báo riêng khi thao tác hoàn tất.
+
+## Kết Quả Phát Hành Đã Xác Minh
+
+Source đã commit và push lên `origin/main`: **24dae2f797a4ca476af554f2baa0259ad3965b84**. Đây là snapshot source hiện tại đã được người dùng duyệt, gồm cả thay đổi chức năng/tài liệu có trước công việc comment; không phải commit chỉ thay chú thích.
+
+Rà bổ sung đã thêm **109 mốc VYNX-FEATURE trong 65 file**: 34 frontend PHP, 9 JavaScript, 8 script và 14 wrapper/metadata. 211 file đã có comment không đổi trong đợt rà này. Cả 276 file trong phạm vi hiện có chú thích; không suy rộng sang vendor/CSS/SQL/test.
+
+Release Azure: `vynx-annotations-20261111-24dae2f7`, site `C:/Sites/VynxCloud`.
+
+| Nội dung | Kết quả |
+| --- | --- |
+| Ứng viên có mốc chú thích | 225 file |
+| Đã cài sau so sánh tĩnh tương đương logic | 175 file |
+| Bỏ qua, giữ source production | 50 file: 40 khác logic hoặc chưa xác minh tương đương, 10 chưa có trên server |
+| Hậu kiểm hash | 175/175 khớp, không mismatch |
+| Hậu kiểm PHP trên Azure | 163 file parse hợp lệ, không nạp bootstrap |
+| Tạo nhầm file ứng dụng còn thiếu | 0; 10 file thiếu vẫn chưa được tạo |
+| Smoke HTTP ẩn danh | `/` 200, `/login` 200, `/model/admin/server-metrics` 401 |
+| JS công khai | `service-intents.js` HTTP 200 và có mốc `SERVICE_IDEMPOTENCY` mới |
+
+Trước khi áp dụng đã diễn tập trên source cô lập: 65 file được thay, 160 file không cần đổi. Lỗi giả lập sau 3 lần thay đã rollback đủ 3/3; hậu kiểm toàn bộ 65 file về đúng hash ban đầu. Các lỗi của công cụ đóng gói/thay file được phát hiện và sửa trên fixture trước khi áp dụng production.
+
+Manifest, danh sách chính xác file cài/bỏ qua và bản sao source gốc nằm ngoài webroot tại `C:/Sites/VynxCloud-secrets/vynx-annotations-20261111-24dae2f7/`, gồm `plan.json`, `completed.json`, `backup/`. Không có migration, restart web/database, gọi model/provider hoặc ghi giao dịch thật trong quy trình phát hành. Không đồng bộ trọn commit lên production; 50 file bỏ qua cần đối chiếu và nghiệm thu riêng trước đợt deploy chức năng sau.
