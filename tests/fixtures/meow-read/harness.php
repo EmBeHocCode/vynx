@@ -1,5 +1,5 @@
 <?php
-// CLI-only synthetic fixture. Never include application config/bootstrap/provider code.
+// Bộ dữ liệu giả chỉ dùng qua CLI. Không nạp cấu hình, phần khởi tạo hoặc mã nhà cung cấp của ứng dụng.
 if (PHP_SAPI !== 'cli' || getenv('MEOW_FOUNDATION_OFFLINE') !== '1'
     || !str_contains(str_replace('\\','/', getcwd()), '/meow-foundation-')) { exit(90); }
 require_once __DIR__ . '/../../../backend/services/meow_read_http.php';
@@ -37,7 +37,7 @@ if ($operation === 'init') {
         INSERT INTO tbl_cloudvps_packages VALUES (2,0)");
     echo json_encode(['ready'=>true]); exit;
 }
-// Test-control operations are CLI-only and scoped to the temporary fixture DB above.
+// Các thao tác điều khiển bộ thử chỉ chạy qua CLI và chỉ tác động DB tạm phía trên.
 if ($operation === 'revoke') { $pdo->prepare("UPDATE auth_sessions SET revoked_at='revoked' WHERE user_id=?")->execute([$input['user']]); echo '{}'; exit; }
 if ($operation === 'end_visit') { $pdo->exec('UPDATE support_chat_visits SET ended=1'); echo '{}'; exit; }
 if ($operation === 'archive_room') { $pdo->exec('UPDATE vynx_ai_conversations SET archived=1'); echo '{}'; exit; }

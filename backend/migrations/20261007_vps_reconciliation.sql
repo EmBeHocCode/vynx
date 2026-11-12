@@ -1,5 +1,5 @@
--- Additive only: retain every existing checkout, service, invoice and wallet row.
--- Existing duplicate remote IDs must be reconciled manually, never deleted by migration.
+-- Chỉ bổ sung cấu trúc, giữ mọi bản ghi checkout, dịch vụ, hóa đơn và ví hiện có.
+-- ID phía nhà cung cấp đang bị trùng phải được đối soát thủ công, không để migration tự xóa.
 ALTER TABLE `tbl_cloudvps`
   ADD UNIQUE INDEX IF NOT EXISTS `uq_cloudvps_provider_remote` (`provider`, `vps_id`);
 

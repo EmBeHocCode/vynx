@@ -58,7 +58,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             byId('qrLoadElapsed').textContent = elapsed;
         } else if (qrState.phase === 'ready') {
-            // A display deadline does not revoke a bank QR or cancel a transfer already sent.
+            // Hết thời gian hiển thị không thu hồi mã QR ngân hàng hoặc hủy một khoản chuyển tiền đã gửi.
             const remaining = Math.max(0, Math.ceil((qrState.deadline - now) / 1000));
             byId('qrCountdown').textContent = String(Math.floor(remaining / 60)).padStart(2, '0') +
                 ':' + String(remaining % 60).padStart(2, '0');
@@ -218,7 +218,7 @@ document.addEventListener('DOMContentLoaded', function () {
         paymentInfo.classList.remove('d-none');
         tickQr();
         try {
-            // Establish a server-side cursor before displaying a new QR, so old payments cannot complete it.
+            // Lấy mốc giao dịch phía server trước khi hiện QR mới để giao dịch cũ không bị tính là đã thanh toán QR này.
             const baseline = await request(bank);
             if (currentVersion !== version) return;
             updateBalance(baseline);

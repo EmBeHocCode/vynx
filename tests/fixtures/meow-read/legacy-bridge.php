@@ -1,5 +1,5 @@
 <?php
-// Inert cURL port for the guarded PHP -n fixture only; never performs I/O.
+// Hàm cURL giả chỉ dùng cho bộ thử PHP -n có bảo vệ; không thực hiện đọc/ghi hoặc gọi mạng.
 if (PHP_SAPI !== 'cli' || getenv('MEOW_FOUNDATION_OFFLINE') !== '1' || extension_loaded('curl')) exit(94);
 foreach (['CURLOPT_CUSTOMREQUEST','CURLOPT_HTTPHEADER','CURLOPT_CONNECTTIMEOUT','CURLOPT_TIMEOUT','CURLOPT_FOLLOWLOCATION','CURLOPT_SSL_VERIFYPEER','CURLOPT_SSL_VERIFYHOST','CURLOPT_PROTOCOLS','CURLOPT_WRITEFUNCTION','CURLOPT_POSTFIELDS','CURLINFO_HTTP_CODE','CURLPROTO_HTTP','CURLPROTO_HTTPS'] as $index=>$constant) define($constant,$index+1);
 function curl_init($url) { return (object)['url'=>$url,'options'=>[]]; }

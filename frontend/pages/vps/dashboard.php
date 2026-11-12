@@ -335,7 +335,7 @@ function togglePwd() {
 
 document.addEventListener("DOMContentLoaded", function () {
     vpsIntents.recover();
-    // Load OS list for Reinstall
+    // Tải danh sách hệ điều hành cho chức năng cài lại VPS
     $.ajax({
         url: '/model/action/vps',
         type: 'POST',

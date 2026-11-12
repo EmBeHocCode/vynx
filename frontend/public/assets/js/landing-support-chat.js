@@ -60,7 +60,7 @@
     var supportBrand = widget.querySelector('.landing-support-chat-brand');
     var supportDescription = widget.querySelector('[data-support-chat-description]');
 
-    // Older versions saved contact details and a shared ticket across accounts.
+    // Phiên bản cũ từng lưu thông tin liên hệ và dùng chung ticket giữa các tài khoản.
     [guestTokenKey, ticketKey, identityKey].forEach(removeStorage);
 
     function resolveUrl(path) {
@@ -82,7 +82,7 @@
         try {
             window.localStorage.setItem(key, String(value));
         } catch (error) {
-            // The chat still works for the current page when storage is blocked.
+            // Khi bộ nhớ trình duyệt bị chặn, chat vẫn hoạt động trong trang hiện tại.
         }
     }
 
@@ -90,7 +90,7 @@
         try {
             window.localStorage.removeItem(key);
         } catch (error) {
-            // No action is required when storage is blocked.
+            // Không cần xử lý thêm khi bộ nhớ trình duyệt bị chặn.
         }
     }
 
@@ -125,7 +125,7 @@
     }
 
     function saveIdentity(identity) {
-        // Contact details stay in this page, not shared browser storage.
+        // Thông tin liên hệ chỉ giữ trong trang này, không lưu vào vùng bộ nhớ trình duyệt dùng chung.
     }
 
     function setView(view) {
@@ -171,7 +171,7 @@
         setUnreadCount(0);
         if (config.isAuthenticated && ticketId) {
             request('mark_read').catch(function () {
-                // The Console notification can retry on the next open/fetch.
+                // Thông báo Console có thể thử lại khi mở chat hoặc lấy tin ở lần tiếp theo.
             });
         }
     }
@@ -235,7 +235,7 @@
         var avatarUrl = profile && profile.avatar_url ? resolveUrl(profile.avatar_url) : '';
         var frameUrl = avatarUrl && profile.frame_url ? resolveUrl(profile.frame_url) : '';
         var signature = JSON.stringify([avatarUrl, frameUrl]);
-        // Keep unchanged APNG nodes alive across polling cycles.
+        // Giữ nguyên các node ảnh APNG không đổi qua những lần kiểm tra tin mới.
         if (avatar.dataset.identity === signature) return;
         avatar.dataset.identity = signature;
         avatar.innerHTML = '';
@@ -463,7 +463,7 @@
             syncResult(result, false);
             markConversationSeen();
         }).catch(function () {
-            // Polling failures stay quiet; the next cycle retries automatically.
+            // Không hiện lỗi liên tục khi hỏi tin thất bại; chu kỳ kế tiếp sẽ tự thử lại.
         });
     }
 
@@ -482,7 +482,7 @@
     function fetchUnreadReplies() {
         if (isOpen || document.hidden || !ticketId || isEnding || leaving) return;
         request('fetch', { last_id: String(seenReplyId) }).then(syncUnreadResult).catch(function () {
-            // Keep the landing page quiet while the next polling cycle retries.
+            // Không làm phiền người xem landing trong lúc chờ chu kỳ hỏi tin kế tiếp thử lại.
         });
     }
 

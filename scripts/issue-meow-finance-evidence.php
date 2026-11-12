@@ -1,5 +1,5 @@
 <?php
-// Trusted operator CLI only. Never attach this script to an HTTP route.
+// Chỉ dành cho người vận hành tin cậy chạy qua CLI. Không gắn script này vào route HTTP.
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit; }
 $args = getopt('', ['admin:', 'invoice:', 'action:', 'amount:', 'refund-key:', 'confirmed']);
 if (!array_key_exists('confirmed',$args)) {

@@ -34,7 +34,7 @@
             const fallback = getComputedStyle(workspace).getPropertyValue(property).trim();
             let hex = validColor(fallback) ? fallback : palettes.linear[name];
             if (!validColor(fallback) && colorContext) {
-                // Let the browser convert the site's OKLCH theme colors to sRGB swatches.
+                // Để trình duyệt đổi màu OKLCH của giao diện sang sRGB cho các ô màu mẫu.
                 colorContext.clearRect(0,0,1,1); colorContext.fillStyle = fallback; colorContext.fillRect(0,0,1,1);
                 hex = '#' + [...colorContext.getImageData(0,0,1,1).data].slice(0,3).map(number=>number.toString(16).padStart(2,'0')).join('');
             }
@@ -75,7 +75,7 @@
     new MutationObserver(() => { if (preferences.preset === 'system') apply(); }).observe(document.documentElement, {attributes:true,attributeFilter:['data-theme']});
     window.addEventListener('storage', event => {
         if (event.key !== key) return;
-        try { preferences = normalize(JSON.parse(event.newValue)); apply(); } catch { /* Ignore malformed cross-tab storage. */ }
+        try { preferences = normalize(JSON.parse(event.newValue)); apply(); } catch { /* Bỏ qua dữ liệu bộ nhớ không hợp lệ gửi từ tab khác. */ }
     });
     apply();
 })();

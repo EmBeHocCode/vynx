@@ -336,7 +336,7 @@
         try {
             await request('sync_pending', {});
             if (!sending && selectedArchived) await loadMessages();
-        } catch { /* Keep the durable job pending; normal actions surface connection errors. */ }
+        } catch { /* Giữ công việc trong hàng chờ ở trạng thái pending; các thao tác thông thường sẽ báo lỗi kết nối. */ }
         finally { syncing = false; }
     }
     setInterval(retryMemory, 60000);

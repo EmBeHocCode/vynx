@@ -2,10 +2,10 @@ RewriteEngine On
 ErrorDocument 404 /error-404.html
 ErrorDocument 403 /error-403.html
 
-# Public assets live with the frontend while keeping the original /assets URL.
+# Tài nguyên công khai nằm cùng frontend nhưng vẫn truy cập bằng đường dẫn /assets như trước.
 RewriteRule ^assets/(.*)$ frontend/public/assets/$1 [L]
 
-# Implementation folders are internal; canonical routes below remain public.
+# Các thư mục chứa mã xử lý chỉ dùng nội bộ; những route chuẩn bên dưới vẫn cho phép truy cập công khai.
 RewriteCond %{THE_REQUEST} \s/+backend/ [NC]
 RewriteRule ^ - [F]
 RewriteCond %{THE_REQUEST} \s/+frontend/(?!public/assets/) [NC]

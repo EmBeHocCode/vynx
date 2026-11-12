@@ -1,4 +1,4 @@
-/* Footer V2 is isolated from legacy mobile footer rules. */
+/* Footer V2 tách riêng khỏi các quy tắc chân trang điện thoại của bản cũ. */
 .landing-v2 .v2-footer {
     --footer-text: #f0eff1;
     --footer-muted: #b0adb5;
@@ -118,7 +118,7 @@
     .landing-v2 .v2-footer-bottom > div { width: 100%; justify-content: space-between; gap: 12px; }
 }
 @media (max-width:374px) {
-    /* The legacy 320px body minimum also counted the desktop scrollbar. */
+    /* Chiều rộng body tối thiểu 320px của bản cũ còn tính cả thanh cuộn trên máy tính. */
     body.vynx-landing-page.landing-v2 { min-width: 0; }
     .landing-v2 .v2-footer-navigation { grid-template-columns: minmax(0,1fr); gap: 24px; }
     .landing-v2 .v2-footer-policies ul { grid-template-columns: minmax(0,1fr); }

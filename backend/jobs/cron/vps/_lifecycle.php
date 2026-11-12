@@ -20,7 +20,7 @@ function vynx_vps_cron_unlock($db, string $name): void
     try {
         $db->get_row_safe('SELECT RELEASE_LOCK(?) AS released', [$name]);
     } catch (Throwable $exception) {
-        // Closing the connection also releases advisory locks.
+        // Khi đóng kết nối DB, các khóa đặt bằng GET_LOCK cũng được giải phóng.
     }
 }
 

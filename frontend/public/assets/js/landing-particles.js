@@ -1,6 +1,6 @@
 /* ReactBits Particles, Copyright (c) 2026 David Haz.
- * Adapted from the user-supplied WebGL2 source for PHP/DOM.
- * License: ../licenses/react-bits-LICENSE.md (MIT + Commons Clause).
+ * Chuyển mã WebGL2 do người dùng cung cấp sang cách dùng với PHP/DOM.
+ * Giấy phép: ../licenses/react-bits-LICENSE.md (MIT + Commons Clause).
  */
 (function startBodyParticles() {
 'use strict';
@@ -688,7 +688,7 @@ function mount(canvas, container, origin, header) {
     };
 
 
-    // One viewport-sized renderer, clipped at Console and below the sticky header.
+    // Một vùng vẽ theo kích thước màn hình, cắt từ Console và nằm dưới phần đầu trang cố định.
     function updateClip() {
       if (!alive) return;
       const consoleTop = origin.getBoundingClientRect().top;

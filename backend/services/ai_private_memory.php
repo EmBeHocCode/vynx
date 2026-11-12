@@ -9,7 +9,7 @@ function vynx_ai_memory_ready($db): bool
     return (bool)$db->get_row_safe("SHOW TABLES LIKE 'vynx_ai_memory_jobs'");
 }
 
-// The queue retains identifiers only, including after local content is deleted.
+// Hàng chờ chỉ giữ các mã nhận diện, kể cả sau khi nội dung hội thoại local đã bị xóa.
 /* VYNX-FEATURE: AI_PRIVATE_MEMORY
  * Xếp job theo owner/conversation/revision cho sync, revoke hoặc delete; pending chưa phải đã đồng bộ.
  */

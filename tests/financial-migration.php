@@ -2,13 +2,13 @@
 declare(strict_types=1);
 
 /**
- * Disposable MariaDB test for backend/migrations/20261007_financial_invoices_hardening.sql.
+ * Kiểm migration backend/migrations/20261007_financial_invoices_hardening.sql bằng MariaDB tạm riêng.
  *
- * Guard rails:
- * - Requires VYNX_TEST_DB_NAME as a safe prefix.
- * - Prefix must start with vynx_financial_migration_test_.
- * - A random suffix is appended for every run.
- * - The test never drops the input prefix directly; it only drops the DB it created.
+ * Các điều kiện bảo vệ khi chạy bộ thử:
+ * - Bắt buộc có VYNX_TEST_DB_NAME làm tiền tố tên an toàn.
+ * - Tiền tố phải bắt đầu bằng vynx_financial_migration_test_.
+ * - Mỗi lượt chạy thêm một hậu tố ngẫu nhiên.
+ * - Không xóa DB mang đúng tiền tố đầu vào; chỉ xóa DB tạm do chính lượt thử tạo.
  */
 
 $root = dirname(__DIR__);

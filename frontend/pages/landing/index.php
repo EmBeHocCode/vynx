@@ -4,7 +4,7 @@ if ($projectRoot === false) {
     http_response_code(500);
     exit('Không thể xác định thư mục dự án.');
 }
-// Apache subfolder rewrites retain the global document root.
+// Khi Apache viết lại URL cho ứng dụng trong thư mục con, DOCUMENT_ROOT vẫn trỏ về thư mục gốc chung.
 $_SERVER['DOCUMENT_ROOT'] = $projectRoot;
 require_once $projectRoot . '/backend/bootstrap/init.php';
 $landingIsAuthenticated = !empty($user) && !empty($data_user);

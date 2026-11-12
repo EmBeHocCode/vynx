@@ -1,4 +1,4 @@
--- Additive and repeatable. Does not modify balances or existing orders/settings.
+-- Chỉ bổ sung cấu trúc và có thể chạy lại; không đổi số dư, đơn hàng hoặc cài đặt hiện có.
 CREATE TABLE IF NOT EXISTS vps_order_queue (
     operation_key VARCHAR(120) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     provider VARCHAR(20) NOT NULL,

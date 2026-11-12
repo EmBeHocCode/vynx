@@ -1,5 +1,5 @@
 <?php
-// CLI only; never import the full schema into an active database.
+// Chỉ chạy qua CLI; không nhập toàn bộ schema vào database đang hoạt động.
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 require dirname(__DIR__) . '/config.php';

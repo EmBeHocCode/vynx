@@ -1,5 +1,5 @@
 <?php
-// A random disposable schema only. Does not load app config, credentials or production data.
+// Chỉ dùng schema tạm có tên ngẫu nhiên; không nạp cấu hình, thông tin xác thực hoặc dữ liệu production.
 require dirname(__DIR__) . '/backend/services/db.php';
 require dirname(__DIR__) . '/backend/services/ai_finance.php';
 require dirname(__DIR__) . '/backend/services/sepay_payment.php';
@@ -41,7 +41,7 @@ try {
         $connection->multi_query(file_get_contents(dirname(__DIR__).'/backend/migrations/'.$migration));
         do { if ($result=$connection->store_result()) $result->free(); } while ($connection->more_results() && $connection->next_result());
     }
-    // Minimal equivalent of the reconciliation migration's checkout context column.
+    // Tạo phần tương đương tối thiểu của cột ngữ cảnh checkout trong migration đối soát.
     $connection->query('ALTER TABLE vps_checkout ADD request_json MEDIUMTEXT NULL');
     $db = finance_db($name);
     foreach ([[1,'admin',0],[2,'ai_bot',0],[3,'user',3000000],[4,'admin',0],[5,'user',3000000],[6,'user',100]] as [$id,$level,$money]) $db->insert_safe('users',['id'=>$id,'username'=>$id===2?'meow-ai':'fixture-'.$id,'name'=>'Fixture','avatar'=>'/fixture.png','level'=>$level,'money'=>$money]);
@@ -50,7 +50,7 @@ try {
     $invoice = static function (int $user=3,int $amount=1000000) use ($db): int { $db->insert_safe('tbl_invoices',['user_id'=>$user,'amount'=>$amount,'status'=>'paid','created_at'=>date('Y-m-d H:i:s')]); return (int)$db->get_id_insert(); };
     $issue = static function (int $invoice,string $action='credit',int $amount=100000) use ($db): string { return $db->transaction(static fn($db)=>vynx_ai_finance_issue($db,'correction',(string)$invoice,$action,$amount,1)); };
     $propose = static function (string $proof,array $actor=['id'=>2]) use ($db): string {
-        // Simulate separate minutes without slowing the isolated integration suite.
+        // Giả lập các phút khác nhau để bộ kiểm thử cô lập không phải chờ thời gian thật.
         $db->query_safe('UPDATE vynx_ai_finance_requests SET created_at=DATE_SUB(NOW(), INTERVAL 2 MINUTE)');
         return vynx_ai_finance_propose($db,$actor,$proof,bin2hex(random_bytes(16)))['id'];
     };
@@ -116,7 +116,7 @@ try {
     $id=$propose($issue($inv,'debit',500000)); finance_denied('Split operations on one invoice cannot exceed the lifetime order cap',static fn()=>$approve($id));
     finance_check('Denied split request did not mutate balance',$balance()===$before);
     $id=$propose($issue($invoice(3,2000000),'credit',1000001)); finance_denied('Single operation over one million waits for human',static fn()=>$approve($id));
-    // Issuance happens inside the successful payment transaction, not from an HTTP body.
+    // Tạo bằng chứng trong transaction thanh toán đã thành công, không lấy từ nội dung HTTP tự gửi.
     $payment=sepay_apply_payment($db,'FINANCE-VERIFIED-001',5,200000,'fixture','fixture payment',static fn($amount)=>$amount);
     $proof=$db->get_row_safe("SELECT id FROM vynx_ai_finance_evidence WHERE source_type='payment' AND source_key=?",[(string)$payment['invoice_id']])['id'];
     $id=$propose($proof); $before=$balance(5); $approve($id);
@@ -140,7 +140,7 @@ try {
     $connection->query('ALTER TABLE log_balance ENGINE=MyISAM');
     finance_denied('Nontransactional financial storage fails closed',static fn()=>$approve($id));
     $connection->query('ALTER TABLE log_balance ENGINE=InnoDB');
-    // Fill today's budget to 4,999,900 without changing customer money, then race 2 requests.
+    // Đưa hạn mức hôm nay tới 4.999.900 mà không đổi tiền khách, rồi cho hai request tranh xử lý.
     $spent=(int)$db->get_row_safe("SELECT COALESCE(SUM(amount),0) AS n FROM vynx_ai_finance_audit WHERE event='executed' AND automatic=1 AND budget_day=?",[date('Y-m-d')])['n'];
     $db->insert_safe('vynx_ai_finance_audit',['actor_id'=>2,'event'=>'executed','order_key'=>'fixture-budget','amount'=>4999900-$spent,'budget_day'=>date('Y-m-d'),'automatic'=>1,'created_at'=>date('Y-m-d H:i:s')]);
     $ids=[$propose($issue($invoice(3),'credit',100)),$propose($issue($invoice(5),'credit',100))];
@@ -158,7 +158,7 @@ try {
     finance_check('Read projections never include signatures, secrets, memos or emails',!preg_match('/signature|source_hash|password|token|description|email|request_json/',json_encode($view)));
     $snapshot=vynx_ai_finance_context($db,$bot);
     finance_check('Bot gets fresh scoped finance context without permission to execute chat',$snapshot['scope']==='finance_only' && $snapshot['daily_used']===5000000 && count($snapshot['recent_transactions'])<=5 && !str_contains(json_encode($snapshot),'signature'));
-    // Separate worker behavior from stale evidence fixtures created above.
+    // Tách hành vi worker khỏi các dữ liệu bằng chứng cũ vừa tạo ở phía trên.
     $db->query_safe('UPDATE vynx_ai_finance_evidence SET expires_at=1 WHERE consumed_by IS NULL');
     $db->query_safe('UPDATE vynx_ai_finance_audit SET budget_day=? WHERE automatic=1',[date('Y-m-d',time()-86400)]);
     $proof=$issue($invoice(5),'credit',1000);
@@ -183,7 +183,7 @@ try {
     putenv('VYNX_AI_FINANCE_PROOF_KEY='.str_repeat('a',64));
     $id=$propose($issue($invoice(6),'credit',1000));
     $db->query_safe('UPDATE users SET money=2147483640 WHERE id=6');
-    // A fresh preview captures the balance; the overflow guard must then reject it.
+    // Bản xem trước mới ghi nhận số dư; sau đó điều kiện chặn tràn số phải từ chối thao tác.
     $row=$db->get_row_safe('SELECT evidence_id FROM vynx_ai_finance_requests WHERE id=?',[$id]);
     $id=$propose($row['evidence_id']);
     finance_denied('No wallet integer overflow is allowed',static fn()=>$approve($id));
@@ -197,7 +197,7 @@ try {
     finance_check('Rerunning migration preserves requests and does not re-enable automation',(int)$db->get_row_safe('SELECT COUNT(*) AS n FROM vynx_ai_finance_requests')['n']===$count);
     foreach ([7=>'staff',8=>'sp_admin'] as $actorId=>$role) {
         $db->insert_safe('users',['id'=>$actorId,'username'=>'fixture-'.$role,'name'=>'Fixture','level'=>$role,'money'=>0]);
-        $actor=['id'=>$actorId,'level'=>'admin']; // Never trust a caller's claimed role.
+        $actor=['id'=>$actorId,'level'=>'admin']; // Không tin vai trò do nơi gọi tự khai.
         finance_check($role.' xem dữ liệu nhưng không có quyền duyệt',vynx_ai_finance_view($db,$actor)['can_manage']===false);
         $before=$balance(5);
         $proposal=$propose($issue($invoice(5),'credit',1000),$actor);

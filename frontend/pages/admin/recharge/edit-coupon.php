@@ -93,7 +93,7 @@ if (isset($_POST['SaveCoupon']) && vynx_admin_can($data_user, 'coupon.write')) {
 
 <div class="main-content app-content">
     <div class="container-fluid">
-        <!-- Breadcrumb & Header -->
+        <!-- Đường dẫn điều hướng và tiêu đề -->
         <div class="d-md-flex d-block align-items-center justify-content-between my-4 page-header-breadcrumb">
             <div>
                 <h4 class="page-title fw-semibold fs-18 mb-1"><i class="bx bx-edit-alt me-1"></i> Chỉnh sửa mã giảm giá</h4>
@@ -109,7 +109,7 @@ if (isset($_POST['SaveCoupon']) && vynx_admin_can($data_user, 'coupon.write')) {
             </div>
         </div>
 
-        <!-- Edit Form -->
+        <!-- Biểu mẫu chỉnh sửa -->
         <div class="row justify-content-center">
             <div class="col-xl-8 col-lg-10 col-12">
                 <div class="edit-card">
@@ -122,7 +122,7 @@ if (isset($_POST['SaveCoupon']) && vynx_admin_can($data_user, 'coupon.write')) {
                     <div class="edit-card-body">
                         <form action="" method="POST" enctype="multipart/form-data">
                             
-                            <!-- Amount -->
+                            <!-- Số lượng mã được dùng -->
                             <div class="row form-group-custom">
                                 <label class="col-sm-4 col-form-label text-sm-end fw-semibold">Số lượng mã giảm giá <span class="text-danger">*</span></label>
                                 <div class="col-sm-8">
@@ -135,7 +135,7 @@ if (isset($_POST['SaveCoupon']) && vynx_admin_can($data_user, 'coupon.write')) {
                                 </div>
                             </div>
 
-                            <!-- Discount -->
+                            <!-- Phần trăm giảm giá -->
                             <div class="row form-group-custom">
                                 <label class="col-sm-4 col-form-label text-sm-end fw-semibold">Mức giảm chiết khấu <span class="text-danger">*</span></label>
                                 <div class="col-sm-8">
@@ -147,7 +147,7 @@ if (isset($_POST['SaveCoupon']) && vynx_admin_can($data_user, 'coupon.write')) {
                                 </div>
                             </div>
 
-                            <!-- Min Value -->
+                            <!-- Giá trị đơn tối thiểu -->
                             <div class="row form-group-custom">
                                 <label class="col-sm-4 col-form-label text-sm-end fw-semibold">Giá trị đơn tối thiểu <span class="text-danger">*</span></label>
                                 <div class="col-sm-8">
@@ -159,7 +159,7 @@ if (isset($_POST['SaveCoupon']) && vynx_admin_can($data_user, 'coupon.write')) {
                                 </div>
                             </div>
 
-                            <!-- Max Value -->
+                            <!-- Giá trị đơn tối đa -->
                             <div class="row form-group-custom">
                                 <label class="col-sm-4 col-form-label text-sm-end fw-semibold">Giá trị giảm tối đa <span class="text-danger">*</span></label>
                                 <div class="col-sm-8">
@@ -173,7 +173,7 @@ if (isset($_POST['SaveCoupon']) && vynx_admin_can($data_user, 'coupon.write')) {
 
                             <hr class="my-4">
 
-                            <!-- Submit / Action buttons -->
+                            <!-- Các nút lưu và thao tác -->
                             <div class="row">
                                 <div class="col-sm-8 offset-sm-4 d-flex gap-2">
                                     <a href="/cpanel/coupons" class="btn btn-alt-secondary px-4 py-2">

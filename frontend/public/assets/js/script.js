@@ -5,9 +5,9 @@ Template Name: Light-able - Admin Template
 Author: Phoenixcoded
 Support: https://phoenixcoded.authordesk.app
 File: script.js
-Description:  this file will contains behavior, properties, 
-              functionality and interactions of a small module of ui element 
-              which used to build a theme layout.
+Mô tả: tệp này chứa hành vi, thuộc tính, chức năng
+              và tương tác của các thành phần giao diện nhỏ
+              được dùng để dựng bố cục giao diện.
 =========================================================================
 =========================================================================
 */
@@ -15,13 +15,13 @@ Description:  this file will contains behavior, properties,
 'use strict';
 var flg = '0';
 document.addEventListener('DOMContentLoaded', function () {
-  // feather icon start
+  // Bắt đầu khởi tạo biểu tượng Feather
   if (window.feather && typeof feather.replace === 'function') {
     feather.replace();
   }
-  // feather icon end
+  // Kết thúc khởi tạo biểu tượng Feather
 
-  // remove pre-loader start
+  // Bắt đầu gỡ màn hình chờ tải
   setTimeout(function () {
     var loaderBg = document.querySelector('.loader-bg');
     if (loaderBg) {
@@ -29,7 +29,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }, 400);
 
-  // remove pre-loader end
+  // Kết thúc gỡ màn hình chờ tải
   if (document.body.hasAttribute('data-pc-layout') && document.body.getAttribute('data-pc-layout') === 'horizontal') {
     if (window.innerWidth <= 1024) {
       add_scroller();
@@ -41,54 +41,54 @@ document.addEventListener('DOMContentLoaded', function () {
   var hamburger = document.querySelector('.hamburger');
   if (hamburger && !hamburger.classList.contains('is-active')) {
     hamburger.addEventListener('click', function () {
-      // Toggle the 'is-active' class
+      // Bật/tắt lớp is-active theo trạng thái
       hamburger.classList.toggle('is-active');
     });
   }
 
-  // Menu overlay layout start
+  // Bắt đầu xử lý bố cục lớp phủ menu
   var temp_overlay_menu = document.querySelector('#overlay-menu');
   if (temp_overlay_menu) {
     temp_overlay_menu.addEventListener('click', function () {
       var pcSidebar = document.querySelector('.pc-sidebar');
-      menu_click(); // Assuming this initializes any menu interactions needed
+      menu_click(); // Khởi tạo các tương tác menu cần dùng tại đây
 
       if (pcSidebar.classList.contains('pc-over-menu-active')) {
         remove_overlay_menu();
       } else {
         pcSidebar.classList.add('pc-over-menu-active');
 
-        // Check if overlay already exists before adding
+        // Kiểm tra lớp phủ đã có chưa trước khi thêm
         if (!document.querySelector('.pc-menu-overlay')) {
           pcSidebar.insertAdjacentHTML('beforeend', '<div class="pc-menu-overlay"></div>');
 
-          // Add event listener to the overlay for removing menu and overlay on click
+          // Khi bấm lớp phủ, đóng menu và gỡ lớp phủ
           document.querySelector('.pc-menu-overlay').addEventListener('click', function () {
             remove_overlay_menu();
-            document.querySelector('.hamburger').classList.remove('is-active'); // Ensuring hamburger is deactivated
+            document.querySelector('.hamburger').classList.remove('is-active'); // Đưa nút menu ba gạch về trạng thái đóng
           });
         }
       }
     });
   }
-  // Menu overlay layout end
+  // Kết thúc xử lý bố cục lớp phủ menu
 
-  // Menu collapse click start
+  // Bắt đầu xử lý nút thu gọn menu
   var mobile_collapse_over = document.querySelector('#mobile-collapse');
   if (mobile_collapse_over) {
     mobile_collapse_over.addEventListener('click', function () {
       var temp_sidebar = document.querySelector('.pc-sidebar');
       if (temp_sidebar) {
         if (temp_sidebar.classList.contains('mob-sidebar-active')) {
-          rm_menu(); // Close menu if already active
+          rm_menu(); // Đóng menu nếu nó đang mở
         } else {
           temp_sidebar.classList.add('mob-sidebar-active');
 
-          // Only add the overlay if it doesn't already exist
+          // Chỉ thêm lớp phủ khi chưa có
           if (!document.querySelector('.pc-menu-overlay')) {
             temp_sidebar.insertAdjacentHTML('beforeend', '<div class="pc-menu-overlay"></div>');
 
-            // Add event listener to remove the menu when overlay is clicked
+            // Gắn sự kiện đóng menu khi người dùng bấm lớp phủ
             document.querySelector('.pc-menu-overlay').addEventListener('click', function () {
               rm_menu();
             });
@@ -97,9 +97,9 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     });
   }
-  // Menu collapse click end
+  // Kết thúc xử lý nút thu gọn menu
 
-  // Menu collapse click start
+  // Bắt đầu xử lý nút thu gọn menu
   var topbar_link_list = document.querySelectorAll('.pc-horizontal .topbar .pc-navbar > li > a');
   if (topbar_link_list.length) {
     topbar_link_list.forEach((link) => {
@@ -114,8 +114,8 @@ document.addEventListener('DOMContentLoaded', function () {
       });
     });
   }
-  // Menu collapse click end
-  // Horizontal menu click js start
+  // Kết thúc xử lý nút thu gọn menu
+  // Bắt đầu xử lý bấm menu ngang
   var topbar_link_list = document.querySelectorAll('.pc-horizontal .topbar .pc-navbar > li > a');
   if (topbar_link_list) {
     topbar_link_list.forEach((link) => {
@@ -127,29 +127,29 @@ document.addEventListener('DOMContentLoaded', function () {
       });
     });
   }
-  // Horizontal menu click js end
+  // Kết thúc xử lý bấm menu ngang
 
-  // header dropdown scrollbar start
+  // Bắt đầu tạo thanh cuộn cho menu thả xuống ở đầu trang
   function initializeSimpleBar(selector) {
     const element = document.querySelector(selector);
     if (element) {
       new SimpleBar(element);
     }
   }
-  // Initialize SimpleBar for message notification scroll
+  // Khởi tạo SimpleBar cho vùng cuộn tin nhắn thông báo
   initializeSimpleBar('.profile-notification-scroll');
-  // Initialize SimpleBar for header notification scroll
+  // Khởi tạo SimpleBar cho vùng cuộn thông báo đầu trang
   initializeSimpleBar('.header-notification-scroll');
-  // header dropdown scrollbar end
+  // Kết thúc tạo thanh cuộn menu thả xuống ở đầu trang
 
-  // component scrollbar start
+  // Bắt đầu tạo thanh cuộn cho các thành phần
   const cardBody = document.querySelector('.component-list-card .card-body');
   if (cardBody) {
     new SimpleBar(cardBody);
   }
-  // component- dropdown scrollbar end
+  // Kết thúc tạo thanh cuộn cho thành phần thả xuống
 
-  // sidebar toggle event
+  // Sự kiện bật/tắt thanh bên
   const sidebarHideBtn = document.querySelector('#sidebar-hide');
   const sidebar = document.querySelector('.pc-sidebar');
 
@@ -177,7 +177,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 
-  // search dropdown trigger event
+  // Sự kiện mở tìm kiếm dạng thả xuống
   const searchDrp = document.querySelector('.trig-drp-search');
   if (searchDrp) {
     searchDrp.addEventListener('shown.bs.dropdown', () => {
@@ -189,56 +189,56 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 });
 
-// Menu click start
+// Bắt đầu xử lý bấm menu
 function add_scroller() {
-  // Initialize menu click behavior
+  // Khởi tạo hành vi bấm menu
   menu_click();
 
-  // Cache the navbar content element
+  // Giữ tham chiếu vùng nội dung thanh điều hướng để dùng lại
   var navbarContent = document.querySelector('.navbar-content');
 
-  // Check if the navbar content exists and SimpleBar is not already initialized
+  // Chỉ khởi tạo khi có vùng nội dung thanh điều hướng và vùng đó chưa có SimpleBar
   if (navbarContent && !navbarContent.SimpleBar) {
     new SimpleBar(navbarContent);
   }
-  // Menu scrollbar end
+  // Kết thúc phần thanh cuộn menu
 }
 
-// Menu click start
+// Bắt đầu xử lý bấm menu
 function menu_click() {
   var vw = window.innerWidth;
   var menuItems = document.querySelectorAll('.pc-navbar li');
 
-  // Remove previous click events
+  // Gỡ các sự kiện bấm đã gắn trước đó
   menuItems.forEach((item) => {
     item.removeEventListener('click', function () {});
   });
 
-  // Hide all submenus initially
+  // Ban đầu ẩn tất cả menu con
   var subMenus = document.querySelectorAll('.pc-navbar li:not(.pc-trigger) .pc-submenu');
   subMenus.forEach((subMenu) => {
     subMenu.style.display = 'none';
   });
 
-  // Event delegation for main menu items
+  // Bắt sự kiện bấm chung cho các mục menu chính
   var navbar = document.querySelectorAll('.pc-navbar');
-  // Loop through each navbar item
+  // Duyệt từng mục trong thanh điều hướng
   if (navbar) {
     navbar.forEach(function (navItem) {
       navItem.addEventListener('click', function (event) {
-        // Find the closest 'li.pc-hasmenu' to the clicked target
+        // Tìm phần tử li.pc-hasmenu gần nhất bao quanh vị trí vừa bấm
         var target = event.target.closest('li.pc-hasmenu');
         if (target) {
-          event.stopPropagation(); // Stop event propagation
-          toggleMenu(target); // Call the toggleMenu function
+          event.stopPropagation(); // Chặn sự kiện lan tiếp lên phần tử cha
+          toggleMenu(target); // Gọi toggleMenu để đổi trạng thái menu
         }
       });
     });
   }
 
-  // Helper function to toggle menus
+  // Hàm hỗ trợ mở/đóng menu
   function toggleMenu(targetElement) {
-    // Handle the current menu item
+    // Xử lý mục menu hiện tại
     if (targetElement.classList.contains('pc-trigger')) {
       targetElement.classList.remove('pc-trigger');
       slideUp(targetElement.children[1], 200);
@@ -247,13 +247,13 @@ function menu_click() {
         targetElement.children[1].style.display = 'none';
       }, 200);
     } else {
-      closeAllMenus(); // Close other open menus
+      closeAllMenus(); // Đóng những menu khác đang mở
       targetElement.classList.add('pc-trigger');
       slideDown(targetElement.children[1], 200);
     }
   }
 
-  // Close all open menus
+  // Đóng toàn bộ menu đang mở
   function closeAllMenus() {
     var openMenus = document.querySelectorAll('li.pc-trigger');
     openMenus.forEach((menu) => {
@@ -266,7 +266,7 @@ function menu_click() {
     });
   }
 
-  // Submenu click handling with event delegation
+  // Xử lý bấm menu con qua sự kiện được bắt ở phần tử chung
   var subMenuItems = document.querySelectorAll('.pc-navbar > li:not(.pc-caption) li');
   subMenuItems.forEach((subMenuItem) => {
     subMenuItem.addEventListener('click', function (event) {
@@ -278,7 +278,7 @@ function menu_click() {
     });
   });
 
-  // Helper function to toggle submenus
+  // Hàm hỗ trợ mở/đóng menu con
   function toggleSubMenu(targetElement) {
     if (targetElement.classList.contains('pc-hasmenu')) {
       if (targetElement.classList.contains('pc-trigger')) {
@@ -292,7 +292,7 @@ function menu_click() {
     }
   }
 
-  // Close sibling menus
+  // Đóng các menu cùng cấp
   function closeSiblingMenus(siblings) {
     Array.from(siblings).forEach((sibling) => {
       if (sibling.classList.contains('pc-trigger')) {
@@ -303,53 +303,53 @@ function menu_click() {
   }
 }
 
-// hide menu in mobile menu
+// Ẩn menu trong giao diện điện thoại
 function rm_menu() {
-  // Cache the necessary elements
+  // Giữ tham chiếu các phần tử cần dùng để tránh tìm lại nhiều lần
   var sidebar = document.querySelector('.pc-sidebar');
   var topbar = document.querySelector('.topbar');
   var sidebarOverlay = document.querySelector('.pc-sidebar .pc-menu-overlay');
   var topbarOverlay = document.querySelector('.topbar .pc-menu-overlay');
 
-  // Remove active class from sidebar if it exists
+  // Bỏ lớp active khỏi thanh bên nếu đang có
   if (sidebar) {
     sidebar.classList.remove('mob-sidebar-active');
   }
 
-  // Remove active class from topbar if it exists
+  // Bỏ lớp active khỏi thanh trên nếu đang có
   if (topbar) {
     topbar.classList.remove('mob-sidebar-active');
   }
 
-  // Remove sidebar overlay if it exists
+  // Gỡ lớp phủ thanh bên nếu có
   if (sidebarOverlay) {
     sidebarOverlay.remove();
   }
 
-  // Remove topbar overlay if it exists
+  // Gỡ lớp phủ thanh trên nếu có
   if (topbarOverlay) {
     topbarOverlay.remove();
   }
 }
 
-// remove overlay
+// Gỡ lớp phủ
 function remove_overlay_menu() {
   var sidebar = document.querySelector('.pc-sidebar');
   var topbar = document.querySelector('.topbar');
   var sidebarOverlay = document.querySelector('.pc-sidebar .pc-menu-overlay');
   var topbarOverlay = document.querySelector('.topbar .pc-menu-overlay');
 
-  // Remove active class from sidebar
+  // Bỏ lớp active khỏi thanh bên
   if (sidebar) {
     sidebar.classList.remove('pc-over-menu-active');
   }
 
-  // Remove active class from topbar if exists
+  // Bỏ lớp active khỏi thanh trên nếu có
   if (topbar) {
     topbar.classList.remove('mob-sidebar-active');
   }
 
-  // Remove the overlay elements if they exist
+  // Gỡ các phần tử lớp phủ đang tồn tại
   if (sidebarOverlay) {
     sidebarOverlay.remove();
   }
@@ -359,7 +359,7 @@ function remove_overlay_menu() {
   }
 }
 
-// bootstrap componant
+// Khởi tạo các thành phần Bootstrap
 window.addEventListener('load', function () {
   var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
   var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
@@ -375,7 +375,7 @@ window.addEventListener('load', function () {
   });
 });
 
-// active menu item list start
+// Bắt đầu đánh dấu mục menu đang được chọn
 var elem = document.querySelectorAll('.pc-sidebar .pc-navbar a');
 for (var l = 0; l < elem.length; l++) {
   var pageUrl = window.location.href.split(/[?#]/)[0];
@@ -391,14 +391,14 @@ for (var l = 0; l < elem.length; l++) {
   }
 }
 
-// like event
+// Sự kiện bấm thích
 var likeInputs = document.querySelectorAll('.prod-likes .form-check-input');
 likeInputs.forEach(function (likeInput) {
   likeInput.addEventListener('change', function (event) {
     var parentElement = event.target.parentNode;
 
     if (event.target.checked) {
-      // Append like animation HTML
+      // Thêm HTML cho hiệu ứng thích
       parentElement.insertAdjacentHTML(
         'beforeend',
         `<div class="pc-like">
@@ -415,10 +415,10 @@ likeInputs.forEach(function (likeInput) {
         </div>`
       );
 
-      // Add animation class
+      // Thêm lớp CSS để chạy hiệu ứng
       parentElement.querySelector('.pc-like').classList.add('pc-like-animate');
 
-      // Remove the like animation after 3 seconds
+      // Gỡ hiệu ứng thích sau 3 giây
       setTimeout(function () {
         var likeElement = parentElement.querySelector('.pc-like');
         if (likeElement) {
@@ -426,7 +426,7 @@ likeInputs.forEach(function (likeInput) {
         }
       }, 3000);
     } else {
-      // Remove the like animation if it exists
+      // Gỡ hiệu ứng thích nếu đang có
       var likeElement = parentElement.querySelector('.pc-like');
       if (likeElement) {
         likeElement.remove();
@@ -435,13 +435,13 @@ likeInputs.forEach(function (likeInput) {
   });
 });
 
-// authentication logo
-// Select all elements with the class 'img-brand' inside '.auth-main.v2'
+// Ảnh logo ở khu vực xác thực
+// Tìm các phần tử img-brand nằm trong .auth-main.v2
 var tc = document.querySelectorAll('.auth-main.v2 .img-brand');
 
-// Loop through each selected element
+// Duyệt từng phần tử vừa tìm
 for (var t = 0; t < tc.length; t++) {
-  // Change the 'src' attribute to the new logo path
+  // Đổi thuộc tính src sang đường dẫn logo mới
   tc[t].setAttribute('src', 'https://html.phoenixcoded.net/light-able/bootstrap/assets/images/logo-white.svg');
 }
 

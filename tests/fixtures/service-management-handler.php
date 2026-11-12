@@ -12,5 +12,5 @@ if (($argv[3] ?? '') === 'array') $_POST['csrf_token'] = [];
 $source = file_get_contents(dirname(__DIR__, 2) . '/backend/controllers/' . $type);
 $start = strpos($source, "if (\$_SERVER['REQUEST_METHOD']");
 if ($start === false) throw new RuntimeException('Cannot locate controller guards');
-// The real controller guards execute, but no application bootstrap or DB exists here.
+// Chạy các bước chặn quyền thật của controller, nhưng không có phần khởi tạo ứng dụng hoặc DB tại đây.
 eval(substr($source, $start));

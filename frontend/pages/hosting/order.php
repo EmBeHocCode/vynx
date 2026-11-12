@@ -14,7 +14,7 @@ if (isset($_GET["id"])) {
         exit;
     }
     
-    // Fetch whm_id
+    // Lấy mã máy chủ whm_id
     $whm = $demoHosting ? null : $db->get_row_safe('SELECT * FROM whm_info WHERE id=? AND status=1', [(int)$row['whm_id']]);
     $whm_id = $whm ? $whm['id'] : 0;
 } else {
@@ -31,7 +31,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
     <div class="pc-content vynx-page service-form-page hosting-order-page">
         <?php require $__vynxRoot . '/frontend/components/hosting-demo-notice.php'; ?>
 
-        <!-- Page Breadcrumb -->
+        <!-- Đường dẫn điều hướng của trang -->
         <div class="mb-4">
             <div class="d-flex justify-content-between align-items-center">
                 <div>
@@ -48,10 +48,10 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
         <div class="py-2" id="order">
             <div class="row g-4">
 
-                <!-- Left Config Columns -->
+                <!-- Các cột cấu hình bên trái -->
                 <div class="col-lg-8">
 
-                    <!-- Billing Cycle Card -->
+                    <!-- Thẻ chọn chu kỳ thanh toán -->
                     <div class="card order-card mb-4 border-0 shadow-sm">
                         <div class="card-header py-3 d-flex align-items-center gap-2">
                             <div class="avatar-circle-sm text-bg-primary-light d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
@@ -77,7 +77,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                         </div>
                     </div>
 
-                    <!-- Hosting Package Specs Details -->
+                    <!-- Thông số chi tiết gói Hosting -->
                     <div class="card order-card mb-4 border-0 shadow-sm">
                         <div class="card-header py-3 d-flex align-items-center justify-content-between">
                             <div class="d-flex align-items-center gap-2">
@@ -140,7 +140,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                         </div>
                     </div>
 
-                    <!-- Domain input -->
+                    <!-- Ô nhập tên miền -->
                     <div class="card order-card mb-4 border-0 shadow-sm">
                         <div class="card-header py-3 d-flex align-items-center gap-2">
                             <div class="avatar-circle-sm text-bg-primary-light d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
@@ -157,7 +157,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                         </div>
                     </div>
 
-                    <!-- Coupon Area -->
+                    <!-- Vùng nhập mã giảm giá -->
                     <div class="card order-card border-0 shadow-sm">
                         <div class="card-header py-3 d-flex align-items-center gap-2">
                             <div class="avatar-circle-sm text-bg-primary-light d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
@@ -177,7 +177,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                     </div>
                 </div>
 
-                <!-- Right Invoice Panel Column -->
+                <!-- Cột thông tin hóa đơn bên phải -->
                 <div class="col-lg-4">
                     <div class="summary-wrapper position-sticky" style="top: 96px;">
                         <div class="card order-card border-0 shadow-sm">
@@ -224,7 +224,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
             </div>
         </div>
 
-        <!-- Plan Switching Modal Overlay -->
+        <!-- Lớp hộp thoại chọn gói khác -->
         <div id="planModal" class="plan-modal">
             <div class="plan-backdrop" onclick="closePlanModal()"></div>
             <div class="plan-box">
@@ -262,7 +262,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
 </div>
 
 <style>
-/* Config elements styling */
+/* Kiểu hiển thị các thành phần cấu hình */
 .payment-cycle {
     background: #ffffff !important;
     border: 1px solid rgba(226, 232, 240, 1) !important;
@@ -327,7 +327,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
     color: #1e293b;
 }
 
-/* Plan switching modal */
+/* Hộp thoại đổi gói */
 .plan-modal {
     position: fixed;
     top: 0;

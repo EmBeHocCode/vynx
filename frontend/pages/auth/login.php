@@ -79,14 +79,14 @@ if (isset($_GET['registered']) && $_GET['registered'] === '1' && !empty($_SESSIO
     <link rel="stylesheet" href="/assets/css/style-preset.css" />
 
     <?php if ($captchaEnabled): ?>
-    <!-- reCAPTCHA -->
+    <!-- Cấu hình xác minh reCAPTCHA -->
     <script src="https://www.google.com/recaptcha/api.js" async defer></script>
     <?php endif; ?>
 
-    <!-- jQuery -->
+    <!-- Nạp thư viện jQuery -->
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 
-    <!-- SweetAlert2 + FuiToast -->
+    <!-- Nạp thư viện thông báo SweetAlert2 và FuiToast -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" />
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/khangapi/fui-toast-js@refs/heads/master/fuiToast.min.css" />

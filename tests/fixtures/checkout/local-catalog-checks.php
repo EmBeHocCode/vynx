@@ -48,7 +48,7 @@ $result = fixture_json($clients[7], $url . '/model/order/vps', array_replace($ot
 fixture_check('Gói tắt trong database không mua được', $result['status']==='error' && fixture_row($admin, 'SELECT money FROM users WHERE id=7')['money']==1000000);
 $admin->query('UPDATE tbl_cloudvps_packages SET status=1 WHERE product_id=900006');
 
-// Synthetic provider validation failure must atomically refund money and coupon usage.
+// Khi giả lập nhà cung cấp từ chối do dữ liệu không hợp lệ, tiền và lượt dùng coupon phải được hoàn cùng nhau.
 $result = fixture_json($clients[7], $url . '/model/order/vps', array_replace($other,['os_id'=>999,'coupon'=>'REFUND','idempotency_key'=>'coupon-refund']));
 fixture_check('Provider từ chối: hoàn ví và trả lượt mã trong cùng transaction', $result['status']==='error'
     && fixture_row($admin, 'SELECT money FROM users WHERE id=7')['money']==1000000

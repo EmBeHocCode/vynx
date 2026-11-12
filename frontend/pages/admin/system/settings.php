@@ -142,7 +142,7 @@ $settingsSecretField = static function (string $key, string $fallback = '') use 
 
 <div class="main-content app-content">
     <div class="container-fluid">
-        <!-- Header -->
+        <!-- Phần đầu trang -->
         <div class="d-md-flex d-block align-items-center justify-content-between my-4 page-header-breadcrumb">
             <div>
                 <h4 class="page-title fw-semibold fs-18 mb-1"><i class="bx bx-cog me-1"></i> Cấu hình hệ thống</h4>
@@ -151,7 +151,7 @@ $settingsSecretField = static function (string $key, string $fallback = '') use 
         </div>
 
         <div class="row">
-            <!-- Left Navigation Tabs -->
+            <!-- Các tab điều hướng bên trái -->
             <div class="col-xl-3 col-lg-4">
                 <div class="card custom-card">
                     <div class="card-body p-3">
@@ -179,7 +179,7 @@ $settingsSecretField = static function (string $key, string $fallback = '') use 
                 </div>
             </div>
 
-            <!-- Right Content Panels -->
+            <!-- Các vùng nội dung bên phải -->
             <div class="col-xl-9 col-lg-8">
                 <?php if (!$canWriteSettings): ?>
                     <div class="alert alert-info">
@@ -331,7 +331,7 @@ $settingsSecretField = static function (string $key, string $fallback = '') use 
                                 <input id="database-admin-url" type="url" name="database_admin_url" value="<?=$settingsField('database_admin_url')?>" class="form-control" maxlength="2048" placeholder="http://127.0.0.1:18089/" autocomplete="off">
                             </div>
                             <div class="row">
-                                <!-- Card: SMTP Mail -->
+                                <!-- Khối cấu hình gửi thư SMTP -->
                                 <div class="col-md-6">
                                     <div class="settings-card h-100 mb-4">
                                         <div class="settings-card-header">
@@ -371,9 +371,9 @@ $settingsSecretField = static function (string $key, string $fallback = '') use 
                                     </div>
                                 </div>
 
-                                <!-- Card: Bot Telegram & Recaptcha & GA -->
+                                <!-- Khối cấu hình bot Telegram, reCAPTCHA và Google Analytics -->
                                 <div class="col-md-6">
-                                    <!-- Bot Telegram -->
+                                    <!-- Cấu hình bot Telegram -->
                                     <div class="settings-card mb-4">
                                         <div class="settings-card-header">
                                             <div class="icon-container" style="background: rgba(3, 169, 244, 0.1); color: #03a9f4;"><i class="bx bxl-telegram"></i></div>
@@ -401,7 +401,7 @@ $settingsSecretField = static function (string $key, string $fallback = '') use 
 
                                     <?php require $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/admin-google-login.php'; ?>
 
-                                    <!-- Google Analytics -->
+                                    <!-- Cấu hình Google Analytics -->
                                     <div class="settings-card mb-4">
                                         <div class="settings-card-header">
                                             <div class="icon-container" style="background: rgba(234, 84, 85, 0.1); color: #ea5455;"><i class="bx bx-bar-chart-alt-2"></i></div>
@@ -422,7 +422,7 @@ $settingsSecretField = static function (string $key, string $fallback = '') use 
                                         </div>
                                     </div>
 
-                                    <!-- reCAPTCHA -->
+                                    <!-- Cấu hình xác minh reCAPTCHA -->
                                     <div class="settings-card mb-4">
                                         <div class="settings-card-header">
                                             <div class="icon-container" style="background: rgba(75, 70, 92, 0.1); color: #4b465c;"><i class="bx bx-shield-quarter"></i></div>
@@ -455,7 +455,7 @@ $settingsSecretField = static function (string $key, string $fallback = '') use 
                         </form>
                     </div>
 
-                    <!-- TELEGRAM TEMPLATE -->
+                    <!-- Mẫu nội dung thông báo Telegram -->
                     <div class="tab-pane fade <?= $settingsGroup === 'templates' ? 'show active' : '' ?>" id="telegram-template" role="tabpanel">
                         <form action="" method="POST">
                             <input type="hidden" name="settings_group" value="templates">

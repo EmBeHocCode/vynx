@@ -1,4 +1,4 @@
--- Academic Hosting simulation. Existing services and real wallet balances are retained.
+-- Mô phỏng Hosting phục vụ đồ án; giữ dịch vụ đã có và số dư ví thật.
 ALTER TABLE purchased_hosting ADD COLUMN IF NOT EXISTS provider VARCHAR(12) NOT NULL DEFAULT 'live';
 
 CREATE TABLE IF NOT EXISTS hosting_demo_wallets (
@@ -27,7 +27,7 @@ INSERT INTO options (`key`, value)
 SELECT 'hosting_provider_mode', 'demo'
 WHERE NOT EXISTS (SELECT 1 FROM options WHERE `key`='hosting_provider_mode');
 
--- Only populate an empty catalog; never replace existing packages or prices.
+-- Chỉ thêm dữ liệu khi danh mục rỗng, không thay gói hoặc mức giá đã có.
 INSERT INTO hosting_packages (whm_id, package_name, name, disk_quota, bandwidth_limit, max_subdomains, max_parked_domains, max_addon_domains, status, price)
 SELECT 0, plans.code, plans.name, plans.quota, '0', '10', '10', '10', 1, plans.price
 FROM (

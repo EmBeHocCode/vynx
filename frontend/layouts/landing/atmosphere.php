@@ -1,5 +1,5 @@
 <?php
-// Decorative layer only: no session, customer or catalog data.
+// Chỉ là lớp trang trí, không chứa dữ liệu phiên đăng nhập, khách hàng hoặc catalog.
 ?>
 <div class="v2-atmosphere" data-vynx-atmosphere aria-hidden="true">
     <div class="v2-atmosphere-light" data-space-light></div>

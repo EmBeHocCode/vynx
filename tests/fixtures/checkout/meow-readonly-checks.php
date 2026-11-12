@@ -1,5 +1,5 @@
 <?php
-// Uses only the disposable checkout database and the local HTTP model stub.
+// Chỉ dùng DB checkout tạm và bộ giả lập HTTP model trên máy local.
 $readonlyId = $post(['action'=>'create'])[1]['id'];
 $chatLog = $root . '/meow-chat-calls.jsonl';
 $countChatCalls = static fn() => is_file($chatLog) ? count(file($chatLog, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES)) : 0;

@@ -35,7 +35,7 @@ $historyEscape = static fn($value) => htmlspecialchars((string)($value ?? ''), E
         <div class="vynx-admin-content mb-4" data-admin-content="card_notice"><?= $db->site('card_notice') ?></div>
         <?php endif; ?>
 
-        <!-- Page Header -->
+        <!-- Phần tiêu đề trang -->
         <div class="mb-4">
             <div class="d-flex justify-content-between align-items-center">
                 <div>
@@ -55,7 +55,7 @@ $historyEscape = static fn($value) => htmlspecialchars((string)($value ?? ''), E
         <section class="py-2">
             <div class="row g-4 mb-5">
 
-                <!-- Left Column: Form Section -->
+                <!-- Cột trái: biểu mẫu -->
                 <?php if (VYNX_CARD_TOPUP_ENABLED): ?>
                 <div class="col-lg-7 col-md-12">
                     <div class="card shadow-sm border-0 h-100">
@@ -112,7 +112,7 @@ $historyEscape = static fn($value) => htmlspecialchars((string)($value ?? ''), E
                     </div>
                 </div>
 
-                <!-- Right Column: Warnings Section -->
+                <!-- Cột phải: các lưu ý và cảnh báo -->
                 <div class="col-lg-5 col-md-12">
                     <div class="card shadow-sm border-0 h-100">
                         <div class="card-header d-flex align-items-center gap-2 py-3">
@@ -168,7 +168,7 @@ $historyEscape = static fn($value) => htmlspecialchars((string)($value ?? ''), E
                 </div>
                 <?php endif; ?>
 
-                <!-- Bottom Column: History Section -->
+                <!-- Vùng dưới: lịch sử -->
                 <div class="col-12">
                     <div class="card shadow-sm border-0 mt-2">
                         <div class="card-header d-flex align-items-center gap-2 py-3">
@@ -178,7 +178,7 @@ $historyEscape = static fn($value) => htmlspecialchars((string)($value ?? ''), E
                             <h5 class="card-title mb-0 fw-bold">Lịch sử nạp thẻ</h5>
                         </div>
                         <div class="card-body p-4">
-                            <!-- Filter Forms -->
+                            <!-- Các biểu mẫu lọc dữ liệu -->
                             <form method="GET" action="" class="row g-3 mb-4">
                                 <div class="col-md-4 col-12">
                                     <div class="input-group">
@@ -199,7 +199,7 @@ $historyEscape = static fn($value) => htmlspecialchars((string)($value ?? ''), E
                                 </div>
                             </form>
 
-                            <!-- Table -->
+                            <!-- Bảng dữ liệu -->
                             <div class="table-responsive rounded-4 border">
                                 <table class="table align-middle text-center mb-0">
                                     <thead class="table-light text-uppercase fs-12 fw-bold text-secondary">
@@ -379,7 +379,7 @@ $("#submit").on("click", function(event) {
 </script>
 
 <style>
-/* CSS overrides to turn raw default status buttons into premium soft badges */
+/* Đổi kiểu nút trạng thái mặc định thành nhãn nền nhạt phù hợp với giao diện */
 .td-status-card button, .td-status-card span {
     border: none !important;
     border-radius: 30px !important;

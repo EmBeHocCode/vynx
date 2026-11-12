@@ -23,10 +23,10 @@ if (!function_exists('submission_guard_normalize')) {
 
 if (!function_exists('submission_guard_is_duplicate')) {
     /**
-     * Reserve a short-lived fingerprint for a write operation.
+     * Ghi dấu nhận diện có thời hạn ngắn cho một thao tác thay đổi dữ liệu.
      *
-     * PHP keeps the session locked for the lifetime of these request handlers,
-     * so concurrent double-click requests are serialized before this check.
+     * PHP giữ khóa phiên trong suốt quá trình các handler này xử lý request,
+     * nên các lần bấm đúp gửi đồng thời phải chờ nhau trước khi tới bước kiểm tra này.
      */
     function submission_guard_is_duplicate($scope, array $payload, $ttlSeconds = 3)
     {

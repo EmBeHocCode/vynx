@@ -26,9 +26,9 @@ $title = "Quản lý thuê Cronjob - " . $db->site('title');
 require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/admin/header.php');
 require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/admin/sidebar.php');
 ?>
-<!-- Main Container -->
+<!-- Vùng chứa nội dung chính -->
 <main id="main-container">
-    <!-- Hero -->
+    <!-- Phần tiêu đề đầu trang -->
     <div class="bg-body-light">
         <div class="content content-full">
             <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center">
@@ -46,17 +46,17 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/admin/sideb
             </div>
         </div>
     </div>
-    <!-- END Hero -->
+    <!-- Kết thúc phần tiêu đề đầu trang -->
 
-    <!-- Page Content -->
+    <!-- Nội dung trang -->
     <div class="content">
-        <!-- Dynamic Table Full -->
+        <!-- Bảng dữ liệu có tìm kiếm và phân trang -->
         <div class="block block-rounded">
             <div class="block-header">
                 <h3 class="block-title">Lịch sử giao dịch Thuê Cronjob <small>của khách hàng</small></h3>
             </div>
             <div class="block-content block-content-full">
-                <!-- DataTables init on table by adding .js-dataTable-full class, functionality is initialized in js/pages/be_tables_datatables.min.js which was auto compiled from _es6/pages/be_tables_datatables.js -->
+                <!-- Thêm lớp .js-dataTable-full để DataTables khởi tạo bảng; mã xử lý nằm ở js/pages/be_tables_datatables.min.js, được biên dịch từ _es6/pages/be_tables_datatables.js -->
                 <table class="table table-bordered table-striped table-vcenter">
                     <thead>
                         <tr>
@@ -121,11 +121,11 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/admin/sideb
                 </div>
             </div>
         </div>
-        <!-- END Dynamic Table Full -->
+        <!-- Kết thúc bảng dữ liệu có tìm kiếm và phân trang -->
     </div>
-    <!-- END Page Content -->
+    <!-- Kết thúc nội dung trang -->
 </main>
-<!-- END Main Container -->
+<!-- Kết thúc vùng nội dung chính -->
 <script>
     function delCron(id) {
         Swal.fire({

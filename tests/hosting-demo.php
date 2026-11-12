@@ -1,5 +1,5 @@
 <?php
-// Disposable MariaDB only. Run with curl_init/curl_exec/mail disabled.
+// Chỉ dùng MariaDB tạm. Chạy với các hàm curl_init/curl_exec/mail bị vô hiệu hóa.
 require dirname(__DIR__) . '/backend/services/db.php';
 require dirname(__DIR__) . '/backend/services/hosting.php';
 require dirname(__DIR__) . '/backend/services/hosting_management.php';

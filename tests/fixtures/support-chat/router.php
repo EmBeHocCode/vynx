@@ -75,7 +75,7 @@ $routes = ['/login'=>'/frontend/pages/auth/login.php', '/logout'=>'/frontend/pag
     '/model/admin/ticket/action'=>'/backend/controllers/admin/ticket.php',
     '/model/ticket/action'=>'/backend/controllers/client/ticket.php'];
 if ($path === '/login') {
-    // Browser tests block external origins; keep the real view's existing dependency local.
+    // Bài thử trình duyệt chặn tên miền ngoài; dùng bản thư viện local mà giao diện thật đang cần.
     ob_start(static fn($html) => str_replace('https://code.jquery.com/jquery-3.7.1.min.js', '/assets/js/jquery.min.js', $html));
 }
 if (isset($routes[$path])) { require $root . $routes[$path]; exit; }

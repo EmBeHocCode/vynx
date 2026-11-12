@@ -31,7 +31,7 @@ function vynx_vps_coupon_quote($db, int $userId, string $code, int $subtotal, bo
         'percent' => (float)$coupon['discount'], 'discount' => $subtotal - $total, 'total' => $total];
 }
 
-// Called inside the same transaction as the wallet reservation, never in a quote request.
+// Chỉ gọi trong cùng transaction giữ tiền ví, không gọi khi khách mới xin báo giá.
 /* VYNX-FEATURE: COUPONS
  * Giữ lượt dùng theo checkout để tránh áp dụng quá giới hạn khi có yêu cầu cạnh tranh.
  */

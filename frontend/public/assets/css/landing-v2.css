@@ -1,4 +1,4 @@
-/* Homepage presentation only. Existing theme, account and chat contracts stay shared. */
+/* Chỉ đổi cách hiển thị trang chủ. Cơ chế giao diện, tài khoản và chat vẫn dùng chung như trước. */
 .landing-v2 {
     --v2-duration-fast: 180ms;
     --v2-duration: 640ms;
@@ -36,7 +36,7 @@ html:has(> body.landing-v2) { scroll-padding-top: 132px; }
 .landing-v2 .landing-section-heading-split > div { min-width: 0; }
 .landing-v2 .landing-section-heading-split > p { max-width: 390px; margin: 0; }
 .landing-v2 .landing-section-heading-split > a { justify-self: end; }
-/* The animated rule occupies its own row instead of compressing both text columns. */
+/* Đường hiệu ứng có hàng riêng, không ép hẹp hai cột chữ. */
 .landing-v2 .landing-section-heading-split > .v2-section-rule { grid-column: 1 / -1; margin-top: 0; }
 .landing-v2 .landing-section-kicker,.landing-v2 .v2-mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .7rem; font-weight: 500; letter-spacing: .1em; }
 .landing-v2 .v2-mono { color: var(--landing-muted-foreground); }
@@ -51,12 +51,12 @@ html:has(> body.landing-v2) { scroll-padding-top: 132px; }
 .landing-v2 .landing-text-link i { transition: transform var(--v2-duration-fast); }
 .landing-v2 .landing-text-link:hover i { transform: translate(2px,-2px); }
 
-/* The shell floats without changing document height as the page scrolls. */
+/* Khung nổi khi cuộn nhưng không làm thay đổi chiều cao bố cục trang. */
 .landing-v2 .landing-header { position: sticky; top: 18px; width: min(100% - 48px, 1320px); margin: 18px auto -122px; border: 1px solid #ffffff21; border-radius: 10px; color: var(--v2-hero-text); background: #111113d9; backdrop-filter: blur(16px); box-shadow: 0 8px 30px #00000015; transition: background 240ms, border-color 240ms, opacity 180ms; }
 .landing-v2.v2-entrance-active .landing-header { visibility: hidden; opacity: 0; pointer-events: none; transition: none; }
 .landing-v2.v2-entrance-active .v2-hero-stage { transform-origin: 50% 0; }
 .landing-v2.v2-entrance-active #landing-main { overflow: clip; }
-/* Temporary compositor hints disappear with the intro class, not permanent GPU layers. */
+/* Gợi ý tăng tốc ghép lớp chỉ tồn tại cùng lớp intro, không giữ lớp GPU thường trực. */
 .landing-v2.v2-entrance-active :is(.v2-entrance,.v2-entrance-title,.v2-entrance-word b,.v2-hero-stage) { will-change: transform,opacity; }
 .landing-v2.v2-entrance-active .v2-entrance-word b { transform: translate3d(0,112%,0) rotate(7deg); }
 .landing-v2.v2-entrance-active .v2-entrance-caption { opacity: 0; }
@@ -78,7 +78,7 @@ html:has(> body.landing-v2) { scroll-padding-top: 132px; }
 .landing-v2 .v2-mobile-console { display: none; }
 .landing-v2 .landing-footer .landing-brand-name { color: var(--landing-foreground); }
 
-/* The curtain and header suppression activate together after capability checks. */
+/* Sau khi kiểm khả năng hỗ trợ, bật đồng thời màn chuyển cảnh và trạng thái ẩn phần đầu trang. */
 .landing-v2 .v2-entrance { position: fixed; z-index: 45; inset: 0; height: 100vh; height: 100svh; overflow: hidden; pointer-events: none; contain: paint; background: #0c0c0f; color: #d8d4d4; }
 .landing-v2 .v2-entrance::before { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg,transparent 35%,#ffffff03 50%,transparent 65%); }
 .landing-v2 .v2-entrance::after { content: ''; position: absolute; inset: 0; border-bottom: 1px solid #9e293943; background: linear-gradient(0deg,#3c101a38,transparent 35%); }
@@ -100,7 +100,7 @@ html:has(> body.landing-v2) { scroll-padding-top: 132px; }
     .landing-v2 .v2-entrance { display: none !important; }
 }
 
-/* Hero data field and Console foreground remain separate layers. */
+/* Lớp dữ liệu ở phần đầu trang và nội dung Console phía trước vẫn tách riêng. */
 .landing-v2 .v2-hero-stage { position: relative; isolation: isolate; overflow: clip; background: #0c0c0f; color: var(--v2-hero-text); padding-bottom: 0; }
 .landing-v2 .landing-hero { display: block; min-height: 0; overflow: visible; border: 0; padding: 216px 0 70px; }
 .landing-v2 .landing-hero::before,.landing-v2 .landing-hero::after { display: none; }
@@ -241,7 +241,7 @@ html:has(> body.landing-v2) { scroll-padding-top: 132px; }
 .landing-v2 .landing-footer-contact-row { gap: 10px; }
 .landing-v2 .landing-footer-phone { font-size: 1rem; }
 
-/* Live-site utilities stay inside the floating shell. */
+/* Các tiện ích của website nằm trong khung nổi. */
 .landing-v2 .v2-header-utility { display: flex; align-items: center; justify-content: space-between; min-height: 29px; padding: 0 20px; gap: 12px; border-bottom: 1px solid #ffffff12; color: #a7a3ac; font: 10px ui-monospace,Consolas,monospace; }
 .landing-v2 .v2-header-clock,.landing-v2 .v2-header-location { display: inline-flex; gap: 9px; align-items: center; white-space: nowrap; text-decoration: none; }
 .landing-v2 .v2-header-clock { font-variant-numeric: tabular-nums; }
@@ -254,7 +254,7 @@ html:has(> body.landing-v2) { scroll-padding-top: 132px; }
 .landing-v2 .v2-resource-racks { position: absolute; bottom: -18px; right: -20px; width: 88%; height: 225px; object-fit: contain; opacity: .6; pointer-events: none; mask-image: linear-gradient(transparent,#000 25%); }
 .landing-v2 .v2-section-rule { display: block; width: 100%; height: 1px; margin-top: 26px; background: linear-gradient(90deg,var(--landing-primary),var(--landing-border) 27%,transparent 78%); transform-origin: left; }
 
-/* Real vector topology: each workload has its own labels and replayable signal. */
+/* Sơ đồ vector có các liên kết thật trong hình: mỗi tác vụ có nhãn riêng và tín hiệu có thể phát lại. */
 .landing-v2 .v2-signal-figure { min-width: 0; margin: 0; border: 1px solid #ffffff20; background: #111114; color: #e8e5eb; border-radius: 6px; overflow: hidden; }
 .landing-v2 .v2-signal-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; border-bottom: 1px solid #ffffff12; }
 .landing-v2 .v2-signal-heading .v2-mono { color: #d2cbd6; font-size: 10px; }

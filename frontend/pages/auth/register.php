@@ -30,13 +30,13 @@ $captchaEnabled = $db->site('status_captcha') == 1;
     <meta property="og:image" content="<?= DOMAIN . $db->site('anhbia') ?>">
     <meta property="twitter:card" content="summary_large_image">
 
-    <!-- Favicon -->
+    <!-- Biểu tượng trên tab trình duyệt -->
     <link rel="icon" href="<?= DOMAIN . $db->site('favicon') ?>" type="image/x-icon" />
 
-    <!-- CSRF Token -->
+    <!-- Mã CSRF để xác thực yêu cầu của phiên -->
     <script>var csrf_token = "<?= generate_csrf_token() ?>";</script>
 
-    <!-- CSS & Fonts -->
+    <!-- CSS và phông chữ -->
     <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.css" />
@@ -44,14 +44,14 @@ $captchaEnabled = $db->site('status_captcha') == 1;
     <link rel="stylesheet" href="/assets/css/style-preset.css" />
 
     <?php if ($captchaEnabled): ?>
-    <!-- reCAPTCHA -->
+    <!-- Cấu hình xác minh reCAPTCHA -->
     <script src="https://www.google.com/recaptcha/api.js" async defer></script>
     <?php endif; ?>
 
-    <!-- jQuery -->
+    <!-- Nạp thư viện jQuery -->
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 
-    <!-- SweetAlert2 + FuiToast -->
+    <!-- Nạp thư viện thông báo SweetAlert2 và FuiToast -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" />
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/khangapi/fui-toast-js@refs/heads/master/fuiToast.min.css" />
@@ -321,7 +321,7 @@ $(document).ready(function() {
         });
     });
 
-    // Form submit
+    // Xử lý gửi biểu mẫu
     $('#registerForm').on('submit', function(e) {
         e.preventDefault();
 

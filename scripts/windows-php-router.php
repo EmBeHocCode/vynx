@@ -19,7 +19,7 @@ if (is_file($root . '/storage/maintenance.flag')) {
 $requestPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
 $path = trim(rawurldecode($requestPath), '/');
 
-// The built-in server does not enforce Apache's private-file rules.
+// Server PHP tích hợp không tự áp dụng quy tắc chặn file riêng của Apache.
 if (preg_match('~(?:^|/)[.]|[\\\\\x00]|^(?:backend|database|db|db-backups|sql-export|scripts|tests|logs|vendor)(?:/|$)|[.](?:sql|ini|env|log|cmd|bat|ps1|bak|zip|gz)$|^sepay-note[.]txt$~i', $path)) {
     http_response_code(403);
     return true;

@@ -1,5 +1,5 @@
--- Apply before enabling Hosting management changes. Existing service rows are unchanged.
--- users, log_balance and purchased_hosting must already use InnoDB; handlers fail closed otherwise.
+-- Áp dụng trước khi bật phần quản lý Hosting mới. Giữ nguyên các bản ghi dịch vụ đã có.
+-- users, log_balance và purchased_hosting phải dùng InnoDB; nếu không, handler sẽ từ chối xử lý.
 CREATE TABLE IF NOT EXISTS `hosting_operations` (
     `operation_key` CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     `actor_id` INT NOT NULL,

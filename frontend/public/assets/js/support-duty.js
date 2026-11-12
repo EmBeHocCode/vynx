@@ -62,7 +62,7 @@
             error.textContent = e.message;
             error.hidden = false;
             if (action !== 'duty' && window.VynxAdminFeedback) window.VynxAdminFeedback.show(e.message, 'error');
-            // A timed-out POST may have committed. Refresh, never replay the mutation.
+            // POST bị hết thời gian chờ vẫn có thể đã lưu xong. Tải lại trạng thái, không tự gửi lại thao tác thay đổi dữ liệu.
             duty = null;
             status.textContent = 'Chưa xác nhận được trạng thái ca trực';
             personal.textContent = 'Ca trực của bạn: chưa xác nhận';

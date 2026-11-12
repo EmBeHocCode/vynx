@@ -4,8 +4,8 @@
  */
 
 /**
- * Unified, database-backed notifications for Console, Ticket and Forum.
- * Keep types open-ended so billing, promotions and service events can reuse it.
+ * Dùng chung cơ chế thông báo lưu trong DB cho Console, ticket và diễn đàn.
+ * Không cố định cứng danh sách loại thông báo để các sự kiện thanh toán, khuyến mại và dịch vụ có thể dùng lại.
  */
 
 function notification_excerpt($value, $length = 150)

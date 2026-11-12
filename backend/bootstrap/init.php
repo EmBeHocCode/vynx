@@ -148,10 +148,10 @@ if (PHP_SAPI !== 'cli' && VYNX_BASE_PATH !== '' && empty($GLOBALS['vynx_url_rewr
 
 // VYNX-FEATURE: APP_BOOTSTRAP | Nạp phụ thuộc lõi; bí mật lấy từ config phía server, không xuất sang JavaScript.
 require_once $projectRoot . '/config.php';
-require_once $projectRoot . '/backend/services/db.php'; // Database
-require_once $projectRoot . '/backend/services/session.php'; // Session
-require_once $projectRoot . '/backend/services/classdb.php'; // Session
-require_once $projectRoot . '/backend/services/functions.php'; // Base functions
+require_once $projectRoot . '/backend/services/db.php'; // Nạp lớp làm việc với cơ sở dữ liệu
+require_once $projectRoot . '/backend/services/session.php'; // Nạp phần quản lý phiên đăng nhập
+require_once $projectRoot . '/backend/services/classdb.php'; // Nạp phần quản lý phiên đăng nhập
+require_once $projectRoot . '/backend/services/functions.php'; // Nạp các hàm dùng chung
 require_once $projectRoot . '/backend/services/profile.php';
 require_once $projectRoot . '/backend/services/auth_security.php';
 require_once $projectRoot . '/backend/services/ai_account.php';
@@ -258,8 +258,8 @@ if (!function_exists('vynx_ensure_runtime_schema')) {
                 $db->query("ALTER TABLE `users` ADD INDEX `idx_users_last_activity` (`last_activity_at`)");
             }
         } catch (Throwable $e) {
-            // Keep bootstrap resilient on restricted database users; the original page
-            // query will still show the concrete database error if the schema is absent.
+            // Nếu tài khoản DB bị hạn chế quyền, vẫn cho phần khởi tạo tiếp tục; truy vấn của trang
+            // sẽ báo lỗi cụ thể sau đó nếu bảng hoặc cấu trúc dữ liệu cần dùng chưa tồn tại.
         }
     }
 }
@@ -388,7 +388,7 @@ $session = new Session();
 vynx_prepare_session_cookie();
 $session->start();
 // Kiểm tra session
-// Check session
+// Kiểm tra trạng thái phiên đăng nhập
 $user = (string)$session->get();
 if ($user === '' && isset($_COOKIE['remember_me'])) {
     $rememberedUser = vynx_redeem_remember_token($db, (string)$_COOKIE['remember_me']);
@@ -416,8 +416,8 @@ if ($user) {
             }
             vynx_ai_account_guard($data_user);
             // VYNX-FEATURE: AI_ACCOUNT | Danh tính bot còn chịu allowlist route riêng sau kiểm phiên, không kế thừa quyền admin.
-            // Presence is stored in the database; throttle writes while keeping
-            // the five-minute online window accurate.
+            // Lưu trạng thái hoạt động trong DB nhưng giới hạn tần suất ghi, vẫn bảo đảm
+            // việc xác định người dùng online trong khoảng năm phút gần nhất.
             // [Ai đang online?] Mốc này giới hạn ghi DB tối đa một lần/phút cho cùng phiên, không UPDATE mỗi lần tải asset/trang.
             // Forum nhìn last_activity_at trong 5 phút để hiển thị online, không phải đo người có thật sự đang nhìn màn hình.
             $lastActivitySync = (int)($_SESSION['last_activity_sync'] ?? 0);

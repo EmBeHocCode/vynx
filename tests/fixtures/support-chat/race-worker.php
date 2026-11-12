@@ -1,5 +1,5 @@
 <?php
-// Independent DB connection: PHP's single-process HTTP server cannot prove row locking.
+// Dùng kết nối DB độc lập: server HTTP PHP một tiến trình không đủ chứng minh khóa hàng hoạt động.
 $root=realpath((string)getenv('VYNX_HTTP_TEST_ROOT'));
 if (!$root || dirname($root)!==realpath(sys_get_temp_dir())
     || !preg_match('/^vynx-http-[a-f0-9]{16}$/D',basename($root))) throw new RuntimeException('Invalid race fixture root');

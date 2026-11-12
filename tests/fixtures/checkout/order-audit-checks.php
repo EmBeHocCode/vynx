@@ -1,6 +1,6 @@
 <?php
-// Intentionally red acceptance checks document unresolved checkout risks.
-// Runs only inside the isolated checkout harness, never against application data.
+// Các ca nghiệm thu cố ý chưa đạt dùng để ghi nhận rủi ro checkout chưa xử lý.
+// Chỉ chạy trong bộ thử checkout cô lập, không chạy với dữ liệu ứng dụng.
 if (!preg_match('/^vynx_test_http_[a-f0-9]{16}$/D', $name) || $demo) throw new RuntimeException('Isolated live-adapter fixture required');
 $scenario('success');
 $before = (int)fixture_row($admin, 'SELECT money FROM users WHERE id=8')['money'];

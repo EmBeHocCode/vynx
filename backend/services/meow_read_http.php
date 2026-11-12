@@ -2,7 +2,7 @@
 // VYNX-FEATURE: AI_READ_TOOLS_STAGING | Adapter HTTP cho gateway chỉ đọc; không nạp bootstrap có tác dụng phụ của webshop.
 require_once __DIR__ . '/meow_read_facade.php';
 
-/** Shared by the private callback and authenticated chat sender; never loads web bootstrap. */
+/** Dùng chung cho callback riêng và nơi gửi chat đã xác thực; không nạp phần khởi tạo web. */
 function vynx_meow_read_factory(): array
 {
     // VYNX-FEATURE: AI_READ_TOOLS_STAGING | Chỉ nạp factory từ cấu hình server nằm ngoài source root và đúng cặp gateway/facade.
@@ -17,7 +17,7 @@ function vynx_meow_read_factory(): array
     return $services;
 }
 
-/** Transport gate runs before any private factory/bootstrap/DB initialization. */
+/** Kiểm điều kiện của kết nối trước khi khởi tạo các thành phần riêng, ứng dụng hoặc DB. */
 function vynx_meow_read_transport_gate(string $method, bool $tls, string $authorization, $key, $enabled, $environment): int
 {
     // VYNX-FEATURE: AI_READ_TOOLS_STAGING | Đóng bằng 404 nếu chưa bật hoặc sai môi trường; so sánh Bearer bằng hash_equals.
@@ -46,7 +46,7 @@ function vynx_meow_read_dispatch(MeowReadGateway $gateway, MeowReadFacade $facad
     catch (Throwable $error) { return [503, ['error'=>'BACKEND_UNAVAILABLE']]; }
 }
 
-/** Called only in the PHP send handler, not exposed as a browser capability endpoint. */
+/** Chỉ gọi từ phần xử lý gửi tin PHP, không mở thành endpoint để trình duyệt tự hỏi quyền công cụ. */
 function vynx_meow_read_issue_for_current_chat(MeowReadGateway $gateway, string $channel, string $room, string $csrf, string $guestToken = ''): array
 {
     // VYNX-FEATURE: AI_READ_TOOLS_STAGING | Backend tự sinh hai UUID cho lượt xử lý; quyền và phòng thật được gateway gắn theo session.

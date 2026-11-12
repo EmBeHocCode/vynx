@@ -88,7 +88,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                 </div>
             </div>
 
-        <!-- Hosting Panel -->
+        <!-- Vùng nội dung Hosting -->
         <div class="service-panel active" id="hosting" role="tabpanel">
             <div class="row g-3">
                 <?php
@@ -149,7 +149,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
             </div>
         </div>
 
-        <!-- VPS Panel -->
+        <!-- Vùng nội dung VPS -->
         <div class="service-panel" id="vps" role="tabpanel">
             <div class="row g-3">
                 <?php
@@ -258,7 +258,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 <?php endif; ?>
 
-<!-- JavaScript cho tab switch -->
+<!-- JavaScript xử lý chuyển tab -->
 <script>
 document.addEventListener("DOMContentLoaded", function () {
     const switches = document.querySelectorAll('.service-switch-sm');
@@ -266,14 +266,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
     switches.forEach(sw => {
         sw.addEventListener('click', function () {
-            // Remove active from all switches and panels
+            // Bỏ trạng thái đang chọn khỏi mọi nút chuyển và vùng nội dung
             switches.forEach(s => {
                 s.classList.remove('active');
                 s.setAttribute('aria-selected', 'false');
             });
             panels.forEach(p => p.classList.remove('active'));
 
-            // Add active to clicked
+            // Đánh dấu mục vừa bấm là đang chọn
             this.classList.add('active');
             this.setAttribute('aria-selected', 'true');
             const target = this.getAttribute('data-target');

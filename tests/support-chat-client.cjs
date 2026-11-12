@@ -519,7 +519,7 @@ test('stale fetch and send cannot restore messages, ticket or sounds after end',
             await h.event('composer', 'submit');
         }
         if (action === 'send') {
-            // Sending blocks the No button; navigation can still end the visit.
+            // Khi đang gửi, nút Không bị khóa; điều hướng vẫn có thể kết thúc phiên truy cập.
             h.window.emit('pagehide');
             await flush();
         } else {

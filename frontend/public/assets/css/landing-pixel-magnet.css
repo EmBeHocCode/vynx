@@ -1,4 +1,4 @@
-/* Scoped to the final CTA. Hero and Footer retain their own animation engines. */
+/* Chỉ áp dụng cho lời kêu gọi hành động cuối trang. Phần đầu và chân trang giữ bộ hiệu ứng riêng. */
 .landing-v2 .landing-final-cta[data-pixel-magnet] {
     position: relative;
     isolation: isolate;

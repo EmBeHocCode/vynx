@@ -1,6 +1,6 @@
 /*
- * Independent Pixel Magnet-style implementation for PHP/DOM, not React Bits Pro source.
- * Public prop semantics: https://pro.reactbits.dev/docs/components/pixel-magnet
+ * Tự triển khai hiệu ứng theo kiểu Pixel Magnet cho PHP/DOM; không phải mã nguồn React Bits Pro.
+ * Ý nghĩa các tham số công khai: https://pro.reactbits.dev/docs/components/pixel-magnet
  */
 (function () {
     'use strict';
@@ -52,7 +52,7 @@
         this.heat = 0;
         this.phase = 0;
         this.pointer = {x: 0, y: 0, fx: 0, fy: 0, time: 0, energy: 0, inside: false, ready: false};
-        // Seeded radial arrangement, not independent wandering particles.
+        // Sắp điểm theo vòng hướng tâm có giá trị khởi tạo ổn định, không để từng hạt tự bay ngẫu nhiên.
         var seed = 1099;
         var random = function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
         this.pixels = Array.from({length: this.options.count}, function () {
@@ -119,7 +119,7 @@
     };
     PixelMagnet.prototype.move = function (event) {
         if (!this.enabled() || event.pointerType === 'touch' || event.isPrimary === false) return;
-        // Parent tracking includes the heading/buttons; never capture or cancel native input.
+        // Theo dõi chuột ở phần tử cha để tính cả tiêu đề/nút; không giữ hoặc hủy thao tác nhập mặc định.
         var box = this.host.getBoundingClientRect(), now = performance.now(), p = this.pointer;
         var x = clamp(event.clientX - box.left, 0, box.width);
         var y = clamp(event.clientY - box.top, 0, box.height);
@@ -156,7 +156,7 @@
             var x = p.fx + Math.cos(angle) * distance * 1.35;
             var y = p.fy + Math.sin(angle) * distance * .85;
             var size = Math.max(2, cell * pixel.size);
-            // Fade at cycle boundaries and canvas edges; no velocity reflection/bounce.
+            // Làm mờ dần ở đầu/cuối chu kỳ và mép canvas, không phản xạ vận tốc khiến hạt bật ngược.
             var fade = Math.min(1, cycle * 7, (1 - cycle) * 7);
             var edge = clamp(Math.min(x, y, this.width - x, this.height - y) / 18, 0, 1);
             ctx.globalAlpha = this.strength * fade * edge * (light ? .72 : .85);
@@ -172,7 +172,7 @@
         var p = this.pointer, o = this.options;
         var activation = p.energy * Math.exp(-o.decay * Math.max(0, now - p.time) / 1000);
         if (!p.inside) activation *= .65;
-        // Exponential follower has inertia without spring overshoot at the boundaries.
+        // Bám đuổi theo hàm mũ tạo quán tính nhưng không nảy vượt biên như lò xo.
         var follow = 1 - Math.exp(-o.follow * dt);
         p.fx += (p.x - p.fx) * follow;
         p.fy += (p.y - p.fy) * follow;

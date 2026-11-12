@@ -1,5 +1,5 @@
--- Vynx legal documents and acceptance audit trail.
--- Default document content is versioned and inserted by backend/services/legal.php.
+-- Lưu các tài liệu chính sách Vynx và dấu vết người dùng chấp thuận.
+-- Nội dung mặc định được quản lý theo phiên bản và thêm bởi backend/services/legal.php.
 
 CREATE TABLE IF NOT EXISTS `legal_documents` (
     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

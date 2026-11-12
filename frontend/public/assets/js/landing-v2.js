@@ -30,7 +30,7 @@
         heading.appendChild(rule);
     });
 
-    // No CSS hides content: failed/disabled JS leaves every section readable.
+    // CSS không ẩn nội dung: JavaScript lỗi hoặc bị tắt thì mọi phần vẫn đọc được.
     function animate(element, frames, options) {
         if (reduced.matches || !element.animate || document.hidden) return null;
         var animation;
@@ -93,7 +93,7 @@
         sectionLinks.forEach(function (link) { var section = document.querySelector(link.hash); if (section) navigationObserver.observe(section); });
     }
 
-    // Progressive enhancement: without JS, all use cases remain ordinary articles.
+    // Chỉ tăng cường tương tác khi có JavaScript; nếu không, các tình huống sử dụng vẫn là bài viết bình thường.
     var compactSignals = window.matchMedia('(max-width:640px)');
     function layoutSignalMaps() {
         var compact = compactSignals.matches;
@@ -231,8 +231,8 @@
             if (!nav.contains(event.relatedTarget) && event.relatedTarget !== menuButton && nav.classList.contains('is-open')) menuButton.click();
         });
         document.addEventListener('click', function (event) {
-            // Shared menu code replaces its icon during this same click.
-            // The event path keeps the original button even after that replacement.
+            // Mã menu dùng chung thay biểu tượng ngay trong lần bấm này.
+            // Đường đi của sự kiện vẫn giữ nút ban đầu kể cả sau khi biểu tượng đã bị thay.
             var path = event.composedPath();
             if (nav.classList.contains('is-open') && !path.includes(nav) && !path.includes(menuButton)) menuButton.click();
         });

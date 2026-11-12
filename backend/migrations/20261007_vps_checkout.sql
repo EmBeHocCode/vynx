@@ -1,4 +1,4 @@
--- Apply before deploying the VPS checkout controllers. No existing rows are changed.
+-- Áp dụng trước khi triển khai controller thanh toán VPS. Không sửa các bản ghi đã có.
 CREATE TABLE IF NOT EXISTS `vps_checkout` (
     `operation_key` VARCHAR(120) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     `user_id` INT NOT NULL,

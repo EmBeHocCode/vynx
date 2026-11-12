@@ -1,5 +1,5 @@
 <?php
-// Uses only a randomly named disposable database; never loads application config.
+// Chỉ dùng database tạm tên ngẫu nhiên; không nạp cấu hình ứng dụng.
 require dirname(__DIR__) . '/backend/services/db.php';
 require dirname(__DIR__) . '/backend/services/vps_checkout.php';
 require dirname(__DIR__) . '/backend/services/sepay_payment.php';

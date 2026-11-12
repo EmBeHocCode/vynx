@@ -1,5 +1,5 @@
 <?php
-// Real HTTP/controllers, synthetic data, isolated sessions and guarded cleanup.
+// Dùng HTTP/controller thật với dữ liệu giả, phiên tách biệt và bước dọn có kiểm tra phạm vi.
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 $source = dirname(__DIR__);
 $name = 'vynx_test_http_' . bin2hex(random_bytes(8));
@@ -77,7 +77,7 @@ function sc_login(CurlHandle $client, string $url, int $id): string
     $result = sc_json($client, $url . '/model/login', ['csrf_token'=>sc_token($client, $url),
         'username'=>'support-demo-' . $id, 'password'=>'Test-only-login-123!']);
     if (($result['status'] ?? '') !== 'success') throw new RuntimeException('Real synthetic login failed: ' . json_encode($result));
-    // Login rotates the session; the real widget exposes the new token.
+    // Đăng nhập đổi mã phiên; widget thật hiển thị token mới.
     $html = sc_http($client, $url . '/');
     if (!preg_match('/window\.vynxSupportChatConfig\s*=\s*(\{[^\n]+\});/', $html, $match)) throw new RuntimeException('Widget config missing');
     $config = json_decode($match[1], true);

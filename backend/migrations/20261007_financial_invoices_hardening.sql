@@ -1,6 +1,6 @@
--- Vynx financial invoice hardening migration.
--- Scope: bank/SePay top-up invoices and VPS purchase/renew/upgrade invoices.
--- Rerun safe: every index/constraint is checked before it is added.
+-- Migration bổ sung ràng buộc cho các chứng từ tài chính của Vynx.
+-- Phạm vi: phiếu nạp ngân hàng/SePay và hóa đơn mua, gia hạn, nâng cấp VPS.
+-- Kiểm tra chỉ mục/ràng buộc trước khi thêm để có thể chạy lại mà không thêm trùng.
 
 DELIMITER $$
 

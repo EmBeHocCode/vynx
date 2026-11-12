@@ -1,5 +1,5 @@
 <?php
-// Disposable database only. No application bootstrap, credentials or network calls.
+// Chỉ dùng database tạm. Không khởi tạo ứng dụng, đọc thông tin xác thực hoặc gọi mạng.
 require dirname(__DIR__) . '/backend/services/db.php';
 require dirname(__DIR__) . '/backend/services/hosting_management.php';
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);

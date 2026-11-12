@@ -1,4 +1,4 @@
-/* ReactBits ShinyText adaptation; no font/layout changes or pointer layer. */
+/* Bản điều chỉnh ShinyText từ ReactBits; không đổi phông/bố cục và không thêm lớp bắt con trỏ. */
 .landing-v2 [data-shiny-text].is-shiny-ready {
     position: relative;
     background-repeat: no-repeat;

@@ -1,7 +1,7 @@
 /*
  * ReactBits ShinyText / AnimatedContent, Copyright (c) 2026 David Haz.
- * PHP/DOM adaptation of the supplied source; see ../licenses/react-bits-LICENSE.md.
- * GSAP card timelines keep existing CSS translate-based hover/depth independent.
+ * Bản chuyển mã được cung cấp sang PHP/DOM; xem ../licenses/react-bits-LICENSE.md.
+ * Các timeline GSAP của thẻ không can thiệp chuyển động hover/độ sâu đang dùng thuộc tính CSS translate.
  */
 (function () {
     'use strict';
@@ -17,7 +17,7 @@
     var supported = window.CSS && CSS.supports('background-clip', 'text');
     var items = [];
 
-    // Same gamma-aware color interpolation and soft gradient bands as ShinyText.
+    // Nội suy màu có xét gamma và dải chuyển màu mềm theo cùng cách với ShinyText.
     function blend(from, to, amount) {
         function channel(a, b) {
             return Math.round(Math.pow(Math.pow(a / 255, 2.2) * (1 - amount) + Math.pow(b / 255, 2.2) * amount, 1 / 2.2) * 255);
@@ -101,7 +101,7 @@
     var themeObserver = new MutationObserver(syncShine);
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-landing-theme'] });
 
-    // AnimatedContent's fromTo / ScrollTrigger / context lifecycle, without React wrappers.
+    // Dùng vòng đời fromTo / ScrollTrigger / context của AnimatedContent, không cần lớp bọc React.
     var gsap = window.gsap, ScrollTrigger = window.ScrollTrigger;
     var cards = Array.from(document.querySelectorAll('.v2-service-card,.v2-bento,.landing-plan-card,.landing-process-grid li'));
     var seen = new Set(), cardRuns = [], cardContext = null;
@@ -145,7 +145,7 @@
                 var trigger = ScrollTrigger.create({
                     trigger: card, start: 'top 80%', once: true,
                     onEnter: function () {
-                        // No initial hidden style: missing JS/library never removes content.
+                        // Không đặt sẵn trạng thái ẩn: thiếu JavaScript hoặc thư viện thì nội dung vẫn hiển thị.
                         if (document.hidden) { card.dataset.animatedState = 'deferred'; return; }
                         card.style.willChange = 'transform,opacity,filter';
                         timeline.play();

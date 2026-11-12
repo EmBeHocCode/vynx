@@ -17,7 +17,7 @@
     window.VynxEntrance = controller;
     var intentEvents = ['pointerdown', 'touchstart', 'wheel', 'keydown', 'focusin'];
 
-    // Never capture input or lock scroll. User intent exposes the final UI synchronously.
+    // Không giữ thao tác nhập hoặc khóa cuộn. Khi người dùng muốn tương tác, hiện ngay giao diện hoàn chỉnh.
     function finish() {
         if (finished) return;
         finished = true;
@@ -34,7 +34,7 @@
         window.removeEventListener('pagehide', finish);
         document.removeEventListener('visibilitychange', onVisibility);
         if (reduced) reduced.removeEventListener('change', finish);
-        // Let the final intro frame paint, then initialize GPU effects in separate tasks.
+        // Để trình duyệt vẽ khung hình intro cuối trước, rồi khởi tạo hiệu ứng GPU bằng các tác vụ riêng.
         pending.splice(0).forEach(function (work, index) {
             setTimeout(work, 80 + index * 120);
         });
@@ -62,7 +62,7 @@
             });
             runs.push(run);
             run.startTime = epoch;
-            // A rejected animation must not leave a partially hidden hero behind.
+            // Nếu hiệu ứng bị từ chối hoặc lỗi, không được để phần đầu trang bị ẩn dở dang.
             run.finished.catch(function () { if (!finished) finish(); });
             return run;
         }
@@ -71,13 +71,13 @@
         window.addEventListener('pagehide', finish);
         document.addEventListener('visibilitychange', onVisibility);
         reduced.addEventListener('change', finish);
-        // Bound missing markup/hook failures; this timer never sets the animation pace.
+        // Giới hạn thời gian chờ khi thiếu HTML hoặc điểm khởi chạy; bộ hẹn giờ này không điều khiển tốc độ hiệu ứng.
         watchdog = setTimeout(finish, 3000);
         controller.start = function () {
             if (finished || started) return;
             started = true;
             layer.hidden = false;
-            // Keep a late webfont swap from changing the moving wordmark's geometry.
+            // Tránh việc phông web nạp muộn làm đổi kích thước chữ thương hiệu đang chuyển động.
             var word = layer.querySelector('.v2-entrance-word');
             if (word && document.fonts && !document.fonts.check('800 1em "Be Vietnam Pro"')) {
                 word.style.fontFamily = '"Segoe UI", sans-serif';
@@ -90,7 +90,7 @@
             preparation = 0;
             if (finished) return;
             try {
-                // Two paint opportunities prepare the compositor before the shared clock starts.
+                // Cho trình duyệt hai lượt vẽ để chuẩn bị lớp ghép trước khi bắt đầu đồng hồ hiệu ứng chung.
                 epoch = document.timeline.currentTime;
                 clearTimeout(watchdog);
                 watchdog = setTimeout(finish, 4500);
@@ -107,8 +107,8 @@
                 layer.querySelectorAll('circle').forEach(function (dot, index) {
                     cue(dot, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: .55, offset: .4 }, { opacity: 0, transform: 'translateY(-16px)' }], 160 + index * 45, 2250);
                 });
-                // The landing rises beneath the moving curtain, rather than being
-                // switched on when the wordmark ends. Both settle before cleanup.
+                // Trang xuất hiện dần bên dưới màn chuyển cảnh đang di chuyển, thay vì chỉ bật lên
+                // khi chữ thương hiệu kết thúc. Cả hai hoàn tất trước bước dọn hiệu ứng.
                 cue(document.querySelector('[data-hero-stage]'), [
                     { transform: 'translate3d(0,56px,0) scale(1.025)', opacity: .55 },
                     { transform: 'none', opacity: 1 }

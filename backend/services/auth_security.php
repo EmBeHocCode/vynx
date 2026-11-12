@@ -38,8 +38,8 @@ function vynx_password_hash(string $password): string
 // VYNX-FEATURE: AUTH_PASSWORD | Tái hiện cách biến đổi mật khẩu cũ chỉ để kiểm tra SHA-1 trước khi chuyển sang hash mới.
 function vynx_legacy_password_hash(string $password): string
 {
-    // Legacy Vynx hashed the Anti_xss-transformed value. Keep this transformation
-    // exclusively for verifying old SHA-1 rows; new hashes always use the raw input.
+    // Vynx phiên bản cũ băm mật khẩu sau khi xử lý bằng Anti_xss. Chỉ giữ cách xử lý này
+    // để đối chiếu các bản ghi SHA-1 cũ; mật khẩu băm theo cách mới luôn dùng đúng chuỗi người dùng nhập.
     $legacyInput = function_exists('Anti_xss') ? Anti_xss($password) : trim(addslashes($password));
     return sha1((string)$legacyInput);
 }
@@ -69,8 +69,8 @@ function vynx_password_verify_user($db, array $user, string $password, bool $reh
     }
     // VYNX-FEATURE: AUTH_LOGIN | Chỉ rehash khi hash cũ còn khớp, tránh ghi đè mật khẩu vừa đổi ở request khác.
     if ($rehash && ($legacy || password_needs_rehash($storedHash, vynx_password_algorithm()))) {
-        // Compare-and-swap prevents a concurrent password reset/change from being
-        // overwritten by a login request that verified the previous hash.
+        // Chỉ cập nhật khi hash cũ vẫn khớp, để một request đăng nhập dùng mật khẩu cũ
+        // không ghi đè mật khẩu vừa được đặt lại hoặc thay đổi bởi request chạy đồng thời.
         $db->update_safe(
             'users',
             ['password' => vynx_password_hash($password)],
@@ -216,7 +216,7 @@ function vynx_issue_remember_token($db, int $userId): string
     $userAgent = substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255);
     $inserted = $db->insert_safe('auth_tokens', [
         'user_id' => $userId,
-        // Keep the legacy NOT NULL column populated with a digest, never the cookie secret.
+        // Cột token cũ không cho phép NULL nên điền dấu băm vào đó, tuyệt đối không lưu phần bí mật của cookie.
         'token' => $digest,
         'selector' => $selector,
         'token_digest' => $digest,
@@ -334,7 +334,7 @@ function vynx_redeem_remember_token($db, string $cookie)
             return false;
         }
     } elseif (preg_match('/^[a-f0-9]{64}$/i', $cookie)) {
-        // One-time compatibility path for old rows that stored the raw cookie.
+        // Nhánh tương thích dùng một lần cho bản ghi cũ từng lưu nguyên giá trị cookie.
         $row = $db->get_row_safe(
             'SELECT * FROM `auth_tokens` WHERE `token` = ? AND `selector` IS NULL AND `token_digest` IS NULL LIMIT 1',
             [$cookie]
@@ -349,8 +349,8 @@ function vynx_redeem_remember_token($db, string $cookie)
         vynx_clear_remember_cookie();
         return false;
     }
-    // The conditional UPDATE is the single-use claim. Only one concurrent
-    // request can move this token from active to revoked.
+    // UPDATE có điều kiện đánh dấu token đã dùng. Trong các request chạy đồng thời, chỉ một
+    // request được chuyển token này từ còn hiệu lực sang đã thu hồi.
     // VYNX-FEATURE: ACCOUNT_SECURITY | Tiêu thụ token một lần bằng UPDATE có điều kiện trước khi phát hành phiên/cookie mới.
     if (!vynx_claim_remember_token($db, (int)$row['id'])) {
         vynx_clear_remember_cookie();
@@ -379,9 +379,9 @@ function vynx_validate_auth_session($db, int $userId): bool
     $sessionId = (int)($_SESSION['auth_session_id'] ?? 0);
     // VYNX-FEATURE: ACCOUNT_SECURITY | Session cũ không có ID theo dõi phải đăng nhập lại, không tự hợp thức hóa thành phiên mới.
     if ($sessionId <= 0) {
-        // Sessions created before tracked device sessions were introduced cannot
-        // be revoked reliably. Require a fresh login instead of silently
-        // enrolling an untracked authenticated session.
+        // Phiên được tạo trước khi có cơ chế theo dõi từng thiết bị không có đủ thông tin
+        // để thu hồi đáng tin cậy. Yêu cầu đăng nhập lại thay vì tự động công nhận
+        // một phiên đã đăng nhập nhưng chưa được theo dõi.
         return false;
     }
     $row = $db->get_row_safe('SELECT * FROM `auth_sessions` WHERE `id` = ? AND `user_id` = ? LIMIT 1', [$sessionId, $userId]);

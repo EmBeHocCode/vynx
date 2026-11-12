@@ -1,4 +1,4 @@
-/* ReactBits MagicBento lighting/wave layers; existing card layouts stay intact. */
+/* Các lớp ánh sáng/sóng từ ReactBits MagicBento; giữ nguyên bố cục thẻ hiện có. */
 .landing-v2 [data-magic-card] {
     --mb-glow-rgb: 199,83,107;
     --mb-glow-alpha: .78;

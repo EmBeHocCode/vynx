@@ -1,4 +1,4 @@
-/* Finite footer reveals; content stays visible without JS, WAAPI or observers. */
+/* Hiệu ứng hiện chân trang chạy hữu hạn; không có JavaScript, WAAPI hoặc bộ quan sát thì nội dung vẫn hiện. */
 (function () {
     'use strict';
     var footer = document.querySelector('[data-footer-motion]');

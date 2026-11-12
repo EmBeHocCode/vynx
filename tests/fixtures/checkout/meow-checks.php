@@ -1,6 +1,6 @@
 <?php
 require_once $source . '/backend/services/ai_private_memory.php';
-// Match the bootstrap's Asia/Ho_Chi_Minh connection before seeding timed rows.
+// Đặt múi giờ kết nối giống phần khởi tạo (Asia/Ho_Chi_Minh) trước khi tạo dữ liệu có mốc thời gian.
 $admin->query("SET time_zone = '+07:00'");
 fixture_check('Fixture rate-window dùng cùng múi giờ với ứng dụng', $admin->query('SELECT @@session.time_zone')->fetch_row()[0] === '+07:00');
 $endpoint = $url . '/model/admin/meow-ai';
@@ -51,13 +51,13 @@ fixture_check('Lỗi bot 503 trở thành lỗi sạch, tin nhắn failed', $pos
 fixture_check('Bot từ chối key: không báo thành công', $post(['action'=>'send','id'=>$id,'message'=>'__key_rejected'])[0] === 502);
 fixture_check('Bot timeout: không tự gửi lại', $post(['action'=>'send','id'=>$id,'message'=>'__timeout'])[0] === 502);
 fixture_check('Các tin thất bại được lưu đúng trạng thái', (int)$admin->query("SELECT COUNT(*) FROM vynx_ai_messages WHERE status='failed'")->fetch_row()[0] === 3);
-// Ten recent user turns, including failures, exhaust the account-wide limit.
+// Mười lượt người dùng gần đây, kể cả lượt lỗi, phải dùng hết hạn mức chung của tài khoản.
 $rateInsert = $admin->prepare("INSERT INTO vynx_ai_messages (conversation_id,speaker,content,status,created_at) VALUES (?, 'user', 'rate fixture', 'failed', NOW())");
 for ($i=0;$i<6;$i++) { $rateInsert->bind_param('s', $id); $rateInsert->execute(); }
 $admin->query("UPDATE vynx_ai_messages SET created_at=NOW() WHERE speaker='user'");
 fixture_check('Rate limit theo tài khoản trả 429', $post(['action'=>'send','id'=>$id,'message'=>'rate-limit'])[0] === 429);
 $admin->query("UPDATE vynx_ai_messages SET created_at=DATE_SUB(NOW(), INTERVAL 2 MINUTE)");
-// Provision/login the restricted account using the same helpers as deployment.
+// Tạo và đăng nhập tài khoản hạn chế quyền bằng cùng các hàm hỗ trợ dùng khi triển khai.
 foreach (['DATABASE'=>$name,'ROOT'=>$root,'SOURCE'=>$source] as $key=>$value) putenv('VYNX_HTTP_TEST_'.$key.'='.$value);
 require_once $root . '/config.php';
 require_once $source . '/backend/services/db.php';
@@ -139,7 +139,7 @@ unlink($root . '/memory-offline.flag');
 fixture_check('Job xóa tiếp tục chạy dù phòng local đã mất', $post(['action'=>'sync_pending'])[0] === 200 && fixture_row($admin,"SELECT action,status FROM vynx_ai_memory_jobs WHERE conversation_id='$offlineId'") === ['action'=>'delete','status'=>'done']);
 $fixtureDb->dis_connect();
 fixture_check('Danh tính chat chỉ chứa trường hiển thị', array_keys($request($clients[8],['action'=>'state'],false)[1]['participants']['user']) === ['user_id','name','avatar_url','frame_url','profile_url']);
-// Populate realistic long sidebars and histories for responsive browser verification.
+// Tạo thanh bên và lịch sử dài sát tình huống thực tế để kiểm bố cục trên nhiều kích thước màn hình.
 $previewId = str_repeat('c', 32);
 $admin->query("INSERT INTO vynx_ai_conversations VALUES ('$previewId', 8, 'Hội thoại kiểm thử giao diện', 0, NOW(), NOW())");
 $insert = $admin->prepare("INSERT INTO vynx_ai_messages (conversation_id,speaker,content,status,created_at) VALUES (?, 'assistant', ?, 'sent', NOW())");

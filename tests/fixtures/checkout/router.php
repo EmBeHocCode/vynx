@@ -144,7 +144,7 @@ if (preg_match('~^/(?:user|profile)/(\d+)$~D', $path, $match)) {
     exit;
 }
 if (isset($routes[$path])) {
-    // Apache serving an app in a subfolder reports the parent as DOCUMENT_ROOT.
+    // Khi ứng dụng nằm trong thư mục con, Apache báo DOCUMENT_ROOT là thư mục cha.
     if ($path === '/cpanel/home') $_SERVER['DOCUMENT_ROOT'] = dirname($root);
     require $root . $routes[$path];
     exit;

@@ -146,7 +146,7 @@ $total_today = $db->get_row("SELECT SUM(amount) FROM cards WHERE `status` = 'com
 
 <div class="main-content app-content">
     <div class="container-fluid">
-        <!-- Breadcrumb & Header -->
+        <!-- Đường dẫn điều hướng và tiêu đề -->
         <div class="d-md-flex d-block align-items-center justify-content-between my-4 page-header-breadcrumb">
             <div>
                 <h4 class="page-title fw-semibold fs-18 mb-1"><i class="bx bx-card me-1"></i> Quản lý Nạp thẻ cào</h4>
@@ -162,7 +162,7 @@ $total_today = $db->get_row("SELECT SUM(amount) FROM cards WHERE `status` = 'com
             </div>
         </div>
 
-        <!-- Config Button & Stats -->
+        <!-- Nút cấu hình và thống kê -->
         <div class="row">
             <div class="col-xl-12 mb-3 d-flex justify-content-end">
                 <a class="btn btn-primary d-flex align-items-center gap-1 shadow-primary" href="/cpanel/recharge/card/config">
@@ -170,10 +170,10 @@ $total_today = $db->get_row("SELECT SUM(amount) FROM cards WHERE `status` = 'com
                 </a>
             </div>
 
-            <!-- Stats Left Column -->
+            <!-- Cột thống kê bên trái -->
             <div class="col-xl-5">
                 <div class="row g-3">
-                    <!-- Total Recharged -->
+                    <!-- Tổng tiền đã nạp -->
                     <div class="col-xl-6 col-md-6 col-12">
                         <div class="card recharge-card mb-0">
                             <div class="card-body p-4">
@@ -187,7 +187,7 @@ $total_today = $db->get_row("SELECT SUM(amount) FROM cards WHERE `status` = 'com
                             </div>
                         </div>
                     </div>
-                    <!-- Month Recharged -->
+                    <!-- Tiền nạp trong tháng -->
                     <div class="col-xl-6 col-md-6 col-12">
                         <div class="card recharge-card mb-0">
                             <div class="card-body p-4">
@@ -201,7 +201,7 @@ $total_today = $db->get_row("SELECT SUM(amount) FROM cards WHERE `status` = 'com
                             </div>
                         </div>
                     </div>
-                    <!-- Week Recharged -->
+                    <!-- Tiền nạp trong tuần -->
                     <div class="col-xl-6 col-md-6 col-12">
                         <div class="card recharge-card mb-0">
                             <div class="card-body p-4">
@@ -215,7 +215,7 @@ $total_today = $db->get_row("SELECT SUM(amount) FROM cards WHERE `status` = 'com
                             </div>
                         </div>
                     </div>
-                    <!-- Today Recharged -->
+                    <!-- Tiền nạp hôm nay -->
                     <div class="col-xl-6 col-md-6 col-12">
                         <div class="card recharge-card mb-0">
                             <div class="card-body p-4">
@@ -232,7 +232,7 @@ $total_today = $db->get_row("SELECT SUM(amount) FROM cards WHERE `status` = 'com
                 </div>
             </div>
 
-            <!-- Stats Chart Column -->
+            <!-- Cột biểu đồ thống kê -->
             <div class="col-xl-7 col-12">
                 <div class="card custom-card">
                     <div class="card-header">
@@ -312,7 +312,7 @@ $total_today = $db->get_row("SELECT SUM(amount) FROM cards WHERE `status` = 'com
             </div>
         </div>
 
-        <!-- History Card -->
+        <!-- Thẻ lịch sử -->
         <div class="row mt-4">
             <div class="col-xl-12">
                 <div class="card custom-card">
@@ -320,7 +320,7 @@ $total_today = $db->get_row("SELECT SUM(amount) FROM cards WHERE `status` = 'com
                         <div class="card-title text-uppercase"><i class="bx bx-history me-1"></i>Lịch sử nạp thẻ cào</div>
                     </div>
                     <div class="card-body">
-                        <!-- Filters Form -->
+                        <!-- Biểu mẫu bộ lọc -->
                         <form action="" class="search-card" name="formSearch" method="GET">
                             <div class="row g-3 align-items-end">
                                 <div class="col-md-3 col-6">
@@ -383,7 +383,7 @@ $total_today = $db->get_row("SELECT SUM(amount) FROM cards WHERE `status` = 'com
                             </div>
                         </form>
 
-                        <!-- Table -->
+                        <!-- Bảng dữ liệu -->
                         <div class="table-responsive">
                             <table class="table text-nowrap table-striped table-hover table-bordered align-middle">
                                 <thead>
@@ -406,7 +406,7 @@ $total_today = $db->get_row("SELECT SUM(amount) FROM cards WHERE `status` = 'com
                                         </tr>
                                     <?php else: ?>
                                         <?php foreach ($invoices as $row) : 
-                                            // Format status badge manually to match the soft-badge design system
+                                            // Tự dựng nhãn trạng thái để đồng bộ với kiểu nhãn nền nhạt của giao diện
                                             $status_badge = '';
                                             if ($row["status"] == "completed") {
                                                 $status_badge = '<span class="badge badge-soft-success"><i class="bx bx-check-circle me-1"></i>Thành công</span>';
@@ -462,14 +462,14 @@ $total_today = $db->get_row("SELECT SUM(amount) FROM cards WHERE `status` = 'com
                             </table>
                         </div>
 
-                        <!-- Summary footer alerts -->
+                        <!-- Các thông báo tóm tắt cuối phần nội dung -->
                         <div class="table-summary-alert d-md-flex d-block justify-content-between align-items-center small text-muted">
                             <div>Tổng số lượng giao dịch: <b class="text-dark"><?= number_format($totalTransactions) ?></b> giao dịch</div>
                             <div>Tổng mệnh giá: <b class="text-danger"><?= format_cash($totalAmount) ?>đ</b></div>
                             <div>Thực nhận: <b class="text-success"><?= format_cash($totalPrice) ?>đ</b></div>
                         </div>
 
-                        <!-- Pagination -->
+                        <!-- Điều khiển phân trang -->
                         <?php
                         $total = $db->num_rows("SELECT id FROM `cards` WHERE $where");
                         if ($total > $limit) : ?>

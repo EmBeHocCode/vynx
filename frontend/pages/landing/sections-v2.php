@@ -1,5 +1,5 @@
 <?php
-// Presentation only. Prices and order URLs continue to come from index.php.
+// Chỉ xử lý hiển thị. Giá và URL đặt hàng vẫn lấy từ index.php.
 $escape = static fn ($value): string => htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 $url = static fn (string $path): string => $escape($landingUrl($path));
 $asset = static fn (string $name): string => $url('/assets/images/landing/' . $name);
@@ -57,7 +57,7 @@ $nodePositions = [[20, 40], [210, 40], [400, 40], [400, 205]];
     </section>
 </div>
 <script>
-// Start from parsed hero markup, independently of later scripts/images/network load.
+// Khởi động khi HTML phần đầu trang đã được phân tích, không chờ các script, ảnh hoặc kết nối mạng phía sau.
 if (window.VynxEntrance && window.VynxEntrance.start) window.VynxEntrance.start();
 </script>
 

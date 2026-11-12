@@ -1,8 +1,8 @@
 /*
  * ReactBits LetterGlitch WebGL2, Copyright (c) 2026 David Haz.
- * Adapted for PHP; original glitch algorithms retained, shader extended for local glyph lift.
- * Source: https://github.com/DavidHDev/react-bits/blob/main/src/content/Backgrounds/LetterGlitch/LetterGlitch.jsx
- * License: ../licenses/react-bits-LICENSE.md (MIT + Commons Clause).
+ * Chuyển sang PHP; giữ thuật toán nhiễu gốc và bổ sung shader để nâng ký tự trong vùng cục bộ.
+ * Nguồn: https://github.com/DavidHDev/react-bits/blob/main/src/content/Backgrounds/LetterGlitch/LetterGlitch.jsx
+ * Giấy phép: ../licenses/react-bits-LICENSE.md (MIT + Commons Clause).
  */
 (function startLetterGlitch() {
   'use strict';

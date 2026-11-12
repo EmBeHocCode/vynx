@@ -184,7 +184,7 @@ function addRef($user_id, $price, $note = '')
     }
     $getUser = $db->get_row(" SELECT * FROM `users` WHERE `id` = '$user_id' ");
     if ($getUser['ref_id'] != 0) {
-        //check ip
+        //So sánh địa chỉ IP
         if (getRowUser($getUser['ref_id'], 'ip') == $getUser['ip']) {
             return false;
         }

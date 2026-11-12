@@ -50,23 +50,23 @@ if ((empty($getUser['password_reset_digest']) && empty($getUser['otp'])) || $res
     <meta name="title" content="<?= htmlspecialchars((string)$db->site('title'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <meta name="description" content="Đặt lại mật khẩu mới cho tài khoản của bạn tại <?= htmlspecialchars((string)$db->site('title'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
 
-    <!-- Favicon -->
+    <!-- Biểu tượng trên tab trình duyệt -->
     <link rel="icon" href="<?= DOMAIN . $db->site('favicon') ?>" type="image/x-icon" />
 
-    <!-- CSRF Token -->
+    <!-- Mã CSRF để xác thực yêu cầu của phiên -->
     <script>var csrf_token = "<?= generate_csrf_token() ?>";</script>
 
-    <!-- CSS & Fonts -->
+    <!-- CSS và phông chữ -->
     <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.css" />
     <link rel="stylesheet" href="/assets/css/style.css?v=1768405809" />
     <link rel="stylesheet" href="/assets/css/style-preset.css" />
 
-    <!-- jQuery -->
+    <!-- Nạp thư viện jQuery -->
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 
-    <!-- FuiToast -->
+    <!-- Nạp thư viện thông báo FuiToast -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/khangapi/fui-toast-js@refs/heads/master/fuiToast.min.css" />
     <script src="https://cdn.jsdelivr.net/gh/khangapi/fui-toast-js@refs/heads/master/fuiToast.min.js"></script>
 
@@ -173,7 +173,7 @@ function showMessage(message, type = 'info') {
 
 <script>
 $(document).ready(function() {
-    // Toggle password visibility
+    // Bật/tắt hiển thị mật khẩu
     $('#toggleNewPass').on('click', function() {
         const field = $('#newpassword');
         const icon = $('#eyeNew');
@@ -190,7 +190,7 @@ $(document).ready(function() {
         icon.toggleClass('bx-show bx-hide');
     });
 
-    // Form submit
+    // Xử lý gửi biểu mẫu
     $('#resetForm').on('submit', function(e) {
         e.preventDefault();
 

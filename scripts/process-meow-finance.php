@@ -5,6 +5,6 @@ require_once dirname(__DIR__) . '/backend/services/ai_finance.php';
 try {
     echo json_encode(vynx_ai_finance_tick($db),JSON_THROW_ON_ERROR) . PHP_EOL;
 } catch (Throwable $error) {
-    // Counts/class only; never dump customer details, SQL, URLs or secrets.
+    // Chỉ in số lượng/loại; không xuất thông tin khách, SQL, URL hoặc bí mật.
     fwrite(STDERR,'Finance worker stopped (' . get_class($error) . "). Review audit before retrying.\n"); exit(1);
 }

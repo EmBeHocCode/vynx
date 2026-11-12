@@ -71,7 +71,7 @@ if (!function_exists('ticket_reply_avatar_url')) {
 
 <div class="main-content app-content admin-ticket-detail-page">
     <div class="container-fluid">
-        <!-- Header -->
+        <!-- Phần đầu trang -->
         <div class="d-md-flex d-block align-items-center justify-content-between my-4 page-header-breadcrumb">
             <div>
                 <h4 class="page-title fw-semibold fs-18 mb-1">
@@ -93,7 +93,7 @@ if (!function_exists('ticket_reply_avatar_url')) {
         </div>
 
         <div class="row">
-            <!-- Chat Card Column -->
+            <!-- Cột hội thoại -->
             <div class="col-xl-8 col-12">
                 <div class="card custom-card ticket-conversation-card">
                     <div class="card-header ticket-conversation-header d-flex justify-content-between align-items-center">
@@ -129,7 +129,7 @@ if (!function_exists('ticket_reply_avatar_url')) {
                         </div>
                     </div>
                     
-                    <!-- Chat Body -->
+                    <!-- Vùng hiển thị tin nhắn -->
                     <div class="card-body">
                         <div id="ticketThread" class="ticket-chat-panel" data-last-reply-id="<?= $last_reply_id ?>">
                             <?php if(empty($replies)): ?>
@@ -169,7 +169,7 @@ if (!function_exists('ticket_reply_avatar_url')) {
                         </div>
                     </div>
                     
-                    <!-- Chat Reply Box -->
+                    <!-- Ô nhập nội dung trả lời -->
                     <div id="ticketReplyBox" class="card-footer p-4 ticket-reply-footer">
                         <div class="mb-3">
                             <textarea id="tk_reply" class="form-control ticket-reply-input" rows="4" placeholder="Nhập câu trả lời gửi đến khách hàng..."></textarea>
@@ -191,7 +191,7 @@ if (!function_exists('ticket_reply_avatar_url')) {
                 </div>
             </div>
             
-            <!-- Side Ticket Information Card -->
+            <!-- Thẻ thông tin yêu cầu hỗ trợ ở bên cạnh -->
             <div class="col-xl-4 col-12">
                 <div class="card custom-card">
                     <div class="card-header">

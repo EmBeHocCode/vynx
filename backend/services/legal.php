@@ -5,10 +5,10 @@
  */
 
 /**
- * Versioned legal-policy helpers for the Vynx storefront.
+ * Các hàm quản lý chính sách theo phiên bản của website Vynx.
  *
- * Published policy versions are immutable. To change content, add a new
- * version in legal_default_documents() instead of editing an accepted version.
+ * Không sửa nội dung phiên bản chính sách đã xuất bản. Khi cần thay đổi, thêm một
+ * phiên bản mới trong legal_default_documents() thay vì sửa bản người dùng đã chấp thuận.
  */
 
 function legal_default_documents(): array

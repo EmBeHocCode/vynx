@@ -111,7 +111,7 @@
         muted = Boolean(value);
         if (persist !== false) {
             try { window.localStorage.setItem(preferenceKey, muted ? '1' : '0'); }
-            catch (error) { /* Keep the preference for this page when storage is unavailable. */ }
+            catch (error) { /* Khi không dùng được bộ nhớ trình duyệt, vẫn giữ lựa chọn cho trang hiện tại. */ }
         }
         if (muted) {
             Object.keys(pending).forEach(function (type) {
@@ -160,7 +160,7 @@
                 try {
                     var stored = Number(window.localStorage.getItem(storageKey)) || 0;
                     window.localStorage.setItem(storageKey, String(Math.max(stored, state.last)));
-                } catch (error) { /* In-memory deduplication still applies. */ }
+                } catch (error) { /* Cơ chế loại thông báo trùng trong bộ nhớ của trang vẫn được áp dụng. */ }
             });
         }
     };

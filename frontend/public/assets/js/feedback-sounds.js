@@ -40,7 +40,7 @@
         sounds.playFeedback(type);
     }
 
-    // Observe the rendered notices, including mixins and libraries loaded later, without replacing their APIs.
+    // Theo dõi thông báo đã được hiển thị, kể cả thư viện hoặc cấu hình nạp sau; không thay API của chúng.
     function watchNotices() {
         if (typeof window.MutationObserver !== 'function') return;
         new window.MutationObserver(function (records) {

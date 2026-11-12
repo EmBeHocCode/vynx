@@ -63,7 +63,7 @@ if (isset($pkg_data['error']) && $pkg_data['error'] == 0 && isset($pkg_data['dat
             <h1 class="page-name fw-semibold fs-18 mb-0"><i class="fa fa-server text-primary me-2"></i>Lịch sử mua Cloud VPS</h1>
         </div>
         
-        <!-- Statistics Cards -->
+        <!-- Các thẻ thống kê -->
         <div class="row g-4 mb-4">
             <div class="col-md-4">
                 <div class="block block-rounded block-link-pop border-start border-success border-4 mb-0 shadow-sm">
@@ -106,7 +106,7 @@ if (isset($pkg_data['error']) && $pkg_data['error'] == 0 && isset($pkg_data['dat
             </div>
         </div>
 
-        <!-- Search / Filter Card -->
+        <!-- Vùng tìm kiếm và bộ lọc -->
         <div class="block block-rounded mb-4 shadow-sm border">
             <div class="block-content block-content-full bg-body-light">
                 <form action="" method="GET">
@@ -159,7 +159,7 @@ if (isset($pkg_data['error']) && $pkg_data['error'] == 0 && isset($pkg_data['dat
             </div>
         </div>
 
-        <!-- Data List Block -->
+        <!-- Khối danh sách dữ liệu -->
         <div class="block block-rounded shadow-sm border">
             <div class="block-header block-header-default border-bottom p-3">
                 <h3 class="block-title fw-bold text-dark"><i class="fa fa-list me-2 text-primary"></i>DANH SÁCH CLOUD VPS</h3>
@@ -262,7 +262,7 @@ if (isset($pkg_data['error']) && $pkg_data['error'] == 0 && isset($pkg_data['dat
                     </table>
                 </div>
                 
-                <!-- Pagination -->
+                <!-- Điều khiển phân trang -->
                 <div class="p-3 d-flex justify-content-center border-top">
                     <?php
                     if ($total > $limit) {
@@ -275,7 +275,7 @@ if (isset($pkg_data['error']) && $pkg_data['error'] == 0 && isset($pkg_data['dat
 </main>
 
 <style>
-/* Custom Helper Styles for Premium UI */
+/* Các kiểu hỗ trợ riêng cho giao diện */
 .bg-success-light {
     background-color: rgba(40, 199, 111, 0.1) !important;
     color: #28c76f !important;
@@ -306,7 +306,7 @@ if (isset($pkg_data['error']) && $pkg_data['error'] == 0 && isset($pkg_data['dat
 </style>
 
 <script>
-// Toggle Password Visibility
+// Bật/tắt hiển thị mật khẩu
 $(document).on('click', '.btn-toggle-pw', function() {
     let input = $(this).siblings('.vps-pw-input');
     let icon = $(this).find('i');
@@ -319,13 +319,13 @@ $(document).on('click', '.btn-toggle-pw', function() {
     }
 });
 
-// Copy Password
+// Sao chép mật khẩu
 $(document).on('click', '.btn-copy-pw', function() {
     let pw = $(this).data('pw');
     navigator.clipboard.writeText(pw).then(() => {
         showMessage('Đã sao chép mật khẩu vps thành công!', 'success');
     }).catch(err => {
-        // Fallback for non-https/unsupported environments
+        // Cách sao chép dự phòng khi không dùng HTTPS hoặc trình duyệt không hỗ trợ API mới
         let tempInput = $('<input>');
         $('body').append(tempInput);
         tempInput.val(pw).select();

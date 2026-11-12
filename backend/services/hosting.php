@@ -1,6 +1,6 @@
 <?php
 /*
- * VYNX-FEATURE: HOSTING_ORDER | Mua Hosting live
+ * VYNX-FEATURE: HOSTING_ORDER | Mua Hosting thật
  * VYNX-FEATURE: HOSTING_CPANEL | cPanel và tài nguyên Hosting
  * VYNX-FEATURE: ADMIN_HOSTING_CATALOG | Server và gói Hosting quản trị
  */
@@ -323,8 +323,8 @@ function callWHMAPI($apiUrl, $whmUser, $whmPass)
     // VYNX-FEATURE: HOSTING_CPANEL | HTTP Basic chỉ gửi qua TLS đã kiểm tra; timeout kết nối 3 giây, tổng 6 giây, không retry tự động.
     curl_setopt($ch, CURLOPT_HTTPAUTH, CURLAUTH_BASIC);
     curl_setopt($ch, CURLOPT_USERPWD, "$whmUser:$whmPass");
-    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 3); // 3 seconds connection timeout
-    curl_setopt($ch, CURLOPT_TIMEOUT, 6);        // 6 seconds execution timeout
+    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 3); // Chờ kết nối tối đa 3 giây
+    curl_setopt($ch, CURLOPT_TIMEOUT, 6);        // Giới hạn thời gian thực hiện tối đa 6 giây
    
     curl_setopt($ch, CURLOPT_USERAGENT, $userAgent);
     $response = curl_exec($ch);

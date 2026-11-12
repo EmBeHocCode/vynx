@@ -4,7 +4,7 @@
     if (!scene) return;
     var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     var fine = window.matchMedia('(hover: hover) and (pointer: fine)');
-    // Hero lighting and Console are deliberately outside this engine's ownership.
+    // Ánh sáng phần đầu trang và Console không thuộc phạm vi điều khiển của bộ hiệu ứng này.
     var surfaces = Array.from(document.querySelectorAll('.v2-service-card,.v2-bento,.landing-plan-card,.v2-signal-figure,.landing-process-grid li'));
     var visible = new Set(), states = new Map();
     var frame = 0, lastTime = 0, suspended = false, geometryDirty = true;
@@ -20,7 +20,7 @@
         if (geometryDirty) {
             var range = Math.max(1,document.documentElement.scrollHeight-window.innerHeight);
             targetDepth = -24 * Math.max(0,Math.min(1,window.scrollY/range));
-            // Batch layout reads; only visible surfaces need depth updates.
+            // Gộp các lần đọc kích thước bố cục; chỉ cập nhật độ sâu cho bề mặt đang nằm trong vùng nhìn thấy.
             visible.forEach(function (surface) {
                 var state = states.get(surface), box = surface.getBoundingClientRect();
                 state.target = Math.max(-4.5,Math.min(4.5,(window.innerHeight/2-box.top+state.current-box.height/2)*.01));

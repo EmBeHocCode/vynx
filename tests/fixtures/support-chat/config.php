@@ -1,5 +1,5 @@
 <?php
-// Never read application config or fall back to a non-test database.
+// Không đọc cấu hình ứng dụng và không chuyển sang database ngoài kiểm thử làm dự phòng.
 $fixtureDatabase = (string)getenv('VYNX_HTTP_TEST_DATABASE');
 $fixtureRoot = realpath((string)getenv('VYNX_HTTP_TEST_ROOT'));
 $fixtureTemp = realpath(sys_get_temp_dir());

@@ -1,7 +1,7 @@
 /*
- * ReactBits MagicBento interaction adapted to existing PHP/DOM cards.
- * Source: user-supplied MagicBento JS/CSS; ../licenses/react-bits-LICENSE.md.
- * Existing GSAP owns entrance transforms. This engine owns resting-card interaction only.
+ * Chuyển tương tác ReactBits MagicBento sang các thẻ PHP/DOM hiện có.
+ * Nguồn: mã JavaScript/CSS MagicBento do người dùng cung cấp; ../licenses/react-bits-LICENSE.md.
+ * GSAP hiện có điều khiển chuyển động xuất hiện. Bộ này chỉ xử lý tương tác khi thẻ đã vào vị trí.
  */
 (function () {
     'use strict';
@@ -45,7 +45,7 @@
         if (state.written[name] === value) return;
         state.written[name] = value; state.card.style.setProperty(name, value);
     }
-    // Layout coordinates deliberately ignore the card's own tilt/press/hover transforms.
+    // Tọa độ bố cục cố ý không tính các phép nghiêng/nhấn/hover do chính thẻ tạo ra.
     function layoutBox(card) {
         var parent = card.offsetParent;
         var origin = parent ? parent.getBoundingClientRect() : {left: -window.scrollX, top: -window.scrollY};
@@ -88,7 +88,7 @@
         states.forEach(reset);
         groups.forEach(function (g) { g.light.near = 0; g.light.ready = false; g.wave.t = -1; });
     }
-    // Same substepped damped spring as MagicBento; lower amplitudes suit cloud UI.
+    // Dùng lò xo giảm chấn chia bước như MagicBento, nhưng giảm biên độ để phù hợp giao diện dịch vụ cloud.
     function spring(state, key, velocity, target, stiffness, damping, dt, epsilon) {
         var steps = Math.max(1, Math.ceil(dt / (1 / 240))), h = dt / steps;
         for (var i = 0; i < steps; i++) {

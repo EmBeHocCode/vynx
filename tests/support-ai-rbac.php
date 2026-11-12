@@ -1,5 +1,5 @@
 <?php
-// Disposable schema only. Does not load app config, credentials or production data.
+// Chỉ dùng schema tạm; không nạp cấu hình, thông tin xác thực hoặc dữ liệu production.
 require dirname(__DIR__) . '/backend/services/db.php';
 require dirname(__DIR__) . '/backend/services/support_ai.php';
 

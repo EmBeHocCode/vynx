@@ -1,5 +1,5 @@
--- Additive migration: no existing conversation or customer data is changed.
--- A visit has no message/name/email content; ended visits prevent late sends.
+-- Migration chỉ bổ sung cấu trúc, không sửa hội thoại hoặc dữ liệu khách đã có.
+-- Phiên truy cập không lưu nội dung tin/tên/email; phiên đã kết thúc sẽ chặn việc gửi tin tới muộn.
 CREATE TABLE IF NOT EXISTS `support_chat_visits` (
   `token_hash` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   `session_hash` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,

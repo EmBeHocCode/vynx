@@ -35,4 +35,4 @@ fixture_request($bot,$url.'/model/update/avatar',['csrf_token'=>'wrong']);
 fixture_check('Bot avatar upload still requires CSRF',curl_getinfo($bot,CURLINFO_HTTP_CODE)===419);
 $passwordError = fixture_request($bot,$url.'/model/update/password',['csrf_token'=>['bad']]);
 fixture_check('Bot password rejects array CSRF cleanly',($decoded=json_decode($passwordError,true)) && ($decoded['status']??'')==='error' && !str_contains($passwordError,'Warning'));
-// The successful password/session invalidation is tested after browser tests, not before its login.
+// Kiểm việc thu hồi mật khẩu/phiên sau các bài thử trình duyệt, không thực hiện trước bước đăng nhập của chúng.

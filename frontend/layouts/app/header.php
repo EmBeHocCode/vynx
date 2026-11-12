@@ -68,13 +68,13 @@ if ($isConsoleAuthenticated) {
     <meta property="twitter:image" content="<?= DOMAIN . $db->site('anhbia') ?>">
     <meta name="author" content="<?= htmlspecialchars((string)$db->site('author'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
 
-    <!-- Favicon -->
+    <!-- Biểu tượng trên tab trình duyệt -->
     <link rel="icon" href="<?= DOMAIN . $db->site('favicon') ?>" type="image/x-icon" />
 
-    <!-- CSRF Token -->
+    <!-- Mã CSRF để xác thực yêu cầu của phiên -->
     <script>var csrf_token = "<?= generate_csrf_token() ?>";</script>
 
-    <!-- Fonts & Icons -->
+    <!-- Phông chữ và biểu tượng -->
     <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/assets/fonts/phosphor/duotone/style.css" />
     <link rel="stylesheet" href="/assets/css/plugins/tabler-icons.min.css" />
@@ -85,18 +85,18 @@ if ($isConsoleAuthenticated) {
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.css">
     
-    <!-- Template CSS -->
+    <!-- CSS nền của mẫu giao diện -->
     <link rel="stylesheet" href="/assets/css/style.css?v=<?= time() ?>" id="main-style-link" />
     <link rel="stylesheet" href="/assets/css/style-preset.css" />
     <link rel="stylesheet" href="/assets/css/custom.css?v=<?= time() ?>" />
     <link rel="stylesheet" href="/assets/css/custom-cursor.css?v=<?= time() ?>" />
 
-    <!-- Libs -->
+    <!-- Các thư viện hỗ trợ -->
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://www.google.com/recaptcha/api.js" async defer></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
-<!-- SweetAlert2 JS -->
+<!-- Nạp JavaScript của SweetAlert2 -->
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
 <style>
@@ -108,7 +108,7 @@ if ($isConsoleAuthenticated) {
     backdrop-filter: blur(3px);
   }
 
-  /* Custom Premium Sidebar Styling */
+  /* Điều chỉnh giao diện thanh bên */
   .pc-sidebar {
       background: #ffffff !important;
       border-right: 1px solid rgba(226, 232, 240, 0.8) !important;
@@ -143,7 +143,7 @@ if ($isConsoleAuthenticated) {
       height: calc(100vh - 76px) !important;
   }
 
-  /* Custom Scrollbar for Sidebar */
+  /* Thanh cuộn riêng của thanh bên */
   .pc-sidebar .navbar-content::-webkit-scrollbar {
       width: 5px;
   }
@@ -158,7 +158,7 @@ if ($isConsoleAuthenticated) {
       background: rgba(0, 0, 0, 0.1);
   }
 
-  /* Navigation List */
+  /* Danh sách điều hướng */
   .pc-sidebar .pc-navbar {
       padding: 0 !important;
   }
@@ -183,7 +183,7 @@ if ($isConsoleAuthenticated) {
       position: relative;
   }
 
-  /* Hover State */
+  /* Kiểu hiển thị khi đưa chuột lên */
   .pc-sidebar .pc-item:not(.active):not(.pc-trigger) .pc-link:hover {
       background: rgba(4, 169, 245, 0.05) !important;
       color: #04a9f5 !important;
@@ -195,7 +195,7 @@ if ($isConsoleAuthenticated) {
       transform: scale(1.1);
   }
 
-  /* Active State */
+  /* Kiểu hiển thị mục đang được chọn */
   .pc-sidebar .pc-item.active > .pc-link,
   .pc-sidebar .pc-item.pc-trigger > .pc-link {
       background: linear-gradient(135deg, rgba(4, 169, 245, 0.08) 0%, rgba(2, 138, 200, 0.08) 100%) !important;
@@ -220,7 +220,7 @@ if ($isConsoleAuthenticated) {
       font-weight: 600 !important;
   }
 
-  /* Icons */
+  /* Các biểu tượng */
   .pc-sidebar .pc-micon {
       margin-right: 12px !important;
       width: 24px !important;
@@ -236,7 +236,7 @@ if ($isConsoleAuthenticated) {
       transition: all 0.2s ease !important;
   }
 
-  /* Captions */
+  /* Nhãn mô tả */
   .pc-sidebar .pc-caption {
       margin: 16px 20px 6px 20px !important;
       padding: 0 !important;
@@ -252,7 +252,7 @@ if ($isConsoleAuthenticated) {
       display: block;
   }
 
-  /* Submenu Styling */
+  /* Kiểu hiển thị menu con */
   .pc-sidebar .pc-submenu {
       padding: 4px 0 4px 15px !important;
       background: rgba(0, 0, 0, 0.01) !important;
@@ -276,7 +276,7 @@ if ($isConsoleAuthenticated) {
       font-weight: 600 !important;
   }
 
-  /* Custom Premium Header Styling */
+  /* Điều chỉnh giao diện phần đầu trang */
   .pc-header {
       background: rgba(255, 255, 255, 0.8) !important;
       backdrop-filter: blur(16px) !important;
@@ -291,7 +291,7 @@ if ($isConsoleAuthenticated) {
       align-items: center !important;
   }
 
-  /* Adjust layout on sidebar collapse if active */
+  /* Điều chỉnh bố cục khi thanh bên được thu gọn */
   body.pc-sidebar-collapsed .pc-header {
       left: 0 !important;
       width: 100% !important;
@@ -305,7 +305,7 @@ if ($isConsoleAuthenticated) {
       width: 100% !important;
   }
 
-  /* Dropdown hover bubbles transition */
+  /* Hiệu ứng chuyển trạng thái khi đưa chuột lên menu thả xuống */
   .dropdown-menu .dropdown-item:hover .bg-light-primary {
       background-color: #04a9f5 !important;
       color: #ffffff !important;
@@ -376,7 +376,7 @@ if ($isConsoleAuthenticated) {
       line-height: 1.25;
   }
 
-  /* Mobile and Desktop Toggles */
+  /* Các nút đóng/mở dành cho màn hình điện thoại và máy tính */
   #mobile-collapse, #sidebar-hide {
       border-radius: 8px !important;
       width: 38px !important;
@@ -395,7 +395,7 @@ if ($isConsoleAuthenticated) {
       border-color: rgba(4, 169, 245, 0.2) !important;
   }
 
-  /* Centered QuickBadges */
+  /* Căn giữa các nhãn thống kê nhanh */
   .header-badge-btn {
       background: #ffffff !important;
       padding: 7px 16px !important;
@@ -432,7 +432,7 @@ if ($isConsoleAuthenticated) {
       box-shadow: 0 4px 12px rgba(40, 199, 111, 0.12) !important;
   }
 
-  /* Wallet Container */
+  /* Vùng hiển thị ví */
   .header-wallet-pill {
       background: #ffffff !important;
       padding: 5px 6px 5px 16px !important;
@@ -484,7 +484,7 @@ if ($isConsoleAuthenticated) {
       box-shadow: 0 4px 12px rgba(4, 169, 245, 0.35) !important;
   }
 
-  /* Right Side Utilities */
+  /* Các tiện ích ở phía bên phải */
   .pc-header .noti-link {
       background: rgba(226, 232, 240, 0.4) !important;
       border-radius: 50% !important;
@@ -540,7 +540,7 @@ if ($isConsoleAuthenticated) {
       to { opacity: 1; }
   }
 
-  /* Premium Dropdowns */
+  /* Kiểu hiển thị các menu thả xuống */
   .dropdown-menu {
       border-radius: 14px !important;
       border: 1px solid rgba(226, 232, 240, 0.8) !important;
@@ -580,7 +580,7 @@ if ($isConsoleAuthenticated) {
       vertical-align: middle;
   }
 
-  /* Spacing for mobile */
+  /* Khoảng cách dành cho màn hình điện thoại */
   @media (max-width: 1024px) {
       .pc-header {
           left: 0 !important;
@@ -609,7 +609,7 @@ if ($isConsoleAuthenticated) {
       }
   }
 
-  /* Desktop sidebar hide state */
+  /* Trạng thái ẩn thanh bên trên máy tính */
   .pc-sidebar.pc-sidebar-hide {
       width: 0 !important;
       border-right: none !important;
@@ -624,14 +624,14 @@ if ($isConsoleAuthenticated) {
       margin-left: 0 !important;
   }
 
-  /* Global Premium UI styling overrides */
+  /* Điều chỉnh giao diện dùng chung toàn ứng dụng */
   body {
       background-color: #f8fafc !important;
       color: #1e293b !important;
       font-family: 'Public Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
   }
 
-  /* Premium Cards */
+  /* Kiểu hiển thị các thẻ nội dung */
   .card {
       background: #ffffff !important;
       border: 1px solid rgba(226, 232, 240, 0.8) !important;
@@ -654,7 +654,7 @@ if ($isConsoleAuthenticated) {
       padding: 24px !important;
   }
 
-  /* Welcome Banner styling */
+  /* Kiểu hiển thị phần chào mừng */
   .welcome-banner {
       background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
       border: none !important;
@@ -711,7 +711,7 @@ if ($isConsoleAuthenticated) {
       font-size: 1.15rem;
   }
 
-  /* Service Switch Control */
+  /* Bộ điều khiển chuyển loại dịch vụ */
   .service-switch-wrap {
       background: #f1f5f9 !important;
       padding: 6px !important;
@@ -740,7 +740,7 @@ if ($isConsoleAuthenticated) {
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05) !important;
   }
 
-  /* Hosting & VPS card styling */
+  /* Kiểu hiển thị thẻ Hosting và VPS */
   .hosting-card, .vps-card {
       border: 1px solid rgba(226, 232, 240, 0.8) !important;
   }
@@ -865,7 +865,7 @@ if ($isConsoleAuthenticated) {
       color: #ffffff !important;
   }
 
-  /* Premium Buttons */
+  /* Kiểu nút bấm */
   .btn {
       border-radius: 10px !important;
       font-weight: 600 !important;
@@ -938,7 +938,7 @@ if ($isConsoleAuthenticated) {
       transform: translateY(-1px) !important;
   }
 
-  /* Modern Forms */
+  /* Kiểu biểu mẫu */
   .form-control, .form-select {
       border-radius: 10px !important;
       border: 1px solid rgba(226, 232, 240, 1) !important;
@@ -961,7 +961,7 @@ if ($isConsoleAuthenticated) {
       margin-bottom: 8px !important;
   }
 
-  /* Tables styling */
+  /* Kiểu bảng dữ liệu */
   .table-responsive {
       border-radius: 12px !important;
       border: 1px solid rgba(226, 232, 240, 0.8) !important;
@@ -1008,7 +1008,7 @@ if ($isConsoleAuthenticated) {
       border-bottom: none !important;
   }
 
-  /* Badges */
+  /* Các nhãn trạng thái */
   .badge {
       font-weight: 600 !important;
       padding: 6px 12px !important;
@@ -1041,7 +1041,7 @@ if ($isConsoleAuthenticated) {
       color: #7239ea !important;
   }
 
-  /* Tabs styling */
+  /* Kiểu hiển thị tab */
   .nav-tabs {
       border-bottom: 1px solid rgba(226, 232, 240, 0.8) !important;
       gap: 8px !important;
@@ -1079,7 +1079,7 @@ if ($isConsoleAuthenticated) {
       border-radius: 3px 3px 0 0;
   }
 
-  /* Modals */
+  /* Các hộp thoại nổi */
   .modal-content {
       border-radius: 16px !important;
       border: 1px solid rgba(226, 232, 240, 0.8) !important;
@@ -1101,7 +1101,7 @@ if ($isConsoleAuthenticated) {
       border-top: 1px solid rgba(226, 232, 240, 0.8) !important;
   }
 
-  /* Progress bar */
+  /* Thanh hiển thị tiến độ */
   .progress {
       height: 8px !important;
       border-radius: 10px !important;
@@ -1112,7 +1112,7 @@ if ($isConsoleAuthenticated) {
       background: linear-gradient(135deg, #04a9f5 0%, #028ac8 100%) !important;
   }
 
-  /* Custom styling for invoice view & transaction histories */
+  /* Điều chỉnh trang xem hóa đơn và lịch sử giao dịch */
   .invoice-box {
       border-radius: 16px !important;
       border: 1px solid rgba(226, 232, 240, 0.8) !important;
@@ -1120,7 +1120,7 @@ if ($isConsoleAuthenticated) {
       background: #ffffff !important;
   }
 
-  /* Console mobile compact layer */
+  /* Bố cục Console thu gọn cho điện thoại */
   .pc-container,
   .pc-content,
   .card,
@@ -1453,11 +1453,11 @@ if ($isConsoleAuthenticated) {
   }
 </style>
 
-<!-- Apply the saved color mode before CSS paints to avoid theme flash. -->
+<!-- Áp dụng chế độ màu đã lưu trước khi CSS vẽ trang để tránh chớp màu sai giao diện. -->
 <script src="/assets/js/theme.js?v=<?= time() ?>"></script>
 <script src="/assets/js/custom-cursor.js?v=<?= time() ?>" defer></script>
 
-<!-- Vynx shadcn-compatible design foundation (preset b7948NP8ue) -->
+<!-- Nền thiết kế Vynx tương thích shadcn (bộ thiết lập b7948NP8ue) -->
 <link rel="stylesheet" href="/assets/css/vynx-shadcn.css?v=<?= time() ?>">
 <link rel="stylesheet" href="/assets/css/admin-content.css?v=<?= time() ?>">
 <link rel="stylesheet" href="/assets/css/notifications.css?v=<?= time() ?>">
@@ -1470,7 +1470,7 @@ if ($isConsoleAuthenticated) {
     <?php endforeach; ?>
 <?php endif; ?>
 
-<!-- Simple Notify -->
+<!-- Nạp thư viện thông báo Simple Notify -->
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/khangapi/fui-toast-js@refs/heads/master/fuiToast.min.css">
 <script src="https://cdn.jsdelivr.net/gh/khangapi/fui-toast-js@refs/heads/master/fuiToast.min.js"></script>
@@ -1564,7 +1564,7 @@ if ($isConsoleAuthenticated) {
   </script>
   <script>
   document.addEventListener("DOMContentLoaded", function () {
-      // Run after the template's menu handler so query-based routes have one active item.
+      // Chạy sau bộ xử lý menu của mẫu để URL có tham số truy vấn chỉ đánh dấu một mục đang chọn.
       window.setTimeout(function () {
           const currentUrl = new URL(window.location.href);
           const sidebarLinks = document.querySelectorAll(".pc-sidebar .pc-link");
@@ -1597,7 +1597,7 @@ if ($isConsoleAuthenticated) {
           });
       }, 0);
 
-      // Original copy functionality
+      // Giữ chức năng sao chép hiện có
       document.querySelectorAll(".copy").forEach(function (btn) {
           btn.addEventListener("click", function () {
               const text = this.getAttribute("data-clipboard-text");
@@ -1635,7 +1635,7 @@ if ($isConsoleAuthenticated) {
   </script>
 
 
-<!-- Sidebar -->
+<!-- Thanh điều hướng bên -->
 <nav class="pc-sidebar">
     <div class="navbar-wrapper">
         <div class="m-header">
@@ -1779,7 +1779,7 @@ if ($isConsoleAuthenticated) {
     </div>
 </nav>
 
-<!-- Header -->
+<!-- Phần đầu trang -->
 <header class="pc-header">
     <div class="header-wrapper">
         <div class="me-auto pc-mob-drp">
@@ -1801,9 +1801,9 @@ if ($isConsoleAuthenticated) {
             $cnt_vps = $db->num_rows("SELECT id FROM `tbl_cloudvps` WHERE `user_id` = '{$data_user['id']}' AND `status` = 'active'");
             $cnt_host = $db->num_rows("SELECT id FROM `purchased_hosting` WHERE `user_id` = '{$data_user['id']}' AND `status` = 1");
         ?>
-        <!-- Centered Header Widgets to fill empty space -->
+        <!-- Căn giữa các tiện ích đầu trang để tận dụng khoảng trống -->
         <div class="d-none d-lg-flex flex-grow-1 justify-content-center align-items-center gap-3 mx-4">
-            <!-- Active Services Count Badges -->
+            <!-- Các nhãn đếm dịch vụ đang hoạt động -->
             <?php if (!$isBotConsole): ?>
             <a href="/customer/history/vps" class="header-badge-btn vps-btn">
                 <i class="ri-cloud-line" aria-hidden="true"></i> <?= $cnt_vps ?> VPS
@@ -1813,7 +1813,7 @@ if ($isConsoleAuthenticated) {
             </a>
             <?php endif; ?>
             
-            <!-- Wallet and Deposit Indicator -->
+            <!-- Thông tin ví và trạng thái nạp tiền -->
             <div class="header-wallet-pill">
                 <i class="ri-wallet-3-line wallet-icon" aria-hidden="true"></i>
                 <span class="wallet-label">Số dư:</span>
@@ -1826,7 +1826,7 @@ if ($isConsoleAuthenticated) {
             </div>
         </div>
         <?php else : ?>
-        <!-- Not Logged In Quick Buttons -->
+        <!-- Các nút truy cập nhanh khi chưa đăng nhập -->
         <div class="header-auth-actions ms-3 d-none d-md-flex align-items-center gap-2">
             <a href="/login" class="btn btn-outline-primary btn-sm px-3">Đăng nhập</a>
             <a href="/register" class="btn btn-primary btn-sm px-3">Đăng ký</a>
@@ -1861,7 +1861,7 @@ if ($isConsoleAuthenticated) {
                     </a>
                     <div class="dropdown-menu dropdown-menu-end account-profile-dropdown p-2 border-0 shadow-lg" style="border-radius: 16px;">
                         <?php if ($isConsoleAuthenticated) : ?>
-                        <!-- User Card -->
+                        <!-- Thẻ thông tin tài khoản -->
                         <div class="header-profile-card d-flex align-items-center gap-3 p-3 mb-2">
                             <span class="header-profile-avatar avatar-frame-host<?= user_avatar_has_frame($data_user ?? []) ? ' has-avatar-frame' : '' ?>">
                                 <img src="<?= htmlspecialchars(user_avatar_url($data_user ?? []), ENT_QUOTES, 'UTF-8') ?>" class="rounded-circle border border-2 border-white shadow-sm js-user-avatar<?= user_avatar_has_frame($data_user ?? []) ? ' avatar-with-frame' : '' ?>" alt="Ảnh đại diện tài khoản" style="width: 44px; height: 44px; object-fit: cover;">
@@ -1877,7 +1877,7 @@ if ($isConsoleAuthenticated) {
                             </div>
                         </div>
                         
-                        <!-- Wallet Balance Info -->
+                        <!-- Thông tin số dư ví -->
                         <div class="header-balance-card bg-light p-2 mb-2 border d-flex align-items-center justify-content-between">
                             <div class="d-flex align-items-center gap-2">
                                 <div class="avatar-circle-sm bg-light-warning text-warning d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
@@ -1895,7 +1895,7 @@ if ($isConsoleAuthenticated) {
                             <?php endif; ?>
                         </div>
 
-                        <!-- Dropdown Items -->
+                        <!-- Các mục trong menu thả xuống -->
                         <div class="d-flex flex-column gap-1">
                             <a class="dropdown-item account-menu-action account-menu-action--profile d-flex align-items-center rounded-3" href="/customer/profile">
                                 <i class="ri-user-3-line account-menu-action-glyph" aria-hidden="true"></i>
@@ -1925,7 +1925,7 @@ if ($isConsoleAuthenticated) {
                         </div>
 
                         <?php else : ?>
-                        <!-- Guest Mode -->
+                        <!-- Giao diện dành cho khách chưa đăng nhập -->
                         <div class="p-3 text-center">
                             <div class="avatar-circle-lg bg-light text-secondary mx-auto mb-2 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px; border-radius: 50%;">
                                 <i class="ri-user-3-line" aria-hidden="true"></i>

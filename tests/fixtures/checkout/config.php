@@ -1,5 +1,5 @@
 <?php
-// Test-only configuration. Never fall back to the application's credentials.
+// Cấu hình chỉ dùng kiểm thử. Không dùng thông tin xác thực của ứng dụng làm phương án dự phòng.
 $fixtureDatabase = (string)getenv('VYNX_HTTP_TEST_DATABASE');
 if (!preg_match('/^vynx_test_http_[a-f0-9]{16}$/D', $fixtureDatabase)) {
     throw new RuntimeException('Database thử nghiệm không hợp lệ.');

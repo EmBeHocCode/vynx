@@ -175,7 +175,7 @@
         function refresh() {
             if (document.hidden) return;
             request('list').then(render).catch(function () {
-                // A transient polling failure is retried on the next cycle.
+                // Nếu hỏi tin lỗi tạm thời, thử lại ở chu kỳ tiếp theo.
             });
         }
 
@@ -185,7 +185,7 @@
                 request('mark_read')
                     .then(render)
                     .catch(function () {
-                        // Keep the existing inbox visible; the user can retry.
+                        // Giữ hộp thư đang hiển thị để người dùng có thể thử lại.
                     })
                     .finally(function () {
                         readAll.disabled = false;

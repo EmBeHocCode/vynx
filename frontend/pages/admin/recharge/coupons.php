@@ -106,7 +106,7 @@ $coupons = $db->get_list("SELECT * FROM `tbl_coupons` WHERE $where $order_by LIM
 
 <div class="main-content app-content">
     <div class="container-fluid">
-        <!-- Breadcrumb & Header -->
+        <!-- Đường dẫn điều hướng và tiêu đề -->
         <div class="d-md-flex d-block align-items-center justify-content-between my-4 page-header-breadcrumb">
             <div>
                 <h4 class="page-title fw-semibold fs-18 mb-1"><i class="bx bx-purchase-tag-alt me-1"></i> Quản lý mã giảm giá</h4>
@@ -122,7 +122,7 @@ $coupons = $db->get_list("SELECT * FROM `tbl_coupons` WHERE $where $order_by LIM
             </div>
         </div>
 
-        <!-- Content Row -->
+        <!-- Hàng chứa nội dung -->
         <div class="row">
             <div class="col-xl-12">
                 <div class="card custom-card">
@@ -133,7 +133,7 @@ $coupons = $db->get_list("SELECT * FROM `tbl_coupons` WHERE $where $order_by LIM
                         </button>
                     </div>
                     <div class="card-body">
-                        <!-- Search & Filter Bar -->
+                        <!-- Thanh tìm kiếm và lọc dữ liệu -->
                         <form action="" class="search-card" name="formSearch" method="GET">
                             <div class="row g-3 align-items-end">
                                 <div class="col-lg-3 col-md-6 col-12">
@@ -170,7 +170,7 @@ $coupons = $db->get_list("SELECT * FROM `tbl_coupons` WHERE $where $order_by LIM
                             </div>
                         </form>
 
-                        <!-- Table -->
+                        <!-- Bảng dữ liệu -->
                         <div class="table-responsive">
                             <table class="table text-nowrap table-striped table-hover table-bordered align-middle">
                                 <thead>
@@ -250,7 +250,7 @@ $coupons = $db->get_list("SELECT * FROM `tbl_coupons` WHERE $where $order_by LIM
                             </table>
                         </div>
 
-                        <!-- Pagination -->
+                        <!-- Điều khiển phân trang -->
                         <?php
                         $total = $db->num_rows("SELECT id FROM `tbl_coupons` WHERE $where");
                         if ($total > $sotin1trang): ?>
@@ -265,7 +265,7 @@ $coupons = $db->get_list("SELECT * FROM `tbl_coupons` WHERE $where $order_by LIM
     </div>
 </div>
 
-<!-- Modal: Create Coupon -->
+<!-- Hộp thoại tạo mã giảm giá -->
 <div class="modal fade" id="exampleModalScrollable2" tabindex="-1" aria-labelledby="exampleModalScrollable2" data-bs-keyboard="false" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg dialog-scrollable">
         <div class="modal-content">
@@ -275,7 +275,7 @@ $coupons = $db->get_list("SELECT * FROM `tbl_coupons` WHERE $where $order_by LIM
             </div>
             <form action="" method="POST" enctype="multipart/form-data">
                 <div class="modal-body p-4">
-                    <!-- Code -->
+                    <!-- Mã giảm giá -->
                     <div class="row mb-3">
                         <label class="col-sm-4 col-form-label fw-semibold text-dark">Mã giảm giá <span class="text-danger">*</span></label>
                         <div class="col-sm-8">
@@ -286,7 +286,7 @@ $coupons = $db->get_list("SELECT * FROM `tbl_coupons` WHERE $where $order_by LIM
                             <small class="text-muted d-block mt-1">Nhập mã tự chọn hoặc nhấn tạo ngẫu nhiên mã 8 ký tự.</small>
                         </div>
                     </div>
-                    <!-- Amount -->
+                    <!-- Số lượng mã được dùng -->
                     <div class="row mb-3">
                         <label class="col-sm-4 col-form-label fw-semibold text-dark">Số lượng sử dụng <span class="text-danger">*</span></label>
                         <div class="col-sm-8">
@@ -320,7 +320,7 @@ $coupons = $db->get_list("SELECT * FROM `tbl_coupons` WHERE $where $order_by LIM
                             </script>
                         </div>
                     </div>
-                    <!-- Discount -->
+                    <!-- Phần trăm giảm giá -->
                     <div class="row mb-3">
                         <label class="col-sm-4 col-form-label fw-semibold text-dark">Phần trăm chiết khấu <span class="text-danger">*</span></label>
                         <div class="col-sm-8">
@@ -331,7 +331,7 @@ $coupons = $db->get_list("SELECT * FROM `tbl_coupons` WHERE $where $order_by LIM
                             <small class="text-muted d-block mt-1">Mức giảm giá tính theo tỷ lệ phần trăm của tổng đơn hàng (ví dụ: 10%).</small>
                         </div>
                     </div>
-                    <!-- Min Value -->
+                    <!-- Giá trị đơn tối thiểu -->
                     <div class="row mb-3">
                         <label class="col-sm-4 col-form-label fw-semibold text-dark">Giá trị đơn tối thiểu <span class="text-danger">*</span></label>
                         <div class="col-sm-8">
@@ -342,7 +342,7 @@ $coupons = $db->get_list("SELECT * FROM `tbl_coupons` WHERE $where $order_by LIM
                             <small class="text-muted d-block mt-1">Yêu cầu giá trị đơn hàng đạt mức tối thiểu này để sử dụng coupon.</small>
                         </div>
                     </div>
-                    <!-- Max Value -->
+                    <!-- Giá trị đơn tối đa -->
                     <div class="row mb-3">
                         <label class="col-sm-4 col-form-label fw-semibold text-dark">Giá trị giảm tối đa <span class="text-danger">*</span></label>
                         <div class="col-sm-8">

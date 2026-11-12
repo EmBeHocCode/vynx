@@ -1,4 +1,4 @@
--- Catalog only: preserve wallets, invoices, purchased services and custom prices.
+-- Chỉ cập nhật cấu trúc danh mục, giữ ví, hóa đơn, dịch vụ đã mua và mức giá đã tùy chỉnh.
 ALTER TABLE `tbl_cloudvps_packages`
   ADD COLUMN IF NOT EXISTS `local_catalog` TINYINT NOT NULL DEFAULT 0;
 ALTER TABLE `tbl_coupon_used`

@@ -1,5 +1,5 @@
 <?php
-// Disposable fixture only; never load application config or call providers.
+// Chỉ dùng bộ dữ liệu thử tạm; không nạp cấu hình ứng dụng hoặc gọi nhà cung cấp.
 require dirname(__DIR__) . '/backend/services/db.php';
 require dirname(__DIR__) . '/backend/services/admin_vps_catalog.php';
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);

@@ -476,7 +476,7 @@ $.ajax({
     }
 });
 
-// Confirm & Perform Action
+// Hỏi xác nhận trước khi thực hiện thao tác
 function confirmAction(param, action) {
     Swal.fire({
         title: 'Xác nhận?',
@@ -508,21 +508,21 @@ function performAction(param, action) {
         data.changedomain = $('#changedomain').val().trim();
         if (!data.changedomain) return Swal.fire('Lỗi', 'Nhập tên miền mới', 'warning');
     }
-    if (action === 8) { // Addon
+    if (action === 8) { // Phần bổ sung tên miền
         data.domain = $('#addonDomain').val().trim();
         if (!data.domain) return Swal.fire('Lỗi', 'Nhập tên miền addon', 'warning');
     }
-    if (action === 9) { // Subdomain
+    if (action === 9) { // Tên miền con
         data.subdomain = $('#subdomainName').val().trim();
         data.rootdomain = $('#rootDomain').val().trim();
         if (!data.subdomain) return Swal.fire('Lỗi', 'Nhập tên subdomain', 'warning');
     }
-    if (action === 10) { // Cron
+    if (action === 10) { // Tác vụ chạy theo lịch
         data.cronLink = $('#cronUrl').val().trim();
         data.cronTime = $('#cronMinute').val();
         if (!data.cronLink || !data.cronTime) return Swal.fire('Lỗi', 'Điền đầy đủ thông tin Cron', 'warning');
     }
-    if (action === 13 || action === 14) { // Block / Unblock IP
+    if (action === 13 || action === 14) { // Chặn hoặc bỏ chặn địa chỉ IP
         data.ip = $('#blockIP').val().trim();
         if (!data.ip) return Swal.fire('Lỗi', 'Nhập địa chỉ IP', 'warning');
     }

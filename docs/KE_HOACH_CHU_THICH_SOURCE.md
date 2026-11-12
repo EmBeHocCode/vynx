@@ -16,6 +16,14 @@ Một file được xếp vào đúng một nhóm chính để dễ giao việc;
 
 ## Tiến Độ
 
+### Đợt Việt Hóa Comment Tiếng Anh — 12/11/2026
+
+Đã rà **441 file PHP, JavaScript/CJS, CSS, HTML, PowerShell, Python và `.htaccess`** trong backend, giao diện, script, wrapper và test của Vynx; rà thêm **23 file migration SQL**. Dịch 668 khối/dòng comment ở 154 file, cộng 23 dòng ghi chú của 13 migration: tổng **167 file source thay đổi**. Chỉ dịch phần giải thích, không đổi code hoặc giao diện. Đây là lượt dịch ngôn ngữ, không thay cho việc tiếp tục viết giải thích sâu ở các nhóm chưa hoàn tất.
+
+Giữ nguyên bản quyền/tác giả, thông tin nhận diện mẫu gốc, tên hàm/biến/API, chỉ thị công cụ, shebang và ví dụ lệnh/mã đang được comment. Không dịch mã thư viện trong `vendor`, tài nguyên thư viện/biểu tượng và file CSS được sinh tự động. Các phần tiếng Anh còn thấy trong mẫu gốc như `multi-lang.js`, font biểu tượng hoặc thông tin tác giả không được xem là comment nghiệp vụ cần viết lại.
+
+Kiểm chứng tĩnh: phần nội dung ngoài comment của 441 file khớp trước/sau; 321 PHP parse hợp lệ, AST của 77 JavaScript/CJS không đổi và sáu PowerShell parse hợp lệ. Cả 23 migration giữ nguyên SQL ngoài comment. Số dòng các file không đổi, 158 mốc tính năng vẫn đúng; `git diff --check` đạt. Không có test literal nào còn phụ thuộc nguyên câu giải thích tiếng Anh đã dịch. Không chạy ứng dụng, bộ test ghi DB, migration, model hoặc API bên ngoài. Lượt Việt hóa này **chưa commit/deploy**; không dùng biên bản phát hành trước đó để suy ra bản dịch mới đã lên Azure.
+
 ### Đợt Viết Lại Cho Dễ Hiểu — Đang Thực Hiện
 
 **Phản hồi ngày 12/11: có comment trong 112 file chưa có nghĩa người mới đọc đã hiểu.** Các bảng hoàn thành bên dưới là lịch sử bổ sung/kiểm chứng comment, không phải kết luận văn phong đã đạt ở toàn bộ năm nhóm. Đợt hiện tại thay các câu ngắn nặng thuật ngữ bằng lời giải thích sát đoạn code; bỏ các khối trùng ý thay vì chồng thêm tiêu đề.

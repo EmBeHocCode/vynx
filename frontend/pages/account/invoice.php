@@ -36,7 +36,7 @@ $total = $db->num_rows("SELECT id FROM `tbl_invoices` WHERE $where");
                 <?php require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/account/menu.php');?>
 
                 <div class="col-lg-8 col-md-8">
-                    <!-- Invoice Stat Cards -->
+                    <!-- Các thẻ thống kê hóa đơn -->
                     <div class="row g-3 mb-4">
                         <div class="col-md-4 col-sm-6">
                             <?php
@@ -88,7 +88,7 @@ $total = $db->num_rows("SELECT id FROM `tbl_invoices` WHERE $where");
                         </div>
                     </div>
 
-                    <!-- Invoices List Card -->
+                    <!-- Thẻ danh sách hóa đơn -->
                     <div class="card shadow-sm border-0 dashboard-card" style="border-radius: 16px;">
                         <div class="card-header bg-white p-4" style="border-bottom: 1px solid #f1f5f9;">
                             <h5 class="fw-bold mb-0 text-dark">Lịch sử Hóa đơn</h5>

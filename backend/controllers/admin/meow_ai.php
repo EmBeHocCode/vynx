@@ -165,7 +165,7 @@ try {
     // Chỉ trả thông báo nghiệp vụ/allowlist; lỗi SQL hoặc nội dung upstream không được chuyển nguyên văn về client.
     $code = $error instanceof OutOfBoundsException ? 404 : ($error instanceof OverflowException ? 429 : ($error instanceof InvalidArgumentException ? 400 : ($error instanceof DomainException ? 409 : 502)));
     http_response_code($code);
-    // Never relay raw upstream bodies, SQL errors, URLs or credentials.
+    // Không trả nguyên phản hồi phía bot, lỗi SQL, URL nội bộ hoặc thông tin xác thực cho trình duyệt.
     $safe = $error instanceof InvalidArgumentException || $error instanceof DomainException || $error instanceof OutOfBoundsException || $error instanceof OverflowException;
     $messages = ['Meow-AI từ chối API key. Kiểm tra cấu hình phía server.', 'Không kết nối được Meow-AI hoặc bot quá thời gian chờ.', 'Chưa cấu hình kết nối Meow-AI an toàn.', 'Bot chưa hỗ trợ chế độ Vynx admin an toàn. Cần cập nhật Meow-AI trước.', 'Bot trả sai phạm vi hội thoại.'];
     $message = $safe || in_array($error->getMessage(), $messages, true) ? $error->getMessage() : 'Không thể hoàn tất yêu cầu Meow-AI. Vui lòng kiểm tra kết nối.';

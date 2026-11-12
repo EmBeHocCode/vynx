@@ -7,7 +7,7 @@ require_once __DIR__ . '/meow_read_gateway.php';
 require_once __DIR__ . '/meow_readonly.php';
 require_once __DIR__ . '/sales_report.php';
 
-/** Conservative MySQL grants contract. Unsupported/role/global grants require operator review. */
+/** Kiểm quyền MySQL theo hướng thận trọng: quyền lạ, quyền theo vai trò hoặc quyền toàn cục cần người vận hành xem lại. */
 function vynx_meow_select_grants(array $grants, string $database): bool
 {
     // VYNX-FEATURE: AI_READ_TOOLS_STAGING | Chỉ chấp nhận USAGE và SELECT trên bảng allowlist đúng database.
@@ -27,7 +27,7 @@ function vynx_meow_select_grants(array $grants, string $database): bool
     return $hasSelect;
 }
 
-/** Use with a dedicated SELECT-only DB principal. Never expose SQL through a route. */
+/** Dùng tài khoản DB riêng chỉ có quyền SELECT. Không mở route cho bên ngoài gửi SQL tùy ý. */
 final class MeowReadDatabase
 {
     public function __construct(private PDO $pdo) {
@@ -61,8 +61,8 @@ final class MeowReadDatabase
     }
 }
 
-/** Cache-only live reads avoid the legacy provider's 15s HTTP timeout and cache writes.
- * Demo uses the existing catalog policy. No model-supplied URL/path/provider is accepted.
+/** Với nguồn thật, chỉ đọc cache để tránh thời gian chờ HTTP 15 giây và thao tác ghi cache của adapter cũ.
+ * Nguồn demo dùng chính sách catalog hiện có. Không nhận URL, đường dẫn hoặc nhà cung cấp do model tự đưa vào.
  */
 function vynx_meow_read_cached_catalog(MeowReadDatabase $db, string $cache): array
 {
@@ -91,7 +91,7 @@ final class MeowReadFacade
     public function __construct(private MeowReadDatabase $db, ?callable $catalog = null, ?callable $status = null)
     {
         $this->catalog = Closure::fromCallable($catalog ?? static fn($db) => vynx_meow_read_cached_catalog($db, dirname(__DIR__,2) . '/upload/cache_vps_plans.json'));
-        // Live power/telemetry needs an explicitly bounded provider read adapter; absent means unknown.
+        // Muốn đọc trạng thái nguồn/tài nguyên VPS thật phải có adapter đọc được giới hạn rõ; chưa có thì trả chưa biết.
         $this->status = $status === null ? null : Closure::fromCallable($status);
     }
     private static function stamp(): string { return gmdate('Y-m-d\TH:i:s\Z'); }
@@ -157,7 +157,7 @@ final class MeowReadFacade
                 $snapshot['data'] = ['currency'=>'VND', 'billing_period'=>'month', 'plans'=>$plans];
             } elseif ($tool === 'get_monthly_sales') {
                 // VYNX-FEATURE: AI_READ_TOOLS_STAGING | Tái dùng sales_report với tài khoản đọc lại từ DB, không suy doanh số từ lời model.
-                // Identity has just been re-read; never trust a role from the integration request.
+                // Vừa đọc lại danh tính từ DB; không tin vai trò tự khai trong request của hệ thống tích hợp.
                 $account = $this->db->get_row_safe('SELECT id,level,banned FROM users WHERE id=? LIMIT 1', [$actor['subject']]);
                 $report = vynx_sales_monthly_report($this->db, $account ?: [], $input['month']);
                 if (!$report['available']) {
@@ -183,7 +183,7 @@ final class MeowReadFacade
                     // [Trạng thái dịch vụ khác trạng thái nguồn] active trong DB không chứng minh hệ điều hành máy đang running.
                     // Chưa có adapter đo thì để unknown/null, không dựng CPU/RAM usage từ cấu hình đã mua.
                     $data += ['power_status'=>'unknown', 'power_observed_at'=>null, 'telemetry'=>null];
-                    // Lookup provider ID only AFTER owned local ID lookup. Raw provider fields never leave PHP.
+                    // Chỉ tìm ID phía nhà cung cấp SAU khi kiểm ID local thuộc người dùng. Dữ liệu thô của nhà cung cấp không gửi ra khỏi PHP.
                     if ($data['provider_mode'] === 'demo') {
                         // VYNX-FEATURE: AI_READ_TOOLS_STAGING | Demo có state mô phỏng; live chỉ có power/telemetry nếu vận hành cấp adapter đọc riêng.
                         // Thiếu adapter hoặc lỗi giữ unknown/null, không dùng lifecycle active để khẳng định máy đang chạy.
@@ -194,7 +194,7 @@ final class MeowReadFacade
                             $observation = ($this->status)($row);
                             MeowReadGateway::keys($observation, ['power_status','power_observed_at','telemetry']);
                             $data = array_replace($data, $observation);
-                        } catch (Throwable $ignored) { /* Keep local lifecycle; unavailable metrics stay unknown. */ }
+                        } catch (Throwable $ignored) { /* Giữ trạng thái vòng đời đang lưu ở local; thông số chưa lấy được vẫn để chưa biết. */ }
                     }
                     $snapshot['provider_mode'] = $data['provider_mode']; $snapshot['data'] = $data;
                 }

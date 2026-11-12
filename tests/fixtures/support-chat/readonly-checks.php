@@ -1,5 +1,5 @@
 <?php
-// New visitor; never borrows another visitor's identity, role or chat history.
+// Khách truy cập mới không dùng lại danh tính, vai trò hoặc lịch sử chat của khách khác.
 $lookupClient=sc_client(); $lookupCsrf=sc_token($lookupClient,$url);
 $lookupGuest=bin2hex(random_bytes(32)); [$lookupVisit,$lookupTicket]=sc_ticket($lookupClient,$lookupCsrf,$lookupGuest);
 $chatLog=$root.'/meow-chat-calls.jsonl';

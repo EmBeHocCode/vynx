@@ -44,7 +44,7 @@ try {
         do { if ($result = $db->store_result()) $result->free(); } while ($db->more_results() && $db->next_result());
     }
     if ($snapshot() !== $businessBefore) throw new RuntimeException('Business row counts or totals changed; stop and inspect local backup');
-    // The local walkthrough uses immediate internal fulfillment, not a real provider.
+    // Luồng trình diễn local cấp phát nội bộ ngay, không dùng nhà cung cấp thật.
     $db->begin_transaction();
     try {
         foreach (['vps_provider_mode'=>'demo','vps_external_enabled'=>'0','vps_order_manual_approval'=>'0'] as $key=>$value) {

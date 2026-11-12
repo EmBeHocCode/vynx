@@ -2,16 +2,16 @@
 declare(strict_types=1);
 
 /**
- * Read-only preflight for backend/migrations/20261007_financial_invoices_hardening.sql.
+ * Chỉ kiểm tra điều kiện trước khi chạy backend/migrations/20261007_financial_invoices_hardening.sql, không sửa dữ liệu.
  *
- * Required environment variables:
- * - VYNX_DB_HOST
- * - VYNX_DB_NAME
- * - VYNX_DB_USER
- * - VYNX_DB_PASS
+ * Các biến môi trường bắt buộc:
+ * - VYNX_DB_HOST: máy chủ database
+ * - VYNX_DB_NAME: tên database
+ * - VYNX_DB_USER: tài khoản kết nối database
+ * - VYNX_DB_PASS: mật khẩu kết nối, không ghi giá trị vào log
  *
- * Optional:
- * - VYNX_DB_PORT, defaults to 3306
+ * Các thiết lập tùy chọn:
+ * - VYNX_DB_PORT: cổng kết nối, mặc định 3306
  */
 
 function env_required(string $name): string

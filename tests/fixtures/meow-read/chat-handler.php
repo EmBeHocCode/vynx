@@ -1,7 +1,7 @@
 <?php
 if (PHP_SAPI !== 'cli' || getenv('MEOW_FOUNDATION_OFFLINE') !== '1'
     || !str_contains(str_replace('\\','/',getcwd()),'/meow-foundation-')) exit(90);
-// Included only by the guarded CLI fixture. Test writer and SQL dialect adaptation are NOT runtime services.
+// Chỉ được nạp từ bộ thử CLI đã có chặn. Mã ghi dữ liệu thử và chuyển cú pháp SQL không phải service chạy thật.
 require_once __DIR__ . '/../../../backend/services/support_ai.php';
 final class StagingChatFixtureWriter
 {
@@ -77,7 +77,7 @@ try {
         $account=$writer->get_row_safe('SELECT id,level,banned FROM users WHERE id=?',[$actor]);
         $post=['message'=>$message,'id'=>$input['room'] ?? str_repeat(dechex($actor%10),32),'csrf_token'=>$csrf];
         foreach ($input['history'] ?? [] as $row) $writer->query_safe("INSERT INTO vynx_ai_messages (conversation_id,speaker,content,status,created_at) VALUES (?,?,?,'sent',datetime('now','-2 minutes'))",[$post['id'],$row['role']==='user'?'user':'assistant',$row['content']]);
-        // The controller's exact access check, followed by its actual send service.
+        // Dùng đúng bước kiểm quyền của controller, sau đó gọi service gửi tin thật của dự án.
         if (vynx_ai_access('POST',$account,$post,$_SESSION['csrf_token'])!==200) throw new DomainException('Forbidden');
         $result=vynx_ai_send($writer,$account,$post,$dependencies);
         $text=$writer->get_row_safe("SELECT content FROM vynx_ai_messages WHERE speaker='assistant' ORDER BY id DESC LIMIT 1")['content'] ?? null;

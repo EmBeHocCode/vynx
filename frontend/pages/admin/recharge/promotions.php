@@ -150,7 +150,7 @@ $promotions = $db->get_list("SELECT * FROM `promotions` WHERE $where $order_by L
     </div>
 </div>
 <div class="modal fade" id="exampleModalScrollable2" tabindex="-1" aria-labelledby="exampleModalScrollable2" data-bs-keyboard="false" aria-hidden="true">
-    <!-- Scrollable modal -->
+    <!-- Hộp thoại có vùng nội dung cuộn -->
     <div class="modal-dialog modal-dialog-centered modal-lg dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">

@@ -54,7 +54,7 @@ try {
     flock($held, LOCK_UN); fclose($held);
     unlink($directory . '/snapshot.json');
     $failed = vynx_server_metrics_read($root);
-    // Windows has no script at this random root; unsupported/locked-down hosts must degrade cleanly.
+    // Windows không có script tại thư mục gốc ngẫu nhiên này; máy không hỗ trợ hoặc bị hạn chế phải xử lý an toàn khi thiếu tính năng.
     metrics_check('Collector lỗi hoặc thiếu vẫn trả JSON contract sạch', isset($failed['status'], $failed['sampled_at']) && !isset($failed['error'], $failed['command']));
 } finally {
     foreach (glob($directory . '/*') as $file) unlink($file);

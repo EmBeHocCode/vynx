@@ -1,5 +1,5 @@
 <?php
-// Real bootstrap/controllers/views, synthetic MariaDB data, test-only provider.
+// Dùng phần khởi tạo/controller/view thật, dữ liệu MariaDB giả lập và nhà cung cấp chỉ dành cho kiểm thử.
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 $source = dirname(__DIR__);
 $name = 'vynx_test_http_' . bin2hex(random_bytes(8));
@@ -184,7 +184,7 @@ try {
         if (!is_resource($meowServer)) throw new RuntimeException('Cannot start synthetic Meow');
         fclose($meowPipes[0]);
     }
-    // Fixture sessions are isolated from XAMPP/production PHP sessions.
+    // Phiên của bộ thử tách riêng khỏi phiên PHP của XAMPP và production.
     mkdir($root . '/sessions', 0700);
     $server = proc_open([PHP_BINARY, '-d', 'session.save_path=' . $root . '/sessions', '-S', $address, '-t', $root, $source . '/tests/fixtures/checkout/router.php'], [0 => ['pipe', 'r'], 1 => ['file', $root . '/http-stdout.log', 'w'], 2 => ['file', $root . '/http-stderr.log', 'w']], $pipes, $root, $env, ['bypass_shell' => true]);
     if (!is_resource($server)) throw new RuntimeException('Cannot start isolated HTTP server');
@@ -283,7 +283,7 @@ try {
         $result = fixture_json($clients[1], $url . '/model/upgrade/vps', array_replace($upgrade, $invalid));
         fixture_check('Nâng cấp sai tài nguyên ' . json_encode($invalid) . ': không gọi API', $result['status'] === 'error' && $countCalls() === $calls);
     }
-    // Use a fresh 30-day fixture instead of a renewed yearly resource for upgrade pricing.
+    // Dùng dịch vụ thử mới có hạn 30 ngày để kiểm giá nâng cấp, không dùng dịch vụ đã gia hạn theo năm.
     fixture_json($clients[7], $url . '/model/order/vps', $buy(7, 'test-upgrade-fixture'));
     $upgradeVps = fixture_row($admin, 'SELECT * FROM tbl_cloudvps WHERE user_id=7');
     $upgrade = array_replace($upgrade, ['csrf_token' => $tokens[7], 'vps_id' => $upgradeVps['id']]);

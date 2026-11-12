@@ -58,7 +58,7 @@ $total_closed = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `status` = 'cl
 
 <div class="main-content app-content">
     <div class="container-fluid">
-        <!-- Breadcrumb & Header -->
+        <!-- Đường dẫn điều hướng và tiêu đề -->
         <div class="d-md-flex d-block align-items-center justify-content-between my-4 page-header-breadcrumb">
             <div>
                 <h4 class="page-title fw-semibold fs-18 mb-1"><i class="bx bx-headset me-1"></i> Quản lý Ticket Hỗ trợ</h4>
@@ -74,9 +74,9 @@ $total_closed = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `status` = 'cl
             </div>
         </div>
         
-        <!-- Stats Cards Row -->
+        <!-- Hàng thẻ thống kê -->
         <div class="row g-3 mb-4">
-            <!-- Open Tickets -->
+            <!-- Yêu cầu hỗ trợ đang mở -->
             <div class="col-xl-4 col-md-6 col-12">
                 <div class="card stats-card mb-0">
                     <div class="card-body p-4">
@@ -90,7 +90,7 @@ $total_closed = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `status` = 'cl
                     </div>
                 </div>
             </div>
-            <!-- Answered Tickets -->
+            <!-- Yêu cầu hỗ trợ đã trả lời -->
             <div class="col-xl-4 col-md-6 col-12">
                 <div class="card stats-card mb-0">
                     <div class="card-body p-4">
@@ -104,7 +104,7 @@ $total_closed = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `status` = 'cl
                     </div>
                 </div>
             </div>
-            <!-- Closed Tickets -->
+            <!-- Yêu cầu hỗ trợ đã đóng -->
             <div class="col-xl-4 col-md-6 col-12">
                 <div class="card stats-card mb-0">
                     <div class="card-body p-4">
@@ -120,13 +120,13 @@ $total_closed = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `status` = 'cl
             </div>
         </div>
 
-        <!-- Tickets List Card -->
+        <!-- Thẻ danh sách yêu cầu hỗ trợ -->
         <div class="card custom-card">
             <div class="card-header">
                 <div class="card-title text-uppercase"><i class="bx bx-list-ul me-1"></i>Danh sách yêu cầu hỗ trợ</div>
             </div>
             <div class="card-body">
-                <!-- Filters -->
+                <!-- Các bộ lọc -->
                 <form action="" class="search-card" name="formSearch" method="GET">
                     <div class="row g-3 align-items-end">
                         <div class="col-md-4 col-12">
@@ -145,7 +145,7 @@ $total_closed = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `status` = 'cl
                     </div>
                 </form>
 
-                <!-- Table -->
+                <!-- Bảng dữ liệu -->
                 <div class="table-responsive">
                     <table class="table text-nowrap table-striped table-hover table-bordered align-middle">
                         <thead>
@@ -219,7 +219,7 @@ $total_closed = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `status` = 'cl
                     </table>
                 </div>
 
-                <!-- Pagination -->
+                <!-- Điều khiển phân trang -->
                 <?php if ($total > $limit): ?>
                     <div class="d-flex justify-content-end mt-4">
                         <?= pagination("/cpanel/ticket?status=$status&", $from, $total, $limit) ?>

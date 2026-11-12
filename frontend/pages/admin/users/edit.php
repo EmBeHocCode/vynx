@@ -159,7 +159,7 @@ if (isset($_POST['btnSaveUser'])) {
 
 <div class="main-content app-content">
     <div class="container-fluid">
-        <!-- Header -->
+        <!-- Phần đầu trang -->
         <div class="d-md-flex d-block align-items-center justify-content-between my-4 page-header-breadcrumb">
             <div>
                 <h4 class="page-title fw-semibold fs-18 mb-1">
@@ -180,7 +180,7 @@ if (isset($_POST['btnSaveUser'])) {
             </div>
         </div>
 
-        <!-- Quick Action Toolbar -->
+        <!-- Thanh thao tác nhanh -->
         <div class="row mb-4">
             <div class="col-12">
                 <div class="card custom-card">
@@ -211,9 +211,9 @@ if (isset($_POST['btnSaveUser'])) {
         <form action="" method="POST">
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
             <div class="row">
-                <!-- Left Column: Main Information & Advanced Settings -->
+                <!-- Cột trái: thông tin chính và thiết lập nâng cao -->
                 <div class="col-xl-8 col-12">
-                    <!-- Basic Information -->
+                    <!-- Thông tin cơ bản -->
                     <div class="user-card">
                         <div class="user-card-header">
                             <div class="icon-container"><i class="bx bx-user"></i></div>
@@ -263,7 +263,7 @@ if (isset($_POST['btnSaveUser'])) {
                         </div>
                     </div>
 
-                    <!-- Config / Permissions -->
+                    <!-- Cấu hình và phân quyền -->
                     <div class="user-card">
                         <div class="user-card-header">
                             <div class="icon-container" style="background: rgba(40, 199, 111, 0.1); color: #28c76f;"><i class="bx bx-cog"></i></div>
@@ -314,9 +314,9 @@ if (isset($_POST['btnSaveUser'])) {
                     </div>
                 </div>
 
-                <!-- Right Column: Wallet Stats & Activity Logs -->
+                <!-- Cột phải: thống kê ví và nhật ký hoạt động -->
                 <div class="col-xl-4 col-12">
-                    <!-- Financial Stats -->
+                    <!-- Thống kê tài chính -->
                     <div class="user-card">
                         <div class="user-card-header">
                             <div class="icon-container" style="background: rgba(255, 159, 67, 0.1); color: #ff9f43;"><i class="bx bx-wallet"></i></div>
@@ -346,7 +346,7 @@ if (isset($_POST['btnSaveUser'])) {
                         </div>
                     </div>
 
-                    <!-- Activity Stats -->
+                    <!-- Thống kê hoạt động -->
                     <div class="user-card">
                         <div class="user-card-header">
                             <div class="icon-container" style="background: rgba(108, 117, 125, 0.1); color: #6c757d;"><i class="bx bx-navigation"></i></div>
@@ -386,7 +386,7 @@ if (isset($_POST['btnSaveUser'])) {
                 </div>
             </div>
 
-            <!-- Fixed Save/Back Actions bar -->
+            <!-- Thanh nút Lưu/Quay lại giữ cố định -->
             <div class="card custom-card mt-3">
                 <div class="card-body p-3 d-flex gap-2">
                     <a class="btn btn-alt-secondary px-4 py-2" href="/cpanel/users/list"><i class="bx bx-arrow-back me-1"></i> Quay lại</a>
@@ -399,7 +399,7 @@ if (isset($_POST['btnSaveUser'])) {
     </div>
 </div>
 
-<!-- Modal: Add Credit -->
+<!-- Hộp thoại cộng số dư -->
 <div class="modal fade" id="modal-addCredit" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
@@ -457,7 +457,7 @@ if (isset($_POST['btnSaveUser'])) {
     </div>
 </div>
 
-<!-- Modal: Remove Credit -->
+<!-- Hộp thoại trừ số dư -->
 <div class="modal fade" id="modal-removeCredit" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">

@@ -57,7 +57,7 @@ $createdate = $history['filters']['createdate'];
 
 <div class="main-content app-content">
     <div class="container-fluid">
-        <!-- Breadcrumb & Header -->
+        <!-- Đường dẫn điều hướng và tiêu đề -->
         <div class="d-md-flex d-block align-items-center justify-content-between my-4 page-header-breadcrumb">
             <div>
                 <h4 class="page-title fw-semibold fs-18 mb-1"><i class="bx bx-bank me-1"></i> Quản lý Nạp tiền Ngân hàng</h4>
@@ -73,7 +73,7 @@ $createdate = $history['filters']['createdate'];
             </div>
         </div>
 
-        <!-- Upper Config Button & Stats -->
+        <!-- Nút cấu hình và thống kê ở phía trên -->
         <div class="row">
             <div class="col-xl-12 mb-3 d-flex justify-content-end">
                 <a class="btn btn-primary d-flex align-items-center gap-1 shadow-primary" href="/cpanel/recharge/bank/config">
@@ -81,10 +81,10 @@ $createdate = $history['filters']['createdate'];
                 </a>
             </div>
 
-            <!-- Stats Left Column -->
+            <!-- Cột thống kê bên trái -->
             <div class="col-xl-5">
                 <div class="row g-3">
-                    <!-- Total Recharged -->
+                    <!-- Tổng tiền đã nạp -->
                     <div class="col-xl-6 col-md-6 col-12">
                         <div class="card recharge-card mb-0">
                             <div class="card-body p-4">
@@ -98,7 +98,7 @@ $createdate = $history['filters']['createdate'];
                             </div>
                         </div>
                     </div>
-                    <!-- Month Recharged -->
+                    <!-- Tiền nạp trong tháng -->
                     <div class="col-xl-6 col-md-6 col-12">
                         <div class="card recharge-card mb-0">
                             <div class="card-body p-4">
@@ -112,7 +112,7 @@ $createdate = $history['filters']['createdate'];
                             </div>
                         </div>
                     </div>
-                    <!-- Week Recharged -->
+                    <!-- Tiền nạp trong tuần -->
                     <div class="col-xl-6 col-md-6 col-12">
                         <div class="card recharge-card mb-0">
                             <div class="card-body p-4">
@@ -126,7 +126,7 @@ $createdate = $history['filters']['createdate'];
                             </div>
                         </div>
                     </div>
-                    <!-- Today Recharged -->
+                    <!-- Tiền nạp hôm nay -->
                     <div class="col-xl-6 col-md-6 col-12">
                         <div class="card recharge-card mb-0">
                             <div class="card-body p-4">
@@ -143,7 +143,7 @@ $createdate = $history['filters']['createdate'];
                 </div>
             </div>
 
-            <!-- Stats Chart Column -->
+            <!-- Cột biểu đồ thống kê -->
             <div class="col-xl-7 col-12">
                 <div class="card custom-card">
                     <div class="card-header">
@@ -223,7 +223,7 @@ $createdate = $history['filters']['createdate'];
             </div>
         </div>
 
-        <!-- History Transactions Card -->
+        <!-- Thẻ lịch sử giao dịch -->
         <div class="row mt-4">
             <div class="col-xl-12">
                 <div class="card custom-card">
@@ -231,7 +231,7 @@ $createdate = $history['filters']['createdate'];
                         <div class="card-title text-uppercase"><i class="bx bx-history me-1"></i>Lịch sử nạp tiền tự động</div>
                     </div>
                     <div class="card-body">
-                        <!-- Filters -->
+                        <!-- Các bộ lọc -->
                         <form action="" class="search-card" name="formSearch" method="GET">
                             <div class="row g-3 align-items-end">
                                 <div class="col-lg col-md-4 col-6">
@@ -289,7 +289,7 @@ $createdate = $history['filters']['createdate'];
                             </div>
                         </form>
 
-                        <!-- Table -->
+                        <!-- Bảng dữ liệu -->
                         <div class="table-responsive">
                             <table class="table text-nowrap table-striped table-hover table-bordered align-middle">
                                 <thead>
@@ -347,14 +347,14 @@ $createdate = $history['filters']['createdate'];
                             </table>
                         </div>
 
-                        <!-- Summary footer alerts -->
+                        <!-- Các thông báo tóm tắt cuối phần nội dung -->
                         <div class="table-summary-alert d-md-flex d-block justify-content-between align-items-center small text-muted">
                             <div>Tổng số lượng giao dịch: <b class="text-dark"><?= number_format($totalTransactions) ?></b> giao dịch</div>
                             <div>Đã thanh toán: <b class="text-success"><?= format_cash($totalAmount) ?>đ</b></div>
                             <div>Thực nhận: <b class="text-primary"><?= format_cash($totalAmount) ?>đ</b></div>
                         </div>
 
-                        <!-- Pagination -->
+                        <!-- Điều khiển phân trang -->
                         <?php
                         if ($total > $sotin1trang) : ?>
                             <div class="d-flex justify-content-end mt-4">

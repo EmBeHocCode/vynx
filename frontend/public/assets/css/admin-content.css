@@ -1,5 +1,5 @@
-/* Shared baseline for admin rich-text editors and published option content.
- * No !important overrides: authored inline formatting takes precedence.
+/* Kiểu nền dùng chung cho trình soạn thảo quản trị và nội dung tùy chọn đã xuất bản.
+ * Không ghi đè bằng !important để định dạng nội tuyến do người soạn đặt vẫn được ưu tiên.
  */
 .vynx-admin-content {
     font-family: sans-serif, Arial, Verdana, "Trebuchet MS";

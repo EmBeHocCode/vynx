@@ -1,5 +1,5 @@
 <?php
-// Disposable database and mock email only; never reads app config or contacts a provider.
+// Dùng database tạm và email giả; không đọc cấu hình ứng dụng hoặc liên hệ nhà cung cấp.
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 require dirname(__DIR__).'/backend/services/db.php';
 require dirname(__DIR__).'/backend/services/functions.php';

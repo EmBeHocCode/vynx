@@ -55,8 +55,8 @@ class TdhostAPI {
             return ['status' => false, 'msg' => 'API cần kết nối HTTPS hợp lệ.', 'outcome' => 'rejected'];
         }
         curl_setopt($ch, CURLOPT_USERAGENT, "Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
-        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 5); // 5 seconds connection timeout
-        curl_setopt($ch, CURLOPT_TIMEOUT, 15);       // 15 seconds execution timeout
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 5); // Chờ kết nối tối đa 5 giây
+        curl_setopt($ch, CURLOPT_TIMEOUT, 15);       // Giới hạn thời gian thực hiện tối đa 15 giây
 
         if ($method === 'POST') {
             curl_setopt($ch, CURLOPT_POST, true);
@@ -108,7 +108,7 @@ class TdhostAPI {
         }
         // VYNX-FEATURE: VPS_CATALOG | Cache catalog live 5 phút để giảm gọi API; đây là danh mục/giá, không phải dữ liệu trạng thái máy.
         $cache_file = $cache_dir . '/cache_vps_plans.json';
-        $cache_time = 300; // 5 minutes cache
+        $cache_time = 300; // Lưu cache trong 5 phút
 
         if (file_exists($cache_file) && (time() - filemtime($cache_file) < $cache_time)) {
             $cached_data = json_decode(file_get_contents($cache_file), true);
@@ -124,7 +124,7 @@ class TdhostAPI {
             $flat_plans = [];
             foreach ($response['data'] as $server) {
                 foreach ($server['plans'] as $plan) {
-                    $plan['server_id'] = $server['server_id']; // Attach server_id for os_list mapping
+                    $plan['server_id'] = $server['server_id']; // Gắn server_id để bước tải hệ điều hành biết phải dùng danh sách của máy chủ nào
                     $flat_plans[] = $plan;
                 }
             }
@@ -152,7 +152,7 @@ class TdhostAPI {
             @mkdir($cache_dir, 0755, true);
         }
         $cache_file = $cache_dir . "/cache_os_list_{$server_id}.json";
-        $cache_time = 3600; // 1 hour cache
+        $cache_time = 3600; // Lưu cache trong 1 giờ
 
         if (file_exists($cache_file) && (time() - filemtime($cache_file) < $cache_time)) {
             $cached_data = json_decode(file_get_contents($cache_file), true);
@@ -175,7 +175,7 @@ class TdhostAPI {
             return ['error' => 0, 'data' => ['os-vps' => $os_vps]];
         }
         
-        // Fallback to stale cache if API fails
+        // Nếu gọi API lỗi, thử dùng lại cache cũ để có dữ liệu dự phòng
         if (file_exists($cache_file)) {
             $cached_data = json_decode(file_get_contents($cache_file), true);
             if ($cached_data) {
@@ -197,12 +197,12 @@ class TdhostAPI {
     public function createOrder($params) {
         if ($this->demo) return $this->demo->createOrder($params);
         /*
-         * Input from models/client/buyvps.php:
+         * Các tham số nhận từ backend/controllers/client/buyvps.php:
          * $params = [
          *   'product_id' => ...,
          *   'os_id' => ...,
          *   'billing_cycle' => ..., // 1, 2, 3, 6, 12, 24, 36
-         *   'password' => ...,      // Will be ignored by sunihost, auto-generated
+         *   'password' => ...,      // Sunihost bỏ qua giá trị này và tự sinh mật khẩu
          *   'note' => ...
          * ]
          */
@@ -324,7 +324,7 @@ class TdhostAPI {
      */
     public function getInfoVps($vps_id) {
         if ($this->demo) return $this->demo->getInfoVps($vps_id);
-        // Sunihost returns detailed info including vps_status instead of status in some cases
+        // Một số phản hồi Sunihost dùng trường vps_status thay cho status trong thông tin chi tiết
         $res = $this->request('info', 'GET', ['id' => $vps_id]);
         
         // VYNX-FEATURE: VPS_STATUS_LIMITS | Chuẩn hóa vps_status thành status cho dashboard; không tự sinh phần trăm CPU/RAM hay backup/snapshot.

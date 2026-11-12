@@ -1,4 +1,4 @@
-/* Shared by every Vynx document and the admin editor iframe. */
+/* Dùng chung cho mọi trang Vynx và iframe của trình soạn thảo quản trị. */
 ::selection {
     background-color: #e11d48 !important;
     color: #ffffff !important;

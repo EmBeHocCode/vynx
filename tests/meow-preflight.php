@@ -1,6 +1,6 @@
 <?php
 if (PHP_SAPI !== 'cli') exit(90);
-// Isolated memory DB and newly created temp store only; no app bootstrap/config/network.
+// Chỉ dùng DB trong bộ nhớ và kho tạm vừa tạo; không nạp cấu hình/khởi tạo ứng dụng hoặc gọi mạng.
 require_once __DIR__ . '/../backend/services/meow_read_http.php';
 $checks=0;
 function preflight_check(bool $value,string $name): void { global $checks; if (!$value) throw new RuntimeException('FAIL: '.$name); $checks++; }
@@ -67,7 +67,7 @@ try {
     preflight_check(vynx_meow_read_transport_gate('POST',false,'Bearer '.str_repeat('x',32),str_repeat('x',32),'1','staging')===403,'no forwarded TLS bypass');
     echo "PASS $checks offline PHP preflight checks\n";
 } finally {
-    // Never enumerate/move targets into another shell; only this verified newly-created directory.
+    // Không liệt kê rồi chuyển đường dẫn sang shell khác để di chuyển; chỉ xử lý thư mục vừa tạo đã kiểm chứng này.
     if (realpath($resolved)===$resolved && dirname($resolved)===$root && preg_match('/^meow-foundation-preflight-[a-f0-9]{16}$/D',basename($resolved))) {
         foreach (['meow-read-tickets.json','meow-read-tickets.lock'] as $name) if (is_file($resolved.'/'.$name)) unlink($resolved.'/'.$name);
         rmdir($resolved);

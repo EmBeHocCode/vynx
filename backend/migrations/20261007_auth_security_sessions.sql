@@ -1,5 +1,5 @@
--- Apply only after backing up the production database.
--- This migration is additive and keeps legacy auth_tokens rows redeemable once.
+-- Chỉ áp dụng sau khi đã sao lưu database production.
+-- Migration bổ sung cấu trúc, vẫn cho các bản ghi auth_tokens cũ được đổi sang phiên mới một lần.
 
 ALTER TABLE `users`
   ADD COLUMN IF NOT EXISTS `password_reset_digest` CHAR(64) NULL AFTER `otp`,

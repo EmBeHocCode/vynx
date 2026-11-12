@@ -12,7 +12,7 @@ function vynx_meow_staging_selected(): bool
     return getenv('MEOW_STAGING_CHAT_ENABLED') === '1';
 }
 
-/** Private fields intentionally do not serialize into browser JSON. No retry/fallback. */
+/** Cố ý không đưa các trường riêng vào JSON trả cho trình duyệt. Không tự gọi lại hoặc đổi sang nhánh dự phòng. */
 final class MeowStagingChatTurn
 {
     private array $gateway;
@@ -84,7 +84,7 @@ final class MeowStagingChatTurn
     }
 }
 
-/** Dependencies are backend-only test ports, never read from POST, history or the model. */
+/** Các thành phần được truyền vào chỉ dành cho kiểm thử backend; không đọc chúng từ POST, lịch sử chat hoặc model. */
 function vynx_meow_staging_prepare(string $channel, string $room, string $csrf, string $guestToken, int $timeout, ?array $dependencies = null): MeowStagingChatTurn
 {
     $telemetry=$dependencies['telemetry'] ?? null;

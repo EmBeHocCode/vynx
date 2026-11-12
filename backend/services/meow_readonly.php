@@ -210,7 +210,7 @@ function vynx_ai_readonly_report($db, array $user, string $message): string
     return implode("\n", $parts);
 }
 
-/** Only backend-owned reads. No SQL, IDs, role or data source is accepted from the message. */
+/** Chỉ đọc dữ liệu do backend kiểm soát. Không lấy SQL, ID, vai trò hoặc nguồn dữ liệu từ nội dung tin nhắn. */
 /* VYNX-FEATURE: AI_PHP_DIRECT
  * Điểm chọn nhánh trả lời trực tiếp: report, điều hướng, tư vấn gói; null nghĩa là để luồng khác xử lý.
  */

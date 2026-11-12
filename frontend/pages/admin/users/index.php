@@ -314,7 +314,7 @@ $listUsers = $db->get_list("SELECT * FROM `users` WHERE $where $order_by LIMIT $
 
 <div class="modal fade" id="exampleModalScrollable2" tabindex="-1" aria-labelledby="exampleModalScrollable2"
     data-bs-keyboard="false" aria-hidden="true">
-    <!-- Scrollable modal -->
+    <!-- Hộp thoại có vùng nội dung cuộn -->
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">

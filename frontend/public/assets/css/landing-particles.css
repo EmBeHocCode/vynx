@@ -1,4 +1,4 @@
-/* Viewport-sized backing, clipped below Console and the sticky header by JS. */
+/* Lớp vẽ có kích thước theo màn hình; JavaScript cắt vùng hiển thị từ Console và bên dưới đầu trang cố định. */
 .landing-v2 .v2-body-particles {
     position: absolute;
     inset: 0;

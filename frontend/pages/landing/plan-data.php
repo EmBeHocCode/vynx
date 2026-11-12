@@ -1,5 +1,5 @@
 <?php
-// Presentation only: preserve provider IDs, names and the existing price formula.
+// Chỉ xử lý hiển thị: giữ nguyên ID nhà cung cấp, tên gói và công thức tính giá hiện có.
 return static function (array $response, float $margin): array {
     if (($response['error'] ?? 1) !== 0 || !is_array($response['data'] ?? null)) return [];
     $plans = [];

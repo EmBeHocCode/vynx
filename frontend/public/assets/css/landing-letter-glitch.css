@@ -1,4 +1,4 @@
-/* A single Hero-local WebGL field; Console remains outside its clip. */
+/* Chỉ có một vùng WebGL trong phần đầu trang; Console nằm ngoài vùng cắt của hiệu ứng. */
 .landing-v2 .landing-hero { position: relative; isolation: isolate; }
 .landing-v2 .v2-hero-glitch {
     position: absolute;

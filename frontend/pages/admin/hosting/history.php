@@ -50,7 +50,7 @@ $activeWhmId = (int)($activeWhm['id'] ?? 0);
             <h1 class="page-name fw-semibold fs-18 mb-0"><i class="fa fa-shopping-cart text-primary me-2"></i>Lịch sử mua hosting</h1>
         </div>
         
-        <!-- Statistics Cards -->
+        <!-- Các thẻ thống kê -->
         <div class="row g-4 mb-4">
             <div class="col-md-3">
                 <div class="block block-rounded block-link-pop border-start border-success border-4 mb-0 shadow-sm">
@@ -106,7 +106,7 @@ $activeWhmId = (int)($activeWhm['id'] ?? 0);
             </div>
         </div>
 
-        <!-- Search / Filter Card -->
+        <!-- Vùng tìm kiếm và bộ lọc -->
         <div class="block block-rounded mb-4 shadow-sm border">
             <div class="block-content block-content-full bg-body-light">
                 <form action="" method="GET">
@@ -183,7 +183,7 @@ $activeWhmId = (int)($activeWhm['id'] ?? 0);
             </div>
         </div>
 
-        <!-- Data List Block -->
+        <!-- Khối danh sách dữ liệu -->
         <div class="block block-rounded shadow-sm border">
             <div class="block-header block-header-default border-bottom p-3">
                 <h3 class="block-title fw-bold text-dark"><i class="fa fa-list me-2 text-primary"></i>DANH SÁCH ĐƠN HÀNG HOSTING</h3>
@@ -296,7 +296,7 @@ $activeWhmId = (int)($activeWhm['id'] ?? 0);
                     </table>
                 </div>
                 
-                <!-- Pagination -->
+                <!-- Điều khiển phân trang -->
                 <div class="p-3 d-flex justify-content-center border-top">
                     <?php
                     if ($total > $limit) {
@@ -309,7 +309,7 @@ $activeWhmId = (int)($activeWhm['id'] ?? 0);
 </main>
 
 <script>
-// Toggle Password Visibility
+// Bật/tắt hiển thị mật khẩu
 $(document).on('click', '.btn-toggle-pw', function() {
     let input = $(this).siblings('.vps-pw-input');
     let icon = $(this).find('i');
@@ -322,7 +322,7 @@ $(document).on('click', '.btn-toggle-pw', function() {
     }
 });
 
-// Copy Text (Username/IP)
+// Sao chép tên đăng nhập hoặc địa chỉ IP
 $(document).on('click', '.btn-copy-txt', function() {
     let txt = $(this).data('txt');
     navigator.clipboard.writeText(txt).then(() => {
@@ -330,7 +330,7 @@ $(document).on('click', '.btn-copy-txt', function() {
     });
 });
 
-// Copy Password
+// Sao chép mật khẩu
 $(document).on('click', '.btn-copy-pw', function() {
     let pw = $(this).data('pw');
     navigator.clipboard.writeText(pw).then(() => {
@@ -347,7 +347,7 @@ $(document).on('click', '.btn-copy-pw', function() {
 </script>
 
 <div class="modal fade" id="exampleModalScrollable2" tabindex="-1" aria-labelledby="exampleModalScrollable2" data-bs-keyboard="false" aria-hidden="true">
-    <!-- Scrollable modal -->
+    <!-- Hộp thoại có vùng nội dung cuộn -->
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
@@ -401,7 +401,7 @@ $(document).on('click', '.btn-copy-pw', function() {
     </div>
 </div>
 <div class="modal fade" id="thucong" tabindex="-1" aria-labelledby="thucong" data-bs-keyboard="false" aria-hidden="true">
-    <!-- Scrollable modal -->
+    <!-- Hộp thoại có vùng nội dung cuộn -->
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
             <div class="modal-header">

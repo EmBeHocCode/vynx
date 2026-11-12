@@ -21,7 +21,7 @@ if ($template.variables.vmSize -ne 'Standard_B2als_v2' -or
     $vm.properties.storageProfile.osDisk.managedDisk.storageAccountType -ne 'StandardSSD_LRS') {
     throw 'Mau lab da doi; can tra lai gia truoc khi du toan.'
 }
-# Retail snapshot only. This script never invokes Azure or creates resources.
+# Chỉ dùng bản ghi giá bán lẻ tham khảo. Script không gọi Azure hoặc tạo tài nguyên.
 $monthlyHours = $HoursPerWeek * 730 / (7 * 24)
 [pscustomobject][ordered]@{
     PreviewOnly = $true

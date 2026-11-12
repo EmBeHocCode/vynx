@@ -16,7 +16,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
     <div class="pc-content vynx-page service-catalog-page hosting-catalog-page">
         <?php require $__vynxRoot . '/frontend/components/hosting-demo-notice.php'; ?>
 
-        <!-- Premium Hero Banner -->
+        <!-- Phần giới thiệu đầu trang Hosting -->
         <div class="card welcome-banner mb-4 overflow-hidden">
             <div class="card-body p-4 p-md-5 position-relative z-1">
                 <div class="d-flex flex-column align-items-start">
@@ -29,7 +29,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
             </div>
         </div>
 
-        <!-- Grid Cards Section -->
+        <!-- Vùng danh sách thẻ theo dạng lưới -->
         <div class="row g-3">
             <?php
             $whm = $db->get_row("SELECT * FROM `whm_info` WHERE `status` = 1");
@@ -52,7 +52,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                     $ck = !$demoHosting && @$user ? $data_user['chietkhau'] : 0;
                     $price_final = $host['price'] - ($host['price'] * $ck / 100);
                     
-                    // Determine Badge Tier from price or name
+                    // Chọn nhãn phân hạng gói theo mức giá hoặc tên gói
                     $badge_class = 'bg-light-primary text-primary';
                     $badge_text = 'Giá rẻ';
                     if ($host['price'] >= 50000 && $host['price'] < 150000) {
@@ -67,7 +67,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                 <div class="card hosting-card h-100 border-0 shadow-sm">
                     <div class="card-body p-4 d-flex flex-column">
                         
-                        <!-- Header: Icon & Plan info -->
+                        <!-- Phần đầu thẻ: biểu tượng và thông tin gói -->
                         <div class="d-flex align-items-center justify-content-between mb-4">
                             <div class="plan-icon-wrapper">
                                 <i class="ri-server-line" aria-hidden="true"></i>
@@ -75,7 +75,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                             <span class="plan-badge <?= $badge_class ?>"><?= $badge_text ?></span>
                         </div>
 
-                        <!-- Product Name & Price -->
+                        <!-- Tên gói và giá bán -->
                         <h4 class="fw-bold text-dark mb-1" style="font-size: 1.2rem;"><?= htmlspecialchars(strtoupper($host['name'])) ?></h4>
                         <div class="mb-3">
                             <span class="fs-18 fw-extrabold text-primary" style="font-size: 1.25rem; font-weight: 800;"><?= format_cash($price_final) ?></span>
@@ -84,7 +84,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
 
                         <div class="card-divider my-3" style="height: 1px; background-color: rgba(226, 232, 240, 0.8);"></div>
 
-                        <!-- Specifications -->
+                        <!-- Thông số cấu hình -->
                         <ul class="hosting-spec-list list-unstyled flex-grow-1 mb-4 p-0">
                             <li>
                                 <div class="spec-left">
@@ -123,7 +123,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                 <span class="spec-right-value">Không có</span>
                             </li>
                             
-                            <!-- Custom rows from Whm Package Info -->
+                            <!-- Các dòng thông số lấy từ thông tin gói WHM -->
                             <?php 
                             $raw_desc = base64_decode($host['description'] ?? '');
                             if (!empty($raw_desc)) {
@@ -132,7 +132,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                             ?>
                         </ul>
 
-                        <!-- CTA Button -->
+                        <!-- Nút thực hiện thao tác chính -->
                         <a href="/hosting/<?= $host['id'] ?>" class="btn btn-primary w-100 py-3 mt-auto d-flex align-items-center justify-content-center gap-2" style="border-radius: 12px !important; height: 48px; font-weight: 700; font-size: 0.92rem;">
                             <i class="ri-shopping-bag-3-line"></i> Mua ngay
                         </a>
@@ -149,7 +149,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
 </div>
 
 <style>
-/* Premium Hosting Cards and spec lines */
+/* Kiểu hiển thị thẻ Hosting và các dòng thông số */
 .hosting-card {
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
     border: 1px solid rgba(226, 232, 240, 0.8) !important;

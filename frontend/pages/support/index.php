@@ -31,7 +31,7 @@ $total = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `user_id` = '{$data_u
                 <?php require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/account/menu.php'); ?>
                 
                 <div class="col-lg-8 col-md-8">
-                    <!-- Ticket Stat Cards -->
+                    <!-- Các thẻ thống kê yêu cầu hỗ trợ -->
                     <div class="row g-3 mb-4">
                         <div class="col-md-4 col-sm-6">
                             <div class="card border-0 shadow-sm ticket-stat-card">
@@ -80,7 +80,7 @@ $total = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `user_id` = '{$data_u
                         </div>
                     </div>
 
-                    <!-- Ticket Table -->
+                    <!-- Bảng yêu cầu hỗ trợ -->
                     <div class="card shadow-sm border-0 dashboard-card" style="border-radius: 16px;">
                         <div class="card-header bg-white d-flex justify-content-between align-items-center p-4" style="border-bottom: 1px solid #f1f5f9;">
                             <h5 class="fw-bold mb-0 text-dark">Hỗ trợ Kỹ thuật</h5>

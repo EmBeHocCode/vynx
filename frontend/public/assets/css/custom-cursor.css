@@ -30,9 +30,9 @@
     image-rendering: auto;
 }
 
-/* Native select popups are rendered by Windows outside the page, so they cannot
-   display the site's animated cursor. Keep the real select for forms and expose
-   an equivalent DOM listbox on desktop. */
+/* Danh sách select gốc do Windows vẽ ngoài trang web, vì vậy không hiển thị được
+   con trỏ động của website. Giữ select thật để gửi form và hiển thị thêm danh sách DOM tương đương
+   trên máy tính để có thể tùy biến giao diện. */
 .vynx-select__native {
     position: absolute !important;
     width: 1px !important;

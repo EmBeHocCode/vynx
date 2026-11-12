@@ -5,7 +5,7 @@
  */
 require_once __DIR__ . '/admin_permissions.php';
 
-/** Single-host, private scratch store. A stable flock plus atomic replacement prevents replay. */
+/** Kho tạm riêng dùng trên một máy chủ. Khóa flock ổn định và thay file nguyên tử giúp chặn phát lại yêu cầu. */
 final class MeowReadTicketStore
 {
     private string $directory;
@@ -96,7 +96,7 @@ final class MeowReadIdentity
         $date = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $value, new DateTimeZone('Asia/Ho_Chi_Minh'));
         return $date && $date->format('Y-m-d H:i:s') === $value && $date->getTimestamp() > time();
     }
-    /** Binding is server-owned store data, never an actor assertion from an HTTP body. */
+    /** Thông tin ràng buộc lấy từ kho do server quản lý, không lấy danh tính tự khai trong nội dung HTTP. */
     /* VYNX-FEATURE: AI_READ_TOOLS_STAGING
      * Tái xác minh danh tính, phiên và phòng chat trước khi suy ra quyền tool.
      */
@@ -142,7 +142,7 @@ final class MeowReadGateway
     public function __construct(private MeowReadTicketStore $store, private MeowReadIdentity $identity) {}
     public static function uuid($id): bool { return is_string($id) && preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di', $id); }
     private static function now(): int { return (int)floor(microtime(true) * 1000); }
-    /** Call from an already authenticated PHP request. No session data is accepted from JSON. */
+    /** Chỉ gọi từ request PHP đã xác thực. Không nhận dữ liệu phiên đăng nhập từ JSON gửi lên. */
     public function issueCurrent(string $channel, string $room, string $csrf, string $requestId, string $conversationId, string $guestToken = ''): array
     {
         // VYNX-FEATURE: AI_READ_TOOLS_STAGING | Cấp ticket từ PHP session đang mở và CSRF đúng, không nhận actor/role do model tự khai.
@@ -184,7 +184,7 @@ final class MeowReadGateway
             return ['actor'=>$actor, 'delegation'=>$delegation];
         });
     }
-    /** Sender-only final check: revoke/expiry/room/permission changes during generation deny delivery. */
+    /** Kiểm lần cuối ở phía gửi: nếu bị thu hồi, hết hạn, đổi phòng hoặc đổi quyền trong lúc chờ thì không giao câu trả lời. */
     /* VYNX-FEATURE: AI_READ_TOOLS_STAGING
      * Kiểm tra lại quyền/thu hồi/hạn dùng trước giao câu trả lời, kể cả khi lúc bắt đầu còn hợp lệ.
      */

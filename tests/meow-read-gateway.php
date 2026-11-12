@@ -1,5 +1,5 @@
 <?php
-// Explicit -n + pdo_sqlite + mbstring; no application startup or real database.
+// Chạy rõ -n cùng pdo_sqlite và mbstring; không khởi động ứng dụng hoặc dùng DB thật.
 require_once __DIR__ . '/../backend/services/meow_read_http.php';
 $checks = 0;
 function check($condition): void { global $checks; ++$checks; if (!$condition) throw new RuntimeException('Check failed: '.$checks); }
@@ -54,7 +54,7 @@ try {
     $call(['operation'=>'flag','name'=>'query_error']); $sales=$call(['operation'=>'read','body'=>$read])['body'];
     check(!$sales['available'] && $sales['data']===null && $sales['error_code']==='BACKEND_UNAVAILABLE');
     $call(['operation'=>'downgrade']); check($call(['operation'=>'read','body'=>$read])['status']===403);
-    // Fixed dispatch rejects caller-supplied actor/role even with an otherwise valid ticket.
+    // Bộ điều phối cố định từ chối actor/role do nơi gọi tự gửi, kể cả khi mã yêu cầu còn lại hợp lệ.
     $forged=$issue(202)['body']; $forged['actor']=['subject'=>303,'audience'=>'admin'];
     check($call(['operation'=>'consume','body'=>$forged])['status']===400);
     $pdo=new PDO('sqlite:'.$directory.'/fixture.db'); $db=new MeowReadDatabase($pdo);

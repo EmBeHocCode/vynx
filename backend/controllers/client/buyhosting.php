@@ -1,6 +1,6 @@
 <?php
 /*
- * VYNX-FEATURE: HOSTING_ORDER | Mua Hosting live
+ * VYNX-FEATURE: HOSTING_ORDER | Mua Hosting thật
  */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {

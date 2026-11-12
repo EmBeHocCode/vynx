@@ -1,4 +1,4 @@
--- Additive: existing services remain live; no user, wallet or invoice is replaced.
+-- Chỉ bổ sung cấu trúc: dịch vụ hiện có vẫn dùng nguồn thật; không thay người dùng, ví hoặc hóa đơn.
 ALTER TABLE `tbl_cloudvps`
   ADD COLUMN IF NOT EXISTS `provider` VARCHAR(16) NOT NULL DEFAULT 'live',
   ADD INDEX IF NOT EXISTS `idx_cloudvps_provider_id` (`provider`, `vps_id`);

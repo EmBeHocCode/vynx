@@ -1,5 +1,5 @@
 <?php
-// Executed only inside the disposable HTTP fixture, using the actual demo provider.
+// Chỉ chạy trong bộ thử HTTP tạm riêng, dùng adapter demo thực tế của dự án.
 $buy = ['csrf_token' => $tokens[1], 'package_id' => 900001, 'os_id' => 1, 'billing_cycle' => 1, 'accept_policies' => 1, 'cpu' => 0, 'ram' => 0, 'disk' => 0, 'idempotency_key' => 'demo-buy'];
 $result = fixture_json($clients[1], $url . '/model/order/vps', $buy);
 fixture_check('Thiếu xác nhận mô phỏng: không trừ tiền, không tạo VPS', $result['status'] === 'error' && fixture_row($admin, 'SELECT COUNT(*) AS n FROM vps_demo_allocations')['n'] == 0 && fixture_row($admin, 'SELECT money FROM users WHERE id=1')['money'] == 1000000);

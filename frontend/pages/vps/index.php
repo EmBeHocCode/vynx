@@ -61,11 +61,11 @@ $title = "Đăng ký Cloud VPS - " . htmlspecialchars($current_product['name']) 
 require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.php');
 ?>
 
-<!-- Static utility bundle for this legacy order view; no runtime Tailwind CDN. -->
+<!-- Bộ CSS tiện ích tĩnh cho trang đặt hàng cũ; không tải Tailwind CDN để biên dịch lúc chạy. -->
 <link rel="stylesheet" href="/assets/css/vps-order-utilities.css?v=<?= time() ?>">
 
 <style>
-    /* Base styles for cards to prevent JS interference */
+    /* Kiểu nền của thẻ để tránh bị trạng thái JavaScript làm sai hiển thị */
     .item,
     .os {
         border: 2px solid #e2e8f0 !important;
@@ -96,7 +96,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
         animation: modal-progress 1.5s ease-in-out infinite;
     }
 
-    /* Custom active states for JS toggle */
+    /* Kiểu trạng thái đang chọn cho nút chuyển bằng JavaScript */
     .item.active-select,
     .os.active-select {
         border-color: #2563eb !important;
@@ -127,7 +127,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
         transform: scale(1.12);
     }
 
-    /* Custom Scrollbar for OS List if it gets too long */
+    /* Thanh cuộn riêng khi danh sách hệ điều hành quá dài */
     .os-grid {
         max-height: 400px;
         overflow-y: auto;
@@ -172,7 +172,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
 <div class="pc-container">
     <div class="pc-content vynx-page service-form-page vps-order-page">
 
-        <!-- Breadcrumbs -->
+        <!-- Đường dẫn điều hướng -->
         <div class="mb-4">
             <div class="d-flex justify-content-between align-items-start">
                 <div>
@@ -189,7 +189,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
         <div class="container mx-auto py-4" id="order">
             <div class="grid grid-cols-12 gap-6">
 
-                <!-- Configuration column (Left) -->
+                <!-- Cột cấu hình bên trái -->
                 <div class="col-span-12 lg:col-span-8">
                     <div class="bg-white shadow-sm border border-slate-100 rounded-2xl p-5 md:p-6 mb-4">
                         <div class="mb-6 border-b border-slate-100 pb-4">
@@ -212,7 +212,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                 </div>
                                 <div id="configSection" class="mt-4" style="display: none;">
                                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                        <!-- CPU -->
+                                        <!-- Số nhân CPU -->
                                         <div
                                             class="bg-white rounded-xl p-4 border border-slate-200 transition-all hover:border-blue-300 hover:shadow-md text-center">
                                             <label class="block text-sm font-bold text-slate-700 mb-3">CPU <br><span
@@ -229,7 +229,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                                         class='bx bx-plus'></i></button>
                                             </div>
                                         </div>
-                                        <!-- RAM -->
+                                        <!-- Dung lượng RAM -->
                                         <div
                                             class="bg-white rounded-xl p-4 border border-slate-200 transition-all hover:border-blue-300 hover:shadow-md text-center">
                                             <label class="block text-sm font-bold text-slate-700 mb-3">RAM <br><span
@@ -246,7 +246,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                                         class='bx bx-plus'></i></button>
                                             </div>
                                         </div>
-                                        <!-- DISK -->
+                                        <!-- Dung lượng ổ đĩa -->
                                         <div
                                             class="bg-white rounded-xl p-4 border border-slate-200 transition-all hover:border-blue-300 hover:shadow-md text-center">
                                             <label class="block text-sm font-bold text-slate-700 mb-3">DISK <br><span
@@ -267,7 +267,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                 </div>
                             </div>
 
-                            <!-- Billing Cycle Selection -->
+                            <!-- Chọn chu kỳ thanh toán -->
                             <div>
                                 <h3 class="text-lg font-semibold text-slate-800 mb-4 flex items-center">
                                     <i class="bx bx-calendar mr-2 text-blue-500 fs-4"></i> Chu kỳ thanh toán
@@ -364,7 +364,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                 </div>
                             </div>
 
-                            <!-- OS Selection Grid -->
+                            <!-- Lưới lựa chọn hệ điều hành -->
                             <div>
                                 <h3 class="text-lg font-semibold text-slate-800 mb-4 flex items-center">
                                     <i class="bx bx-disc mr-2 text-blue-500 fs-4"></i> Hệ điều hành
@@ -404,7 +404,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                 <input type="hidden" id="os_id" value="<?= $default_os_id ?>">
                             </div>
 
-                            <!-- Server Information Inputs -->
+                            <!-- Các ô nhập thông tin máy chủ -->
                             <div>
                                 <h3 class="text-lg font-semibold text-slate-800 mb-4 flex items-center">
                                     <i class="bx bx-server mr-2 text-blue-500 fs-4"></i> Thông tin máy chủ
@@ -426,7 +426,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                     </div>
                 </div>
 
-                <!-- Order Summary column (Right) -->
+                <!-- Cột tóm tắt đơn hàng bên phải -->
                 <div class="col-span-12 lg:col-span-4">
                     <div class="summary-wrapper">
                         <div class="bg-white shadow-md border border-slate-100 rounded-2xl p-5 md:p-6">
@@ -436,7 +436,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                 </h3>
                             </div>
                             
-                            <!-- Detailed breakdown -->
+                            <!-- Bảng chi tiết các khoản tiền -->
                             <div class="space-y-3 mb-6">
                                 <div class="flex justify-between text-sm">
                                     <span class="text-slate-500">Gói dịch vụ:</span>
@@ -557,7 +557,7 @@ function makeOperationKey(prefix) {
 }
 
 $(document).ready(function () {
-    // Click events for Billing Cycles
+    // Xử lý bấm chọn chu kỳ thanh toán
     $(document).on('click', '.payment-cycle', function () {
         $('.payment-cycle').removeClass('active-select');
         $(this).addClass('active-select');
@@ -568,14 +568,14 @@ $(document).ready(function () {
         updateSummary(cycleText);
     });
 
-    // Click events for OS Items
+    // Xử lý bấm chọn hệ điều hành
     $(document).on('click', '.os-item', function () {
         $('.os-item').removeClass('active-select');
         $(this).addClass('active-select');
         $('#os_id').val($(this).data('osid'));
     });
 
-    // Expand/Collapse config section
+    // Mở rộng hoặc thu gọn phần cấu hình
     $(document).on('click', '#toggleConfigHeader', function () {
         const section = $('#configSection');
         const text = $('#toggleConfigText');
@@ -592,7 +592,7 @@ $(document).ready(function () {
         }
     });
 
-    // Touchspin button clicks
+    // Xử lý nút tăng/giảm số lượng của Touchspin
     $(document).on('click', '.increment-touchspin', function () {
         const targetId = $(this).data('target');
         const input = $('#' + targetId);
@@ -616,7 +616,7 @@ $(document).ready(function () {
     $('#vpsCoupon').on('input', function () { resetVpsCoupon(); totalPayment(); });
     $('#cpu,#ram,#disk').on('input change', function () { resetVpsCoupon(); totalPayment(); });
 
-    // Trigger default selections
+    // Kích hoạt những lựa chọn mặc định
     const firstCycle = $('.payment-cycle').first();
     if (firstCycle.length) {
         firstCycle.click();
@@ -626,13 +626,13 @@ $(document).ready(function () {
 function totalPayment() {
     const formatter = new Intl.NumberFormat('vi-VN');
     
-    // Extra resources values
+    // Giá trị các tài nguyên mua thêm
     const cpuVal = parseInt($('#cpu').val()) || 0;
     const ramVal = parseInt($('#ram').val()) || 0;
     const diskVal = parseInt($('#disk').val()) || 0;
     const diskGB = diskVal * 10;
     
-    // Cycle discount rates
+    // Hệ số giảm giá theo chu kỳ
     const rates = {
         1: 1.0,
         2: 0.98,
@@ -645,19 +645,19 @@ function totalPayment() {
     
     const rate = rates[selectedMonths] || 1.0;
     
-    // Base monthly / cycle cost
+    // Giá cơ bản theo tháng hoặc cả chu kỳ
     const addonMonthly = (cpuVal * addonCpuPrice) + (ramVal * addonRamPrice) + (diskVal * addonDiskPrice);
     const addonTotal = addonMonthly * selectedMonths * rate;
     const totalCost = currentPrice + addonTotal;
     
-    // Update total display
+    // Cập nhật tổng tiền hiển thị
     $('#summarySubtotal').text(formatter.format(appliedVpsCoupon ? appliedVpsCoupon.total : Math.ceil(totalCost)) + ' VNĐ');
     if (appliedVpsCoupon) {
         $('#vpsDiscountRow').removeClass('hidden');
         $('#vpsDiscountAmount').text('-' + formatter.format(appliedVpsCoupon.discount) + ' VNĐ');
     }
     
-    // Update summary badge on the expander header
+    // Cập nhật nhãn tóm tắt ở tiêu đề vùng có thể mở rộng
     if (cpuVal > 0 || ramVal > 0 || diskVal > 0) {
         let badgeParts = [];
         if (cpuVal > 0) badgeParts.push(`+${cpuVal} CPU`);

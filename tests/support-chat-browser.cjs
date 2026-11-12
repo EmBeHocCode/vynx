@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-// Run only against an independently started local support-chat fixture.
+// Chỉ chạy với bộ thử support-chat local đã được khởi động riêng.
 // node tests/support-chat-browser.cjs --url=http://127.0.0.1:18999/ --module=C:/path/to/playwright
 const args = Object.fromEntries(process.argv.slice(2).map(argument => {
     const index = argument.indexOf('=');
@@ -44,7 +44,7 @@ const output = args['--out'] ? path.resolve(args['--out']) : path.join(os.tmpdir
                 requests.push(new URLSearchParams(request.postData() || ''));
             }
         });
-        // Record visit protocol without contacting any additional endpoint.
+        // Ghi nhận quy trình phiên truy cập mà không gọi thêm endpoint khác.
         await page.addInitScript(() => {
             window.__supportFixtureRequests = [];
             const originalFetch = window.fetch;

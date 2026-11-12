@@ -39,7 +39,7 @@ $bankFormConfig = vynx_bank_form_config($db);
         <div class="vynx-admin-content mb-4" data-admin-content="bank_notice"><?= $db->site('bank_notice') ?></div>
         <?php endif; ?>
 
-        <!-- Page Header -->
+        <!-- Phần tiêu đề trang -->
         <div class="mb-4">
             <div class="d-flex justify-content-between align-items-center">
                 <div>
@@ -59,7 +59,7 @@ $bankFormConfig = vynx_bank_form_config($db);
         <section class="py-2">
             <div class="row mb-5">
 
-                <!-- Left Column: Payment Section -->
+                <!-- Cột trái: thông tin thanh toán -->
                 <div class="col-lg-5 col-md-12 mb-4">
                     <div class="card h-100 shadow-sm border-0">
                         <div class="card-header d-flex align-items-center gap-2 py-3">
@@ -90,7 +90,7 @@ $bankFormConfig = vynx_bank_form_config($db);
                                 <?php endif; ?>
                             </div>
 
-                            <!-- Placeholder -->
+                            <!-- Vùng hiển thị tạm khi chưa có nội dung -->
                             <div id="paymentPlaceholder" class="text-center py-5 px-4 rounded-4 bg-light border border-dashed" style="border-radius: 16px;">
                                 <div class="avatar-circle-lg bg-primary-light text-primary mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 60px; height: 60px; border-radius: 50%;">
                                     <i class="ri-information-line fs-32"></i>
@@ -99,7 +99,7 @@ $bankFormConfig = vynx_bank_form_config($db);
                                 <p class="text-muted small mb-0">Vui lòng chọn ngân hàng phía trên để lấy thông tin thanh toán tự động.</p>
                             </div>
 
-                            <!-- Payment Form & Info -->
+                            <!-- Biểu mẫu và thông tin thanh toán -->
                             <div id="bankForm" class="d-none" data-deposit-endpoint="<?= htmlspecialchars(vynx_url('/api/deposit/status'), ENT_QUOTES, 'UTF-8') ?>">
                                 <div class="mb-4">
                                     <label class="form-label fw-bold text-secondary">Số tiền muốn nạp (VNĐ)</label>
@@ -130,7 +130,7 @@ $bankFormConfig = vynx_bank_form_config($db);
                                     <hr class="my-4 opacity-50">
                                     <h6 class="fw-bold text-dark text-center mb-3">Quét mã QR để thanh toán nhanh</h6>
                                     
-                                    <!-- QR Code container with scanner animation -->
+                                    <!-- Vùng chứa mã QR kèm hiệu ứng quét -->
                                     <p id="qrStatus" class="small text-center text-muted" role="status" aria-live="polite"></p>
                                     <p id="qrLoadProgress" class="d-none small text-center text-muted" aria-live="off"><span id="qrLoadElapsed">0</span> giây</p>
                                     <div id="qrContainer" class="d-none qr-container position-relative overflow-hidden mb-3 mx-auto" style="max-width: 250px; border-radius: 16px; border: 2px dashed rgba(4, 169, 245, 0.4); padding: 12px; background: #ffffff;">
@@ -147,7 +147,7 @@ $bankFormConfig = vynx_bank_form_config($db);
 
                                     <p id="paymentWaiting" class="text-muted small text-center" role="status" aria-live="polite">Đang chờ thanh toán…</p>
 
-                                    <!-- Premium Invoice details -->
+                                    <!-- Thông tin chi tiết hóa đơn -->
                                     <div class="payment-details-card bg-light rounded-4 p-3 mb-4 border" style="border-radius: 16px;">
                                         <div class="d-flex justify-content-between align-items-center py-2.5 border-bottom">
                                             <span class="text-muted small">Ngân hàng</span>
@@ -196,7 +196,7 @@ $bankFormConfig = vynx_bank_form_config($db);
                     </div>
                 </div>
 
-                <!-- Right Column: History Section -->
+                <!-- Cột phải: lịch sử -->
                 <div class="col-lg-7 col-md-12">
                     <div class="card h-100 shadow-sm border-0">
                         <div class="card-header d-flex align-items-center gap-2 py-3">
@@ -206,7 +206,7 @@ $bankFormConfig = vynx_bank_form_config($db);
                             <h5 class="card-title mb-0 fw-bold">Lịch sử nạp tiền</h5>
                         </div>
                         <div class="card-body p-4">
-                            <!-- Filters -->
+                            <!-- Các bộ lọc -->
                             <form method="GET" action="" class="row g-3 mb-4">
                                 <div class="col-md-5 col-12">
                                     <div class="input-group">
@@ -227,7 +227,7 @@ $bankFormConfig = vynx_bank_form_config($db);
                                 </div>
                             </form>
 
-                            <!-- Table -->
+                            <!-- Bảng dữ liệu -->
                             <div class="table-responsive rounded-4 border">
                                 <table class="table align-middle text-center mb-0">
                                     <thead class="table-light text-uppercase fs-12 fw-bold text-secondary">
@@ -348,7 +348,7 @@ function formatMoney(amount) {
 <script src="<?= htmlspecialchars(vynx_url('/assets/js/deposit-status.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime(__DIR__ . '/../../public/assets/js/deposit-status.js') ?>"></script>
 
 <style>
-/* CSS scanning line animation */
+/* Hiệu ứng đường quét được tạo bằng CSS */
 .qr-container {
     position: relative;
     box-shadow: 0 8px 30px rgba(4, 169, 245, 0.08);

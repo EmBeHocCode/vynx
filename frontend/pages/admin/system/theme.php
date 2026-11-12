@@ -155,7 +155,7 @@ if (isset($_POST['btnSaveOption'])) {
 
 <div class="main-content app-content">
     <div class="container-fluid">
-        <!-- Header -->
+        <!-- Phần đầu trang -->
         <div class="d-md-flex d-block align-items-center justify-content-between my-4 page-header-breadcrumb">
             <div>
                 <h4 class="page-title fw-semibold fs-18 mb-1"><i class="bx bx-palette me-1"></i> Cấu hình giao diện</h4>
@@ -178,7 +178,7 @@ if (isset($_POST['btnSaveOption'])) {
                 </div>
             <?php endif; ?>
             <div class="row">
-                <!-- LOGO -->
+                <!-- Ảnh logo -->
                 <div class="col-xl-4 col-md-6">
                     <div class="theme-upload-card h-100">
                         <div class="theme-card-header">
@@ -205,7 +205,7 @@ if (isset($_POST['btnSaveOption'])) {
                     </div>
                 </div>
 
-                <!-- FAVICON -->
+                <!-- Biểu tượng tab trình duyệt -->
                 <div class="col-xl-4 col-md-6">
                     <div class="theme-upload-card h-100">
                         <div class="theme-card-header">
@@ -232,7 +232,7 @@ if (isset($_POST['btnSaveOption'])) {
                     </div>
                 </div>
 
-                <!-- ANH BIA (COVER IMAGE) -->
+                <!-- Ảnh bìa -->
                 <div class="col-xl-4 col-md-12">
                     <div class="theme-upload-card h-100">
                         <div class="theme-card-header">
@@ -260,7 +260,7 @@ if (isset($_POST['btnSaveOption'])) {
                 </div>
             </div>
 
-            <!-- Sticky Save Bar -->
+            <!-- Thanh lưu thay đổi giữ cố định khi cuộn -->
             <div class="save-bar mt-2">
                 <button name="btnSaveOption" class="btn btn-primary btn-lg w-100 py-3 shadow-lg" type="submit">
                     <i class="bx bx-save me-1"></i> CẬP NHẬT GIAO DIỆN

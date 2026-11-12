@@ -51,7 +51,7 @@ class VynxDemoVpsAPI
     private function persist(int $id, array $values): void
     {
         $this->db->update_safe('vps_demo_allocations', $values, '`id` = ?', [$id]);
-        // DB::update_safe returns false for an unchanged row as well as no match.
+        // DB::update_safe trả false cả khi không khớp bản ghi lẫn khi dữ liệu mới giống hệt dữ liệu cũ.
         // VYNX-FEATURE: VPS_DEMO | Đọc lại sau UPDATE để phân biệt hàng không đổi với không lưu được, vì update_safe có thể trả false khi giá trị giữ nguyên.
         $saved = $this->db->get_row_safe('SELECT * FROM vps_demo_allocations WHERE id = ?', [$id]);
         foreach ($values as $key => $value) {

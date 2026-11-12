@@ -1,5 +1,5 @@
 <?php
-// Synthetic browser-only setup; no customer database or external model is used.
+// Dữ liệu giả chỉ phục vụ thử trên trình duyệt; không dùng database khách hàng hoặc model bên ngoài.
 $admin->query("SET time_zone='+07:00'");
 $botHash = password_hash('Synthetic-Meow-Account-123!',PASSWORD_BCRYPT);
 $stmt=$admin->prepare("INSERT INTO users (id,username,password,name,avatar,level,money,email,token,create_date,time_session) VALUES (10,'meow-ai',?,'Meow-AI','/assets/images/avt.png','ai_bot',0,NULL,NULL,NOW(),?)");

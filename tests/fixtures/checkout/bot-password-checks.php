@@ -1,5 +1,5 @@
 <?php
-// Fixture-only account: test password changes after browser login has completed.
+// Tài khoản chỉ dành cho bộ thử: kiểm đổi mật khẩu sau khi trình duyệt đăng nhập xong.
 $admin->query("UPDATE users SET time_session=" . (time()-61) . " WHERE id=$botId");
 $passwordUrl = $url . '/model/update/password';
 $newBotPassword = 'Synthetic-New-Meow-Password-456!';

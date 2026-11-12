@@ -87,7 +87,7 @@ assert.equal(app.cards[1].dataset.animatedState,'complete');
 app.compact.matches=true;app.emit('compact','change');
 assert.equal(app.timelines.at(-1).from.y,40);
 assert.equal(app.timelines.at(-1).from.filter,'blur(4px)');
-assert.equal(app.timelines.length,4); // completed cards are not replayed
+assert.equal(app.timelines.length,4); // Không phát lại hiệu ứng cho thẻ đã chạy xong
 console.log('PASS: GSAP fromTo/ScrollTrigger, row stagger, focused card reveal, responsive strength and once semantics');
 
 app.media.matches=true;app.emit('motion','change');
@@ -128,7 +128,7 @@ for(const [file,hash] of Object.entries({
     'gsap.min.js':'96c01b81f44a3290e2b4532f55e2c9534b2adc43273a19f3756b2cb41f0fd0b6',
     'ScrollTrigger.min.js':'308219390e5e3b84cda0c481e70caa9820883ae10bda44e6e9a149a81aac4b3f'
 })) {
-    // Git may check out CRLF on Windows; verify the pinned LF distribution bytes.
+    // Git trên Windows có thể chuyển xuống dòng thành CRLF; kiểm lại byte phân phối chuẩn LF đã ghim.
     const bytes=fs.readFileSync(path.join(root,'frontend/public/assets/vendor/gsap-3.13.0',file),'utf8').replace(/\r\n/g,'\n');
     assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),hash);
 }

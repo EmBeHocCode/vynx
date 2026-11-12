@@ -529,7 +529,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                 </div>
 
                                 <div class="row g-5">
-                                    <!-- Column 1: Info & Email -->
+                                    <!-- Cột 1: thông tin cá nhân và email -->
                                     <div class="col-lg-6">
                                         <h6 class="fw-bold mb-3 d-flex align-items-center">
                                             <i class="bx bx-info-circle text-primary me-2 fs-5"></i> Thông tin cơ bản
@@ -617,7 +617,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                         </form>
                                     </div>
 
-                                    <!-- Column 2: Password -->
+                                    <!-- Cột 2: mật khẩu -->
                                     <div class="col-lg-6">
                                         <h6 class="fw-bold mb-3 d-flex align-items-center">
                                             <i class="bx bx-lock-alt text-primary me-2 fs-5"></i> Thay đổi mật khẩu

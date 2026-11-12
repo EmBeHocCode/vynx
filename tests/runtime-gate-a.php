@@ -1,5 +1,5 @@
 <?php
-// Explicit local lab adapter. Never include the application bootstrap or production config.
+// Adapter lab local được chọn rõ ràng. Không nạp phần khởi tạo ứng dụng hoặc cấu hình production.
 $private = getenv('MEOW_GATE_A_PRIVATE');
 if (!$private || !is_file($private.'/LOCAL_ONLY') || !is_file($private.'/config.json')) exit(90);
 $lab = json_decode(file_get_contents($private.'/config.json'), true, 32, JSON_THROW_ON_ERROR);
@@ -37,7 +37,7 @@ if (PHP_SAPI==='cli') {
         $pdo->exec('SHUTDOWN');exit;
     }
     if (($argv[1] ?? '')!=='setup') exit(92);
-    // The root principal belongs ONLY to the newly initialized, isolated datadir.
+    // Tài khoản root chỉ thuộc thư mục dữ liệu tách biệt vừa được khởi tạo.
     $root=new PDO('mysql:host=127.0.0.1;port=23307;charset=utf8mb4','root','',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
     $normalize=static fn($p)=>strtolower(rtrim(str_replace('\\','/',$p),'/'));
     if ($normalize($root->query('SELECT @@datadir')->fetchColumn())!==$normalize($lab['expected_datadir'])) exit(93);
@@ -85,7 +85,7 @@ if (PHP_SAPI==='cli') {
         $q=$root->prepare("INSERT INTO tbl_invoices VALUES (?,101,'paid',400000,?)");$q->execute([$id,$boundary]);
         $q=$root->prepare("INSERT INTO vps_checkout VALUES (?,101,400000,'paid','buy','{\"provider\":\"live\"}',?)");$q->execute([$id,$boundary]);
     }
-    // Secure every fresh root account, including localhost (not the existing XAMPP instance).
+    // Bảo vệ mọi tài khoản root mới, kể cả localhost của môi trường thử, không phải XAMPP hiện có.
     $accounts=$root->query("SELECT User,Host FROM mysql.user WHERE User='root'")->fetchAll(PDO::FETCH_ASSOC);
     foreach($accounts as $a) $root->exec('SET PASSWORD FOR '.$root->quote($a['User']).'@'.$root->quote($a['Host']).' = PASSWORD('.$root->quote($lab['root']).')');
     $reader=gate_pdo('reader'); new MeowReadDatabase($reader);
@@ -191,6 +191,6 @@ try {
     gate_json(['status'=>'success','delivered'=>$result['ai_delivered'],'job_status'=>$jobState['status'],'reply'=>$result['ai_delivered']?($persisted['message'] ?? ''):'']);
 } catch (Throwable $e) {
     gate_error($e);
-    // Never log the exception payload: it may contain a DSN, ticket or upstream response.
+    // Không ghi nội dung exception vào log vì có thể chứa chuỗi kết nối, mã yêu cầu hoặc phản hồi phía ngoài.
     gate_json(['status'=>'unavailable','error_type'=>get_class($e)],503);
 }

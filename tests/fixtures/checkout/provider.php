@@ -1,5 +1,5 @@
 <?php
-// No HTTP client or production token exists in this test provider.
+// Nhà cung cấp thử này không có HTTP client hoặc token production.
 class TdhostAPI
 {
     public function isDemo(): bool { return false; }

@@ -36,17 +36,17 @@ $captchaEnabled = $db->site('status_captcha') == 1;
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title><?= htmlspecialchars($title) ?></title>
 
-    <!-- SEO Meta -->
+    <!-- Thông tin mô tả trang cho công cụ tìm kiếm -->
     <meta name="title" content="<?= htmlspecialchars($db->site('title')) ?>">
     <meta name="description" content="Xác thực hai yếu tố (2FA) để bảo mật đăng nhập tài khoản của bạn">
 
-    <!-- Favicon -->
+    <!-- Biểu tượng trên tab trình duyệt -->
     <link rel="icon" href="<?= DOMAIN . $db->site('favicon') ?>" type="image/x-icon" />
 
-    <!-- CSRF Token -->
+    <!-- Mã CSRF để xác thực yêu cầu của phiên -->
     <script>var csrf_token = "<?= generate_csrf_token() ?>";</script>
 
-    <!-- CSS & Fonts -->
+    <!-- CSS và phông chữ -->
     <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.css" />
@@ -54,14 +54,14 @@ $captchaEnabled = $db->site('status_captcha') == 1;
     <link rel="stylesheet" href="/assets/css/style-preset.css" />
 
     <?php if ($captchaEnabled): ?>
-    <!-- reCAPTCHA -->
+    <!-- Cấu hình xác minh reCAPTCHA -->
     <script src="https://www.google.com/recaptcha/api.js" async defer></script>
     <?php endif; ?>
 
-    <!-- jQuery -->
+    <!-- Nạp thư viện jQuery -->
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 
-    <!-- FuiToast -->
+    <!-- Nạp thư viện thông báo FuiToast -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/khangapi/fui-toast-js@refs/heads/master/fuiToast.min.css" />
     <script src="https://cdn.jsdelivr.net/gh/khangapi/fui-toast-js@refs/heads/master/fuiToast.min.js"></script>
 
@@ -140,15 +140,15 @@ function showMessage(message, type = 'info') {
 </script>
 
 <div class="login-wrapper">
-    <!-- LEFT - Illustration -->
+    <!-- Bên trái: hình minh họa -->
     <div class="login-left">
         <img src="/assets/images/atras.png" class="hero-illustration" alt="Hostnix Cloud Security Illustration">
     </div>
 
-    <!-- RIGHT - 2FA Verification Form -->
+    <!-- Bên phải: biểu mẫu xác minh hai bước -->
     <div class="login-right">
         <div class="login-box">
-            <!-- Logo -->
+            <!-- Ảnh logo -->
             <div class="logo-wrap">
                 <img src="<?= $db->site('logo') ?>" class="logo-main" alt="Hostnix Logo">
             </div>
@@ -171,7 +171,7 @@ function showMessage(message, type = 'info') {
                 <input type="hidden" name="secret" id="secret" value="">
 
                 <?php if ($captchaEnabled): ?>
-                <!-- reCAPTCHA -->
+                <!-- Cấu hình xác minh reCAPTCHA -->
                 <div class="mb-6 text-center">
                     <div style="display:inline-block">
                         <div class="g-recaptcha"

@@ -1,5 +1,5 @@
 <?php
-// Random disposable database only; never loads application credentials/config.
+// Chỉ dùng database tạm có tên ngẫu nhiên; không nạp thông tin xác thực hoặc cấu hình ứng dụng.
 require dirname(__DIR__) . '/backend/services/db.php';
 require dirname(__DIR__) . '/backend/services/sales_report.php';
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);

@@ -1,4 +1,4 @@
-/* Ticket conversation surfaces shared by the customer console and admin dashboard. */
+/* Kiểu hiển thị hội thoại ticket dùng chung cho Console khách hàng và dashboard quản trị. */
 .ticket-detail-page,
 .admin-ticket-detail-page {
     --ticket-panel: color-mix(in srgb, var(--surface) 82%, var(--background));

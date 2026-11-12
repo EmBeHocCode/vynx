@@ -1,6 +1,6 @@
--- Allow the landing support widget to use the existing Ticket conversation.
--- Authenticated messages remain normal tickets. Guest access is authorized by
--- a SHA-256 token stored only in the visitor browser; the raw token is not saved.
+-- Cho tiện ích hỗ trợ trên landing dùng cuộc hội thoại ticket hiện có.
+-- Tin của người đã đăng nhập vẫn là ticket thông thường. Khách vãng lai được nhận diện bằng
+-- token giữ ở trình duyệt; phía lưu trữ dùng dấu băm SHA-256, không lưu nguyên token.
 
 ALTER TABLE `tbl_tickets`
   MODIFY `user_id` int(11) NULL,

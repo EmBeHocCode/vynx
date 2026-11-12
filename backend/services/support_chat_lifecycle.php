@@ -23,7 +23,7 @@ function support_chat_purge_locked($db, array $ticket): void
         $db->query_safe('DELETE FROM vynx_support_ai_jobs WHERE ticket_id=?', [$id]);
     }
     $db->query_safe('DELETE FROM `tbl_ticket_replies` WHERE `ticket_id` = ?', [$id]);
-    // This shared table also contains forum events. Delete only this chat's excerpts.
+    // Bảng dùng chung này còn chứa sự kiện diễn đàn. Chỉ xóa phần trích tin thuộc cuộc chat đang xử lý.
     $db->query_safe("DELETE FROM `forum_notifications` WHERE `related_type` = 'ticket' AND `related_id` = ? AND `type` IN ('ticket_message', 'ticket_reply')", [$id]);
     $db->query_safe("DELETE FROM `tbl_tickets` WHERE `id` = ? AND `channel` = 'landing_chat'", [$id]);
 }

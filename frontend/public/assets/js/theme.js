@@ -5,20 +5,20 @@ Template Name: Light-able - Admin Template
 Author: Phoenixcoded
 Support: https://phoenixcoded.authordesk.app
 File: themes.js
-Description:  this file will contains overall theme setup and handle
-              behavior of live custumizer like Dark/Light, LTR/RTL,
-              preset color, theme layout, theme contarast etc.
+Mô tả: tệp này thiết lập giao diện chung và xử lý
+              các tùy chỉnh như chế độ tối/sáng, chiều đọc LTR/RTL,
+              bộ màu, bố cục, độ tương phản và những thiết lập tương tự.
 =========================================================================
 =========================================================================
 
 */
 
 /**
- * Vynx shared color-mode manager.
+ * Bộ quản lý chế độ màu dùng chung của Vynx.
  *
- * The project still uses the template's data-pc-* attributes, so the manager
- * keeps those attributes in sync with the shadcn-compatible data-theme token.
- * Dark is the intentional default when the visitor has no saved preference.
+ * Dự án vẫn dùng các thuộc tính data-pc-* của mẫu giao diện, nên bộ quản lý
+ * giữ chúng đồng bộ với thuộc tính data-theme tương thích shadcn.
+ * Mặc định dùng chế độ tối khi người xem chưa lưu lựa chọn riêng.
  */
 (function () {
   'use strict';
@@ -46,7 +46,7 @@ Description:  this file will contains overall theme setup and handle
     try {
       window.localStorage.setItem(storageKey, theme);
     } catch (error) {
-      // The theme still works for the current page when storage is unavailable.
+      // Khi không dùng được bộ nhớ trình duyệt, giao diện vẫn áp dụng được cho trang hiện tại.
     }
   }
 
@@ -134,48 +134,48 @@ var rtl_flag = false;
 var dark_flag = false;
 
 function layout_change_default() {
-  // Determine the initial layout based on the user's system preference for color scheme
+  // Xác định bố cục ban đầu theo tùy chọn màu của hệ điều hành người dùng
   const prefersDarkScheme = window.matchMedia('(prefers-color-scheme: dark)');
   let dark_layout = prefersDarkScheme.matches ? 'dark' : 'light';
 
-  // Apply the initial layout
+  // Áp dụng bố cục ban đầu
   layout_change(dark_layout);
 
-  // Set the active class on the default theme button, if it exists
+  // Đánh dấu nút giao diện mặc định là đang chọn, nếu nút đó có trên trang
   const btn_control = document.querySelector('.theme-layout .btn[data-value="default"]');
   if (btn_control) {
     btn_control.classList.add('active');
   }
 
-  // Listen for changes in the user's system color scheme preference
+  // Theo dõi thay đổi chế độ màu trong thiết lập hệ điều hành
   prefersDarkScheme.addEventListener('change', (event) => {
     dark_layout = event.matches ? 'dark' : 'light';
     layout_change(dark_layout);
   });
 }
 
-// dark switch mode
+// Nút chuyển chế độ tối
 function dark_mode() {
   const darkModeToggle = document.getElementById('dark-mode');
 
-  // Ensure the element exists before proceeding
+  // Kiểm tra phần tử có tồn tại trước khi xử lý tiếp
   if (!darkModeToggle) return;
 
-  // Toggle between dark and light modes based on the checkbox status
+  // Chuyển giữa chế độ tối và sáng theo trạng thái ô chọn
   const mode = darkModeToggle.checked ? 'dark' : 'light';
   layout_change(mode);
 }
 
-// // preset color
+// // Bộ màu có sẵn
 document.addEventListener('DOMContentLoaded', function () {
-  //   // Handle preset color changes
+  //   // Xử lý khi người dùng đổi bộ màu
   const presetColors = document.querySelectorAll('.preset-color > a');
   if (presetColors.length) {
     presetColors.forEach((colorElement) => {
       colorElement.addEventListener('click', function (event) {
         let targetElement = event.target;
 
-        // Traverse up to find the correct clickable element
+        // Tìm ngược lên phần tử cha để xác định đúng nút được bấm
         if (targetElement.tagName === 'SPAN') {
           targetElement = targetElement.parentNode;
         } else if (targetElement.tagName === 'IMG') {
@@ -188,13 +188,13 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  // Initialize SimpleBar if .pct-body exists
+  // Khởi tạo SimpleBar nếu có phần tử .pct-body
   const pctBody = document.querySelector('.pct-body');
   if (pctBody) {
     new SimpleBar(pctBody);
   }
 
-  // Handle layout reset
+  // Xử lý đặt lại bố cục
   const layoutResetBtn = document.querySelector('#layoutreset');
   if (layoutResetBtn) {
     layoutResetBtn.addEventListener('click', () => location.reload());
@@ -203,40 +203,40 @@ document.addEventListener('DOMContentLoaded', function () {
 
 function layout_sidebar_change(value) {
   if (value == 'dark') {
-    // Set the sidebar theme to 'dark'
+    // Đặt giao diện thanh bên sang chế độ tối
     document.getElementsByTagName('body')[0].setAttribute('data-pc-sidebar-theme', 'dark');
 
-    // Find the active button in the sidebar theme control and remove its active class
+    // Tìm nút đang được chọn trong bộ điều khiển thanh bên và bỏ lớp active của nó
     var control = document.querySelector('.theme-sidebar-color .btn.active');
     if (control) {
-      control.classList.remove('active'); // Remove active class from current button
+      control.classList.remove('active'); // Bỏ lớp active khỏi nút hiện tại
     }
     if (document.querySelector('.pc-sidebar .m-header .logo-lg:not([data-vynx-static-logo])')) {
       document.querySelector('.pc-sidebar .m-header .logo-lg:not([data-vynx-static-logo])').setAttribute('src', '../assets/images/logo-white.svg');
     }
 
-    // Add the active class to the button representing the dark theme
+    // Thêm lớp active vào nút đại diện chế độ tối
     var darkBtn = document.querySelector(".theme-sidebar-color .btn[data-value='true']");
     if (darkBtn) {
-      darkBtn.classList.add('active'); // Set the active class for dark theme
+      darkBtn.classList.add('active'); // Đánh dấu chế độ tối đang được chọn
     }
   } else {
-    // Set the sidebar theme to 'light'
+    // Đặt giao diện thanh bên sang chế độ sáng
     document.getElementsByTagName('body')[0].setAttribute('data-pc-sidebar-theme', 'light');
 
-    // Find the active button in the sidebar theme control and remove its active class
+    // Tìm nút đang được chọn trong bộ điều khiển thanh bên và bỏ lớp active của nó
     var control = document.querySelector('.theme-sidebar-color .btn.active');
     if (control) {
-      control.classList.remove('active'); // Remove active class from current button
+      control.classList.remove('active'); // Bỏ lớp active khỏi nút hiện tại
     }
     if (document.querySelector('.pc-sidebar .m-header .logo-lg:not([data-vynx-static-logo])')) {
       document.querySelector('.pc-sidebar .m-header .logo-lg:not([data-vynx-static-logo])').setAttribute('src', '../assets/images/logo-dark.svg');
     }
 
-    // Add the active class to the button representing the light theme
+    // Thêm lớp active vào nút đại diện chế độ sáng
     var lightBtn = document.querySelector(".theme-sidebar-color .btn[data-value='false']");
     if (lightBtn) {
-      lightBtn.classList.add('active'); // Set the active class for light theme
+      lightBtn.classList.add('active'); // Đánh dấu chế độ sáng đang được chọn
     }
   }
 }
@@ -257,10 +257,10 @@ function preset_change(value) {
   const body = document.querySelector('body');
   const control = document.querySelector('.pct-offcanvas');
 
-  // Set the 'data-pc-preset' attribute on the body
+  // Đặt thuộc tính data-pc-preset trên body để áp dụng bộ màu
   body.setAttribute('data-pc-preset', value);
 
-  // Update active state in the UI if control exists
+  // Cập nhật trạng thái đang chọn nếu có bộ điều khiển trên giao diện
   if (control) {
     const activeElement = document.querySelector('.preset-color > a.active');
     const newActiveElement = document.querySelector(`.preset-color > a[data-value='${value}']`);
@@ -287,7 +287,7 @@ function layout_rtl_change(value) {
     html.setAttribute('dir', 'rtl');
     html.setAttribute('lang', 'ar');
 
-    // Update active button state for RTL
+    // Cập nhật nút đang chọn cho chiều đọc từ phải sang trái (RTL)
     if (directionControl) directionControl.classList.remove('active');
     if (rtlBtn) rtlBtn.classList.add('active');
   } else {
@@ -296,7 +296,7 @@ function layout_rtl_change(value) {
     html.removeAttribute('dir');
     html.removeAttribute('lang');
 
-    // Update active button state for LTR
+    // Cập nhật nút đang chọn cho chiều đọc từ trái sang phải (LTR)
     if (directionControl) directionControl.classList.remove('active');
     if (ltrBtn) ltrBtn.classList.add('active');
   }

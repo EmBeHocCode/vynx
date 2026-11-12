@@ -31,7 +31,7 @@ $catalogCalls = 0;
 $reader = static function ($unused) use (&$catalogCalls, &$snapshot) { ++$catalogCalls; return $snapshot; };
 
 readonly_check('Monthly quote uses checkout markup and excludes hidden packages', count($snapshot['plans']) === 2 && $snapshot['plans'][0]['price'] === 110000 && $snapshot['plans'][1]['price'] === 220000);
-// Keep the checkout operation order so floating-point rounding stays identical.
+// Giữ đúng thứ tự tính của checkout để kết quả làm tròn số thực không đổi.
 $expected = (int)ceil(200000 + (200000 * 10 / 100));
 readonly_check('Price calculation must match the checkout arithmetic', $snapshot['plans'][1]['price'] === $expected);
 $reply = vynx_ai_readonly_reply($db, 'Anh cần VPS chạy website, ngân sách 200k/tháng', 'public', [], [], $reader);

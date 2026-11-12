@@ -456,19 +456,19 @@ function timeAgo($time_ago)
     $weeks      = round($time_elapsed / 604800);
     $months     = round($time_elapsed / 2600640);
     $years      = round($time_elapsed / 31207680);
-    // Seconds
+    // Khoảng thời gian tính bằng giây
     if ($seconds <= 60) {
         return "$seconds giây trước";
     }
-    //Minutes
+    //Khoảng thời gian tính bằng phút
     else if ($minutes <= 60) {
         return "$minutes phút trước";
     }
-    //Hours
+    //Khoảng thời gian tính bằng giờ
     else if ($hours <= 24) {
         return "$hours tiếng trước";
     }
-    //Days
+    //Khoảng thời gian tính bằng ngày
     else if ($days <= 7) {
         if ($days == 1) {
             return "Hôm qua";
@@ -476,15 +476,15 @@ function timeAgo($time_ago)
             return "$days ngày trước";
         }
     }
-    //Weeks
+    //Khoảng thời gian tính bằng tuần
     else if ($weeks <= 4.3) {
         return "$weeks tuần trước";
     }
-    //Months
+    //Khoảng thời gian tính bằng tháng
     else if ($months <= 12) {
         return "$months tháng trước";
     }
-    //Years
+    //Khoảng thời gian tính bằng năm
     else {
         return "$years năm trước";
     }
@@ -592,8 +592,8 @@ function decryptAES($encryptedData) {
 }
 
 /**
- * Return a local, validated avatar URL or the application default.
- * Only generated files inside upload/avatars are accepted from the database.
+ * Trả đường dẫn avatar nội bộ đã kiểm tra; không hợp lệ thì dùng ảnh mặc định của ứng dụng.
+ * Chỉ chấp nhận tên file do hệ thống sinh trong upload/avatars khi đọc giá trị từ DB.
  */
 function user_avatar_url($userData)
 {
@@ -626,8 +626,8 @@ function user_avatar_url($userData)
 }
 
 /**
- * Return the frame id embedded in a generated avatar filename.
- * The APNG is displayed as a separate animated layer, so no extra database field is needed.
+ * Lấy mã khung ảnh từ tên file avatar do hệ thống sinh.
+ * Ảnh APNG được hiển thị ở một lớp động riêng nên không cần thêm cột trong database.
  */
 function user_avatar_frame_id($userData)
 {

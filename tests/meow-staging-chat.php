@@ -1,6 +1,6 @@
 <?php
 if (PHP_SAPI !== 'cli') exit(90);
-// Pure transport/response checks: no bootstrap, application DB, HTTP or credentials.
+// Chỉ kiểm lớp truyền tải/phản hồi: không khởi tạo ứng dụng, đọc DB thật, gọi HTTP hoặc dùng thông tin xác thực.
 require_once __DIR__ . '/../backend/services/meow_staging_chat.php';
 $checks=0;
 function staging_check($condition): void { global $checks; $checks++; if (!$condition) throw new RuntimeException('Check failed: '.$checks); }
@@ -21,7 +21,7 @@ foreach (['request_id'=>'wrong','conversation_id'=>'wrong','actionsEnabled'=>tru
 }
 staging_denied(static fn()=>(new MeowStagingChatTurn($gateway,'unused','fixture',2000,$transport,static function () { throw new DomainException('revoked'); }))->reply('test',[]));
 staging_denied(static fn()=>(new MeowStagingChatTurn($gateway,'unused','fixture',20,static function () use ($reply) { usleep(30000); return ['status'=>200,'body'=>json_encode($reply)]; },static fn()=>null))->reply('test',[]));
-// Use a full allowed caller budget but a transport result deliberately arriving after expiry.
+// Cho nơi gọi đủ hạn thời gian được phép nhưng cố ý để phản hồi truyền tải tới sau lúc hết hạn.
 $late=new MeowStagingChatTurn($gateway,'unused','fixture',1100,static function () use ($reply) { usleep(1110000); return ['status'=>200,'body'=>json_encode($reply)]; },static fn()=>null);
 staging_denied(static fn()=>$late->reply('test',[]));
 staging_denied(static fn()=>(new MeowStagingChatTurn($gateway,'unused','fixture',2000,$transport))->reply('test',[]));

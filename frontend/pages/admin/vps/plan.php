@@ -20,8 +20,8 @@ if (isset($_POST['SyncAPI'])) {
         foreach ($pkg_data['data'] as $pkg) {
             $product_id = Anti_xss($pkg['id']);
             $name = Anti_xss($pkg['name']);
-            // parse specs if available in description or just dummy empty strings
-            // for sunihost api, usually we have specs in description but we don't strictly need them
+            // Tách thông số từ mô tả nếu có; không đọc được thì để chuỗi rỗng
+            // API Sunihost thường đưa thông số vào mô tả, nhưng đoạn này không bắt buộc phải có các thông số đó
             $cpu = 0; $ram = 0; $disk = 0;
             if (isset($pkg['pricing']['monthly']['amount'])) {
                 $price_1_month = Anti_xss($pkg['pricing']['monthly']['amount']);
@@ -31,13 +31,13 @@ if (isset($_POST['SyncAPI'])) {
 
             $check = $db->get_row("SELECT * FROM `tbl_cloudvps_packages` WHERE `product_id` = '$product_id'");
             if ($check) {
-                // update
+                // Cập nhật bản ghi đã có
                 $db->update("tbl_cloudvps_packages", [
                     'name' => $name,
                     'price_1_month' => $price_1_month
                 ], " `product_id` = '$product_id' ");
             } else {
-                // insert
+                // Thêm bản ghi mới
                 $db->insert("tbl_cloudvps_packages", [
                     'product_id' => $product_id,
                     'name' => $name,

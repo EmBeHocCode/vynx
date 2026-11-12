@@ -1,4 +1,4 @@
--- Additive only. Automation starts OFF; existing payment flows are unchanged.
+-- Chỉ bổ sung cấu trúc. Mặc định tắt tự động hóa và giữ nguyên các luồng thanh toán hiện có.
 CREATE TABLE IF NOT EXISTS vynx_ai_finance_policy (
     id TINYINT PRIMARY KEY,
     read_enabled TINYINT NOT NULL DEFAULT 1,

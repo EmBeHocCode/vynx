@@ -1,5 +1,5 @@
 <?php
-// No networking is implemented in this provider; used only in --services disposable fixtures.
+// Nhà cung cấp giả này không có chức năng gọi mạng; chỉ dùng trong bộ dữ liệu tạm với tùy chọn --services.
 function fixture_hosting_response(string $action): array {
     global $db, $data_user;
     $db->insert_safe('test_provider_calls', ['user_id' => (int)($data_user['id'] ?? 0), 'operation' => 'hosting-' . $action, 'params' => '{}', 'scenario' => 'fixture']);

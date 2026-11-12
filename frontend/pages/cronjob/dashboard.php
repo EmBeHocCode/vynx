@@ -23,7 +23,7 @@ if (!$cronjob) {
 
 $agencyApi = new AgencyAPI();
 
-// Fetch Logs
+// Tải nhật ký thực hiện
 $logsRes = $agencyApi->getCronjobLogs($cronjob['trans_id']);
 $logs = [];
 if (isset($logsRes['error']) && $logsRes['error'] == 0 && !empty($logsRes['data'])) {
@@ -292,7 +292,7 @@ function actionCronjob(action) {
         title = 'Xóa Cronjob?';
         text = 'Bạn có chắc chắn muốn xóa hoàn toàn Cronjob này?';
     } else if(action == 'renew') {
-        // Renew is a special case, should ask for months
+        // Gia hạn là trường hợp riêng: cần hỏi thêm số tháng muốn gia hạn
         renewCronjob();
         return;
     }

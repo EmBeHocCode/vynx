@@ -64,7 +64,7 @@ vynx_admin_feedback_begin();
     <script src="/assets/js/jquery.min.js"></script>
     <link rel="stylesheet" href="/assets/back-end/css/simple-notify.css" />
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <!-- Icon Fonts -->
+    <!-- Phông chữ chứa biểu tượng -->
     <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" />
 
@@ -137,7 +137,7 @@ vynx_admin_feedback_begin();
         justify-content: center;
     }
 
-    /* Admin Panel Premium Styling Overrides */
+    /* Điều chỉnh giao diện khu vực quản trị */
     :root {
         --bg-body: var(--background);
         --text-body: var(--foreground);
@@ -193,7 +193,7 @@ vynx_admin_feedback_begin();
         transition: background-color 0.3s ease, color 0.3s ease;
     }
 
-    /* Sidebar Overrides */
+    /* Điều chỉnh thanh điều hướng bên */
     #sidebar {
         background-color: var(--bg-sidebar) !important;
         border-right: 1px solid var(--border-color) !important;
@@ -261,7 +261,7 @@ vynx_admin_feedback_begin();
         padding: 16px 14px 4px 14px !important;
     }
 
-    /* Header Overrides */
+    /* Điều chỉnh phần đầu trang */
     #page-header {
         background: var(--bg-header) !important;
         backdrop-filter: blur(20px) !important;
@@ -309,7 +309,7 @@ vynx_admin_feedback_begin();
         transition: color 0.2s ease !important;
     }
     
-    /* Stats Pills styling */
+    /* Kiểu hiển thị các nhãn thống kê nhỏ */
     #page-header .bg-body-light.rounded-pill {
         background: var(--pill-bg) !important;
         border: 1px solid var(--border-color) !important;
@@ -324,7 +324,7 @@ vynx_admin_feedback_begin();
         border-color: color-mix(in srgb, var(--primary) 30%, transparent) !important;
     }
 
-    /* Dark Mode toggle button custom override inside Sidebar */
+    /* Điều chỉnh nút bật/tắt chế độ tối trong thanh bên */
     #sidebar .btn-alt-secondary {
         background-color: var(--bg-btn-alt) !important;
         border: 1px solid var(--border-color) !important;
@@ -339,7 +339,7 @@ vynx_admin_feedback_begin();
         color: var(--text-body) !important;
     }
 
-    /* Search overlay modern style */
+    /* Kiểu hiển thị lớp tìm kiếm nổi */
     #page-header-search {
         background-color: rgba(15, 23, 42, 0.95) !important;
         backdrop-filter: blur(12px) !important;
@@ -377,7 +377,7 @@ vynx_admin_feedback_begin();
         height: 100% !important;
     }
 
-    /* Blocks (Cards) Overrides */
+    /* Điều chỉnh các khối nội dung và thẻ */
     .card.custom-card, .block {
         background: var(--bg-block) !important;
         border: 1px solid var(--border-color) !important;
@@ -415,7 +415,7 @@ vynx_admin_feedback_begin();
         padding: 24px !important;
     }
 
-    /* Buttons Overrides */
+    /* Điều chỉnh kiểu nút bấm */
     .btn {
         border-radius: 8px !important;
         font-weight: 600 !important;
@@ -445,7 +445,7 @@ vynx_admin_feedback_begin();
         color: var(--text-body) !important;
     }
 
-    /* Inputs Overrides */
+    /* Điều chỉnh ô nhập liệu */
     .form-control, .form-select {
         border-radius: 8px !important;
         border: 1px solid var(--border-color) !important;
@@ -461,7 +461,7 @@ vynx_admin_feedback_begin();
         box-shadow: 0 0 0 4px var(--ring) !important;
     }
 
-    /* Table Overrides */
+    /* Điều chỉnh bảng dữ liệu */
     .table {
         border-collapse: separate !important;
         border-spacing: 0 !important;
@@ -512,12 +512,12 @@ vynx_admin_feedback_begin();
         overflow: hidden;
     }
 
-    /* Sticky footer layout fix */
+    /* Giữ phần chân trang đúng vị trí trong bố cục */
     #main-container, .main-content.app-content {
         min-height: calc(100vh - 120px) !important;
     }
 
-    /* Map app-content to behave like main-container layout width spacer */
+    /* Cho app-content chiếm chiều rộng theo cách bố trí của main-container */
     .main-content.app-content {
         display: block;
         width: auto !important;
@@ -526,7 +526,7 @@ vynx_admin_feedback_begin();
         padding-top: 70px !important;
     }
 
-    /* Stat Cards Icon styling */
+    /* Kiểu biểu tượng trong thẻ thống kê */
     .avatar {
         width: 44px;
         height: 44px;
@@ -553,7 +553,7 @@ vynx_admin_feedback_begin();
         color: var(--primary) !important;
     }
 
-    /* Soft Badge classes for all pages */
+    /* Các lớp nhãn nền nhạt dùng chung cho các trang */
     .badge.bg-success, .badge.bg-success-light, .badge.bg-success-gradient {
         background-color: rgba(40, 199, 111, 0.1) !important;
         background-image: none !important;
@@ -590,7 +590,7 @@ vynx_admin_feedback_begin();
         border: 1px solid rgba(130, 134, 139, 0.15) !important;
     }
 
-    /* Modern Modals styling */
+    /* Kiểu hộp thoại nổi */
     .modal-content {
         background-color: var(--bg-block) !important;
         border-radius: 16px !important;
@@ -638,13 +638,13 @@ vynx_admin_feedback_begin();
                     <button type="button" class="btn btn-alt-secondary vynx-admin-header-icon" data-toggle="layout" data-action="sidebar_toggle" aria-label="Mở/đóng menu" title="Mở/đóng menu">
                         <i class="fa fa-fw fa-bars"></i>
                     </button>
-                    <!-- Search Toggle -->
+                    <!-- Nút mở/đóng tìm kiếm -->
                     <button type="button" class="btn btn-alt-secondary vynx-admin-header-search" data-toggle="layout" data-action="header_search_on" aria-label="Tìm kiếm" title="Tìm kiếm">
                         <i class="fa fa-fw fa-search"></i> <span class="ms-1 d-none d-sm-inline-block">Tìm kiếm</span>
                     </button>
                 </div>
 
-                <!-- Center Section: Quick Stats -->
+                <!-- Vùng giữa: thống kê nhanh -->
                 <div class="vynx-admin-header-stats d-none d-xl-flex flex-grow-1 justify-content-center align-items-center gap-2 mx-3">
                     <div class="vynx-admin-header-members d-flex align-items-center bg-body-light rounded-pill px-3 py-1 border shadow-sm" style="min-width: 150px;">
                         <i class="fa fa-users text-primary me-2"></i>
@@ -679,7 +679,7 @@ vynx_admin_feedback_begin();
                     ?>
                     <button type="button" class="btn btn-alt-secondary vynx-admin-header-icon" data-vynx-sound-toggle aria-label="Tắt âm thanh thông báo" title="Tắt âm thanh thông báo" aria-pressed="true"><i class="ri-volume-up-line" aria-hidden="true"></i></button>
                     
-                    <!-- User Dropdown -->
+                    <!-- Menu tài khoản dạng thả xuống -->
                     <div class="dropdown d-inline-block">
                         <button type="button" class="btn btn-alt-secondary vynx-admin-user-button" id="page-header-user-dropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                             <span class="vynx-admin-header-avatar avatar-frame-host<?= user_avatar_has_frame($data_user ?? []) ? ' has-avatar-frame' : '' ?>">

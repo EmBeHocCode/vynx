@@ -51,7 +51,7 @@ function setup({absent=false,noContext=false,shaderFailure=false,reduced=false,w
     const window={...target('window'),matchMedia:()=>media,devicePixelRatio:dpr,innerHeight:900};
     const observer=type=>function(callback){this.type=type;this.callback=callback;this.disconnected=false;
         this.observe=()=>{};this.disconnect=()=>{this.disconnected=true;};observers.push(this);};
-    // Inject introspection only into this VM, never the production page.
+    // Chỉ chèn mã quan sát vào môi trường thử này, không chèn vào trang production.
     const injected="    globalThis.__inspect=()=>({count,grid:{...grid},view:{...view},pointer:{...pointer},settings:settingsRef.current,activeCount,walkers:walkers.length,data:Array.from(data),heat:Array.from(heat)});\n    globalThis.__exercise={ignite,settle};\n    function dispose() {";
     const sandbox={window,document,Math:math,ResizeObserver:observer('resize'),IntersectionObserver:observer('intersection'),MutationObserver:observer('theme'),
         requestAnimationFrame:fn=>{frames.set(++frameId,fn);return frameId;},cancelAnimationFrame:id=>frames.delete(id)};

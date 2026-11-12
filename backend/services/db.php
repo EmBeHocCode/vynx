@@ -116,20 +116,20 @@ class DB
 
         $sql = '';
         foreach ($data as $key => $value) {
-            // Check if $value is null or not
+            // Phân biệt giá trị null với những giá trị cần ghi thành chuỗi
             if ($value === null) {
-                $escapedValue = 'NULL'; // Use NULL in SQL for null values
+                $escapedValue = 'NULL'; // Giá trị null của PHP được ghi thành SQL NULL
             } else {
-                // Escape the value using mysqli_real_escape_string if it's not null
+                // Với giá trị khác null, dùng mysqli_real_escape_string để xử lý ký tự đặc biệt trước khi ghép SQL
                 $escapedValue = "'" . mysqli_real_escape_string($this->connect, $value) . "'";
             }
             $sql .= "`$key` = $escapedValue,";
         }
 
-        // Build the UPDATE query
+        // Ghép danh sách cột cần sửa và điều kiện thành câu UPDATE
         $sql = 'UPDATE ' . $table . ' SET ' . rtrim($sql, ',') . ' WHERE ' . $where;
 
-        // Execute the query
+        // Thực thi câu truy vấn vừa tạo
         return mysqli_query($this->connect, $sql);
     }
 

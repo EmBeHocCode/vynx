@@ -38,7 +38,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
 
 <div class="pc-container">
     <div class="pc-content vynx-page service-form-page cronjob-order-page">
-        <!-- Breadcrumbs -->
+        <!-- Đường dẫn điều hướng -->
         <div class="mb-4">
             <div class="d-flex justify-content-between align-items-start">
                 <div>

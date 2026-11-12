@@ -60,7 +60,7 @@ sc_check('Forging AI request during human shift has no reply',sc_count('tbl_tick
 $out=$operate('check_out');
 sc_check('Check-out restores AI when last operator leaves',($out['duty']['mode']??'')==='ai' && empty($out['duty']['checked_in']));
 sc_check('Attendance log has check-in and check-out timestamps',sc_count('vynx_support_shift_log','user_id=8')===2);
-// Exercise race guards using the real helper/DB, without waiting for a paid model.
+// Kiểm tình huống tranh xử lý bằng helper/DB thật của bộ thử, không chờ model trả phí.
 putenv('VYNX_HTTP_TEST_DATABASE='.$name);
 putenv('VYNX_HTTP_TEST_ROOT='.$root);
 putenv('VYNX_HTTP_TEST_SOURCE='.$source);
@@ -83,7 +83,7 @@ $job=$reserve(); sc_require(!empty($job),'Reserve AI before customer end');
 sc_chat($guest,$csrf,$visit,$guestToken,'end');
 $result=$commit($job);
 sc_check('End/delete while AI is thinking never resurrects ticket/replies/jobs',!empty($result['ended']) && sc_count('tbl_tickets',"id=$ticket")===0 && sc_count('tbl_ticket_replies',"ticket_id=$ticket")===0 && sc_count('vynx_support_ai_jobs',"ticket_id=$ticket")===0);
-// A fresh guest can still chat; upstream failure must not erase their message.
+// Khách mới vẫn có thể chat; lỗi phía bot không được làm mất tin nhắn của khách.
 $fresh=sc_client(); $freshCsrf=sc_token($fresh,$url); $freshGuest=bin2hex(random_bytes(32)); $freshVisit=bin2hex(random_bytes(32));
 sc_chat($fresh,$freshCsrf,$freshVisit,$freshGuest,'bootstrap');
 $sent=sc_chat($fresh,$freshCsrf,$freshVisit,$freshGuest,'send',['message'=>'__failure']);
@@ -97,7 +97,7 @@ $result=sc_chat($fresh,$freshCsrf,$freshVisit,$freshGuest,'ai_reply',['reply_id'
 sc_check('Locked bot identity never falls back to anonymous sender',!empty($result['ai_unavailable']) && empty($result['ai_delivered']) && sc_count('tbl_ticket_replies','ticket_id='.(int)$sent['ticket_id'])===2);
 sc_check('Locked bot is not advertised as an active public identity',array_key_exists('support_profile',$result) && $result['support_profile']===null);
 $admin->query("UPDATE users SET banned=0 WHERE id=$botId");
-// One checked-out operator cannot override another active operator.
+// Một nhân viên đã kết thúc ca không được ghi đè trạng thái của nhân viên khác đang trực.
 $admin->query("UPDATE users SET level='admin' WHERE id=7"); vynx_support_shift($fixtureDb,7,'check_in');
 $state=$operate('check_out'); sc_check('Other operator still checked in keeps human mode',($state['duty']['mode']??'')==='human');
 vynx_support_shift($fixtureDb,7,'check_out');

@@ -22,7 +22,7 @@
                 expiresAt: Date.now() + ACK_LIFETIME_MS
             }));
         } catch (error) {
-            // The modal still protects the current navigation when storage is unavailable.
+            // Khi không dùng được bộ nhớ trình duyệt, hộp thoại vẫn kiểm soát việc điều hướng hiện tại.
         }
     }
 

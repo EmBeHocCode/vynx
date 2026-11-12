@@ -33,8 +33,8 @@
   </div>
 </footer>
 
-  <!-- [Page Specific JS] start -->
-    <!-- Required Js -->
+  <!-- Bắt đầu phần JavaScript riêng của trang -->
+    <!-- Nạp các thư viện JavaScript cần dùng -->
     <script src="/assets/js/plugins/popper.min.js"></script>
     <script src="/assets/js/plugins/simplebar.min.js"></script>
     <script src="/assets/js/plugins/bootstrap.min.js"></script>
@@ -51,25 +51,25 @@
 <script>
 document.querySelectorAll('.service-switch-sm').forEach(btn => {
   btn.addEventListener('click', function () {
-    // active button
+    // Đánh dấu nút đang được chọn
     document.querySelectorAll('.service-switch-sm')
       .forEach(b => b.classList.remove('active'));
     this.classList.add('active');
 
     const target = this.dataset.target;
 
-    // hide all panels
+    // Ẩn tất cả vùng nội dung
     document.querySelectorAll('.service-panel')
       .forEach(panel => panel.classList.remove('active'));
 
-    // show target panel
+    // Hiện vùng nội dung ứng với lựa chọn
     document.getElementById(target).classList.add('active');
   });
 });
 </script>
 
 <style>
-  /* TAB SERVICE */
+  /* Chuyển tab dịch vụ */
   .service-panel {
     display: none;
   }
@@ -77,7 +77,7 @@ document.querySelectorAll('.service-switch-sm').forEach(btn => {
     display: block;
   }
 
-  /* Vynx compact footer */
+  /* Phần chân trang Vynx thu gọn */
   .pc-footer {
       background: var(--card, #ffffff) !important;
       border-top: 1px solid var(--border, #e5e5e5) !important;

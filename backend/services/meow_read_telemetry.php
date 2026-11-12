@@ -1,6 +1,6 @@
 <?php
 // VYNX-FEATURE: AI_READ_TOOLS_STAGING | Metrics theo request chỉ giữ pha, kết quả và thời lượng; không chứa nội dung chat/khóa.
-/** Numeric request-local metrics. Optional sink failures never change application results. */
+/** Chỉ lưu số đo trong request hiện tại. Lỗi nơi nhận thống kê tùy chọn không được thay đổi kết quả ứng dụng. */
 final class MeowReadTelemetry
 {
     private array $events=[];
@@ -33,7 +33,7 @@ final class MeowReadTelemetry
             $event=['phase'=>$phase,'outcome'=>$outcome,'duration_ms'=>$duration];
             $this->events[]=$event;
             if ($this->sink!==null) ($this->sink)($event);
-        } catch (Throwable $ignored) { /* Metrics are not the mandatory broker audit. */ }
+        } catch (Throwable $ignored) { /* Số đo hiệu năng không thay cho nhật ký kiểm toán bắt buộc của bộ trung gian. */ }
     }
     public function measure(string $phase,callable $operation,?callable $outcome=null) {
         // VYNX-FEATURE: AI_READ_TOOLS_STAGING | Đo thời gian nhưng giữ nguyên giá trị trả về/exception của thao tác nghiệp vụ.
@@ -51,7 +51,7 @@ final class MeowReadTelemetry
             throw $error;
         }
     }
-    /** Caller invokes only after the enclosing database transaction has committed. */
+    /** Nơi gọi chỉ chạy bước này sau khi transaction DB bao ngoài đã lưu thành công. */
     public function business(bool $persisted,bool $unavailable=false): void {
         // VYNX-FEATURE: AI_READ_TOOLS_STAGING | Chỉ caller sau COMMIT ngoài mới xác nhận persisted; HTTP 200 không đủ kết luận thành công nghiệp vụ.
         $this->record('business',$persisted?'success':($unavailable?'unavailable':'cancelled'),0);

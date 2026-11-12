@@ -1,4 +1,4 @@
-/* Vynx Admin presentation layer — keeps Dashmix behavior while matching Console UI. */
+/* Lớp giao diện quản trị Vynx: giữ hành vi Dashmix và đồng bộ cách hiển thị với Console. */
 
 :root {
     --admin-sidebar-width: 248px;
@@ -139,8 +139,8 @@ body { overflow-x: hidden; }
     border-radius: 0 !important;
 }
 
-/* Dashmix keeps collapsed submenu elements at height: 0. Spacing on that
-   element becomes the stray horizontal boxes visible between navigation rows. */
+/* Dashmix đặt chiều cao menu con đã đóng bằng 0. Nếu vẫn để khoảng cách trên phần tử đó,
+   nó sẽ tạo ra các ô ngang thừa giữa những hàng điều hướng. */
 #sidebar .nav-main-item:not(.open) > .nav-main-submenu {
     display: none !important;
     height: 0 !important;
@@ -252,8 +252,8 @@ body { overflow-x: hidden; }
     transform: none !important;
 }
 
-/* Complete Bootstrap variants with semantic foreground tokens. Global link
-   colors otherwise leak into button labels, producing red-on-red controls. */
+/* Bổ sung màu chữ theo từng biến thể Bootstrap. Nếu không, màu liên kết dùng chung
+   có thể ảnh hưởng nhãn nút, khiến chữ đỏ nằm trên nền đỏ và khó đọc. */
 .btn-danger,
 .btn-danger:hover,
 .btn-danger:focus,
@@ -679,8 +679,8 @@ a.vynx-admin-metric:hover {
     color: var(--muted-foreground);
 }
 
-/* Legacy Admin pages contain light-only utility classes and inline surfaces.
-   Remap presentation to the shared shadcn tokens without changing page logic. */
+/* Các trang quản trị cũ có lớp tiện ích và màu nền chỉ phù hợp chế độ sáng.
+   Đổi cách hiển thị sang bộ biến màu shadcn dùng chung, không thay logic của trang. */
 html[data-theme="dark"] #main-container,
 html.dark #main-container,
 html.dark-mode #main-container,

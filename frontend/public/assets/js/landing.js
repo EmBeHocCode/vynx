@@ -436,7 +436,7 @@
     initCustomCursor();
     syncThemeControls(getCurrentTheme());
 
-    // A history snapshot can predate login/logout; let PHP rebuild the header.
+    // Bản chụp trong lịch sử có thể có từ trước lúc đăng nhập/đăng xuất; để PHP dựng lại phần đầu trang.
     window.addEventListener('pageshow', function (event) {
         if (event.persisted) window.location.reload();
     });

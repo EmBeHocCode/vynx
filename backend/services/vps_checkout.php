@@ -46,7 +46,7 @@ function vps_checkout_account_lock($db, int $userId): void
         try {
             $db->get_row_safe('SELECT RELEASE_LOCK(?) AS released', [$name]);
         } catch (Throwable $exception) {
-            // Closing the connection also releases the advisory lock.
+            // Khi đóng kết nối DB, khóa đặt bằng GET_LOCK cũng được giải phóng.
         }
     });
 }

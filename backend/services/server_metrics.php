@@ -179,7 +179,7 @@ function vynx_server_metrics_read(string $root): array
             if (is_array($cached) && $age >= 0 && $age <= 120) return array_replace($cached, ['stale' => true]);
             return $empty;
         }
-        // Another request may have completed its sample while we were acquiring the lock.
+        // Trong lúc chờ lấy khóa, request khác có thể đã lấy và lưu xong mẫu đo.
         // [Đọc lại sau lấy khóa] Trong lúc chờ/giành khóa, request khác có thể đã đo xong; dùng mẫu mới thay vì đo lại thừa.
         // Không lấy được khóa thì chỉ dùng cache còn trong hạn cho phép, có stale để UI biết mẫu cũ.
         $latest = json_decode((string)@file_get_contents($path), true);

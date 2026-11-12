@@ -1,6 +1,6 @@
-/* Premium Custom Styling for Cloud VPS */
+/* Các kiểu hiển thị riêng cho dịch vụ Cloud VPS */
 
-/* Segmented tab switch */
+/* Bộ nút chuyển tab chia đoạn */
 .service-switch-wrap {
     background: #f1f5f9;
     padding: 6px;
@@ -33,7 +33,7 @@
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
 }
 
-/* Card vps-card */
+/* Thẻ gói VPS dùng lớp vps-card */
 .vps-card {
     border-radius: 16px;
     border: 1px solid #f1f5f9;
@@ -55,7 +55,7 @@
     text-align: left !important;
 }
 
-/* Custom Icon Wrapper */
+/* Vùng bao biểu tượng tùy chỉnh */
 .vps-icon-wrapper {
     width: 55px;
     height: 55px;
@@ -76,7 +76,7 @@
     transform: none;
 }
 
-/* Pricing and Info */
+/* Giá bán và thông tin gói */
 .vps-name {
     font-size: 1.1rem;
     font-weight: 700;
@@ -95,7 +95,7 @@
     color: #64748b;
 }
 
-/* Specs List */
+/* Danh sách thông số */
 .vps-spec {
     list-style: none;
     padding: 0;
@@ -133,7 +133,7 @@
     color: #1e293b;
 }
 
-/* Buy Button */
+/* Nút mua dịch vụ */
 .btn-vps-buy {
     background: linear-gradient(135deg, #04a9f5 0%, #028ac8 100%);
     color: #ffffff !important;
@@ -163,7 +163,7 @@
     transform: none;
 }
 
-/* Order page upgrades */
+/* Điều chỉnh giao diện trang đặt hàng */
 .order-card {
     border-radius: 14px;
     border: 1px solid #e2e8f0;
@@ -204,7 +204,7 @@
     color: #04a9f5 !important;
 }
 
-/* Custom form elements */
+/* Các thành phần biểu mẫu tùy chỉnh */
 .form-select-lg {
     border-radius: 10px;
     border: 1px solid #cbd5e1;
@@ -221,7 +221,7 @@
     top: 90px;
 }
 
-/* Custom Responsive Display Utilities for Header Widgets */
+/* Tiện ích hiển thị theo màn hình cho các thành phần đầu trang */
 @media (min-width: 768px) {
     .header-widget-desktop {
         display: inline-flex !important;
@@ -246,7 +246,7 @@
     }
 }
 
-/* Premium Account Menu & Sidebar Styling */
+/* Kiểu hiển thị menu tài khoản và thanh bên */
 .account-sidebar {
     border-radius: 16px !important;
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.02) !important;
@@ -296,7 +296,7 @@
     display: block;
 }
 
-/* Soft Badges for Status Indicators */
+/* Nhãn nền nhạt dùng biểu thị trạng thái */
 .badge-soft-primary {
     background-color: rgba(4, 169, 245, 0.08) !important;
     color: #04a9f5 !important;
@@ -328,7 +328,7 @@
     font-weight: 600;
 }
 
-/* Ticket Stats Cards */
+/* Các thẻ thống kê hỗ trợ */
 .ticket-stat-card {
     border-radius: 14px;
     border: 1px solid #f1f5f9 !important;
@@ -350,7 +350,7 @@
     flex-shrink: 0;
 }
 
-/* Elegant Table Layout */
+/* Bố cục bảng dữ liệu */
 .table-premium {
     font-size: 0.9rem;
 }
