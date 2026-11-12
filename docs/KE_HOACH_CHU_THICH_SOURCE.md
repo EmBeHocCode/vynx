@@ -2,6 +2,8 @@
 
 Cập nhật: **12/11/2026**. Source: `C:/Users/Meow/.codex/visualizations/2026/10/26/vynx-catalog-release`.
 
+**Phát hành sau lượt chú thích:** commit source `853c143f` đã push GitHub; Azure đã cập nhật và hậu kiểm 86 file. 28 file khác logic/chưa xác minh hoặc chưa có trên server được giữ nguyên. Đây không phải deploy toàn bộ source local. Xem [biên bản phát hành 12/11](PHAT_HANH_CHU_THICH_20261112.md). Các câu "chưa commit/deploy" trong lịch sử bên dưới mô tả thời điểm của từng lượt chú thích trước khi có yêu cầu phát hành.
+
 ## Quy Ước Phạm Vi
 
 Chia **nhóm công việc**, không di chuyển, đổi tên file hoặc thay đổi kiến trúc. Danh sách bao gồm toàn bộ **112 file PHP trong backend/** tại thời điểm kiểm kê, không phải tuyên bố đã rà toàn bộ frontend, script ngoài backend hoặc mọi tính năng runtime.
