@@ -2,7 +2,7 @@
 
 Cập nhật: **12/11/2026**. Source: `C:/Users/Meow/.codex/visualizations/2026/10/26/vynx-catalog-release`.
 
-**Phát hành sau lượt chú thích:** commit source `853c143f` đã push GitHub; Azure đã cập nhật và hậu kiểm 86 file. 28 file khác logic/chưa xác minh hoặc chưa có trên server được giữ nguyên. Đây không phải deploy toàn bộ source local. Xem [biên bản phát hành 12/11](PHAT_HANH_CHU_THICH_20261112.md). Các câu "chưa commit/deploy" trong lịch sử bên dưới mô tả thời điểm của từng lượt chú thích trước khi có yêu cầu phát hành.
+**Phát hành gần nhất:** bản Việt hóa `54f6e827` đã push GitHub; Azure đã cập nhật và hậu kiểm 77 file, giữ nguyên 27 file khác bản nền/chưa xác minh hoặc chưa có trên server. Xem [biên bản phát hành comment tiếng Việt](PHAT_HANH_COMMENT_TIENG_VIET_20261112.md). Lượt chú thích trước đó `853c143f` đã cập nhật 86 file theo [biên bản riêng](PHAT_HANH_CHU_THICH_20261112.md); hai lượt có phạm vi khác nhau. Không coi đây là đồng bộ toàn bộ source local. Các câu "chưa commit/deploy" trong lịch sử mô tả thời điểm kiểm chứng trước yêu cầu phát hành.
 
 ## Quy Ước Phạm Vi
 
@@ -22,7 +22,7 @@ Một file được xếp vào đúng một nhóm chính để dễ giao việc;
 
 Giữ nguyên bản quyền/tác giả, thông tin nhận diện mẫu gốc, tên hàm/biến/API, chỉ thị công cụ, shebang và ví dụ lệnh/mã đang được comment. Không dịch mã thư viện trong `vendor`, tài nguyên thư viện/biểu tượng và file CSS được sinh tự động. Các phần tiếng Anh còn thấy trong mẫu gốc như `multi-lang.js`, font biểu tượng hoặc thông tin tác giả không được xem là comment nghiệp vụ cần viết lại.
 
-Kiểm chứng tĩnh: phần nội dung ngoài comment của 441 file khớp trước/sau; 321 PHP parse hợp lệ, AST của 77 JavaScript/CJS không đổi và sáu PowerShell parse hợp lệ. Cả 23 migration giữ nguyên SQL ngoài comment. Số dòng các file không đổi, 158 mốc tính năng vẫn đúng; `git diff --check` đạt. Không có test literal nào còn phụ thuộc nguyên câu giải thích tiếng Anh đã dịch. Không chạy ứng dụng, bộ test ghi DB, migration, model hoặc API bên ngoài. Lượt Việt hóa này **chưa commit/deploy**; không dùng biên bản phát hành trước đó để suy ra bản dịch mới đã lên Azure.
+Kiểm chứng tĩnh: phần nội dung ngoài comment của 441 file khớp trước/sau; 321 PHP parse hợp lệ, AST của 77 JavaScript/CJS không đổi và sáu PowerShell parse hợp lệ. Cả 23 migration giữ nguyên SQL ngoài comment. Số dòng các file không đổi, 158 mốc tính năng vẫn đúng; `git diff --check` đạt. Không có test literal nào còn phụ thuộc nguyên câu giải thích tiếng Anh đã dịch. Không chạy ứng dụng, bộ test ghi DB, migration, model hoặc API bên ngoài trong lượt dịch. Sau đó, theo yêu cầu phát hành, đã commit/push `54f6e827` và deploy chọn lọc 77 file; kết quả và 27 file giữ nguyên nằm trong biên bản ở đầu tài liệu.
 
 ### Đợt Viết Lại Cho Dễ Hiểu — Đang Thực Hiện
 
