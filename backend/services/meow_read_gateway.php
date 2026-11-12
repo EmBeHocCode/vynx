@@ -178,6 +178,8 @@ final class MeowReadGateway
             $key = hash('sha256', $request['ticket']);
             if (!isset($state[$key]) || $state[$key]['consumed']) throw new DomainException('Forbidden');
             $row = &$state[$key]; $actor = $this->validate($row, $request);
+            // [Đổi vé một lần] Ticket ban đầu bị đánh consumed; token delegation mới dùng cho các lượt đọc được phép.
+            // Kho chỉ giữ hash token, không giao cho bot quyền đọc lâu dài hoặc quyền do bot tự ghi role trong JSON.
             $delegation = bin2hex(random_bytes(32)); $row['consumed'] = true; $row['delegation'] = hash('sha256', $delegation);
             return ['actor'=>$actor, 'delegation'=>$delegation];
         });
@@ -219,11 +221,14 @@ final class MeowReadGateway
                 if (!$row['consumed'] || !hash_equals((string)$row['delegation'], hash('sha256', $request['delegation']))) continue;
                 $actor = $this->validate($row, $request);
                 if ($row['reads'] >= 6 || !is_string($request['tool']) || !in_array($request['tool'], $actor['tool_allowlist'], true)) throw new DomainException('Forbidden');
+                // [Tính hạn mức trước khi đọc] Tiêu một lượt ngay cả khi facade lỗi, tránh gọi lặp vô hạn bằng các input cố tình sai.
                 $row['reads']++;
                 return ['actor'=>$actor, 'binding'=>$row['binding']];
             }
             throw new DomainException('Forbidden');
         });
+        // [Quyền và dữ liệu tách lớp] Gateway xác minh vé/phòng/người; facade xác minh schema và thực hiện đúng tool đọc.
+        // Sau khi chờ dữ liệu phải kiểm lại quyền/hạn ở dưới, vì người dùng có thể đã logout hoặc bị thu hồi quyền.
         $result = $facade->read($authorization['actor'], $request['tool'], $request['input']);
         // VYNX-FEATURE: AI_READ_TOOLS_STAGING | Kiểm lại danh tính, allowlist và hạn sau provider chậm để không giao dữ liệu đã mất quyền.
         $current = $this->identity->resolve($authorization['binding']);

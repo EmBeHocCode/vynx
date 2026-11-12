@@ -13,6 +13,7 @@ function vynx_hosting_demo_enabled($db): bool
 // VYNX-FEATURE: HOSTING_DEMO | Provider gắn trên dịch vụ mới quyết định thao tác quản lý của nó; thiếu trường theo mặc định live.
 function vynx_hosting_is_demo(array $service): bool
 {
+    // [Dịch vụ cũ thuộc môi trường nào?] Thiếu provider theo mặc định live; bật mode demo không tự chuyển đơn cũ thành demo.
     return ($service['provider'] ?? 'live') === 'demo';
 }
 
@@ -20,5 +21,6 @@ function vynx_hosting_demo_balance($db, int $userId): int
 {
     // VYNX-FEATURE: HOSTING_DEMO | Đọc ví demo để hiển thị; fallback 1.000.000 không tự INSERT hoặc cộng vào money của user thật.
     $row = $db->get_row_safe('SELECT balance FROM hosting_demo_wallets WHERE user_id=?', [$userId]);
+    // [Số hiển thị ví demo] Chưa có hàng ví thì hiện mức khởi tạo, không INSERT hoặc cộng tiền vào users.money ở hàm đọc này.
     return $row ? (int)$row['balance'] : 1000000;
 }

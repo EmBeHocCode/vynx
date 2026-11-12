@@ -18,6 +18,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             die(JsonMsg('error', 'Vui lòng chọn dữ liệu'));
         }
         $id = (string)(int)$id;
+        /* CHỨC NĂNG: LƯU THAY ĐỔI TỪ CÁC BẢNG QUẢN TRỊ
+         * action chọn đúng case, id chọn bản ghi; switch giống bộ chia đường tới nghiệp vụ tương ứng.
+         * Ví dụ updateTablePackage chỉ bật/tắt gói bán, không thay cấu hình Hosting khách đã mua.
+         * admin.access mới cho vào khu vực, mỗi case còn kiểm quyền riêng như services.write/content.write.
+         * Cập nhật thành công ghi logs và trả JSON để giao diện cập nhật, không có nghĩa gọi API nhà cung cấp.
+         * File cũ chưa có kiểm CSRF chung; comment giải thích hiện trạng, không bổ sung lớp bảo vệ đó.
+         */
         switch ($action) {
             case 'updateTableWhm':
                 // VYNX-FEATURE: ADMIN_HOSTING_CATALOG | Khi bật WHM, kiểm chưa có server khác active; cập nhật local không kiểm kết nối provider.
@@ -56,6 +63,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 die(JsonMsg('error', 'Cập nhật thất bại'));
                 break;
             case 'updateTablePlan':
+                // [Đổi hiển thị gói VPS] Case này chuyển tới service kiểm quyền/CSRF/ID/trạng thái trước khi UPDATE gói local.
+                // Khác case Hosting cũ chạy UPDATE trực tiếp; không suy mọi case trong file đều có cùng lớp bảo vệ.
                 // VYNX-FEATURE: ADMIN_VPS_CATALOG | Service riêng kiểm quyền, CSRF và trạng thái gói; lỗi hệ thống không trả chi tiết DB.
                 require_once $__vynxRoot . '/backend/services/admin_vps_catalog.php';
                 try {

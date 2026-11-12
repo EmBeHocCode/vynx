@@ -77,9 +77,13 @@ function support_chat_visit($db, string $token, array $identity, string $action,
             $db->query_safe('UPDATE `support_chat_visits` SET `ended` = 1, `updated_at` = NOW() WHERE `token_hash` = ?', [$hash]);
             return ['ended' => true, 'ticket_id' => null, 'replies' => []];
         }
+        // [Nghiệp vụ sau kiểm phiên] Chỉ gọi callback gửi/lấy tin khi visit và ticket còn thuộc đúng danh tính.
+        // Callback chạy trong transaction đang giữ khóa visit; end và send không đồng thời ghi vào một phiên đã kết thúc.
         $result = $callback($db, $ticket, $visit);
         // VYNX-FEATURE: SUPPORT_CHAT | Ticket được callback tạo ở tin đầu phải gắn lại vào visit trong cùng transaction.
         if (!$ticket && !empty($result['ticket_id'])) {
+            // [Tin đầu mở ticket] Nối ticket mới do callback tạo với visit ngay trong cùng transaction.
+            // Lượt fetch/send sau tìm lại được đúng ticket, không tạo thêm hồ sơ chat cho mỗi tin.
             $db->query_safe('UPDATE `support_chat_visits` SET `ticket_id` = ?, `updated_at` = NOW() WHERE `token_hash` = ?', [(int)$result['ticket_id'], $hash]);
         }
         return $result;

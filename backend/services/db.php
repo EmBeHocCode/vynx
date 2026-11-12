@@ -42,8 +42,15 @@ class DB
     }
     public function transaction(callable $callback)
     {
-        // VYNX-FEATURE: DATABASE_TRANSACTION | Không hỗ trợ transaction lồng nhau; callback thành công mới COMMIT, Throwable thì ROLLBACK và ném lại.
-        // Bảo đảm còn phụ thuộc engine bảng và tránh DDL gây implicit commit; không hoàn tác API/provider đã gọi ngoài DB.
+        /* CHỨC NĂNG DÙNG CHUNG: GHI NHIỀU BẢNG NHƯ MỘT LẦN XỬ LÝ
+         * $callback là hàm bên gọi đưa vào, chứa các lệnh cần lưu cùng nhau, ví dụ trừ ví và tạo hóa đơn.
+         * BEGIN mở lượt ghi tạm. $callback($this) chạy nghiệp vụ với chính đối tượng DB này.
+         * Chạy xong không ném lỗi thì COMMIT lưu các thay đổi; $result là kết quả nghiệp vụ trả về cho nơi gọi.
+         * Có exception thì ROLLBACK bỏ các thay đổi DB của lượt đó, rồi ném lại để controller báo lỗi.
+         */
+        // VYNX-FEATURE: DATABASE_TRANSACTION | transactionActive cho biết đối tượng này đang có transaction chưa kết thúc.
+        // Đang có mà mở thêm thì từ chối, vì helper không có cơ chế chia lượt lồng nhau thành các điểm khôi phục riêng.
+        // Chỉ dùng cho bảng hỗ trợ transaction; không đặt lệnh đổi cấu trúc bảng có thể tự chốt dữ liệu vào callback.
         if ($this->transactionActive) {
             throw new RuntimeException('Nested database transactions are not supported');
         }
@@ -62,12 +69,14 @@ class DB
             mysqli_rollback($this->connect);
             throw $exception;
         } finally {
+            // Dù lưu được hay có lỗi cũng hạ cờ này để những lượt xử lý sau không bị nhận nhầm là đang lồng transaction.
             $this->transactionActive = false;
         }
     }
     private function safe_query_error()
     {
-        // VYNX-FEATURE: DATABASE_LAYER | Trong wrapper transaction ném lỗi để rollback; ngoài nó dừng bằng die, không phải lúc nào caller cũng catch được.
+        // VYNX-FEATURE: DATABASE_LAYER | Lỗi SQL trong transaction phải ném exception để chạy vào nhánh ROLLBACK phía trên.
+        // Ngoài transaction, helper dùng die để dừng request ngay; die không phải exception nên catch không bắt được nó.
         if ($this->transactionActive) {
             throw new RuntimeException('Database statement failed');
         }
@@ -209,6 +218,10 @@ class DB
     // --- Bắt đầu: Các hàm an toàn chống SQL Injection (Sử dụng Prepared Statements) ---
     public function query_safe($sql, $params = [])
     {
+        // CHỨC NĂNG DÙNG CHUNG: CHẠY SQL CÓ THAM SỐ.
+        // $sql giữ cấu trúc câu truy vấn; $params chứa các giá trị điền vào từng dấu ? theo thứ tự xuất hiện.
+        // Ví dụ WHERE id=? AND user_id=? nhận [ID dịch vụ, ID người đăng nhập]: tham số đầu cho id, sau cho user_id.
+        // Dấu ? chỉ đại diện giá trị, không dùng thay tên bảng/cột. Chữ safe cũng không tự thêm điều kiện quyền sở hữu.
         // VYNX-FEATURE: DATABASE_LAYER | Bind giá trị qua prepared statement khi có mysqlnd; tên bảng/cột vẫn do caller cung cấp.
         $this->connect();
 
@@ -243,6 +256,8 @@ class DB
                     $types .= 's';
                 }
             }
+            // $types có một ký tự cho mỗi giá trị: i là số nguyên, d là số thực, s là chuỗi/kiểu còn lại ở đây.
+            // Dấu ... tách mảng $params thành các đối số của bind_param; ghép đúng thứ tự với từng dấu ? của SQL.
             $stmt->bind_param($types, ...$params);
         }
         if (!$stmt->execute()) {
@@ -251,7 +266,10 @@ class DB
 
         $result = $stmt->get_result();
         if ($result === false) {
-            // VYNX-FEATURE: DATABASE_LAYER | Lệnh ghi trả affected_rows > 0: UPDATE không đổi dữ liệu trả false dù không có lỗi SQL.
+            // VYNX-FEATURE: DATABASE_LAYER | INSERT/UPDATE/DELETE không trả bảng kết quả như SELECT.
+            // Với chúng, helper trả true nếu có hàng bị thay đổi, false nếu affected_rows=0.
+            // Ví dụ đặt title='A' cho hàng vốn đã là 'A' có thể trả false dù SQL không sai. Bên gọi phải
+            // phân biệt không đổi dữ liệu với lỗi nghiệp vụ; muốn hủy transaction thì phải tự ném exception.
             $affectedRows = $stmt->affected_rows;
             $stmt->close();
             return $affectedRows > 0;
@@ -285,6 +303,8 @@ class DB
 
     public function get_list_safe($sql, $params = [])
     {
+        // SELECT trả một tập hàng của MySQL. Vòng while đổi từng hàng thành mảng cột=>giá trị rồi gom vào $return.
+        // Không có hàng thì trả []; đọc xong giải phóng tập kết quả, không giữ con trỏ MySQL cho nơi gọi.
         $result = $this->query_safe($sql, $params);
         $return = array();
 
@@ -301,7 +321,9 @@ class DB
 
     public function get_row_safe($sql, $params = [])
     {
-        // VYNX-FEATURE: DATABASE_LAYER | Wrapper lấy cả list rồi chọn hàng đầu; cần LIMIT 1 ở SQL nếu chỉ muốn một bản ghi.
+        // VYNX-FEATURE: DATABASE_LAYER | Tái dùng get_list_safe rồi chỉ trả phần tử đầu; không có thì false.
+        // Ví dụ tìm một tài khoản sẽ nhận mảng ['id'=>..., 'username'=>...], không phải danh sách nhiều tài khoản.
+        // Hàm không tự thêm LIMIT 1: SQL không giới hạn thì vẫn đọc mọi hàng khớp rồi mới lấy hàng đầu.
         $list = $this->get_list_safe($sql, $params);
         return !empty($list) ? $list[0] : false;
     }
@@ -321,7 +343,9 @@ class DB
 
     public function insert_safe($table, $data)
     {
-        // VYNX-FEATURE: DATABASE_LAYER | Sinh placeholder cho từng value; table/key phải tin cậy vì không thể bind identifier bằng dấu ?.
+        // VYNX-FEATURE: DATABASE_LAYER | $data là mảng tên cột=>giá trị cần thêm, ví dụ ['user_id'=>7, 'status'=>'unpaid'].
+        // array_keys tạo danh sách cột; array_fill tạo một dấu ? cho mỗi cột; array_values lấy giá trị cùng thứ tự.
+        // Kết quả tương đương INSERT ... (user_id,status) VALUES (?,?) với [7,'unpaid']; tên bảng/cột do server chọn.
         $this->connect();
         $field_list = implode(',', array_keys($data));
         $placeholders = implode(',', array_fill(0, count($data), '?'));
@@ -334,7 +358,10 @@ class DB
 
     public function update_safe($table, $data, $where, $where_params = [])
     {
-        // VYNX-FEATURE: DATABASE_LAYER | Bind SET trước WHERE, giữ NULL đúng kiểu SQL; điều kiện where phải do backend tự dựng.
+        // VYNX-FEATURE: DATABASE_LAYER | $data là những cột muốn đổi; $where xác định đổi hàng nào.
+        // Ví dụ data=['status'=>'paid'], where='id=? AND user_id=?', where_params=[12,7] chỉ sửa hóa đơn 12 của user 7.
+        // Vòng foreach tạo SET: null viết thành SQL NULL, còn giá trị khác dùng ? và đưa vào $params.
+        // Cuối cùng ghép tham số SET trước tham số WHERE vì dấu ? trong SET xuất hiện trước trong câu UPDATE.
         $this->connect();
         $set_parts = [];
         $params = [];

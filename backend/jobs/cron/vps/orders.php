@@ -5,6 +5,8 @@ require_once dirname(__DIR__,3) . '/bootstrap/init.php';
 require_once dirname(__DIR__,3) . '/services/vps_order_workflow.php';
 session_write_close();
 // VYNX-FEATURE: VPS_FULFILLMENT | Nhả session rồi gọi tick; quyền bot/cờ tự duyệt được service đọc lại, không do câu chat quyết định.
+// [Hai hàng chờ riêng] orders cấp dịch vụ, mail gửi kết quả sau đó; thư lỗi không làm đơn được cấp lại.
+// Cần scheduler gọi bằng PHP CLI; script không tự chạy chỉ vì khách mở trang mua.
 $summary = ['orders'=>vynx_vps_orders_tick($db)];
 // VYNX-FEATURE: NOTIFICATIONS | Gửi mail hàng chờ là bước riêng sau xử lý đơn; SMTP tắt không có nghĩa được tạo lại/thu tiền lại.
 if (vynx_smtp_config($db)['enabled']) {

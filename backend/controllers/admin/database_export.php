@@ -32,6 +32,12 @@ if ((int)($lock['acquired'] ?? 0) !== 1) {
     http_response_code(409);
     exit('Một bản SQL đang được xuất. Vui lòng thử lại sau.');
 }
+/* CHỨC NĂNG: XUẤT BẢN SAO DATABASE ĐỂ QUẢN TRỊ TẢI VỀ
+ * Đến đây đã kiểm admin tối cao, POST/CSRF/xác nhận, khoảng nghỉ và khóa chống xuất đồng thời.
+ * Service tạo file SQL tạm ngoài webroot; đợi xuất xong mới đặt header tải xuống và gửi nội dung.
+ * finally đóng file, xóa bản tạm và nhả khóa dù thành công hay lỗi, không để link SQL công khai.
+ * Xuất dữ liệu không phải khôi phục dữ liệu; endpoint này không import hoặc thay database hiện tại.
+ */
 $export = null;
 $stream = null;
 try {
@@ -40,6 +46,8 @@ try {
     // VYNX-FEATURE: DATABASE_EXPORT | Chỉ bắt đầu tải sau khi dump hoàn tất; export chứa dữ liệu nhạy cảm nên không lưu vào webroot.
     $stream = fopen($export['path'], 'rb');
     if ($stream === false) throw new RuntimeException('Cannot read completed database dump');
+    // [Chuẩn bị tải SQL] Offset có thể bỏ đúng dòng prologue MariaDB không tương thích client cũ, không lọc dữ liệu nghiệp vụ.
+    // Content-Length phía dưới tính phần còn lại từ offset để trình duyệt không chờ thêm byte không được gửi.
     $offset = vynx_database_export_offset($stream);
     $_SESSION['database_export_at'] = time();
     session_write_close();

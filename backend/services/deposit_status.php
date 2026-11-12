@@ -12,6 +12,8 @@ function deposit_payment_state($db, int $userId, ?int $after, string $bankName):
     $latest = $db->get_row_safe('SELECT MAX(`id`) AS `id` FROM `invoices` WHERE `user_id` = ?', [$userId]);
     $payment = null;
     // VYNX-FEATURE: WALLET_TOPUP | Có after mới tìm bản ghi mới hơn của đúng user/ngân hàng; không xác nhận theo số tiền QR khách tự khai.
+    // [Chỉ xác nhận giao dịch mới] id > after tránh đem phiếu nạp cũ báo thành công cho QR vừa mở.
+    // So user_id và ngân hàng để không nhận giao dịch khách khác hoặc kênh nạp khác làm kết quả của lượt này.
     if ($after !== null) {
         $payment = $db->get_row_safe(
             'SELECT `id`, `trans_id`, `payment_method`, `description`, `amount`, `create_time` FROM `invoices` WHERE `user_id` = ? AND `id` > ? AND `payment_method` = ? ORDER BY `id` DESC LIMIT 1',

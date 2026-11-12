@@ -22,6 +22,8 @@ if (isset($_GET['code']) || isset($_GET['error'])) {
     // VYNX-FEATURE: AUTH_GOOGLE | Tiêu thụ state một lần và đối chiếu với phiên đã khởi tạo OAuth để chống tráo callback.
     $expectedState = (string)($_SESSION['google_oauth_state'] ?? '');
     $receivedState = is_string($_GET['state'] ?? null) ? $_GET['state'] : '';
+    // [Google quay về web] state là mã nối lượt rời Vynx với lượt quay lại, không phải access token của Google.
+    // Xóa ngay để cùng callback không dùng state này lặp lần nữa; sai state thì dừng trước đổi code lấy token.
     unset($_SESSION['google_oauth_state']);
     if ($expectedState === '' || $receivedState === '' || !hash_equals($expectedState, $receivedState)) {
         die(JsonMsg('error', 'Phiên đăng nhập Google không hợp lệ, vui lòng thử lại'));
@@ -50,6 +52,8 @@ if (isset($_GET['code']) || isset($_GET['error'])) {
         $userEmail = $googleProfile['email'];
         $userName = $googleProfile['name'];
         $userId = $googleProfile['id'];
+        // [Nhận diện tài khoản Google] provider_id là ID Google ổn định, khác ID hàng users trong webshop.
+        // Tìm bằng cả provider và provider_id, tránh xem một tài khoản mật khẩu có email trùng là cùng danh tính.
         $user = $db->get_row_safe("SELECT * FROM `users` WHERE `provider` = 'google' AND `provider_id` = ? LIMIT 1", [$userId]);
         // VYNX-FEATURE: AUTH_GOOGLE | Tìm theo provider_id; không tự liên kết Google vào tài khoản chỉ vì email trùng.
         if (!$user) {
@@ -92,6 +96,8 @@ if (isset($_GET['code']) || isset($_GET['error'])) {
             if ($loginDecision === 'banned') {
                 die(JsonMsg('error', 'Tài khoản của bạn đã bị tạm khoá, liên hệ admin để hỗ trợ'));
             }
+            // [Google vẫn có 2FA] Google xác minh danh tính nhưng không bỏ qua thiết lập bảo mật của tài khoản Vynx.
+            // pending_2fa đưa về cùng màn hình OTP như đăng nhập bằng mật khẩu; chưa tạo phiên xác thực tại nhánh này.
             if ($loginDecision === '2fa') {
                 $_SESSION['pending_2fa'] = [
                     'user_id' => (int)$user['id'],

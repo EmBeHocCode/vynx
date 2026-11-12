@@ -74,6 +74,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $trans_id = random("QWERTYUIOPASDFGHJKLZXCVBNM", 6) . time();
     $data = napthe($telco, $amount, $serial, $pin, $trans_id);
     // VYNX-FEATURE: CARD_TOPUP_PAUSED | Status 99 chỉ là provider nhận xử lý: lưu cards.pending, chưa phải đã cộng tiền thành công.
+    // [Đã gửi thẻ, chưa cộng ví] 99 là nhà cung cấp nhận xử lý; tạo pending để callback tìm đúng thẻ về sau.
+    // Chữ success của JSON ở đây không được dùng trình bày là số dư đã tăng; chức năng đang bị chặn trước nhánh này.
     if ($data["status"] == 99) {
         $isInsert = $db->insert_safe("cards", ["trans_id" => $trans_id, "telco" => $telco, "amount" => $amount, "serial" => $serial, "pin" => $pin, "price" => 0, "user_id" => $data_user["id"], "status" => "pending", "reason" => "", "create_date" => gettime(), "update_date" => gettime()]);
         if ($isInsert) {

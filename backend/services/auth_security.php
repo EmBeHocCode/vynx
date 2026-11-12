@@ -54,6 +54,12 @@ function vynx_password_verify(string $password, string $storedHash, ?bool &$lega
     return $storedHash !== '' && password_verify($password, $storedHash);
 }
 
+/* VYNX-FLOW: AUTH_LOGIN | DỊCH VỤ ĐỐI CHIẾU MẬT KHẨU
+ * Nhận bản ghi users và mật khẩu vừa nhập, trả true/false; không tạo phiên tại hàm này.
+ * Hash mới được kiểm bằng password_verify; SHA-1 cũ đi nhánh tương thích riêng phía trên.
+ * login.php gọi rehash=false để kiểm tra trước, rồi rehash=true khi đúng và tài khoản không khóa.
+ * Rehash là thay cách lưu hash đã cũ sau khi xác minh, không phải đổi mật khẩu người dùng.
+ */
 function vynx_password_verify_user($db, array $user, string $password, bool $rehash = true): bool
 {
     $legacy = false;
@@ -172,6 +178,9 @@ function vynx_rotate_php_session(): void
 
 function vynx_create_auth_session($db, int $userId, string $source = 'password'): int
 {
+    // VYNX-FLOW: AUTH_LOGIN | Bản ghi auth_sessions liên kết user_id với dấu băm PHP session ID.
+    // Nó giữ thiết bị, nguồn đăng nhập và hạn dùng để những request sau kiểm tra/thu hồi phiên.
+    // Trả ID bản ghi mới, không phải PHP session ID và cũng không phải ID người dùng.
     $now = time();
     $userAgent = substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255);
     // VYNX-FEATURE: ACCOUNT_SECURITY | Ghi digest phiên, thiết bị, hạn tuyệt đối và hạn do không hoạt động.
@@ -230,15 +239,29 @@ function vynx_issue_remember_token($db, int $userId): string
 
 /* VYNX-FEATURE: AUTH_LOGIN
  * Sau khi xác minh danh tính: xoay phiên, tạo auth session và liên kết tùy chọn ghi nhớ.
+ *
+ * VYNX-FLOW: AUTH_LOGIN | BƯỚC 4 - TẠO TRẠNG THÁI "ĐÃ ĐĂNG NHẬP"
+ * Được gọi từ login.php nếu không 2FA, hoặc authenticator.php sau khi OTP đúng.
+ * Đầu vào: kết nối DB, bản ghi user đã xác minh, nguồn đăng nhập, tùy chọn ghi nhớ.
+ * Thứ tự: đổi PHP session ID -> ghi auth_sessions -> tùy chọn remember -> gắn $_SESSION.
+ * Trình duyệt giữ cookie mang ID phiên; dữ liệu $_SESSION nằm phía server, không phải JSON trả về.
+ * Hàm không trả dữ liệu giao diện; nếu hoàn tất bình thường, controller mới trả JSON thành công.
+ * Có danh tính không đồng nghĩa là admin: quyền thao tác vẫn phải kiểm ở từng chức năng.
  */
 function vynx_establish_authenticated_session($db, array $user, string $source = 'password', bool $remember = false): void
 {
-    // VYNX-FEATURE: AUTH_LOGIN | Đổi PHP session ID trước khi gắn danh tính để hạn chế session fixation.
+    // VYNX-FEATURE: AUTH_LOGIN | Cấp mã phiên PHP mới trước khi ghi nhận người vừa đăng nhập.
+    // Trình duyệt chỉ giữ cookie chứa mã phiên; các giá trị $_SESSION được lưu ở phía server.
+    // Đổi mã giúp tránh dùng tiếp mã phiên từ trước lúc đăng nhập, khi phiên còn là khách chưa xác thực.
     vynx_rotate_php_session();
+    // auth_sessions là bảng theo dõi lần đăng nhập/thiết bị. ID hàng vừa tạo được giữ trong
+    // $authSessionId để các request sau kiểm xem lần đăng nhập này còn hiệu lực hay đã bị thu hồi.
     $authSessionId = vynx_create_auth_session($db, (int)$user['id'], $source);
     $rememberSelector = null;
     try {
-        // VYNX-FEATURE: AUTH_LOGIN | Nếu ghi nhớ, cấp cookie mới và liên kết selector với auth_session để có thể thu hồi theo thiết bị.
+        // VYNX-FEATURE: AUTH_LOGIN | Chỉ tạo cookie nhớ đăng nhập khi $remember là true.
+        // Cookie có dạng selector.secret: phần đầu giúp tìm bản ghi, phần sau dùng chứng minh cookie hợp lệ.
+        // Lưu selector vào auth_sessions để khi thu hồi lần đăng nhập này có thể thu hồi cả quyền ghi nhớ đi kèm.
         if ($remember) {
             $cookie = vynx_issue_remember_token($db, (int)$user['id']);
             $rememberSelector = explode('.', $cookie, 2)[0];
@@ -247,14 +270,20 @@ function vynx_establish_authenticated_session($db, array $user, string $source =
                 throw new RuntimeException('Không thể liên kết phiên ghi nhớ đăng nhập.');
             }
         }
-        // VYNX-FEATURE: AUTH_LOGIN | Chỉ gắn user sau khi tạo và liên kết phiên theo dõi thành công.
+        // VYNX-FEATURE: AUTH_LOGIN | Từ đây mới ghi danh tính đã đăng nhập vào phiên PHP.
+        // VYNX-FLOW: AUTH_LOGIN | user giữ tên đăng nhập; auth_user_id giữ ID tài khoản trong DB.
+        // auth_session_id là ID lần đăng nhập, không phải ID tài khoản: một người có thể đăng nhập nhiều thiết bị.
+        // auth_last_sync ghi mốc kiểm gần nhất; bỏ pending_2fa vì đã vượt qua bước chờ xác thực hai lớp.
         $_SESSION['user'] = (string)$user['username'];
         $_SESSION['auth_user_id'] = (int)$user['id'];
         $_SESSION['auth_session_id'] = $authSessionId;
         $_SESSION['auth_last_sync'] = time();
         unset($_SESSION['pending_2fa']);
     } catch (Throwable $error) {
-        // VYNX-FEATURE: AUTH_LOGIN | Tạo/liên kết phiên dở dang thì thu hồi bản ghi đã tạo và xóa danh tính session, không để đăng nhập một phần.
+        // VYNX-FEATURE: AUTH_LOGIN | Nếu phần ghi nhớ hoặc gắn phiên phía trên ném lỗi, hủy phần đã tạo dở.
+        // revoked_at làm lần đăng nhập trong DB mất hiệu lực; nếu đã có cookie ghi nhớ thì thu hồi nó nữa.
+        // Cuối cùng xóa các dấu hiệu đăng nhập trong $_SESSION và ném lại lỗi cho nơi gọi xử lý.
+        // Các lệnh này là xử lý bù; không mô tả chúng như một transaction DB bao trùm cả hàm.
         $db->query_safe('UPDATE `auth_sessions` SET `revoked_at` = NOW() WHERE `id` = ? AND `revoked_at` IS NULL', [$authSessionId]);
         if ($rememberSelector !== null) {
             $db->query_safe('UPDATE `auth_tokens` SET `revoked_at` = NOW() WHERE `selector` = ? AND `revoked_at` IS NULL', [$rememberSelector]);
@@ -338,6 +367,12 @@ function vynx_redeem_remember_token($db, string $cookie)
 
 /* VYNX-FEATURE: ACCOUNT_SECURITY
  * Đối chiếu phiên với chủ tài khoản, digest và hạn dùng trước khi tiếp tục truy cập.
+ *
+ * VYNX-FLOW: AUTH_LOGIN | BƯỚC 6 - NHẬN BIẾT NGƯỜI DÙNG Ở REQUEST TIẾP THEO
+ * bootstrap/init.php gọi hàm này sau khi khôi phục PHP session và tìm được tài khoản.
+ * Tra auth_sessions bằng ID phiên theo dõi + user_id, rồi kiểm thu hồi, hai hạn và dấu băm ID phiên.
+ * Đúng thì trả true; sai thì trả false để bootstrap xóa trạng thái đăng nhập, không tự cấp lại quyền.
+ * Vì vậy việc frontend chuyển URL /home chỉ là điều hướng, không phải bằng chứng xác thực.
  */
 function vynx_validate_auth_session($db, int $userId): bool
 {
@@ -371,6 +406,8 @@ function vynx_validate_auth_session($db, int $userId): bool
  */
 function vynx_consume_password_reset($db, string $token, string $newPassword): array
 {
+    // [Dùng link reset một lần] Băm token từ URL để so với DB; không tìm tài khoản bằng email khách tự gửi ở bước đổi này.
+    // FOR UPDATE phía dưới khóa hàng vừa tìm để hai request không cùng dùng một token còn hiệu lực.
     $tokenDigest = hash('sha256', $token);
 
     return $db->transaction(function ($db) use ($token, $tokenDigest, $newPassword): array {
@@ -408,6 +445,7 @@ function vynx_consume_password_reset($db, string $token, string $newPassword): a
         }
 
         $where = $legacy ? '`id` = ? AND `otp` = ?' : '`id` = ? AND `password_reset_digest` = ?';
+        // [Tương thích link cũ/mới] Link cũ lưu otp thô, link mới lưu digest; chọn đúng cột và giá trị để xóa đúng yêu cầu.
         $selector = $legacy ? $token : $tokenDigest;
         // VYNX-FEATURE: AUTH_PASSWORD | Tiêu thụ token và thay hash cùng lần ghi có điều kiện; token cũ không thể reset lần hai.
         $updated = $db->update_safe('users', [
@@ -503,6 +541,8 @@ function vynx_revoke_user_auth($db, int $userId, ?int $exceptSessionId = null): 
 // VYNX-FEATURE: ACCOUNT_SECURITY | Đăng xuất thiết bị khác: thu hồi token gắn các phiên khác rồi thu hồi chính các phiên đó.
 function vynx_revoke_other_sessions($db, int $userId, int $currentSessionId): void
 {
+    // [Đăng xuất thiết bị khác] Giữ nguyên currentSessionId nhưng thu hồi phiên còn lại của cùng user.
+    // Thu hồi cả remember token liên kết để thiết bị bị đăng xuất không tự đăng nhập lại bằng cookie ghi nhớ.
     $db->query_safe(
         'UPDATE `auth_tokens` t INNER JOIN `auth_sessions` s ON s.`remember_selector` = t.`selector` SET t.`revoked_at` = NOW() WHERE s.`user_id` = ? AND s.`id` <> ? AND t.`revoked_at` IS NULL',
         [$userId, $currentSessionId]
@@ -556,6 +596,8 @@ function vynx_restart_anonymous_session(): void
 // VYNX-FEATURE: ACCOUNT_SECURITY | Chỉ liệt kê phiên của user còn hạn/chưa thu hồi; không trả digest session hoặc remember secret ra UI.
 function vynx_active_sessions($db, int $userId): array
 {
+    // [Danh sách thiết bị] Chỉ trả nhãn thiết bị, IP và thời gian để vẽ giao diện quản lý phiên.
+    // Không trả session_digest/remember secret vì đây là dữ liệu xác thực, không phải nội dung cần hiển thị.
     return $db->get_list_safe(
         'SELECT `id`, `device_name`, `ip`, `source`, `created_at`, `last_activity_at`, `expires_at` FROM `auth_sessions` WHERE `user_id` = ? AND `revoked_at` IS NULL AND `expires_at` > NOW() AND `idle_expires_at` > NOW() ORDER BY `last_activity_at` DESC',
         [$userId]

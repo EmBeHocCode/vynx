@@ -77,6 +77,12 @@ if ($action === 'admin_update_post') {
     }
 }
 
+/* CHỨC NĂNG: CẬP NHẬT DIỄN ĐÀN VÀ TIN NHẮN MỚI KHÔNG TẢI LẠI TRANG
+ * sync nhận các mốc ID cuối mà trình duyệt đã có để chỉ gửi phần tin/bình luận mới.
+ * Khách chỉ đọc phòng của mình; admin chọn phòng cần hỗ trợ theo nhánh kiểm quyền phía dưới.
+ * Kết quả gom tin chat, bình luận và thông báo cho giao diện, không gọi chatbot trong nhánh này.
+ * Tin chat diễn đàn lưu forum_chat_messages, khác chat landing lưu tbl_ticket_replies.
+ */
 if ($action === 'sync') {
     // VYNX-FEATURE: FORUM_CHAT | Polling theo mốc ID: khách chỉ lấy phòng của mình, admin có thể chọn phòng cần hỗ trợ.
     $lastMessageId = max(0, (int)($_POST['last_message_id'] ?? 0));
@@ -209,6 +215,11 @@ if ($action === 'sync') {
 /* VYNX-FEATURE: FORUM
  * Nhánh tạo bài viết; quyền đăng nhập và CSRF được kiểm tra ở đầu endpoint.
  */
+/* CHỨC NĂNG: ĐĂNG BÀI DIỄN ĐÀN
+ * Nhận tiêu đề/nội dung/danh mục, bỏ thẻ HTML rồi kiểm độ dài và danh mục còn hoạt động.
+ * Chống gửi trùng theo người đăng, lưu forum_posts, trả post_id và đường dẫn bài để UI điều hướng.
+ * user_id lấy từ phiên; cờ ghim chỉ được bật khi tài khoản đang thao tác thật sự là admin.
+ */
 if ($action === 'create_post') {
     $title = forum_clean_text($_POST['title'] ?? '');
     $content = forum_clean_text($_POST['content'] ?? '');
@@ -252,8 +263,16 @@ if ($action === 'create_post') {
 /* VYNX-FEATURE: FORUM
  * Nhánh bình luận/trả lời: đối chiếu bài và bình luận cha, hạn chế gửi trùng.
  */
+/* CHỨC NĂNG: BÌNH LUẬN VÀ TRẢ LỜI BÌNH LUẬN
+ * comment tạo phản hồi trực tiếp vào bài; reply còn có parent_id trỏ tới bình luận cha.
+ * Phải tìm được bài công khai và bình luận cha còn tồn tại trong chính bài đó, không ghép chéo hai bài.
+ * Lưu forum_comments rồi gửi thông báo cho chủ bài/chủ bình luận, bỏ chính người đang gửi.
+ * Trả comment_id để giao diện nhận diện bình luận vừa tạo; không tự tạo ticket hỗ trợ ở đây.
+ */
 if ($action === 'comment' || $action === 'reply') {
     $postId = max(0, (int)($_POST['post_id'] ?? 0));
+    // [Bình luận gốc hay trả lời] parentId=0 tạo nhánh gốc, reply phải tìm bình luận cha trong đúng postId.
+    // Ràng buộc post_id ở truy vấn cha dưới đây tránh nối phản hồi vào bình luận của bài khác.
     $parentId = $action === 'reply' ? max(0, (int)($_POST['parent_id'] ?? 0)) : 0;
     $content = forum_clean_text($_POST['content'] ?? '');
     if (forum_input_length($content) < 2 || forum_input_length($content) > 5000) {
@@ -357,6 +376,8 @@ if ($action === 'reaction') {
         'SELECT * FROM forum_reactions WHERE user_id = ? AND target_type = ? AND target_id = ? LIMIT 1',
         [$userId, $targetType, $targetId]
     );
+    // [Bấm lại cùng phản ứng] Cùng loại/giá trị thì gỡ, khác thì đổi, chưa có thì thêm mới.
+    // Tính số lượt sau xử lý tại server để UI không tự cộng sai khi tải lại hoặc hai tab cùng tương tác.
     $removed = false;
     if ($existing && $existing['reaction_type'] === $reactionType && (string)($existing['emoji_value'] ?? '') === (string)($emojiValue ?? '')) {
         $db->query_safe('DELETE FROM forum_reactions WHERE id = ?', [(int)$existing['id']]);

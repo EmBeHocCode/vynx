@@ -243,6 +243,13 @@ function vynx_hosting_edit_local($db, array $actor, int $id, array $changes): vo
  */
 function vynx_hosting_manage($db, array $actor, array $request, bool $admin = false, ?callable $provider = null): array
 {
+    /* CHỨC NĂNG: ĐIỀU PHỐI THAO TÁC HOSTING - BƯỚC 1: HIỂU NÚT KHÁCH BẤM
+     * aliases đổi mã action của giao diện cũ sang tên dễ xử lý, ví dụ 4=renew, 5=upgrade.
+     * param là ID Hosting local; khách phải sở hữu dịch vụ, quản trị cần services.write.
+     * operation_status chỉ tra kết quả theo mã cũ, không thực hiện lại hoặc trừ thêm tiền.
+     * Sau khi xác định dịch vụ, provider=demo đi helper mô phỏng; dịch vụ live đi nhánh WHM.
+     * Mode đồ án còn chặn kết nối live của dịch vụ cũ, không tự biến dữ liệu live thành demo.
+     */
     // VYNX-FEATURE: HOSTING_MANAGEMENT | Chuẩn hóa mã action của giao diện legacy vào allowlist nội bộ, không gọi tên hàm tùy ý từ POST.
     $aliases = ['2' => 'password', 'changepassword' => 'password', '3' => 'reinstall', '4' => 'renew', '5' => 'upgrade', '6' => 'transfer',
         '7' => 'delete', 'remove' => 'delete', '8' => 'addon', '9' => 'subdomain', '10' => 'cron', '11' => 'domain',
@@ -307,6 +314,12 @@ function vynx_hosting_manage($db, array $actor, array $request, bool $admin = fa
         if ($action === '') throw new InvalidArgumentException('Chức năng Hosting không hợp lệ.');
         $lock = 'vynx-hosting:' . $id;
         if ((int)($db->get_row_safe('SELECT GET_LOCK(?,0) AS acquired', [$lock])['acquired'] ?? 0) !== 1) { $lock = null; return vynx_hosting_pending(); }
+        /* QUẢN LÝ HOSTING - BƯỚC 2: LẬP KẾ HOẠCH VÀ GIỮ PHÍ NẾU CÓ
+         * Khóa ví/dịch vụ, đọc lại chủ sở hữu và mã thao tác, không dùng nguyên số dư đã hiển thị trên form.
+         * vynx_hosting_plan quyết định phí, tham số gửi API và những cột cần thay đổi khi thành công.
+         * Kế hoạch chỉ mô tả cần làm gì, chưa gọi provider; sau giữ phí lưu hosting_operations reserved.
+         * Đơn trước còn xử lý thì trả chờ, không giữ phí mới để cố sửa lỗi bằng cách bấm lần nữa.
+         */
         $prepared = $db->transaction(function () use ($db, $actor, $request, $admin, $id, $key, $hash, $action) {
             $service = $db->get_row_safe('SELECT * FROM purchased_hosting WHERE id=?' . ($admin ? '' : ' AND user_id=?'), $admin ? [$id] : [$id, (int)$actor['id']]);
             if (!$service) throw new InvalidArgumentException('Hosting đã thay đổi chủ sở hữu hoặc không còn tồn tại.');
@@ -334,6 +347,11 @@ function vynx_hosting_manage($db, array $actor, array $request, bool $admin = fa
         ['service' => $service, 'whm' => $whm, 'plan' => $plan] = $prepared;
         if (!$db->query_safe("UPDATE hosting_operations SET status='sending',updated_at=? WHERE operation_key=? AND status='reserved'", [date('Y-m-d H:i:s'), $key])) throw new RuntimeException('Cannot dispatch Hosting operation');
         // VYNX-FEATURE: HOSTING_MANAGEMENT | Đã lưu sending trước I/O; lỗi sau mốc này có thể cần review, không tự chạy lại.
+        // QUẢN LÝ HOSTING - BƯỚC 3: Sau mốc sending mới gọi API, rồi chốt theo kết quả thực.
+        // Cài lại gồm xóa và tạo; xóa xong mà tạo lỗi là chưa rõ, không coi như chưa làm gì.
+        // unknown -> review; success -> lưu thay đổi; rejected rõ ràng -> hoàn khoản phí đã giữ.
+        // [Ranh giới đã gửi lệnh] Sau đây lỗi có thể xảy ra khi provider đã làm, nên catch dùng review thay vì giả là chưa gửi.
+        // Phí/plan đã lưu từ trước giúp lần tra lại biết yêu cầu gốc là gì và khoản nào đang được giữ.
         $dispatched = true;
         if ($plan['remote'] === 'local') {
             $outcome = 'success';
@@ -364,6 +382,8 @@ function vynx_hosting_manage($db, array $actor, array $request, bool $admin = fa
                 if ($plan['delete']) {
                     if (!$db->query_safe('DELETE FROM purchased_hosting WHERE id=? AND user_id=?', [$id, (int)$service['user_id']])) throw new RuntimeException('Cannot persist Hosting deletion');
                 } else {
+                    // [Chỉ ghi cột thực sự đổi] Giữ nguyên giá trị không cần UPDATE, tránh affected_rows=0 bị hiểu là ghi thất bại.
+                    // Các giá trị lấy từ plan đã kiểm, không UPDATE toàn bộ POST vào purchased_hosting.
                     $changes = array_filter($plan['changes'], static fn($value, $field) => (string)($current[$field] ?? '') !== (string)$value, ARRAY_FILTER_USE_BOTH);
                     if ($changes && !$db->update_safe('purchased_hosting', $changes, 'id=? AND user_id=?', [$id, (int)$service['user_id']])) throw new RuntimeException('Cannot persist Hosting fulfillment');
                 }

@@ -99,6 +99,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     sepay_json_response(false, 'Method not allowed', 405);
 }
 
+/* CHỨC NĂNG: NẠP TIỀN NGÂN HÀNG - BƯỚC 1: NHẬN THÔNG BÁO TỪ SEPAY
+ * Webhook là thông báo server thanh toán gửi tới webshop, không phải nút khách bấm "tôi đã chuyển".
+ * php://input đọc nguyên nội dung request. Cần giữ đúng chuỗi này để kiểm chữ ký, chưa tách JSON trước.
+ * Có secret thì dùng chữ ký kèm thời gian; chưa có secret mới xét API key dự phòng. Không có cả hai thì từ chối.
+ * Xác thực thông báo xong mới xét tiền vào ngân hàng nào, mã nạp của ai và đã ghi nhận giao dịch này chưa.
+ */
 // VYNX-FEATURE: PAYMENT_SETTLEMENT | Xác thực webhook trên raw body trước khi xử lý tiền; HMAC có timestamp hoặc API key fallback.
 $rawBody = file_get_contents('php://input') ?: '';
 $secret = trim((string)getenv('SEPAY_WEBHOOK_SECRET'));
@@ -123,7 +129,8 @@ if (!is_array($payload)) {
     sepay_json_response(false, 'Invalid JSON payload', 400);
 }
 
-// VYNX-FEATURE: PAYMENT_SETTLEMENT | Chỉ nhận chuyển tiền vào với số tiền nguyên dương; giao dịch ra không cộng ví.
+// VYNX-FEATURE: PAYMENT_SETTLEMENT | transferType='out' là tiền đi ra nên trả đã nhận thông báo rồi bỏ qua, không cộng ví.
+// Chỉ 'in' mới đi tiếp. Trả success cho thông báo bị bỏ qua không có nghĩa đã nạp tiền cho khách.
 $transferType = strtolower(trim((string)($payload['transferType'] ?? '')));
 if ($transferType === 'out') {
     sepay_json_response(true, 'Ignored outgoing transaction');
@@ -133,11 +140,14 @@ if ($transferType !== 'in') {
 }
 
 $amount = (float)($payload['transferAmount'] ?? $payload['amount'] ?? 0);
+// is_finite loại số vô hạn/không hợp lệ; >0 loại khoản 0 hoặc âm; floor(amount)===amount chỉ nhận số tiền nguyên.
+// Có trường transferAmount thì dùng trước, không có mới lấy amount; không lấy số dư do trình duyệt khách gửi.
 if (!is_finite($amount) || $amount <= 0 || floor($amount) !== $amount) {
     sepay_json_response(false, 'Invalid transfer amount', 400);
 }
 
-// VYNX-FEATURE: PAYMENT_SETTLEMENT | Tài khoản ngân hàng nhận phải đang được cấu hình; không suy user chỉ từ số tiền.
+// VYNX-FEATURE: PAYMENT_SETTLEMENT | accountNumber là tài khoản ngân hàng NHẬN chuyển khoản, không phải ID khách.
+// Tìm trong bank đang bật; không khớp thì bỏ qua thông báo đó. Còn người được cộng ví phải xác định qua nội dung nạp phía dưới.
 $accountNumber = trim((string)($payload['accountNumber'] ?? ''));
 $bank = $db->get_row_safe('SELECT * FROM `bank` WHERE `accountNumber` = ? AND `status` = 1 LIMIT 1', [$accountNumber]);
 if (!$bank) {
@@ -148,7 +158,9 @@ $memoPrefix = trim((string)$db->site('prefix_autobank'));
 if ($memoPrefix === '') {
     sepay_json_response(false, 'Payment prefix is not configured', 503);
 }
-// VYNX-FEATURE: WALLET_TOPUP | Tách user từ mã nội dung chuyển khoản theo prefix của hệ thống rồi kiểm tra tài khoản nhận.
+// VYNX-FEATURE: WALLET_TOPUP | prefix_autobank là tiền tố mã nạp mà webshop quy định.
+// sepay_extract_user_id đọc mã trong thông báo để tìm ID khách, rồi SELECT users kiểm khách còn tồn tại/chưa bị khóa.
+// Không đoán người nhận từ tên người chuyển hoặc từ việc có một khách đang chờ nạp đúng số tiền đó.
 $userId = sepay_extract_user_id($payload, $memoPrefix);
 if ($userId <= 0) {
     sepay_json_response(true, 'No matching payment code');
@@ -161,6 +173,7 @@ if (!$user) {
 
 // VYNX-FEATURE: PAYMENT_SETTLEMENT | ID ngân hàng ổn định phục vụ chống trùng; thiếu/sai ID từ chối, không sinh mã random cho mỗi callback.
 try {
+    // [Chống cộng lại] Dùng ID ổn định từ provider, không tạo ID ngẫu nhiên mỗi lần nhận cùng chuyển khoản.
     $transactionId = sepay_transaction_identity($payload);
 } catch (InvalidArgumentException $exception) {
     sepay_json_response(false, 'Invalid or missing transaction identifier', 400);
@@ -169,7 +182,13 @@ $method = trim((string)($payload['gateway'] ?? 'SePay')) ?: 'SePay';
 $description = trim((string)($payload['content'] ?? $payload['description'] ?? 'SePay webhook'));
 
 try {
-    // VYNX-FEATURE: PAYMENT_SETTLEMENT | Service chung chịu trách nhiệm khóa giao dịch, chống cộng trùng và commit ví/sổ nạp.
+    /* VYNX-FEATURE: PAYMENT_SETTLEMENT
+     * NẠP TIỀN NGÂN HÀNG - BƯỚC 2: CẬP NHẬT VÍ
+     * Qua đủ kiểm tra mới giao cho sepay_apply_payment trong services/sepay_payment.php xử lý tiền.
+     * Hàm đó kiểm mã giao dịch đã có chưa, xử lý nợ/khuyến mại, ghi phiếu nạp và thay đổi ví cùng transaction.
+     * Truyền tên hàm checkPromotion để service gọi khi tính tiền khuyến mại; controller không tự cộng ví thêm lần nữa.
+     * Khi hàm trả bình thường, dữ liệu tiền đã lưu xong. Sau đó mới gửi thông báo và trả lời SePay.
+     */
     $payment = sepay_apply_payment($db, $transactionId, $userId, $amount, $method, $description, 'checkPromotion');
 } catch (SePayPaymentBusy $exception) {
     // VYNX-FEATURE: PAYMENT_SETTLEMENT | Khóa bận yêu cầu provider retry; lỗi hệ thống trả 500, không phản hồi đã nạp thành công khi chưa commit.
@@ -179,6 +198,8 @@ try {
     sepay_json_response(false, 'Payment could not be processed; retry later', 500);
 }
 // VYNX-FEATURE: NOTIFICATIONS | Chỉ gửi thông báo sau settlement; lỗi thông báo không được dùng để cộng lại tiền.
+// [Thông báo không phải bằng chứng trả tiền] notify chỉ quyết định gửi UI/Telegram sau chốt ví.
+// Callback lặp được service trả notify=false nên không cộng lại hoặc gửi lại thông báo thành công đó.
 if ($payment['notify']) {
     sepay_notify_success($payment['user'], $method, $amount, $payment['received'], $payment['invoice_id']);
 }

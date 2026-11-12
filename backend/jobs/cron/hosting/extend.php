@@ -29,6 +29,8 @@ foreach ($purchased_hostings as $data) {
     // VYNX-FEATURE: HOSTING_EXPIRY | Hạn mới từ max(hạn cũ, hiện tại), cộng tháng đã lưu; phí lấy price của dịch vụ, không báo giá WHM mới.
     $current_time = time();
     $end_date = max($data['end_date'], $current_time);
+    // [Hạn mới] end_date đã chọn mốc lớn hơn giữa hiện tại/hạn cũ; 2.592.000 giây là 30 ngày.
+    // Có extend=1 vẫn cần user không bị khóa và đủ số dư ở dưới, không tự gia hạn miễn phí.
     $timeto = $end_date + 2592000 * $data['month'];
     $total = $data['price'];
 

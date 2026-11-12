@@ -23,6 +23,8 @@ function vynx_search_text_filter(array &$clauses, array &$params, array $columns
         $parts[] = "$column LIKE ? ESCAPE '!'";
         $params[] = vynx_search_like($value);
     }
+    // [Tìm trên nhiều cột] Các cột trong cùng nhóm nối OR, bọc ngoặc để khi ghép AND với user/trạng thái không đổi nghĩa lọc.
+    // Ví dụ tìm title hoặc content nhưng vẫn phải cùng user_id ở điều kiện bên ngoài.
     $clauses[] = '(' . implode(' OR ', $parts) . ')';
 }
 
@@ -72,6 +74,7 @@ function vynx_search_date_filter(array &$clauses, array &$params, string $column
     $dates = vynx_search_dates($range, $short, $unix);
     if (!$dates) {
         // VYNX-FEATURE: SEARCH_FILTERS | Khoảng ngày sai tạo điều kiện 0=1, không bỏ lọc để vô tình trả toàn bộ dữ liệu.
+        // [Bộ lọc ngày sai] Cố ý trả không hàng nào; bỏ điều kiện ngày sẽ dễ lộ/hiện rộng hơn phạm vi người xem muốn lọc.
         $clauses[] = '0=1';
         return;
     }

@@ -11,5 +11,7 @@ const VYNX_CARD_TOPUP_PAUSED_MESSAGE = 'Tính năng nạp thẻ cào tạm ngưn
 // VYNX-FEATURE: CARD_TOPUP_PAUSED | Nhãn giao diện phản ánh cờ nguồn; đổi nhãn không tự bật thanh toán hoặc xác thực callback.
 function card_topup_label(): string
 {
+    // [Nhãn nạp thẻ] Cùng cờ chặn được dùng ở controller; đổi text hiển thị không tự mở lại endpoint nhận thẻ.
+    // Callback xử lý thẻ cũ còn phụ thuộc card_status, không chỉ phụ thuộc nhãn này.
     return VYNX_CARD_TOPUP_ENABLED ? 'Nạp thẻ cào' : 'Nạp thẻ cào - Tạm đóng';
 }

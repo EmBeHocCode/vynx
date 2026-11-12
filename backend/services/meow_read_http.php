@@ -36,6 +36,8 @@ function vynx_meow_read_dispatch(MeowReadGateway $gateway, MeowReadFacade $facad
         if (!in_array($operation, ['consume','read'], true)) return [404, ['error'=>'REQUEST_REJECTED']];
         $input = json_decode($body, true, 16, JSON_THROW_ON_ERROR);
         if (!is_array($input)) throw new InvalidArgumentException('Invalid request');
+        // [Hai API khác nhau] consume đổi vé lấy quyền tạm, read dùng quyền đó gọi tool cụ thể qua facade.
+        // Dispatcher chỉ có hai nhánh này, không có tên công cụ ghi tiền/xóa máy tùy ý do model yêu cầu.
         $result = $operation === 'consume' ? $gateway->consume($input) : $gateway->read($input, $facade);
         if (strlen(json_encode($result, JSON_THROW_ON_ERROR)) > 65536) throw new RuntimeException('Response unavailable');
         return [200, $result];

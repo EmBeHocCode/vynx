@@ -30,6 +30,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $month = Anti_xss($_POST["selectedMonths"]);
         $money = $month * $product["price"];
 
+        // [Báo giá Hosting] Giảm theo chiết khấu tài khoản trước, rồi nếu có coupon thì tính tiếp ở nhánh sau.
+        // Giá hiển thị phải được kiểm lại lúc mua; hàm này không giữ coupon, không trừ money của users.
         $money = $money - $money * $ck / 100;
         $total = $money;
         // VYNX-FEATURE: COUPONS | Coupon ở báo giá dùng checkCoupon khi đăng nhập; checkout vẫn phải kiểm tra giá và điều kiện lại.

@@ -28,17 +28,22 @@ function vynx_hosting_demo_key(array $actor, array $request): string
 
 function vynx_hosting_demo_wallet($db, int $userId): array
 {
-    // All simulation writes take the owner's lock first, including wallet creation.
+    // Trước khi tạo/đọc ví, khóa hàng của chủ tài khoản để các lần mua demo cùng người không chạy chồng.
+    // Người không còn tồn tại hoặc bị khóa thì dừng ở đây, chưa tạo ví demo mới.
     $owner = $db->get_row_safe('SELECT id,banned FROM users WHERE id=? FOR UPDATE', [$userId]);
     if (!$owner || (int)$owner['banned'] !== 0) throw new InvalidArgumentException('Tài khoản không thể thực hiện giao dịch mô phỏng.');
-    // VYNX-FEATURE: HOSTING_DEMO | Khởi tạo ví mô phỏng riêng; không cộng/trừ cột money của tài khoản thật.
+    // VYNX-FEATURE: HOSTING_DEMO | INSERT IGNORE chỉ thêm ví 1.000.000 điểm khi chưa có ví của người này.
+    // Đã có thì giữ nguyên, không mỗi lần mở/mua lại tặng thêm một triệu. SELECT sau đó đọc balance hiện tại
+    // và giữ khóa đến hết transaction. Tiền này ở hosting_demo_wallets, không cộng vào users.money.
     $db->query_safe('INSERT IGNORE INTO hosting_demo_wallets (user_id,balance) VALUES (?,1000000)', [$userId]);
     $wallet = $db->get_row_safe('SELECT balance FROM hosting_demo_wallets WHERE user_id=? FOR UPDATE', [$userId]);
     if (!$wallet) throw new RuntimeException('Cannot load demo wallet');
     return $wallet;
 }
 
-// VYNX-FEATURE: HOSTING_DEMO | Giữ phí bằng UPDATE có điều kiện đủ balance trên ví demo đã khóa; thao tác miễn phí amount=0 không trừ gì.
+// VYNX-FEATURE: HOSTING_DEMO | $amount là phí thao tác mô phỏng; $wallet là ví vừa đọc dưới khóa.
+// Phí 0 thì kết thúc ngay, không cần UPDATE. Phí âm/không đủ điểm thì báo lỗi, không chuyển qua trừ ví thật.
+// Câu UPDATE vẫn kiểm balance>=amount ngay lúc trừ, không chỉ dựa vào số đã đọc trong PHP.
 function vynx_hosting_demo_debit($db, int $userId, int $amount, array $wallet): void
 {
     if ($amount === 0) return;
@@ -51,6 +56,12 @@ function vynx_hosting_demo_debit($db, int $userId, int $amount, array $wallet): 
  */
 function vynx_hosting_demo_buy($db, array $actor, array $request): array
 {
+    /* CHỨC NĂNG: MUA HOSTING MÔ PHỎNG CHO ĐỒ ÁN
+     * $actor là người đang mua, $request là lựa chọn họ gửi từ form. Controller đã kiểm POST/CSRF trước khi gọi.
+     * Nhánh này lưu dữ liệu để trình diễn mua/quản lý Hosting mà không gọi WHM, không tạo tài khoản cPanel thật.
+     * Phí chỉ trừ điểm trong hosting_demo_wallets. purchased_hosting vẫn có bản ghi để giao diện quản lý dùng chung,
+     * nhưng provider='demo' giúp nhận ra đó là dịch vụ mô phỏng, không phải dịch vụ được cấp từ nhà cung cấp.
+     */
     try {
         if (empty($actor['id'])) throw new InvalidArgumentException('Vui lòng đăng nhập.');
         if (!vynx_hosting_demo_enabled($db)) throw new InvalidArgumentException('Chế độ Hosting mô phỏng chưa bật.');
@@ -62,12 +73,15 @@ function vynx_hosting_demo_buy($db, array $actor, array $request): array
             return $row ? json_decode($row['response_json'],true,512,JSON_THROW_ON_ERROR) : ['status'=>'not_found','terminal'=>false,'msg'=>'Chưa có đơn mô phỏng tương ứng.'];
         }
         if ((string)($request['accept_policies'] ?? '') !== '1') throw new InvalidArgumentException('Vui lòng xác nhận chính sách trước khi đặt đơn mô phỏng.');
-        // VYNX-FEATURE: HOSTING_DEMO | Yêu cầu xác nhận chính sách, gói/chu kỳ cho phép và domain hợp lệ; coupon hiện không áp dụng ví demo.
+        // VYNX-FEATURE: HOSTING_DEMO | filter_var kiểm ID gói nguyên dương và số tháng nguyên, không chỉ ép mọi chuỗi thành số.
+        // Chỉ nhận 1/3/6/9/12 tháng. Domain được kiểm bằng vynx_hosting_domain; coupon phải để trống vì demo chưa hỗ trợ.
         $id = filter_var($request['id'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
         $months = filter_var($request['selectedMonths'] ?? null,FILTER_VALIDATE_INT);
         if (!$id || !in_array($months,[1,3,6,9,12],true)) throw new InvalidArgumentException('Gói hoặc chu kỳ Hosting không hợp lệ.');
         $domain = vynx_hosting_domain($request['domain'] ?? null);
         if (!is_string($request['coupon'] ?? '') || trim($request['coupon'] ?? '') !== '') throw new InvalidArgumentException('Mã giảm giá chưa áp dụng cho ví mô phỏng.');
+        // Tạo dấu băm từ gói, số tháng và domain để nhớ nội dung đi cùng mã đặt đơn.
+        // Mã cũ + nội dung giống -> trả biên nhận cũ. Mã cũ + nội dung khác -> báo lỗi, không coi là đơn mới.
         $payloadHash = operation_payload_hash(['package_id'=>$id,'months'=>$months,'domain'=>$domain]);
         return $db->transaction(function () use ($db,$actor,$id,$months,$domain,$key,$payloadHash) {
             $wallet = vynx_hosting_demo_wallet($db,(int)$actor['id']);
@@ -77,12 +91,15 @@ function vynx_hosting_demo_buy($db, array $actor, array $request): array
                 if (!hash_equals($existing['payload_hash'],$payloadHash)) throw new InvalidArgumentException('Mã đặt đơn không khớp nội dung trước đó.');
                 return json_decode($existing['response_json'],true,512,JSON_THROW_ON_ERROR);
             }
-            // VYNX-FEATURE: HOSTING_DEMO | Lấy giá gói đang bật từ database và kiểm tra tên miền trùng trong môi trường demo.
+            // VYNX-FEATURE: HOSTING_DEMO | Đọc lại gói còn bán từ DB rồi tính phí = giá tháng × số tháng.
+            // Không nhận tổng tiền từ form. Domain đã có trong hosting_demo_services thì từ chối để không tạo trùng dịch vụ demo.
             $package = $db->get_row_safe('SELECT * FROM hosting_packages WHERE id=? AND status=1',[$id]);
             if (!$package) throw new InvalidArgumentException('Gói Hosting không còn khả dụng.');
             $amount = vynx_hosting_amount((float)$package['price']*$months);
             if ($db->get_row_safe('SELECT hosting_id FROM hosting_demo_services WHERE domain_name=?',[$domain])) throw new InvalidArgumentException('Tên miền đã có trong môi trường mô phỏng.');
-            // VYNX-FEATURE: HOSTING_DEMO | Trừ ví demo, tạo dịch vụ và biên nhận trong một transaction; không gọi WHM/cPanel.
+            // VYNX-FEATURE: HOSTING_DEMO | Qua kiểm tra mới trừ điểm, thêm dịch vụ, cấu hình demo và biên nhận trong cùng transaction.
+            // Username/password bên dưới được sinh để minh họa thông tin dịch vụ; IP được đặt sẵn, không phải địa chỉ máy vừa cấp.
+            // Nếu bất kỳ INSERT nào ném lỗi, cả thay đổi điểm ví lẫn các bản ghi của lượt mua này được hoàn tác.
             vynx_hosting_demo_debit($db,(int)$actor['id'],$amount,$wallet);
             $password = 'Demo-' . bin2hex(random_bytes(8));
             if (!$db->insert_safe('purchased_hosting',[
@@ -93,6 +110,8 @@ function vynx_hosting_demo_buy($db, array $actor, array $request): array
                 'price'=>$amount,'month'=>$months,'total'=>$amount,'status'=>'active','extend'=>0,
             ])) throw new RuntimeException('Cannot create demo Hosting');
             $hostingId = (int)$db->get_id_insert();
+            // hostingId là ID vừa thêm ở purchased_hosting. Dùng nó nối cấu hình mô phỏng và biên nhận về cùng một dịch vụ.
+            // response_json lưu câu trả lời thành công để lần hỏi lại cùng mã có thể lấy đúng kết quả, không mua thêm lần nữa.
             if (!$db->insert_safe('hosting_demo_services',['hosting_id'=>$hostingId,'domain_name'=>$domain,'settings_json'=>'{}'])) throw new RuntimeException('Cannot save demo settings');
             $response = ['status'=>'success','terminal'=>true,'demo'=>true,'hosting_id'=>$hostingId,'amount'=>$amount,'demo_balance'=>(int)$wallet['balance']-$amount,'msg'=>'Đã cấp Hosting mô phỏng. Không tạo máy chủ thật và không trừ số dư tài khoản.'];
             if (!$db->insert_safe('hosting_demo_orders',['operation_key'=>$key,'user_id'=>(int)$actor['id'],'payload_hash'=>$payloadHash,'hosting_id'=>$hostingId,'amount'=>$amount,
@@ -100,7 +119,9 @@ function vynx_hosting_demo_buy($db, array $actor, array $request): array
             return $response;
         });
     } catch (Throwable $error) {
-        // VYNX-FEATURE: HOSTING_DEMO | Lỗi đầu vào là terminal; lỗi hệ thống chưa rõ yêu cầu kiểm tra lại cùng khóa, không dùng mã mua mới.
+        // VYNX-FEATURE: HOSTING_DEMO | Lỗi form trả terminal=true để giao diện biết lượt này đã bị từ chối.
+        // Lỗi hệ thống trả terminal=false: chưa xác nhận chắc kết quả nhận được phía khách, nên kiểm lại cùng mã.
+        // Không yêu cầu khách tạo mã mới để thử mua lần nữa khi còn chưa biết lượt cũ đã lưu được hay chưa.
         if (!$error instanceof InvalidArgumentException) error_log('Hosting demo checkout failed (' . get_class($error) . ')');
         return ['status'=>'error','terminal'=>$error instanceof InvalidArgumentException,'msg'=>$error instanceof InvalidArgumentException?$error->getMessage():'Không xác nhận được đơn mô phỏng. Vui lòng kiểm tra lại cùng mã giao dịch.'];
     }
@@ -108,6 +129,12 @@ function vynx_hosting_demo_buy($db, array $actor, array $request): array
 
 function vynx_hosting_demo_manage($db, array $actor, array $request, bool $admin, array $service, string $action): array
 {
+    /* QUẢN LÝ HOSTING MÔ PHỎNG - CẤU HÌNH NÀO ĐƯỢC LƯU Ở ĐÂU?
+     * Đọc/quản lý theo purchased_hosting và hosting_demo_services của dịch vụ đã kiểm quyền.
+     * Addon domain, subdomain, cron và chặn IP được lưu trong settings_json, không cấu hình hệ điều hành thật.
+     * Gia hạn/nâng cấp dùng kế hoạch chung nhưng chỉ trừ ví demo và đổi dữ liệu mô phỏng.
+     * Mỗi thay đổi ghi biên nhận cùng transaction để tải lại trang/gửi lại không áp dụng hai lần.
+     */
     vynx_hosting_demo_storage($db);
     $id = (int)$service['id'];
     $map = $db->get_row_safe('SELECT * FROM hosting_demo_services WHERE hosting_id=?',[$id]);
@@ -139,6 +166,7 @@ function vynx_hosting_demo_manage($db, array $actor, array $request, bool $admin
             if ($map['domain_name']!==$plan['changes']['domain_name'] && !$db->update_safe('hosting_demo_services',['domain_name'=>$plan['changes']['domain_name']],'hosting_id=?',[$id])) throw new RuntimeException('Cannot change demo domain');
         }
         // VYNX-FEATURE: HOSTING_DEMO | Reinstall demo chỉ xóa settings và sinh mật khẩu mô phỏng, không chạy xóa/tạo WHM thật.
+        // [Cài lại demo] Chỉ xóa cấu hình JSON và tạo mật khẩu trình diễn mới, không xóa dữ liệu máy chủ thật.
         if ($action==='reinstall') { $settings=[]; $plan['changes']['password']='Demo-'.bin2hex(random_bytes(8)); }
         if (in_array($action,['addon','subdomain','cron','block','unblock'],true)) {
             if ($action==='subdomain' && strcasecmp($plan['args'][1],$current['domain_name'])!==0) throw new InvalidArgumentException('Tên miền gốc không thuộc Hosting mô phỏng này.');

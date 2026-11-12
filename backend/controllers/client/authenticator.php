@@ -15,7 +15,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if (!isset($_POST["csrf_token"]) || $_POST["csrf_token"] != $_SESSION["csrf_token"]) {
         die(jsonMsg('error', 'Invalid CSRF Protection Token'));
     }
-    // VYNX-FEATURE: ACCOUNT_SECURITY | Bật/tắt 2FA cần user đang đăng nhập và mã TOTP hợp lệ của chính tài khoản.
+    // VYNX-FEATURE: ACCOUNT_SECURITY | Cùng file nhận hai việc khác nhau qua type.
+    // ChangeGoogle2FA là nút bật/tắt xác thực hai bước khi đã đăng nhập. VerifyGoogle2FA ở dưới là
+    // bước hoàn tất đăng nhập sau mật khẩu. Đừng dùng nhánh đổi cài đặt để giải thích quy trình đăng nhập.
     if ($_POST['type'] == 'ChangeGoogle2FA') {
         if ($user) {
             if (!$getUser = $db->get_row(" SELECT * FROM `users` WHERE `username` = '" . Anti_xss($data_user['username']) . "' AND `banned` = '0' ")) {
@@ -25,10 +27,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 die(JsonMsg('error', 'Vui lòng nhập mã xác minh 2FA!'));
             }
             $google2fa = new Google2FA();
+            // secret trong form là mã ngắn trên ứng dụng xác thực, không phải secretkey bí mật đang lưu trong users.
+            // verifyKey dùng khóa của chính người này để kiểm mã theo thời gian; chỉ mã hợp lệ mới đi tới đổi cờ 2FA.
             if ($google2fa->verifyKey($getUser['secretkey'], Anti_xss($_POST['secret'])) != true) {
                 die(JsonMsg('error', 'Mã xác minh không chính xác!'));
             }
-            // VYNX-FEATURE: ACCOUNT_SECURITY | Đúng mã mới đảo status_2fa; secret hiện có vẫn giữ nguyên, không sinh lại tại đây.
+            // VYNX-FEATURE: ACCOUNT_SECURITY | Biểu thức điều kiện ? : chọn giá trị mới: đang là 1 thì lưu 0, còn lại lưu 1.
+            // Chỉ đổi cờ bật/tắt trong users, không tạo lại secretkey. Ứng dụng xác thực vẫn dùng khóa đã thiết lập.
+            // Nhánh hiện tại chưa kiểm $isUpdate trước khi ghi log/trả thành công; comment không coi đó là bảo đảm UPDATE đã đổi hàng.
             $isUpdate = $db->update("users", [
                 'status_2fa' => $data_user['status_2fa'] == 1 ? 0 : 1,
             ], " `id` = '" . Anti_xss($getUser['id']) . "' ");
@@ -39,6 +45,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
     }
     // VYNX-FEATURE: ACCOUNT_SECURITY | Nhánh hoàn tất đăng nhập 2FA khác nhánh thay đổi cài đặt bảo mật ở trên.
+    /* VYNX-FLOW: AUTH_LOGIN | 4B.2 - KIỂM TRA OTP TRƯỚC KHI LẬP PHIÊN
+     * Đầu vào: token tài khoản, secret là OTP, csrf_token và captcha nếu bật.
+     * CAPTCHA -> tài khoản chưa khóa -> pending_2fa đúng người/còn hạn -> verifyKey kiểm OTP.
+     * pending_2fa chỉ được tạo sau bước mật khẩu trong login.php; quá 300 giây thì phải đăng nhập lại.
+     * Token trên URL không thay thế bước mật khẩu hoặc OTP; không có pending hợp lệ thì bị từ chối.
+     * Nhánh ChangeGoogle2FA phía trên là cài đặt bảo mật sau đăng nhập, không thuộc bước này.
+     */
     if ($_POST['type'] == 'VerifyGoogle2FA') {
         if ($db->site('status_captcha') == 1) {
             if (empty($_POST['captcha'])) {
@@ -61,7 +74,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         if (!$getUser = $db->get_row_safe('SELECT * FROM `users` WHERE `token` = ? AND `banned` = 0 LIMIT 1', [$token])) {
             die(JsonMsg('error', 'Vui lòng đăng nhập!'));
         }
-        // VYNX-FEATURE: ACCOUNT_SECURITY | Token tài khoản chưa đủ: pending_2fa phải cùng user và được tạo trong vòng 5 phút.
+        // VYNX-FEATURE: ACCOUNT_SECURITY | $getUser vừa tìm qua token chỉ xác định tài khoản cần kiểm, chưa chứng minh đã qua mật khẩu.
+        // pending_2fa được login.php đặt trong phiên sau khi mật khẩu đúng. Phải có mảng này, đúng user_id
+        // và chưa quá 300 giây mới nhận bước OTP. Không tạo pending_2fa từ chính form OTP để bỏ qua mật khẩu.
         $pending = $_SESSION['pending_2fa'] ?? null;
         if (!is_array($pending) || (int)($pending['user_id'] ?? 0) !== (int)$getUser['id'] || time() - (int)($pending['created_at'] ?? 0) > 300) {
             unset($_SESSION['pending_2fa']);
@@ -70,7 +85,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         if (empty($_POST['secret'])) {
             die(JsonMsg('error', 'Vui lòng nhập mã xác minh!'));
         }
-        // VYNX-FEATURE: ACCOUNT_SECURITY | Sau kiểm tra pending_2fa, đối chiếu TOTP với secret của user; sai thì ghi cảnh báo và dừng.
+        // VYNX-FEATURE: ACCOUNT_SECURITY | Mã khách gõ nằm trong $_POST['secret']; khóa để kiểm nằm ở $getUser['secretkey'].
+        // verifyKey kiểm hai giá trị theo thuật toán mã theo thời gian. Sai thì ghi cảnh báo và die trước bước tạo phiên.
+        // Đúng mới xóa bộ đếm đăng nhập sai và gọi vynx_establish_authenticated_session giống nhánh không dùng 2FA.
         $google2fa = new Google2FA();
         if ($google2fa->verifyKey($getUser['secretkey'], Anti_xss($_POST['secret'])) != true) {
             insert_log($getUser['id'], "[Warning] Phát hiện có người đang cố gắng nhập mã xác minh");
@@ -82,6 +99,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             'login_attempts' => 0,
         ), " `id` = '" . $getUser['id'] . "' ");
         // VYNX-FEATURE: AUTH_LOGIN | Đúng mã TOTP mới tạo auth_session và áp tùy chọn ghi nhớ từ bước nhập mật khẩu.
+        // VYNX-FLOW: AUTH_LOGIN | 4B.3 - OTP đúng: dùng cùng dịch vụ lập phiên như nhánh không 2FA.
+        // source=password-2fa chỉ ghi nhận cách đăng nhập, không tự cấp quyền quản trị.
+        // Dịch vụ cũng xóa pending_2fa; sau đó frontend nhận success và chuyển /home.
         vynx_establish_authenticated_session($db, $getUser, 'password-2fa', !empty($pending['remember']));
         die(json_encode([
             'status' => 'success',

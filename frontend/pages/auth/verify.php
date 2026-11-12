@@ -1,6 +1,12 @@
 <?php
 /* VYNX-FEATURE: ACCOUNT_SECURITY
  * Giao diện bước xác minh 2FA; không đồng nghĩa người dùng đã hoàn tất đăng nhập.
+ *
+ * VYNX-FLOW: AUTH_LOGIN | BƯỚC 4B - NHẬP MÃ XÁC THỰC HAI BƯỚC
+ * Được mở sau status=verify ở form đăng nhập; URL /verify/<token> xác định tài khoản cần xác minh.
+ * Có URL này không có nghĩa được đăng nhập: backend còn kiểm tra pending_2fa của cùng phiên.
+ * Người dùng nhập 6 số từ ứng dụng xác thực; JavaScript gộp và gửi /model/authenticator.
+ * Đọc tiếp nhánh type=VerifyGoogle2FA trong backend/controllers/client/authenticator.php.
  */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
@@ -236,6 +242,12 @@ $(document).ready(function() {
     // Tự động focus ô đầu tiên
     $('#digit1').focus();
 
+    /* VYNX-FLOW: AUTH_LOGIN | 4B.1 - GỘP OTP VÀ GỬI VỀ BACKEND
+     * secret bên dưới là MÃ OTP người dùng nhập, không phải khóa bí mật tạo OTP (users.secretkey).
+     * Kiểm tra 6 chữ số ở trình duyệt chỉ giúp nhập đúng định dạng; server mới xác minh mã thật.
+     * type=VerifyGoogle2FA chọn nhánh hoàn tất đăng nhập, không chọn nhánh bật/tắt cài đặt 2FA.
+     * status=success mới chuyển /home sau 1,5 giây; lỗi nghiệp vụ thì xóa ô nhập để thử lại.
+     */
     // Gộp 6 chữ số thành 1 mã khi submit
     $('#verifyForm').on('submit', function(e) {
         e.preventDefault();

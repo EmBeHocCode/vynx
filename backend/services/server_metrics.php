@@ -169,6 +169,8 @@ function vynx_server_metrics_read(string $root): array
         if (!is_resource($lock)) throw new RuntimeException('Cache unavailable');
         @chmod($lockPath, 0600);
         $cached = json_decode((string)@file_get_contents($path), true);
+        // [Tuổi mẫu đo] sampled_at là lúc thu thập, không phải thời gian trình duyệt vừa nhận JSON.
+        // Mẫu mới dùng lại để tránh mỗi lần dashboard polling đều khởi chạy tiến trình đo tốn CPU/RAM.
         $age = is_array($cached) ? time() - (int)($cached['sampled_at'] ?? 0) : PHP_INT_MAX;
         if (is_array($cached) && $age >= 0 && $age < 15) return $cached;
         // VYNX-FEATURE: WEB_SERVER_METRICS | Cache mới dưới 15 giây trả ngay; khóa không chờ để tránh nhiều collector tốn CPU/RAM cùng lúc.
@@ -178,6 +180,8 @@ function vynx_server_metrics_read(string $root): array
             return $empty;
         }
         // Another request may have completed its sample while we were acquiring the lock.
+        // [Đọc lại sau lấy khóa] Trong lúc chờ/giành khóa, request khác có thể đã đo xong; dùng mẫu mới thay vì đo lại thừa.
+        // Không lấy được khóa thì chỉ dùng cache còn trong hạn cho phép, có stale để UI biết mẫu cũ.
         $latest = json_decode((string)@file_get_contents($path), true);
         $latestAge = is_array($latest) ? time() - (int)($latest['sampled_at'] ?? 0) : PHP_INT_MAX;
         if (is_array($latest) && $latestAge >= 0 && $latestAge < 15) return $latest;

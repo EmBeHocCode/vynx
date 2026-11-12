@@ -62,6 +62,8 @@ if (!function_exists('vynx_url')) {
             return VYNX_BASE_PATH !== '' ? VYNX_BASE_PATH . '/' : '/';
         }
 
+        // [Đường dẫn local và deploy] Chạy thư mục con thì thêm prefix, chạy domain gốc thì prefix rỗng và giữ /home.
+        // Đây là dựng URL đúng môi trường, không xác minh người dùng có quyền mở trang đó hay chưa.
         return VYNX_BASE_PATH . $path;
     }
 }
@@ -374,6 +376,13 @@ $arrContextOptions=array(
     ),
 ); 
 //tạo session
+/* VYNX-FLOW: AUTH_LOGIN | BƯỚC 6 - KHÔI PHỤC PHIÊN KHI MỞ /home HOẶC REQUEST KHÁC
+ * Sau JSON thành công, trình duyệt đi tới /home và gửi cookie phiên trong phạm vi cookie.
+ * Session::start đọc dữ liệu phiên phía server; Session::get lấy tên user đã lưu lúc đăng nhập.
+ * Khối dưới tìm lại users rồi gọi vynx_validate_auth_session trong services/auth_security.php.
+ * Phiên không hợp lệ thì bỏ danh tính; mỗi trang/API vẫn phải kiểm quyền truy cập riêng.
+ * Nhánh remember_me chỉ chạy khi chưa có tên user trong phiên; form /login hiện không gửi remember.
+ */
 $session = new Session();
 // VYNX-FEATURE: AUTH_SESSION | Chuẩn bị cookie trước session_start; remember token chỉ được redeem khi chưa có username phiên.
 vynx_prepare_session_cookie();
@@ -409,6 +418,8 @@ if ($user) {
             // VYNX-FEATURE: AI_ACCOUNT | Danh tính bot còn chịu allowlist route riêng sau kiểm phiên, không kế thừa quyền admin.
             // Presence is stored in the database; throttle writes while keeping
             // the five-minute online window accurate.
+            // [Ai đang online?] Mốc này giới hạn ghi DB tối đa một lần/phút cho cùng phiên, không UPDATE mỗi lần tải asset/trang.
+            // Forum nhìn last_activity_at trong 5 phút để hiển thị online, không phải đo người có thật sự đang nhìn màn hình.
             $lastActivitySync = (int)($_SESSION['last_activity_sync'] ?? 0);
             if ($user !== '' && time() - $lastActivitySync >= 60) {
                 // VYNX-FEATURE: USER_PRESENCE | Ghi last_activity_at tối đa một lần/phút mỗi session, phục vụ cửa sổ online 5 phút.

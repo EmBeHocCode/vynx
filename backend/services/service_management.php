@@ -78,6 +78,8 @@ function vynx_service_mail_tick($db, callable $sender, int $limit): array
             $mail = $db->get_row_safe("SELECT * FROM service_mail_outbox WHERE event_key=? AND status='pending' AND attempts<3 AND next_attempt_at<=NOW()", [$key]);
             if (!$mail) continue;
             // VYNX-FEATURE: NOTIFICATIONS | Ghi lần thử trước SMTP, tối đa 3 lần và cách 5 phút; lỗi mail không thay đổi ví/dịch vụ.
+            // [Thử gửi lại thư có giới hạn] Ghi attempts trước gửi để worker bị dừng cũng không thử vô hạn.
+            // Thư lỗi chỉ đổi outbox, không quay lại chạy gia hạn/nâng cấp hay thu tiền lần nữa.
             $attempt = (int)$mail['attempts'] + 1;
             $db->query_safe("UPDATE service_mail_outbox SET attempts=?,status=?,next_attempt_at=DATE_ADD(NOW(),INTERVAL 5 MINUTE) WHERE event_key=?", [$attempt, $attempt >= 3 ? 'failed' : 'pending', $key]);
             $sent = false;
@@ -116,6 +118,8 @@ function vynx_vps_request_status($db, int $userId, string $operation, int $resou
         }
     }
     // VYNX-FEATURE: VPS_MANAGEMENT | Chỉ paid/refunded là kết quả cuối; reserved/sending/review trả pending và không khuyến khích thanh toán lại.
+    // [Tra trạng thái thanh toán] terminal=true mới là kết quả đã chốt; review vẫn là chưa rõ dù response có thể mang chữ error.
+    // Frontend cần tiếp tục dùng mã cũ để tra, không tạo mã mới và mua lại vì chưa thấy câu thành công.
     $terminal = in_array($order['status'], ['paid', 'refunded'], true);
     $response = json_decode((string)($order['response_json'] ?? ''), true);
     return ($terminal && is_array($response) ? $response : ['status' => 'pending', 'msg' => 'Giao dịch đang xử lý hoặc chờ đối soát. Không thanh toán lại.'])

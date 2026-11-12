@@ -7,6 +7,9 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
     $__vynxRoot = dirname($__vynxRoot);
 }
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
+// [Mẫu thư thông báo] {title}/{content} trong HTML là vị trí chờ caller thay bằng tiêu đề/nội dung đã chuẩn bị.
+// Template không tự lấy ticket, tìm người nhận hay gọi sendCSM; các việc đó nằm ở controller/service gửi thư.
+// Comment để trong PHP nhằm không thêm chữ hướng dẫn vào email khách thực nhận.
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
 ?>
 <!DOCTYPE html>

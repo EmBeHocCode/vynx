@@ -24,6 +24,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         switch ($action) {
             // VYNX-FEATURE: HOSTING_MANAGEMENT | Chỉ lưu cờ extend để worker đọc sau, không gọi WHM hoặc trừ tiền ngay tại đây.
             case 'updateTableHistoryHosting':
+                // [Bật tự gia hạn] Chỉ lưu cờ extend; worker hosting/extend.php mới kiểm hạn, số dư và mở lại dịch vụ.
+                // Bật công tắc không đồng nghĩa đã cộng hạn hoặc thu tiền ngay tại đây.
                 $isUpdate = $db->update("purchased_hosting", ["extend" => !empty($_POST["extend"]) ? Anti_xss($_POST["extend"]) : 0], " `id` = '" . Anti_xss($_POST["id"]) . "' ");
                 if ($isUpdate) {
                     die(JsonMsg('success', 'Cập nhật thành công'));

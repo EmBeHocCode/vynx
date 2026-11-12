@@ -17,6 +17,8 @@ if (!vynx_admin_can($data_user, 'services.write')) {
 $id = isset($_POST['id']) ? (int)$_POST['id'] : 0;
 
 // VYNX-FEATURE: ADMIN_CRONJOB | Xóa bản ghi tbl_cronjobs theo ID local, không gửi lệnh xóa lịch ở AgencyAPI và không hoàn tiền.
+// [Xóa lịch khỏi webshop] Chỉ xóa tbl_cronjobs; tác vụ bên nhà cung cấp có thể vẫn còn vì không gọi API ở đây.
+// JSON success chỉ phản ánh nhánh xóa local này, không phải biên nhận hủy lịch chạy phía xa.
 if ($id) {
     $db->query("DELETE FROM `tbl_cronjobs` WHERE `id` = '$id'");
     die(json_encode(['status' => 'success']));

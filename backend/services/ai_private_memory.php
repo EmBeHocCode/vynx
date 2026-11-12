@@ -38,6 +38,8 @@ function vynx_ai_memory_scope($db, int $owner): array
 function vynx_ai_memory_bound(array $payload): array
 {
     // VYNX-FEATURE: AI_PRIVATE_MEMORY | Bỏ nguyên tin cũ nhất đến dưới 500.000 byte JSON, không cắt ngang cấu trúc payload.
+    // [Giảm dung lượng bộ nhớ gửi] Bỏ nguyên tin cũ nhất, không cắt giữa một chuỗi JSON khiến server bot đọc lỗi.
+    // Chỉ thu gọn payload đồng bộ, không DELETE lịch sử gốc trong database của webshop.
     while (strlen(json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)) > 500000 && !empty($payload['messages'])) array_shift($payload['messages']);
     return $payload;
 }
@@ -80,6 +82,8 @@ function vynx_ai_memory_flush($db, int $owner, string $id): bool
                 $payload['messages'] = array_map(static fn($row) => ['id' => (string)$row['id'], 'speaker' => $row['speaker'] === 'user' ? 'admin' : 'assistant', 'content' => mb_substr(vynx_ai_memory_text($row['content']), 0, 4000, 'UTF-8')], array_reverse($rows));
                 $payload = vynx_ai_memory_bound($payload);
             } else $payload['permanent'] = $job['action'] === 'delete';
+            // [Đồng bộ riêng từng chủ phòng] Payload mang ownerId, conversationId, revision để không dùng chung bộ nhớ admin.
+            // sync gửi nội dung đã lọc; revoke/delete chỉ gửi định danh, delete mới đặt permanent=true.
             $config['url'] = substr($config['url'], 0, -strlen('/web-chat')) . '/vynx-memory';
             vynx_ai_bridge_request($config, $job['action'] === 'sync' ? 'POST' : 'DELETE', '', $payload, 5);
             // VYNX-FEATURE: AI_PRIVATE_MEMORY | Chỉ đánh done đúng revision đã gửi sau khi bridge chấp nhận; lỗi để pending thử lại.

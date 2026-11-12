@@ -343,6 +343,8 @@ function legal_record_acceptances(
             continue;
         }
 
+        // [Lưu chấp thuận có phiên bản] document_id trỏ bản nội dung, content_hash chứng minh đúng nội dung khách đã đồng ý.
+        // reference_type/id gắn chấp thuận với đơn cụ thể, không chỉ lưu một checkbox chung cho mọi lần mua.
         $inserted = $db->insert_safe('legal_acceptances', [
             // VYNX-FEATURE: LEGAL_POLICIES | Lưu ID/hash version, context/reference và dấu vết IP/device, không chỉ một cờ đồng ý chung.
             'user_id' => $userId,
@@ -380,6 +382,8 @@ function legal_user_has_current_acceptances($db, int $userId, array $types = ['t
             'SELECT `id` FROM `legal_acceptances` WHERE `user_id` = ? AND `document_id` = ? AND `content_hash` = ? LIMIT 1',
             [$userId, (int)$document['id'], (string)$document['content_hash']]
         );
+        // [Chính sách mới cần chấp thuận mới] Có acceptance của phiên bản trước chưa đủ nếu document_id/hash hiện tại đã đổi.
+        // Thiếu một tài liệu trong bộ yêu cầu cũng trả false, không cho coi đồng ý một phần là đầy đủ.
         if (!$accepted) {
             return false;
         }

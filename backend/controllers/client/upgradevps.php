@@ -23,6 +23,13 @@ if (!$user) {
     vynx_management_reply(['status' => 'error', 'terminal' => false, 'msg' => 'Vui lòng đăng nhập!']);
 }
 
+/* CHỨC NĂNG: NÂNG CẤP VPS - MUA THÊM TÀI NGUYÊN TRONG THỜI GIAN CÒN HẠN
+ * cpu/ram/disk nhận từ form là phần muốn tăng, không phải tổng cấu hình sau nâng cấp.
+ * Tìm kết quả giao dịch cũ, kiểm chủ sở hữu, active, còn hạn và bước tăng hợp lệ trước khi thu tiền.
+ * Phí = giá tài nguyên thêm theo tháng có biên giá bán x số ngày còn lại / 30, làm tròn lên.
+ * Tổng mới = số đang lưu + phần tăng; gửi tổng đó tới adapter, thành công mới ghi tbl_cloudvps.
+ * Checkout dùng chung với mua/gia hạn nên timeout chuyển chờ đối soát, không tự cộng tài nguyên lại.
+ */
 $vps_id = isset($_POST['vps_id']) ? (int)$_POST['vps_id'] : 0;
 try {
     // VYNX-FEATURE: VPS_UPGRADE | Tra mã giao dịch cũ trước khi tính giá lại để retry không nâng tài nguyên hai lần.
@@ -75,6 +82,8 @@ $disk_price = $disk_price_raw + ($disk_price_raw * $margin / 100);
 
 // VYNX-FEATURE: VPS_UPGRADE | Phí addon theo tháng được phân bổ theo số ngày còn lại/30, làm tròn lên.
 $monthlyTotal = ($up_cpu * $cpu_price) + ($up_ram * $ram_price) + (($up_disk / 10) * $disk_price);
+// [Phí theo ngày còn lại] Còn ít ngày thì phí thấp hơn nguyên tháng, cùng lượng tài nguyên thêm.
+// ceil làm tròn lên phí cuối; nâng cấp không tăng end_date, chỉ tăng tài nguyên trong thời gian đã mua.
 $proratedTotal = ceil($monthlyTotal * ($remaining_days / 30));
 
 if ($proratedTotal <= 0) {

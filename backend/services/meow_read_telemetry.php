@@ -39,6 +39,8 @@ final class MeowReadTelemetry
         // VYNX-FEATURE: AI_READ_TOOLS_STAGING | Đo thời gian nhưng giữ nguyên giá trị trả về/exception của thao tác nghiệp vụ.
         $start=$this->now();
         try {
+            // [Đo tốc độ, không đổi nghiệp vụ] operation vẫn trả giá trị/ném lỗi như bình thường; chỉ đo thời gian quanh lời gọi.
+            // success của pha đo không thay business success sau khi DB lưu xong, không phải audit thao tác tài chính.
             $result=$operation();
             $status='success';
             try { if ($outcome!==null) $status=$outcome($result); } catch (Throwable $ignored) { $status='error'; }

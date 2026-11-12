@@ -24,6 +24,8 @@ function vynx_vps_coupon_quote($db, int $userId, string $code, int $subtotal, bo
         || $db->get_row_safe('SELECT id FROM tbl_coupon_used WHERE coupon_id = ? AND user_id = ? LIMIT 1', [(int)$coupon['id'], $userId]))) {
         throw new VpsCheckoutException('Mã giảm giá đã hết lượt hoặc tài khoản đã sử dụng.');
     }
+    // [Giá sau giảm] subtotal là tổng trước mã; discount trong DB là phần trăm, discount ở kết quả là số tiền đã giảm.
+    // Báo giá chưa giữ lượt sử dụng; bước reserve phải khóa và kiểm lại khi thật sự giữ tiền.
     $total = vps_checkout_amount($subtotal * (1 - (float)$coupon['discount'] / 100));
     return ['id' => (int)$coupon['id'], 'code' => $coupon['code'], 'subtotal' => $subtotal,
         'percent' => (float)$coupon['discount'], 'discount' => $subtotal - $total, 'total' => $total];
@@ -55,6 +57,7 @@ function vynx_vps_coupon_reserve($db, int $userId, string $key, array $quote): v
 function vynx_vps_coupon_release($db, int $userId, string $key): void
 {
     $usage = $db->get_row_safe('SELECT * FROM tbl_coupon_used WHERE trans_id = ? AND user_id = ? LIMIT 1', ['vps:' . $key, $userId]);
+    // [Trả lượt coupon khi hoàn] Không có bản ghi dùng cho đúng user/key thì không giảm used, tránh trả lượt hai lần.
     if (!$usage) return;
     $db->get_row_safe('SELECT id FROM tbl_coupons WHERE id = ? FOR UPDATE', [(int)$usage['coupon_id']]);
     if (!$db->query_safe('UPDATE tbl_coupons SET used = used - 1 WHERE id = ? AND used > 0', [(int)$usage['coupon_id']])

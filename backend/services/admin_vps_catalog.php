@@ -33,6 +33,8 @@ function vynx_admin_vps_save_addons($db, array $user, array $post, string $sessi
     $db->transaction(static function ($db) use ($values) {
         foreach ($values as $key => $value) {
             $existing = $db->get_row_safe('SELECT `value` FROM `options` WHERE `key` = ? FOR UPDATE', [$key]);
+            // [Lưu giá addon] Không đổi giá thì bỏ qua để UPDATE không đổi hàng không bị hiểu nhầm là lỗi.
+            // Ba giá chung transaction: lỗi một giá thì không để hai giá mới, một giá cũ.
             if ($existing && (string)$existing['value'] === $value) continue;
             $saved = $existing
                 ? $db->update_safe('options', ['value' => $value], '`key` = ?', [$key])
@@ -55,6 +57,7 @@ function vynx_admin_vps_set_plan_status($db, array $user, array $post, string $s
     $db->transaction(static function ($db) use ($id, $status) {
         $row = $db->get_row_safe('SELECT `id`, `status` FROM `tbl_cloudvps_packages` WHERE `id` = ? FOR UPDATE', [(int)$id]);
         if (!$row) throw new RuntimeException('Gói VPS không tồn tại.');
+        // [Bật/tắt bán gói] Chỉ đổi niêm yết local, không tắt những VPS đã cấp cho khách đang dùng.
         if ((int)$row['status'] === (int)$status) return;
         if (!$db->update_safe('tbl_cloudvps_packages', ['status' => (int)$status], '`id` = ?', [(int)$id])) {
             throw new RuntimeException('Không thể cập nhật trạng thái gói VPS.');

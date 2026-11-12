@@ -159,6 +159,8 @@ function vynx_ai_readonly_quote(string $message, array $snapshot): string
     }
     ['cpu'=>$cpu, 'ram'=>$ram, 'disk'=>$disk] = $requirements;
     $candidates = array_values(array_filter($candidates, static fn($plan) => ($cpu === null || $plan['cpu'] >= $cpu) && ($ram === null || $plan['ram'] >= $ram) && ($disk === null || $plan['disk'] >= $disk)));
+    // [Chọn gói tư vấn] Đã lọc cả ngân sách lẫn ngưỡng CPU/RAM/disk mới xếp giá tăng dần, bằng giá thì theo ID.
+    // Lấy hai gói rẻ nhất phù hợp thông số, không suy rằng gói chắc chịu được lưu lượng chưa đo thực tế.
     usort($candidates, static fn($a, $b) => $a['price'] <=> $b['price'] ?: $a['id'] <=> $b['id']);
     // VYNX-FEATURE: AI_PHP_DIRECT | Chọn tối đa hai gói rẻ nhất thỏa ngưỡng; khớp thông số không chứng minh chịu được tải thực tế.
     if (!$candidates) return 'Trong danh mục vừa kiểm tra, em chưa thấy gói đáp ứng đồng thời ngân sách và cấu hình mình đã nêu. Em chưa tính thêm tài nguyên, coupon hoặc phí khác để tránh báo sai.';
@@ -243,6 +245,8 @@ function vynx_ai_readonly_reply($db, string $message, string $audience, array $u
             $consult = true;
         }
     }
+    // [Nhường câu cho model] null nghĩa là PHP không chọn câu trả lời trực tiếp cho ý định này, không phải DB rỗng.
+    // Chuỗi trả về ở các nhánh trên là câu PHP đã chốt; muốn sửa văn phong các câu đó phải sửa đúng nơi này, không chỉ prompt bot.
     if (!$consult) return null;
     try { return vynx_ai_readonly_quote($message, ($catalogReader ?? 'vynx_ai_readonly_catalog')($db)); }
     catch (Throwable $error) { return 'Em chưa lấy được bảng giá VPS đủ mới để báo chính xác. Mình chưa nên chốt giá từ thông tin cũ.'; }

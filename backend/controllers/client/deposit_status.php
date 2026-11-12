@@ -26,6 +26,8 @@ if (empty($user) || empty($data_user['id']) || !empty($data_user['banned'])) {
 
 // VYNX-FEATURE: WALLET_TOPUP | Bank là ID dương, after là con trỏ hóa đơn không âm; thiếu after dùng lượt khởi tạo, chưa kết luận có nạp mới.
 $bankId = filter_var($_GET['bank'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+// [Mốc theo dõi nạp tiền] after là ID cuối trình duyệt đã biết, không phải số tiền mong muốn hoặc ID đơn VPS.
+// Không gửi after là lượt khởi tạo con trỏ; những lần sau mới tìm giao dịch mới hơn để hiện thông báo nạp.
 $after = isset($_GET['after']) ? filter_var($_GET['after'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]) : null;
 if ($bankId === false || $after === false) {
     deposit_status_response(['status' => 'error', 'msg' => 'Thông tin thanh toán không hợp lệ.'], 400);

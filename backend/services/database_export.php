@@ -102,6 +102,8 @@ function vynx_database_export_prepare(string $root, string $databaseName, string
         } while (true);
         $closedCode = proc_close($process);
         $process = null;
+        // [Khi nào có file tải hợp lệ?] Chọn exit code tiến trình dump rồi kiểm bằng 0 và file không rỗng.
+        // Chỉ thấy database.sql tồn tại chưa đủ: dump lỗi giữa chừng vẫn có thể tạo file thiếu dữ liệu.
         $exitCode = $status['exitcode'] >= 0 ? $status['exitcode'] : $closedCode;
         if ($exitCode !== 0 || !is_file($path) || filesize($path) === 0) throw new RuntimeException('Database dump failed');
         @chmod($path, 0600);

@@ -19,6 +19,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
         $id = (string)(int)$id;
         // VYNX-FEATURE: ADMIN_DELETE | ID được ép về số nguyên dương trước truy vấn; tên bảng cố định theo case, không lấy từ form.
+        /* CHỨC NĂNG: XÓA DỮ LIỆU TRONG QUẢN TRỊ
+         * action chọn loại dữ liệu, id chọn bản ghi; tên bảng cố định trong case, không do khách đặt.
+         * Kiểm quyền theo loại: xóa người dùng khác xóa bài viết, ngân hàng hay gói Hosting.
+         * Có case xóa thêm ảnh local, có case chỉ xóa hàng DB; không tự hủy VPS/Hosting bên nhà cung cấp.
+         * Lệnh xóa thành công mới ghi log và báo JSON, không phải tất cả case có transaction hoặc CSRF chung.
+         * Đây là mô tả để trình bày source hiện tại, không coi chú thích là đã sửa giới hạn của code cũ.
+         */
         switch ($action) {
             case 'removeUser':
                 // VYNX-FEATURE: ADMIN_PERMISSIONS | Cần users.delete và quyền quản lý target; chặn tự xóa qua can_manage_user.
@@ -28,6 +35,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 if (!$check_user) {
                     die(JsonMsg('error', 'Người dùng không tồn tại'));
                 }
+                // [Quyền xóa tài khoản cụ thể] users.delete chỉ là quyền chức năng; còn phải xét target là ai và chặn tự xóa.
+                // Xóa hàng users không tự xóa VPS/Hosting ở provider; không diễn giải thao tác này là thu hồi toàn bộ dịch vụ.
                 if (!vynx_admin_can_manage_user($data_user, $check_user, ['delete' => true])) {
                     die(JsonMsg('error', 'Bạn không có quyền xóa tài khoản này'));
                 }

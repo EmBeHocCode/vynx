@@ -114,6 +114,8 @@ function forum_record_post_view($db, $postId, $currentUser = null)
         );
     }
 
+    // [Đếm lượt xem duy nhất] INSERT IGNORE chỉ trả có thay đổi khi chưa có cặp bài/người xem đó.
+    // Tải lại cùng bài không tăng số lượt vì không thêm hàng mới; số views không phải số request HTTP.
     if ($inserted) {
         $db->query_safe('UPDATE forum_posts SET view_count = view_count + 1 WHERE id = ?', [$postId]);
     }
@@ -209,6 +211,8 @@ function forum_build_comment_tree($comments)
     $nodes = [];
     foreach ($comments as $comment) {
         $comment['replies'] = [];
+        // [Dựng cây bình luận] Map theo ID để tìm cha trực tiếp, không phải quét lại toàn mảng cho từng phản hồi.
+        // Mỗi node có replies riêng; bước sau mới nối con vào cha, thiếu cha thì giữ ở gốc để không mất nội dung.
         $nodes[(int)$comment['id']] = $comment;
     }
 

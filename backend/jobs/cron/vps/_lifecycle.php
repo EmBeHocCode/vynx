@@ -97,6 +97,8 @@ function vynx_vps_cron_run_expired($db, int $now, callable $providerFactory, cal
                 $summary['skipped']++;
                 continue;
             }
+            // [Không khóa lúc đang gia hạn] Có checkout chưa chốt thì hoãn; ứng viên chọn ban đầu có thể đã thay đổi.
+            // Đọc lại hạn/trạng thái sau giữ khóa để không dùng dữ liệu cũ lúc quyết định gửi lệnh suspend.
             if (vynx_vps_cron_pending_checkout($db, $userId, $serviceId)) {
                 $summary['skipped']++;
                 continue;
@@ -162,6 +164,8 @@ function vynx_vps_cron_run_expired($db, int $now, callable $providerFactory, cal
 function vynx_vps_cron_run_remove($db, int $now, callable $providerFactory, callable $notify, bool $dryRun = false): array
 {
     // VYNX-FEATURE: VPS_EXPIRY | Nhánh remove cũng khóa service/user, bỏ qua checkout chưa chốt và đọc lại hạn trước khi gửi delete.
+    // [Quá hạn 7 ngày] Lấy giờ hiện tại trừ 7 ngày; end_date nhỏ hơn mốc này mới thuộc diện thu hồi.
+    // candidates là số ứng viên, không phải số máy đã hủy; kết quả còn chia processed/skipped/provider_failed.
     $removeTime = $now - (7 * 24 * 3600);
     $summary = ['candidates' => 0, 'processed' => 0, 'skipped' => 0, 'provider_failed' => 0];
     $vpsList = $db->get_list_safe(

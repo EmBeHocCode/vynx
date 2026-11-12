@@ -27,6 +27,13 @@ if ((string)($_POST['accept_policies'] ?? '') !== '1') {
     die(JsonMsg('error', 'Vui lòng đồng ý Chính sách dịch vụ và Chính sách thanh toán trước khi đặt hàng.'));
 }
 
+/* CHỨC NĂNG: THUÊ CRONJOB - ĐĂNG KÝ TÁC VỤ GỌI URL THEO LỊCH
+ * URL là địa chỉ tác vụ, cron_expression mô tả lịch, method/headers/body là tham số yêu cầu HTTP.
+ * Lấy server/giá từ AgencyAPI, tính giá bán và số tháng, kiểm ví rồi lưu chấp thuận chính sách.
+ * Nhánh cũ trừ ví bằng RemoveCredits trước createCronjob; API thành công mới ghi tbl_cronjobs.
+ * File này đặt dịch vụ, không tự chạy vòng lặp gọi URL mỗi phút và chưa tự phân tích đầy đủ cron expression.
+ * Lỗi API đi hoàn ví theo code cũ, không có cùng quy trình reserved/sending/review với VPS.
+ */
 $url = isset($_POST['url']) ? Anti_xss($_POST['url']) : '';
 $cron_expression = isset($_POST['cron_expression']) ? Anti_xss($_POST['cron_expression']) : '';
 $method = isset($_POST['method']) ? Anti_xss($_POST['method']) : 'GET';
@@ -81,6 +88,8 @@ if ($db->site('cronjob_discount_status') == '1' && $data_user['chietkhau'] > 0) 
     $final_price = $sell_price - ($sell_price * $data_user['chietkhau'] / 100);
 }
 
+// [Tổng tiền thuê] final_price là đơn giá tháng sau markup/chiết khấu; nhân months mới ra tổng phải trả.
+// price lưu trong đơn là tổng giao dịch, không dùng làm đơn giá khi gia hạn lần sau.
 $total_price = $final_price * $months;
 
 if ($data_user['money'] < $total_price) {

@@ -22,6 +22,12 @@ if (!$user) {
     die(JsonMsg('error', 'Vui lòng đăng nhập để tiếp tục!'));
 }
 
+/* CHỨC NĂNG: DỪNG, BẬT, SỬA HOẶC XÓA CRONJOB ĐÃ THUÊ
+ * id là ID local phải thuộc user đăng nhập; trans_id trong bản ghi mới là mã gửi tới AgencyAPI.
+ * edit nhận cấu hình mới, các action khác gửi lệnh trạng thái; chỉ API thành công mới đồng bộ DB local.
+ * delete ở luồng khách gửi lệnh rồi xóa bản ghi, không chỉ ẩn dòng trên giao diện.
+ * Đây không phải cron chạy nền thu hồi VPS hết hạn, dù cả hai cùng có chữ cron trong tên.
+ */
 $id = isset($_POST['id']) ? (int)$_POST['id'] : 0;
 $action = isset($_POST['action']) ? Anti_xss($_POST['action']) : '';
 
@@ -49,6 +55,8 @@ if ($action == 'edit') {
         die(JsonMsg('error', 'Vui lòng nhập đầy đủ thông tin'));
     }
 
+    // [Sửa lịch đã thuê] Dùng trans_id đã lưu sau kiểm sở hữu, không cho form chọn mã tác vụ của người khác.
+    // Chỉ khi bên cấp lịch báo thành công mới ghi URL/lịch mới vào tbl_cronjobs ở dưới.
     $res = $agencyApi->actionCronjob($cronjob['trans_id'], 'edit', [
         'url' => $url,
         'method' => $method_api,

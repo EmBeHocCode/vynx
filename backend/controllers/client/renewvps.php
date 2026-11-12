@@ -22,6 +22,13 @@ if (!vynx_management_csrf($_POST, $_SESSION)) {
 if (!$user) {
     vynx_management_reply(['status' => 'error', 'terminal' => false, 'msg' => 'Vui lòng đăng nhập!']);
 }
+/* CHỨC NĂNG: GIA HẠN VPS - KÉO DÀI THỜI GIAN, KHÔNG MUA MÁY MỚI
+ * Nhận ID dịch vụ và số tháng; trước tiên tìm kết quả yêu cầu cũ để tránh tính tiền/gia hạn lặp.
+ * Kiểm người sở hữu và trạng thái, lấy giá gói + tài nguyên thêm đã lưu, tính lại phí tại server.
+ * Checkout giữ tiền, gọi renewVps; chỉ khi thành công mới cập nhật end_date trong tbl_cloudvps.
+ * Hạn mới cộng từ mốc lớn hơn giữa hạn cũ và hiện tại để không mất ngày còn lại.
+ * terminal=false trong phản hồi nghĩa là chưa chốt; tra mã cũ thay vì coi là đã thất bại chắc chắn.
+ */
 // VYNX-FEATURE: VPS_RENEW | Tra giao dịch cũ trước; retry không được tạo mã mới hoặc giữ tiền lần nữa.
 $previous = vynx_vps_request_status($db, (int)$data_user['id'], 'renew', (int)($_POST['vps_id'] ?? 0), $_POST);
 if ($previous !== null) vynx_management_reply($previous);
@@ -93,6 +100,8 @@ $addon_disk_price = $db->site('vps_addon_disk_price') ?: 10000;
 
 $cpu = (int)$vps['cpu'];
 $ram = (int)$vps['ram'];
+// [Đơn vị tính giá gia hạn] DB lưu disk thêm bằng GB, đơn giá addon theo mỗi 10 GB nên chia 10.
+// Không dùng số đơn vị giá này làm GB gửi provider; hai đơn vị phục vụ hai bước khác nhau.
 $disk = (int)$vps['disk'] / 10; 
 
 $addon_monthly = ($cpu * $addon_cpu_price) + ($ram * $addon_ram_price) + ($disk * $addon_disk_price);

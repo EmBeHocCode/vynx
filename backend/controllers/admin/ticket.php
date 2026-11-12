@@ -89,6 +89,8 @@ if (($ticket['channel'] ?? '') === 'landing_chat' && in_array($action, ['reply',
     // Close ở đây chuyển sang chờ khách chọn tiếp tục, không xóa ngay hội thoại.
     try {
         $result = support_chat_ticket_write($db, $ticket_id, function ($db, $locked) use ($action, $ticket_id, $data_user) {
+            // [Nhân viên đóng chat landing] Chuyển closed để hỏi khách còn cần giúp không, chưa xóa lịch sử ở đây.
+            // Chỉ action=end của vòng đời khách mới đi nhánh dọn hội thoại; hai nút này không cùng tác dụng.
             if ($action === 'close') {
                 $db->update_safe('tbl_tickets', ['status' => 'closed', 'updated_at' => date('Y-m-d H:i:s')], '`id` = ?', [$ticket_id]);
                 return ['ticket_status' => 'closed'];
@@ -192,6 +194,8 @@ if ($action == 'reply') {
     die(JsonMsg('success', 'Đã đóng ticket thành công!'));
 } elseif ($action == 'fetch') {
     // VYNX-FEATURE: ADMIN_SUPPORT | Polling từ last_id, đánh dấu thông báo của nhân viên đang xem và trả cờ deleted nếu ticket đã mất.
+    // [Nhận tin mới] last_id là mốc cuối UI đã có; WHERE r.id > last_id tránh trả toàn bộ lịch sử mỗi lượt polling.
+    // Nếu ticket mất trong lúc đang mở, trả deleted để giao diện ngừng dùng phòng cũ thay vì tạo lại nó.
     $last_id = (int)($_POST['last_id'] ?? 0);
     $incoming_notification_id = (int)($db->get_row_safe(
         "SELECT MAX(id) AS id FROM forum_notifications WHERE user_id = ? AND type = 'ticket_message' AND related_type = 'ticket' AND related_id = ? AND is_read = 0",

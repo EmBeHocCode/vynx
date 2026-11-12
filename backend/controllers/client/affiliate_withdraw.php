@@ -36,6 +36,8 @@ $isPlus = PlusCredits($data_user['id'], $ref_money, 'Chuyển hoa hồng Affilia
 
 if ($isPlus) {
     // Trừ tiền hoa hồng
+    // [Chuyển giữa hai ví nội bộ] money vừa tăng, ref_money giảm cùng khoản; không chuyển khoản ra ngân hàng.
+    // Code cũ tách cộng/trừ thành hai lệnh, nên không mô tả như giao dịch nguyên tử đã được bảo đảm.
     $db->tru("users", "ref_money", $ref_money, " `id` = '{$data_user['id']}' ");
     
     // VYNX-FEATURE: AFFILIATE | Ghi riêng lịch sử ví hoa hồng; số thay đổi âm tương ứng khoản chuyển sang ví chính, không phải doanh số bán VPS.

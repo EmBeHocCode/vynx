@@ -11,6 +11,8 @@ function vynx_password_reset_url(string $baseUrl, string $token): string
     if (!filter_var($baseUrl, FILTER_VALIDATE_URL) || !in_array(strtolower((string)parse_url($baseUrl, PHP_URL_SCHEME)), ['http', 'https'], true)) {
         throw new InvalidArgumentException('Địa chỉ website không hợp lệ.');
     }
+    // [Link khôi phục] rawurlencode giữ token trong đúng một đoạn URL; helper chỉ dựng chuỗi, chưa gửi email.
+    // Thời hạn và dùng một lần do auth_security.php kiểm lúc khách thật sự đặt mật khẩu mới.
     return $baseUrl . '/reset-password/' . rawurlencode($token);
 }
 
@@ -22,6 +24,8 @@ function vynx_render_password_reset_email(string $siteTitle, string $logoUrl, st
     $themeColor = preg_match('/^#[0-9a-f]{6}$/i', $themeColor) ? $themeColor : '#e11d48';
     $safeTitle = $escape($siteTitle);
     // VYNX-FEATURE: AUTH_PASSWORD | Escape URL/tên site khi chèn HTML và giới hạn theme về màu hex; không ghép thẳng dữ liệu cấu hình.
+    // [Chèn dữ liệu vào thư HTML] Escape biến dấu nháy/ký tự HTML thành văn bản an toàn trong thuộc tính href.
+    // Các chuỗi HTML cố định phía dưới là bố cục thư; kết quả hàm là nội dung để SMTP gửi ở lớp khác.
     $safeUrl = $escape($resetUrl);
     $logo = '';
     if ($logoUrl !== '' && filter_var($logoUrl, FILTER_VALIDATE_URL)) {

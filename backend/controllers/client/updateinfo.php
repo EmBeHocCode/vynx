@@ -37,6 +37,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     }
     if ($user) {
         // VYNX-FEATURE: ACCOUNT_PROFILE | Chuẩn hóa hồ sơ rồi kiểm tra định dạng, trùng email/điện thoại/CCCD và độ dài địa chỉ.
+        /* CHỨC NĂNG: SỬA HỒ SƠ CÁ NHÂN - KIỂM TRA TRƯỚC KHI LƯU
+         * Tài khoản cần sửa lấy từ phiên, không lấy ID người khác do trình duyệt gửi.
+         * Chuẩn hóa rồi kiểm email, điện thoại, CCCD, địa chỉ; kiểm trùng phải loại chính user hiện tại.
+         * profile_visibility quyết định hồ sơ public/private, không quyết định quyền admin.
+         * Hợp lệ mới UPDATE users ở dưới; bảng chỉ nhận các cột liệt kê, không nhận role từ form này.
+         */
         if ($_POST['action'] == 'changeInfo') {
             $email = Anti_xss($_POST['email']);
             $name = trim(Anti_xss($_POST['name'] ?? ''));
@@ -54,6 +60,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             if (check_email($email) != true) {
                 die(JsonMsg('error', 'Email không đúng định dạng'));
             }
+            // [Email trùng] Chỉ khi đổi email mới cần tra tài khoản khác; id != chính mình tránh báo trùng với hồ sơ đang sửa.
+            // Điện thoại và CCCD phía dưới cũng loại user hiện tại bằng điều kiện id != ?.
             if ($data_user['email'] != $email) {
                 if ($db->num_rows_safe("SELECT * FROM `users` WHERE `email` = ? AND `id` != ?", [$email, $data_user['id']]) > 0) {
                     die(JsonMsg('error', 'Email này đã tồn tại trên hệ thống'));
@@ -82,6 +90,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             }
             // VYNX-FEATURE: PUBLIC_PROFILE | Chỉ lưu các trường hồ sơ liệt kê và cờ public/private vào đúng user đang đăng nhập.
             // Cập nhật time_session làm mốc hạn chế thao tác tiếp; không nhận trường role từ request này.
+            // [Lưu hồ sơ] Danh sách cột cố định giúp form hồ sơ không chen thêm money/level vào lệnh UPDATE này.
+            // time_session là mốc hạn chế thao tác tiếp trong các luồng hiện có, không phải ID phiên PHP.
             $isUpdate = $db->update_safe("users", array(
                 'name' => $name,
                 'email' => $email,
@@ -116,6 +126,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             }
         }
         // VYNX-FEATURE: ACCOUNT_PROFILE | Chỉ lưu IP khách nhập theo luồng legacy, không cấu hình firewall hoặc mạng VPS.
+        // SỬA IP TÀI KHOẢN: đây chỉ là giá trị lưu trong users.ip theo chức năng cũ.
+        // Đoạn này không đổi địa chỉ IP máy VPS, không mở cổng và không cấu hình firewall.
         if ($_POST['action'] == 'changeIP') {
             $ip = Anti_xss($_POST['ip']);
             if(empty($ip)){

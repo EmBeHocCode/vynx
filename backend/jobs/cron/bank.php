@@ -32,6 +32,8 @@ if (isset($_GET['type']) || !empty($_GET['type'])) {
         $amount = $data['amount'];
         $tid = $data['transactionID'];
         // VYNX-FEATURE: WALLET_TOPUP | Bỏ giao dịch OUT, tách user ID từ nội dung/prefix; không đoán người nhận chỉ theo số tiền.
+        // [Tìm người nhận ví] Mã nội dung chuyển khoản chứa prefix + ID người dùng, không suy theo tên/số tiền trùng nhau.
+        // Đây là job kéo lịch sử ngân hàng cũ, khác webhook SePay có chữ ký và transaction riêng.
         $id = parse_order_id($des, $MEMO_PREFIX);
         if ($id) {
             $row = $db->get_row(" SELECT * FROM `users` WHERE `id` = '$id' ");
@@ -49,6 +51,8 @@ if (isset($_GET['type']) || !empty($_GET['type'])) {
                     continue;
                 }
 
+                // [Không ghi lại mã đã thấy] Tra trans_id trước khi tạo invoices, tránh xử lý lại cùng lịch sử nạp.
+                // Kiểm tra này ở luồng legacy không tự có toàn bộ khóa/hoàn tác như sepay_apply_payment.
                 if ($db->num_rows(" SELECT * FROM `invoices` WHERE `trans_id` = '$tid' ") == 0) {
                     // VYNX-FEATURE: WALLET_TOPUP | Ghi hóa đơn nạp trước thao tác ví; luồng legacy chưa commit hóa đơn/ví/sổ tiền trong transaction chung.
                     $create = $db->insert("invoices", array(

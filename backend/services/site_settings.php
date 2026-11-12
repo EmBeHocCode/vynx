@@ -110,6 +110,13 @@ function vynx_settings_values(array $post, array $stored = []): array
  */
 function vynx_settings_save($db, array $post, string $role, string $sessionToken): void
 {
+    /* CHỨC NĂNG: LƯU CÀI ĐẶT WEBSITE THEO TỪNG NHÓM FORM
+     * role phải lấy từ danh tính đã kiểm ở caller, sessionToken là CSRF phía server để so với form.
+     * settings_group chọn tab cài đặt; chỉ các tên option có trong nhóm mới được nhận và kiểm kiểu/giới hạn.
+     * Đọc giá trị cũ để biết trường nào giữ nguyên, trường nào cần UPDATE/INSERT vào options.
+     * Dùng START TRANSACTION/COMMIT trong hàm này; khác wrapper DB::transaction, không có cùng cờ quản lý lỗi.
+     * Đổi nội dung privacy còn phát hành bản chính sách mới, không sửa đè bản khách từng chấp thuận.
+     */
     // VYNX-FEATURE: ADMIN_SETTINGS | Role truyền vào phải do caller xác thực; service này tự kiểm admin/CSRF nhưng không đọc lại actor từ DB.
     if ($role !== 'admin' || $sessionToken === '' || !is_string($post['csrf_token'] ?? null) || !hash_equals($sessionToken, $post['csrf_token'])) throw new RuntimeException('Phiên xác thực không hợp lệ. Vui lòng tải lại trang.');
     $group = $post['settings_group'] ?? '';
@@ -133,6 +140,8 @@ function vynx_settings_save($db, array $post, string $role, string $sessionToken
             }
             $values = vynx_settings_values($post, $stored);
         }
+        // [Chỉ lưu cấu hình gửi và đã kiểm] values không phải nguyên POST; mỗi key đã thuộc nhóm option cho phép.
+        // Có key thì UPDATE, thiếu thì INSERT, không đổi thì bỏ qua để không xem affected_rows=0 là lỗi.
         foreach ($values as $key => $value) {
             // VYNX-FEATURE: ADMIN_SETTINGS | Khóa option từng key, bỏ giá trị không đổi, UPDATE hoặc INSERT tương ứng rồi mới COMMIT.
             $existing = $db->get_row_safe('SELECT `id`, `value` FROM `options` WHERE `key` = ? FOR UPDATE', [$key]);

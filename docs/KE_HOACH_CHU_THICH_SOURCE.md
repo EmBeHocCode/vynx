@@ -1,6 +1,6 @@
 # Kế Hoạch Chú Thích Source Vynx Theo Tính Năng
 
-Cập nhật: **11/11/2026**. Source: `C:/Users/Meow/.codex/visualizations/2026/10/26/vynx-catalog-release`.
+Cập nhật: **12/11/2026**. Source: `C:/Users/Meow/.codex/visualizations/2026/10/26/vynx-catalog-release`.
 
 ## Quy Ước Phạm Vi
 
@@ -14,6 +14,48 @@ Một file được xếp vào đúng một nhóm chính để dễ giao việc;
 
 ## Tiến Độ
 
+### Đợt Viết Lại Cho Dễ Hiểu — Đang Thực Hiện
+
+**Phản hồi ngày 12/11: có comment trong 112 file chưa có nghĩa người mới đọc đã hiểu.** Các bảng hoàn thành bên dưới là lịch sử bổ sung/kiểm chứng comment, không phải kết luận văn phong đã đạt ở toàn bộ năm nhóm. Đợt hiện tại thay các câu ngắn nặng thuật ngữ bằng lời giải thích sát đoạn code; bỏ các khối trùng ý thay vì chồng thêm tiêu đề.
+
+Một đoạn giải thích mới cần giúp người đọc trả lời được: dữ liệu của ai, lấy ở đâu, điều kiện này kiểm gì, nếu đúng/sai chạy tới đâu, và thao tác nào thực sự làm thay đổi dữ liệu. Thuật ngữ vẫn có thể xuất hiện để nối với tên hàm, nhưng được giải nghĩa tại chỗ. Ví dụ tiền và cấu hình đều ghi rõ là giả định, không phải dữ liệu hiện hành.
+
+| Nhóm | Phạm vi đã viết lại trong đợt 12/11 | Phần đã giải thích cụ thể hơn |
+| --- | --- | --- |
+| 1. Tài khoản | `controllers/client/login.php`, `register.php`, `authenticator.php`, `updatepassword.php`; `services/auth_security.php` | Mã form khác phiên đăng nhập; tìm tài khoản và kiểm mật khẩu; mã OTP khác khóa 2FA; ai được đổi mật khẩu; cookie, ID tài khoản và ID lần đăng nhập khác nhau. |
+| 2. VPS, Hosting, Cronjob | `controllers/client/buyvps.php`, `actionvps.php`, `buyhosting.php`; `services/vps_checkout.php`, `hosting_demo.php`, `idempotency.php` | Đơn vị disk, công thức giá/coupon, mã lần mua, trừ ví trước cấp máy, khi nào hoàn tiền/chờ kiểm tra, ID webshop khác ID nơi cấp, ví Hosting demo khác ví thật. Chưa viết lại Cronjob trong đợt này. |
+| 3. Ví, thanh toán, thống kê | `controllers/callbacks/sepay.php`; `services/sepay_payment.php`, `sales_report.php` | Đọc thông báo ngân hàng, xác thực rồi mới cộng ví, giao dịch gửi lại, công thức trả nợ/khuyến mại, số dư khác lũy kế, tháng không bán được gì khác lỗi đọc báo cáo. |
+| 4. AI, hỗ trợ, diễn đàn | `controllers/admin/meow_ai.php`, `controllers/public/support_chat.php`, `controllers/client/ticket.php`; `services/meow_ai.php`, `support_ai.php` | Một ticket có nhiều tin; giữ lượt trả lời khác gọi bot; lịch sử lấy ở đâu; PHP trả trực tiếp khác câu model; quyền/ca đổi khi chờ; lưu trữ phòng khác đồng bộ bộ nhớ. Chưa viết lại diễn đàn trong đợt này. |
+| 5. Quản trị, nền tảng | `services/admin_permissions.php`, `admin_user_security.php`, `db.php`, `functions.php` | Người thao tác khác người bị sửa; vai trò khác quyền cụ thể; dấu ? nhận giá trị thế nào; lấy một hàng khác lấy danh sách; lưu/hủy nhiều lệnh DB cùng nhau; redirect, định dạng tiền và làm sạch chuỗi. |
+
+**Còn tiếp tục:** các file không nằm trong bảng trên vẫn giữ chú thích cũ, chưa được tính là đã viết lại theo văn phong mới. Ngay trong file đã sửa cũng không khẳng định mọi dòng đã giải thích đủ hoặc dễ hiểu với người đọc. Bước rà tiếp cần ưu tiên gia hạn/nâng cấp VPS, quản lý Hosting/Cronjob, phục hồi mật khẩu/hồ sơ, tài chính AI, diễn đàn và các nhánh quản trị còn lại theo đúng nhóm hiện có.
+
+**Phạm vi thay đổi:** chỉ comment PHP và tài liệu tra cứu. Không đổi logic, SQL, thông báo trả về, bố cục hoặc đường dẫn ứng dụng. Kiểm tra bằng cách parse và so token thực thi của toàn bộ backend với bản chụp trước đợt; kiểm riêng luồng đăng nhập và các link tra cứu. Đây là kiểm chứng tĩnh, không thay cho nghiệm thu tính năng. Không chạy bootstrap, DB, model, API nhà cung cấp, migration, commit hoặc deploy.
+
+**Kết quả kiểm chứng lượt 12/11:** parse 112 file PHP backend đạt; token thực thi của cả 112 file khớp bản chụp trước lượt sửa (chỉ bỏ comment/khoảng trắng, vẫn giữ chuỗi, SQL và HTML). Lượt này viết lại ở 23 file theo phạm vi trong bảng, không đồng nghĩa đã hoàn tất nội dung của 112 file. Đã cập nhật 16 link dòng và kiểm đúng 158 mốc tính năng; kiểm riêng luồng đăng nhập đạt với 6 khối JavaScript nội tuyến và 192 link tài liệu/file. `git diff --check` không báo lỗi khoảng trắng. Các con số này xác nhận phạm vi và tính nguyên vẹn của code, không đo được người đọc đã hiểu đến đâu.
+
+### Lịch Sử Các Đợt Trước
+
+### Đợt Giải Thích Sát Cụm Code
+
+Yêu cầu bổ sung: giải thích ngay cạnh điều kiện, truy vấn, phép tính và nhánh lỗi, bằng tên thao tác tiếng Việt có dấu; không chỉ thêm phần giới thiệu chức năng. Giữ nguyên các comment hữu ích đã có. Trạng thái dưới đây độc lập với lần rà 112 file trước đó.
+
+| Nhóm | Phạm vi | Tiến độ đợt sát cụm code |
+| --- | --- | --- |
+| 1. Tài khoản và xác thực | 15 file | Đã bổ sung 15/15, parse/token thực thi khớp bản trước đợt |
+| 2. VPS, Hosting, Cronjob | 39 file | Đã bổ sung 39/39, parse/token thực thi khớp bản trước đợt |
+| 3. Ví, thanh toán, thống kê | 17 file | Đã bổ sung 17/17, parse/token thực thi khớp bản trước đợt |
+| 4. AI, hỗ trợ, diễn đàn | 23 file | Đã bổ sung 23/23, parse/token thực thi khớp bản trước đợt |
+| 5. Quản trị, nền tảng | 18 file | Đã bổ sung 18/18, parse/token thực thi khớp bản trước đợt |
+
+Comment giải thích **vì sao cần khối code, biến nào lấy từ phiên/form/DB, khi nào có thay đổi dữ liệu, hàm gọi tiếp nằm ở đâu và lỗi thì dừng/hoàn tác thế nào**. Không chú thích máy móc từng dấu ngoặc/phép gán, không coi số lượng comment là kiểm thử chức năng, chưa commit/deploy.
+
+**Kết quả đợt sát cụm code: 112/112 file trong kế hoạch đã có bổ sung ngay tại khối xử lý, không chỉ đầu file.** Ví dụ: quy đổi GB/đơn vị tính giá, mã giao dịch chống thu tiền lặp, chủ tài khoản khác người thao tác, lỗi UPDATE không đổi hàng, lựa chọn nguồn trả lời AI, bộ nhớ theo phòng và dữ liệu cũ/chưa đo được. Giữ comment tổng quan và comment cũ hữu ích; không khẳng định đã giải thích từng dòng cú pháp hoặc nghiệm thu mọi nhánh runtime.
+
+Kiểm chứng cuối: parse toàn bộ 112 PHP backend; token thực thi trước/sau khớp (giữ chuỗi, SQL và HTML trong phép so sánh). Đã dịch 17 link dòng của đợt này và kiểm đủ 158 link tính năng. Giữ nguyên EOF của session/template thư để không phát sinh thêm đầu ra. Không chạy ứng dụng, DB, scheduler, model hoặc provider; không migration, commit hay deploy.
+
+### Đợt Rà Ban Đầu
+
 | Thứ tự | Nhóm | Số file | Trạng thái |
 | --- | --- | --- | --- |
 | 1 | Tài Khoản Và Xác Thực | 15 | Đã rà chú thích 15/15 file |
@@ -25,6 +67,26 @@ Một file được xếp vào đúng một nhóm chính để dễ giao việc;
 **Đã rà chú thích đủ 112/112 file PHP backend trong cả 5 nhóm.** Hoàn tất phạm vi chú thích backend đã kiểm kê, không đồng nghĩa đã kiểm thử mọi chức năng runtime hoặc chú thích đầy đủ mọi file ngoài backend. Comment ở source local ghi đầu tài liệu; chưa đồng bộ Azure, bản local khác, commit hoặc deploy trong đợt này.
 
 ## Mẫu Chú Thích
+
+### Đợt Trước: Bổ Sung 35 File Trọng Tâm
+
+Đợt bổ sung sau mẫu đăng nhập dùng tên **`CHỨC NĂNG: ...` bằng tiếng Việt có dấu**, kèm các bước ngay cạnh khối xử lý. Không yêu cầu người trình bày nhớ keyword. Comment nêu đầu vào, nơi kiểm tra, thay đổi DB/API, kết quả và nhánh lỗi; không chỉ thêm nhãn ở đầu file.
+
+Phạm vi đợt 35 file trước nằm trong cả 5 nhóm: tài khoản/hồ sơ; mua/quản lý VPS, Hosting, Cronjob; nạp ví/thống kê; chat AI/ticket/diễn đàn; phân quyền/quản trị và DB. Khi hoàn thành đợt 35 file, chưa bổ sung sâu đủ 112 file. Tiến độ mới nhất sau yêu cầu giải thích sát cụm code nằm trong bảng đầu tài liệu, không dùng số 35 của lịch sử này thay phạm vi hiện tại.
+
+Tra theo tên tính năng tại [Không nhớ keyword vẫn tìm được](TRA_CUU_TINH_NANG.md#không-nhớ-keyword-vẫn-tìm-được). Mẫu đăng nhập và thay đổi bổ sung này chưa commit/deploy; không chạy bootstrap, DB, model, provider hoặc thao tác dịch vụ để kiểm tra comment.
+
+Đã bổ sung cách giải thích dễ hiểu ở **35 file backend** trong đợt này, giữ nguyên mẫu đăng nhập của đợt trước:
+
+| Nhóm | Số file bổ sung sâu | Nội dung |
+| --- | --- | --- |
+| Tài khoản | 4 | Đăng ký, quên mật khẩu, đổi mật khẩu, hồ sơ. |
+| VPS, Hosting, Cronjob | 12 | Báo giá/giữ tiền/cấp phát, duyệt đơn, điều khiển, gia hạn, nâng cấp, demo/live. |
+| Thanh toán, tài chính, thống kê | 5 | Webhook, cộng ví/cấn nợ, doanh số tháng, tình trạng VPS, đề nghị/duyệt tài chính AI. |
+| AI, hỗ trợ, diễn đàn | 6 | Chat admin, chat công khai, ca trực/job AI, ticket, đăng bài/bình luận/đồng bộ. |
+| Quản trị và nền tảng | 8 | Quyền, sửa tài khoản, cập nhật/xóa, cài đặt, DB/transaction, export SQL, metrics host. |
+
+Kiểm chứng tĩnh: **112 file PHP backend parse hợp lệ, toàn bộ token thực thi khớp bản chụp trước đợt bổ sung** khi bỏ comment/whitespace nhưng giữ nguyên chuỗi, SQL và HTML. Mẫu đăng nhập trước đó tiếp tục đạt kiểm tra PHP và cú pháp 6 khối JavaScript nội tuyến bằng placeholder thay biểu thức PHP. **158 link dòng tính năng** đã được đối chiếu, trong đó 12 link được dịch chuyển theo comment mới. Không dùng các kiểm tra này thay nghiệm thu runtime.
 
 Tìm `VYNX-FEATURE: KEYWORD` để đi theo tính năng qua các lớp. Mỗi khối cần giải thích mục đích, nguồn dữ liệu/quyền, điều kiện dừng hoặc kết quả. Tránh kể lại từng phép gán. Khi có rủi ro hoặc luồng legacy, ghi rõ giới hạn thay vì mô tả như tính năng đã bảo đảm đầy đủ.
 

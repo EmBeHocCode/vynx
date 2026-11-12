@@ -17,6 +17,8 @@ function sepay_valid_signature(string $body, string $timestamp, string $signatur
     }
 
     // VYNX-FEATURE: PAYMENT_SETTLEMENT | HMAC dùng raw body gốc kèm timestamp, không JSON encode lại vì có thể đổi byte và sai chữ ký.
+    // [Kiểm chữ ký trên byte gốc] Encode JSON lại có thể đổi khoảng trắng/thứ tự field và làm chữ ký không khớp.
+    // Chữ ký hợp lệ chỉ xác thực nguồn/nội dung; chống cộng lặp vẫn phải dùng transaction ID trong service tiền.
     return hash_equals('sha256=' . hash_hmac('sha256', $timestamp . '.' . $body, $secret), $signature);
 }
 

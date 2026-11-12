@@ -74,6 +74,8 @@ $comments = $db->get_list_safe(
 );
 $lastCommentId = 0;
 foreach ($comments as &$comment) {
+    // [Mốc bình luận ban đầu] Lấy ID lớn nhất đã render để request sync tiếp theo chỉ hỏi phần mới hơn.
+    // can_delete dưới đây chỉ bật nút; endpoint xóa vẫn phải tự kiểm chủ bình luận/quyền admin.
     $lastCommentId = max($lastCommentId, (int)$comment['id']);
     $comment['author_display'] = forum_display_name($comment);
     $comment['avatar_url'] = user_avatar_url($comment);
@@ -81,6 +83,7 @@ foreach ($comments as &$comment) {
     $comment['time_label'] = forum_time_label($comment['created_at']);
     $comment['can_delete'] = (int)$comment['user_id'] === (int)$data_user['id'] || ($data_user['level'] ?? '') === 'admin';
 }
+// [Kết thúc foreach tham chiếu] Bỏ liên kết với phần tử cuối để lần gán $comment sau không sửa nhầm mảng comments.
 unset($comment);
 
 $sidebar = forum_load_sidebar_data($db, $data_user, (int)($_GET['conversation'] ?? 0));

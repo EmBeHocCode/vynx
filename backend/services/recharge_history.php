@@ -62,6 +62,8 @@ function recharge_history_load($db, int $userId, string $type, array $input): ar
         // VYNX-FEATURE: WALLET_HISTORY | cards lưu DATETIME, invoices lưu Unix timestamp: phải chuyển cùng mốc ngày sang đúng kiểu trước lọc.
         $column = $card ? 'create_date' : 'create_time';
         $where .= " AND `$column` >= ? AND `$column` <= ?";
+        // [Hai kiểu ngày trong DB] cards lưu chuỗi ngày giờ, invoices lưu số giây Unix; cùng bộ lọc phải đổi đúng kiểu cột.
+        // Không so trực tiếp chuỗi YYYY-MM-DD với timestamp số rồi coi danh sách rỗng là không có giao dịch.
         $params[] = $card ? $dates[0]->format('Y-m-d H:i:s') : $dates[0]->getTimestamp();
         $params[] = $card ? $dates[1]->format('Y-m-d H:i:s') : $dates[1]->getTimestamp();
     }

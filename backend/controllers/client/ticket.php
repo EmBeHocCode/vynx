@@ -75,7 +75,10 @@ if (!function_exists('ticket_json_response')) {
 }
 
 /* VYNX-FEATURE: SUPPORT_TICKETS
- * Tạo ticket và tin nhắn đầu tiên cho tài khoản, sau các kiểm tra ở đầu endpoint.
+ * CHỨC NĂNG: GỬI YÊU CẦU HỖ TRỢ - TẠO TICKET
+ * Ticket là một hồ sơ hỗ trợ có chủ đề, chủ sở hữu và trạng thái; mỗi câu gửi/đáp được lưu ở bảng tin riêng.
+ * $subject là tiêu đề yêu cầu, $message là câu đầu khách viết. Chủ yêu cầu lấy từ người đang đăng nhập,
+ * không nhận user_id khác từ form. Nội dung "hoàn tiền" trong message chỉ là lời yêu cầu, chưa thực hiện hoàn tiền.
  */
 if ($action == 'create') {
     $subject = Anti_xss($_POST['subject'] ?? '');
@@ -85,7 +88,9 @@ if ($action == 'create') {
         die(JsonMsg('error', 'Vui lòng nhập đầy đủ Chủ đề và Nội dung!'));
     }
 
-    // VYNX-FEATURE: SUPPORT_TICKETS | Chặn gửi trùng chủ đề/nội dung trong scope tài khoản trước khi tạo ticket.
+    // VYNX-FEATURE: SUPPORT_TICKETS | Kiểm cùng tài khoản vừa gửi đúng chủ đề/nội dung này chưa.
+    // Nếu trùng quá gần nhau thì báo chờ, chưa thêm ticket mới. Phạm vi có ID người dùng để hai khách
+    // gửi cùng một câu không bị mặc định xem là cùng một lần bấm của một người.
     if (submission_guard_is_duplicate('ticket:create:' . (int)$data_user['id'], [
         'subject' => $subject,
         'message' => $message,
@@ -93,8 +98,9 @@ if ($action == 'create') {
         die(JsonMsg('error', 'Nội dung này vừa được gửi. Vui lòng chờ vài giây trước khi gửi lại.'));
     }
 
-    // VYNX-FEATURE: SUPPORT_TICKETS | Lưu ticket, tin đầu và thông báo quản trị qua các lệnh riêng, chưa phải transaction chung.
-    // Đây chỉ là tiếp nhận hỗ trợ; nội dung yêu cầu hoàn tiền không tự cấp quyền ghi ví.
+    // VYNX-FEATURE: SUPPORT_TICKETS | Thêm "vỏ" yêu cầu trước, lấy ID vừa thêm rồi mới ghi câu đầu bên dưới.
+    // status=open nghĩa là yêu cầu còn mở để trao đổi, không phải sự cố đã xử lý xong.
+    // Các lệnh hiện chạy riêng, chưa có transaction gom cả ticket/tin/thông báo thành một lần lưu chung.
     $db->insert_safe("tbl_tickets", [
         'user_id' => $data_user['id'],
         'subject' => $subject,
@@ -103,6 +109,8 @@ if ($action == 'create') {
         'updated_at' => date('Y-m-d H:i:s')
     ]);
 
+    // $ticket_id là ID hồ sơ ở tbl_tickets. Câu đầu và mọi câu trả lời sau dùng cùng ticket_id này
+    // để nối thành hội thoại; mỗi câu vẫn có ID riêng trong tbl_ticket_replies.
     $ticket_id = $db->get_id_insert();
 
     $db->insert_safe("tbl_ticket_replies", [
@@ -113,6 +121,8 @@ if ($action == 'create') {
         'created_at' => date('Y-m-d H:i:s')
     ]);
 
+    // Tạo thông báo cho người hỗ trợ kèm đoạn trích tối đa 120 ký tự để họ biết có yêu cầu mới.
+    // Đây là thông báo nội bộ, không phải gọi AI để tạo câu trả lời và cũng không chạy nội dung khách yêu cầu.
     notification_create_for_admins(
         $db,
         'ticket_message',
@@ -125,7 +135,8 @@ if ($action == 'create') {
 
     die(JsonMsg('success', 'Đã gửi yêu cầu hỗ trợ thành công!'));
 } elseif ($action == 'reply') {
-    // VYNX-FEATURE: SUPPORT_TICKETS | Nhánh trả lời phải tìm ticket thuộc user hiện tại và từ chối ticket đã đóng.
+    // VYNX-FEATURE: SUPPORT_TICKETS | Khách trả lời một yêu cầu đã có nên cần ticket_id, không tạo thêm hồ sơ mới.
+    // Truy vấn bên dưới phải khớp cả ID ticket và ID người đăng nhập; chỉ sửa ticket_id trên form không đọc/ghi được yêu cầu người khác.
     $ticket_id = (int)($_POST['ticket_id'] ?? 0);
     $message = Anti_xss($_POST['message'] ?? '');
 
@@ -138,6 +149,9 @@ if ($action == 'create') {
         die(JsonMsg('error', 'Ticket không tồn tại!'));
     }
 
+    // Cuộc chat ở landing và ticket tạo từ trang hỗ trợ dùng chung bảng nhưng có quy tắc đóng/mở khác nhau.
+    // Nếu channel=landing_chat, đi helper vòng đời để đọc lại ticket dưới khóa trước khi thêm tin.
+    // Ticket thường đi tiếp nhánh phía dưới. Cả hai chỉ ghi tin ở controller này, không tự gọi AI hay thao tác VPS.
     if (($ticket['channel'] ?? '') === 'landing_chat') {
         // VYNX-FEATURE: SUPPORT_TICKETS | Khóa lại ticket và kiểm tra sở hữu/trạng thái ngay trong vùng ghi.
         // Chỉ lưu phản hồi và thông báo tại đây; không tự gọi AI thay cho luồng support_chat công khai.
@@ -208,6 +222,7 @@ if ($action == 'create') {
  */
 } elseif ($action == 'fetch') {
     $ticket_id = (int)($_POST['ticket_id'] ?? 0);
+    // [Tải phần lịch sử mới] Đây chỉ là mốc nhận tin sau cùng, không tự gọi AI hay tạo phản hồi khách mới.
     $last_id = (int)($_POST['last_id'] ?? 0);
 
     if (!$ticket_id) {

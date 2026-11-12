@@ -162,6 +162,8 @@ function notification_load_inbox($db, $userId, $isAdmin = false, $limit = 12)
  */
 function notification_mark_read($db, $userId, $notificationId = 0)
 {
+    // [Một mục hay toàn bộ chuông] ID dương chỉ đánh dấu đúng ID + user; 0 đi nhánh tất cả mục chưa đọc của user.
+    // Dù biết ID thông báo người khác, điều kiện user_id vẫn ngăn đổi trạng thái của họ.
     if ((int)$notificationId > 0) {
         return $db->update_safe(
             'forum_notifications',
@@ -185,6 +187,8 @@ function notification_mark_related_read($db, $userId, $relatedType, $relatedId, 
     $params = [(int)$userId, (string)$relatedType, (int)$relatedId];
 
     if (!empty($types)) {
+        // [Lọc đúng loại sự kiện] Sinh đủ dấu ? cho IN (...), còn tên loại đưa qua params chứ không ghép thẳng SQL.
+        // Mở ticket không tự đánh dấu đã đọc thông báo bài viết dù hai loại cùng bảng forum_notifications.
         $placeholders = implode(',', array_fill(0, count($types), '?'));
         $sql .= ' AND `type` IN (' . $placeholders . ')';
         foreach ($types as $type) {

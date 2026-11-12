@@ -22,4 +22,6 @@ if (!vynx_management_csrf($_POST, $_SESSION)) {
 }
 // VYNX-FEATURE: HOSTING_MANAGEMENT | admin=true cho phép scope quản trị sau cổng quyền ở trên; service xử lý ownership/demo/live/phí.
 // Không gọi thẳng WHM từ controller và không tin cờ admin do client truyền lên.
+// [Cùng service, khác quyền] true do backend đặt sau kiểm services.write, cho chọn dịch vụ ngoài sở hữu cá nhân.
+// Giá, điều kiện thao tác, chống lặp và demo/live vẫn được service kiểm, không bỏ qua chỉ vì là admin.
 vynx_management_reply(vynx_hosting_manage($db, $data_user, $_POST, true));

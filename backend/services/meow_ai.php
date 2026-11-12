@@ -144,6 +144,12 @@ function vynx_ai_rate($db, int $owner): void
  */
 function vynx_ai_bridge_request(array $config, string $method, string $suffix, ?array $payload, int $timeout): array
 {
+    /* CHỨC NĂNG: WEBSHOP GỌI SERVER MEOW-AI
+     * Bridge là kết nối giữa hai backend; bot và webshop không bắt buộc nằm trên cùng server.
+     * Gửi JSON có khóa xác thực ở header từ server, kiểm TLS, timeout và giới hạn kích thước nhận.
+     * HTTP 200 vẫn phải đúng success/data; lỗi kết nối/định dạng ném exception cho bên gọi xử lý.
+     * Hàm chỉ vận chuyển request/response, không tự quyết quyền quản trị hoặc tự chứng minh dữ liệu đúng.
+     */
     if (!$config['ready']) throw new RuntimeException('Chưa cấu hình kết nối Meow-AI an toàn.');
     $curl = curl_init($config['url'] . $suffix);
     $body = '';
@@ -202,6 +208,12 @@ function vynx_ai_send($db, array $user, array $post, ?array $stagingDependencies
  */
 function vynx_ai_send_inner($db, array $user, array $post, ?array $stagingDependencies): array
 {
+    /* CHỨC NĂNG: TRẢ LỜI CHAT QUẢN TRỊ - BƯỚC 1: KIỂM QUYỀN VÀ GIỮ LƯỢT
+     * $user là người controller đã xác thực; $post chứa ID phòng và câu họ vừa nhập.
+     * Kiểm quyền gửi, cấu hình bật bot, nội dung, phòng đúng chủ và hạn mức trước khi nhận lượt chat.
+     * $messageId được tạo trong transaction bên dưới: đó là ID tin người gửi, chưa phải ID câu bot.
+     * Tin này khởi đầu ở trạng thái pending (đang chờ). Chỉ khi lưu được câu bot mới chuyển nó thành sent.
+     */
     if (!vynx_ai_action_access($user, 'send', 'POST')) throw new DomainException('Chỉ admin được chat với Meow-AI trong cpanel.');
     $settings = vynx_ai_settings($db);
     if (!$settings['enabled']) throw new DomainException('Meow-AI đang tắt.');
@@ -213,14 +225,19 @@ function vynx_ai_send_inner($db, array $user, array $post, ?array $stagingDepend
     $staging = vynx_meow_staging_selected();
     $config = $staging ? null : vynx_ai_bridge_config();
     if (!$staging) vynx_ai_check_bridge($config);
-    // VYNX-FEATURE: AI_ADMIN_CHAT | Dành lượt gửi trong transaction: đọc lại quyền, hạn mức và hội thoại đang chờ.
+    // VYNX-FEATURE: AI_ADMIN_CHAT | Kiểm lại dưới khóa rồi mới lưu tin pending để dành lượt hỏi.
+    // Các bước kiểm phía trên cho phép từ chối sớm, nhưng hai request có thể cùng qua lúc chưa có lượt pending.
+    // Khóa tài khoản ở đây buộc chúng chờ nhau trước khi kiểm lần nữa, tránh cùng nhận hai lượt chồng lên nhau.
     $messageId = $db->transaction(static function ($db) use ($owner, $id, $message) {
-        // Account lock serializes the account-wide rate reservation.
+        // FOR UPDATE giữ hàng tài khoản đến cuối transaction, rồi đọc lại quyền hiện tại từ DB.
+        // Quyền có thể đã đổi từ lúc controller kiểm; không tiếp tục chỉ vì bản $user ban đầu từng được phép.
         $actor = $db->get_row_safe('SELECT id,level,banned FROM users WHERE id=? FOR UPDATE', [$owner]);
         if (!$actor || !vynx_ai_action_access($actor, 'send', 'POST')) throw new DomainException('Quyền chat quản trị đã bị thu hồi.');
         vynx_ai_owned($db, $owner, $id);
         vynx_ai_rate($db, $owner);
-        // VYNX-FEATURE: AI_ADMIN_CHAT | pending mới ngăn gửi chồng; pending quá hạn được đánh failed trước khi lưu lượt mới.
+        // VYNX-FEATURE: AI_ADMIN_CHAT | Có tin còn pending trong 90 giây gần đây thì yêu cầu chờ câu trả lời đó.
+        // Không có lượt pending mới thì đánh failed các lượt pending cũ đã treo, rồi mới thêm câu đang hỏi.
+        // Như vậy một lần bot lỗi không khiến phòng bị kẹt chờ vĩnh viễn; failed cũng không trở thành lịch sử sent.
         $pending = $db->get_row_safe("SELECT id FROM vynx_ai_messages WHERE conversation_id=? AND status='pending' AND created_at >= DATE_SUB(NOW(), INTERVAL 90 SECOND) LIMIT 1", [$id]);
         if ($pending) throw new OverflowException('Hội thoại đang chờ Meow-AI trả lời.');
         $db->query_safe("UPDATE vynx_ai_messages SET status='failed' WHERE conversation_id=? AND status='pending'", [$id]);
@@ -229,10 +246,20 @@ function vynx_ai_send_inner($db, array $user, array $post, ?array $stagingDepend
     });
     try {
         require_once __DIR__ . '/ai_private_memory.php';
-        // VYNX-FEATURE: AI_ADMIN_CHAT | Chỉ lấy tối đa 24 tin sent của phòng này, đảo về thứ tự cũ→mới và lọc/cắt nội dung.
+        // VYNX-FEATURE: AI_ADMIN_CHAT | Lấy lịch sử đã gửi thành công của chính phòng này để bot hiểu câu hỏi tiếp nối.
+        // Chỉ lấy 24 tin gần nhất, không kéo mọi phòng hoặc toàn bộ database vào lời nhắc.
         $historyRows = $db->get_list_safe("SELECT speaker,content FROM vynx_ai_messages WHERE conversation_id=? AND status='sent' ORDER BY id DESC LIMIT 24", [$id]);
+        // SQL lấy mới trước để giới hạn 24 tin; array_reverse xếp lại cũ trước để giữ thứ tự hội thoại.
+        // Đổi speaker của DB thành user/assistant mà cầu nối hiểu; mỗi nội dung qua vynx_ai_memory_text
+        // rồi cắt tối đa 4.000 ký tự. Câu đang pending chưa nằm trong lịch sử, nó được gửi riêng bằng $message.
         $history = array_map(static fn($row) => ['role' => $row['speaker'] === 'user' ? 'user' : 'assistant', 'content' => mb_substr(vynx_ai_memory_text($row['content']), 0, 4000, 'UTF-8')], array_reverse($historyRows));
-        // VYNX-FEATURE: AI_ADMIN_CHAT | Staging đi qua gateway riêng; nhánh thường thử câu trả lời PHP chỉ đọc trước bridge.
+        /* VYNX-FEATURE: AI_ADMIN_CHAT
+         * CHAT QUẢN TRỊ - BƯỚC 2: CHỌN NGUỒN TRẢ LỜI
+         * Nếu cấu hình staging đang được chọn, chuyển tới gateway thử nghiệm riêng.
+         * Nếu không, thử vynx_ai_readonly_reply ở PHP: hàm có thể lấy dữ liệu theo quyền và tự dựng câu trả lời.
+         * $text khác null thì dùng câu đó; chỉ khi bằng null mới đi vào phần hỏi Meow-AI qua mạng.
+         * Đây là lý do sửa prompt model chưa chắc đổi mọi câu bot: cần xác định câu ấy sinh ở nhánh nào.
+         */
         if ($staging) {
             $turn = vynx_meow_staging_prepare('admin',$id,(string)($post['csrf_token'] ?? ''),'',$settings['timeout'],$stagingDependencies);
             $text = $turn->reply($message,$history);
@@ -247,7 +274,9 @@ function vynx_ai_send_inner($db, array $user, array $post, ?array $stagingDepend
          */
         if (!$staging && $text === null) {
             require_once __DIR__ . '/ai_finance.php';
-            // VYNX-FEATURE: AI_FINANCE | Context tài chính do backend kiểm tra quyền tạo ra; chat_only không cấp quyền sửa tiền.
+            // VYNX-FEATURE: AI_FINANCE | Chuẩn bị ngữ cảnh tài chính từ helper có kiểm quyền, không lấy số liệu admin tự khai trong câu hỏi.
+            // Payload gửi câu mới, lịch sử, phạm vi phòng riêng và ngữ cảnh này; không chuyển toàn bộ DB cho model.
+            // permissions=chat_only chỉ yêu cầu đối thoại. Nhánh chat này không vì bot nói "đã làm" mà tự cộng tiền hay reboot VPS.
             $finance = vynx_ai_finance_context($db,$user);
             $reply = vynx_ai_bridge_request($config, 'POST', '', [
                 'integration' => 'vynx_admin_v1', 'sessionId' => 'vynx-admin-' . $id,
@@ -261,7 +290,10 @@ function vynx_ai_send_inner($db, array $user, array $post, ?array $stagingDepend
             if (($reply['sessionId'] ?? '') !== 'vynx-admin-' . $id || ($reply['role'] ?? '') !== 'manager') throw new RuntimeException('Bot trả sai phạm vi hội thoại.');
             $text = vynx_ai_text($reply['reply'] ?? null, 32000);
         }
-        // VYNX-FEATURE: AI_ADMIN_CHAT | Trước khi lưu phải đọc lại quyền và chủ phòng vì chúng có thể đổi trong lúc chờ model.
+        // VYNX-FEATURE: AI_ADMIN_CHAT | BƯỚC 3: Có $text rồi vẫn phải kiểm lại quyền và phòng trước khi lưu.
+        // Trong lúc chờ mạng, tài khoản có thể bị khóa hoặc phòng không còn hợp lệ. Đọc DB lại dưới khóa;
+        // qua kiểm mới chuyển tin người gửi thành sent, thêm tin assistant, và cập nhật thời gian phòng cùng transaction.
+        // Nếu một bước ném lỗi thì không lưu nửa cặp hỏi/đáp. Thành công ở đây chỉ là lưu hội thoại, không phải đã vận hành VPS.
         vynx_meow_measure($stagingDependencies['telemetry'] ?? null,'php_commit',static fn()=>$db->transaction(static function ($db) use ($owner, $id, $messageId, $text) {
             $actor = $db->get_row_safe('SELECT id,level,banned FROM users WHERE id=? FOR UPDATE', [$owner]);
             if (!$actor || !vynx_ai_action_access($actor, 'send', 'POST')) throw new DomainException('Quyền chat quản trị đã bị thu hồi.');
@@ -270,9 +302,12 @@ function vynx_ai_send_inner($db, array $user, array $post, ?array $stagingDepend
             $db->query_safe("INSERT INTO vynx_ai_messages (conversation_id, speaker, content, status, created_at) VALUES (?, 'assistant', ?, 'sent', NOW())", [$id, $text]);
             $db->query_safe('UPDATE vynx_ai_conversations SET updated_at=NOW() WHERE id=?', [$id]);
         }));
+        // [Kết quả gửi chat] Đến đây câu bot đã lưu trong DB; frontend tải tin để hiển thị, không lấy success làm chứng cứ đã điều khiển VPS.
         return ['status' => 'success'];
     } catch (Throwable $error) {
-        // VYNX-FEATURE: AI_ADMIN_CHAT | Đánh failed để lượt lỗi không được đưa vào lịch sử sent của lần hỏi tiếp theo.
+        // VYNX-FEATURE: AI_ADMIN_CHAT | Có lỗi sau khi đã nhận tin thì đánh failed chính messageId của lượt này.
+        // Lần hỏi sau chỉ lấy lịch sử sent nên không dùng lượt lỗi làm căn cứ hội thoại đã hoàn tất.
+        // Ném lại lỗi để controller chuyển thành HTTP/JSON phù hợp, không trả success khi chưa lưu được câu bot.
         $db->query_safe("UPDATE vynx_ai_messages SET status='failed' WHERE id=?", [$messageId]);
         throw $error;
     }

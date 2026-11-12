@@ -24,6 +24,13 @@ if ($access !== 200) {
     echo json_encode(['status' => 'error', 'message' => 'Không có quyền hoặc phiên xác thực đã hết hạn.'], JSON_UNESCAPED_UNICODE);
     exit;
 }
+/* CHỨC NĂNG: CHAT AI TRONG QUẢN TRỊ - XÁC ĐỊNH CHỦ PHÒNG VÀ THAO TÁC
+ * Cùng một endpoint nhận nhiều việc từ giao diện: mở danh sách phòng, đọc tin, gửi câu hỏi, đổi tên...
+ * $action cho biết việc được yêu cầu; GET lấy action từ URL, POST lấy từ dữ liệu form.
+ * $owner lấy ID người đăng nhập từ backend, không cho trình duyệt tự khai mình là chủ phòng của ai.
+ * vynx_ai_action_access kiểm quyền của từng việc: được chat chưa chắc được sửa cài đặt bot.
+ * Việc tạo câu trả lời được giao cho services/meow_ai.php, không đặt prompt/model trực tiếp ở controller này.
+ */
 $owner = (int)$data_user['id'];
 $actor = $data_user;
 $action = $method === 'GET' ? (string)($_GET['action'] ?? 'state') : (string)($_POST['action'] ?? '');
@@ -32,11 +39,12 @@ if (!vynx_ai_action_access($actor, $action, $method)) {
     echo json_encode(['status'=>'error','message'=>'Quyền Meow-AI không cho phép thao tác này.'], JSON_UNESCAPED_UNICODE);
     exit;
 }
-// VYNX-FEATURE: AI_ADMIN_CHAT | Nhả khóa phiên trước khi chờ mạng để không chặn các tab khác.
-// Nhánh staging gửi tin vẫn giữ phiên vì lịch sử thử nghiệm nằm trong session.
+// VYNX-FEATURE: AI_ADMIN_CHAT | PHP thường giữ khóa dữ liệu phiên suốt request.
+// Nếu giữ nó lúc chờ bot thì request khác cùng trình duyệt cũng có thể phải đợi. session_write_close
+// lưu rồi nhả khóa, không phải đăng xuất. Riêng gửi tin ở staging chưa nhả tại đây vì còn cần dữ liệu thử trong phiên.
 if (!(vynx_meow_staging_selected() && $action === 'send') && session_status() === PHP_SESSION_ACTIVE) session_write_close();
 try {
-    // The legacy wrapper defaults to utf8; AI messages may contain 4-byte emoji.
+    // Dùng utf8mb4 cho kết nối này để lưu được cả ký tự Unicode cần bốn byte, tránh lỗi lưu nội dung chat.
     $db->query('SET NAMES utf8mb4');
     $ready = $action !== 'duty' && vynx_ai_storage_ready($db);
     if ($action === 'duty' && $method === 'GET') {
@@ -62,18 +70,24 @@ try {
     } else {
         if (!$ready) throw new DomainException('Chưa cài bảng hội thoại. Cần chạy migration đã kiểm thử trước khi sử dụng.');
         if ($action === 'list' && $method === 'GET') {
-            // VYNX-FEATURE: AI_ADMIN_CHAT | Lọc danh sách theo owner_id từ phiên, không nhận chủ sở hữu từ trình duyệt.
+            // VYNX-FEATURE: AI_ADMIN_CHAT | archived chỉ nhận '0' (đang mở) hoặc '1' (đã lưu trữ).
+            // WHERE owner_id=? chỉ lấy phòng của người đang đăng nhập; ORDER BY đưa phòng mới cập nhật lên đầu.
+            // LIMIT 50 giới hạn số phòng một lượt, không tải toàn bộ cuộc chat và tin nhắn vào danh sách này.
             $archive = $_GET['archived'] ?? '0';
             if (!is_string($archive) || !in_array($archive, ['0','1'], true)) throw new InvalidArgumentException('Bộ lọc hội thoại không hợp lệ.');
             $result = ['status' => 'success', 'conversations' => $db->get_list_safe('SELECT id, title, archived, updated_at FROM vynx_ai_conversations WHERE owner_id=? AND archived=? ORDER BY updated_at DESC, id DESC LIMIT 50', [$owner, (int)$archive])];
         } elseif ($action === 'messages' && $method === 'GET') {
-            // VYNX-FEATURE: AI_ADMIN_CHAT | Xác minh sở hữu rồi lấy 100 tin gần nhất và đảo về thứ tự thời gian.
+            // VYNX-FEATURE: AI_ADMIN_CHAT | vynx_ai_owned tìm phòng kèm owner_id; không thuộc người này thì ném lỗi.
+            // Sau đó mới lấy 100 tin gần nhất: SQL DESC chọn từ mới về cũ, array_reverse đổi lại cũ đến mới để đọc.
+            // memory_status là tình trạng đồng bộ bộ nhớ riêng, không phải kết luận bot nhớ chính xác mọi câu trong phòng.
             $conversation = vynx_ai_owned($db, $owner, $_GET['id'] ?? null, null);
             $conversation['memory_status'] = vynx_ai_memory_status($db, $owner, $conversation['id']);
             $rows = $db->get_list_safe('SELECT id, speaker, content, status, UNIX_TIMESTAMP(created_at) AS timestamp FROM vynx_ai_messages WHERE conversation_id=? ORDER BY id DESC LIMIT 100', [$conversation['id']]);
             $result = ['status' => 'success', 'conversation' => $conversation, 'messages' => array_reverse($rows)];
         } elseif ($action === 'create' && $method === 'POST') {
-            // VYNX-FEATURE: AI_ADMIN_CHAT | Khóa hàng tài khoản trong transaction để giới hạn 50 phòng không bị vượt khi tạo đồng thời.
+            // VYNX-FEATURE: AI_ADMIN_CHAT | Tạo phòng mới nhưng chỉ cho tối đa 50 phòng chưa lưu trữ của mỗi người.
+            // Khóa hàng users trước khi đếm để hai tab tạo cùng lúc không cùng thấy "còn 49" rồi đều thêm phòng.
+            // random_bytes tạo mã phòng ngẫu nhiên; mã đó không thay kiểm owner_id ở các thao tác đọc/sửa.
             $db->transaction(static function ($db) use ($owner, &$id) {
                 $db->get_row_safe('SELECT id FROM users WHERE id=? FOR UPDATE', [$owner]);
                 $count = $db->get_row_safe('SELECT COUNT(*) AS total FROM vynx_ai_conversations WHERE owner_id=? AND archived=0', [$owner]);
@@ -83,8 +97,9 @@ try {
             });
             $result = ['status' => 'success', 'id' => $id];
         } elseif (in_array($action, ['rename', 'archive', 'restore', 'delete'], true) && $method === 'POST') {
-            // VYNX-FEATURE: AI_PRIVATE_MEMORY | Không sửa phòng đang chờ bot; đổi trạng thái phòng đi cùng job bộ nhớ.
-            // Archive đồng bộ, restore thu hồi bộ nhớ, delete yêu cầu xác nhận và xếp job xóa trước khi xóa tin local.
+            // VYNX-FEATURE: AI_PRIVATE_MEMORY | Đổi phòng còn kéo theo việc cập nhật bộ nhớ riêng bên Meow-AI.
+            // Đầu tiên kiểm bảng bộ nhớ sẵn sàng; bên trong transaction kiểm phòng đúng chủ và không đang chờ bot.
+            // Vì vậy không xóa/đổi trạng thái phòng giữa lúc một lượt trả lời còn pending trong 90 giây gần đây.
             if (!vynx_ai_memory_ready($db)) throw new DomainException('Cần cập nhật migration bộ nhớ riêng trước khi sửa hội thoại.');
             $id = $db->transaction(static function ($db) use ($owner, $action) {
                 $db->get_row_safe('SELECT id FROM users WHERE id=? FOR UPDATE', [$owner]);
@@ -93,14 +108,19 @@ try {
                 $pending = $db->get_row_safe("SELECT id FROM vynx_ai_messages WHERE conversation_id=? AND status='pending' AND created_at >= DATE_SUB(NOW(), INTERVAL 90 SECOND) LIMIT 1", [$id]);
                 if ($pending) throw new OverflowException('Chờ bot trả lời trước khi sửa hội thoại.');
                 if ($action === 'rename') {
+                    // Đổi tên chỉ sửa title. Nếu phòng đã lưu trữ thì xếp đồng bộ lại để bản bên bot cũng nhận tên mới.
                     $db->query_safe('UPDATE vynx_ai_conversations SET title=?, updated_at=NOW() WHERE id=? AND owner_id=?', [vynx_ai_text($_POST['title'] ?? null, 120), $id, $owner]);
                     if ($conversation['archived']) vynx_ai_memory_enqueue($db, $owner, $id, 'sync');
                 } elseif ($action === 'delete') {
+                    // Phải gửi đúng confirm='delete' mới xóa. Xếp yêu cầu xóa bộ nhớ trước rồi xóa tin/phòng local
+                    // trong cùng transaction; sau đó mới thử gửi yêu cầu đó sang bot ở bước flush phía ngoài.
                     if (($_POST['confirm'] ?? '') !== 'delete') throw new InvalidArgumentException('Cần xác nhận xóa hội thoại.');
                     vynx_ai_memory_enqueue($db, $owner, $id, 'delete');
                     $db->query_safe('DELETE FROM vynx_ai_messages WHERE conversation_id=?', [$id]);
                     $db->query_safe('DELETE FROM vynx_ai_conversations WHERE id=? AND owner_id=?', [$id, $owner]);
                 } else {
+                    // archive cất phòng khỏi danh sách đang mở và xếp job sync để bot nhận phần bộ nhớ được phép.
+                    // restore đưa phòng trở lại, cần còn chỗ trong hạn 50 phòng; job revoke thu hồi phần bộ nhớ đã đồng bộ.
                     if ($action === 'restore') {
                         $count = $db->get_row_safe('SELECT COUNT(*) AS total FROM vynx_ai_conversations WHERE owner_id=? AND archived=0', [$owner]);
                         if ((int)$count['total'] >= 50) throw new OverflowException('Tối đa 50 hội thoại đang mở. Hãy lưu trữ hội thoại cũ.');
@@ -110,6 +130,8 @@ try {
                 }
                 return $id;
             });
+            // Đến đây thay đổi phòng và job đã lưu ở webshop. flush mới thử gửi việc đồng bộ sang Meow-AI.
+            // Nếu chưa gửi xong, memory_status cho giao diện biết còn chờ; không dùng success local để nói bot đã nhớ/xóa xong.
             vynx_ai_memory_flush($db, $owner, $id);
             $result = ['status' => 'success', 'memory_status' => vynx_ai_memory_status($db, $owner, $id)];
         } elseif ($action === 'sync_pending' && $method === 'POST') {
@@ -129,7 +151,9 @@ try {
             vynx_ai_memory_flush($db, $owner, $conversation['id']);
             $result = ['status' => 'success', 'memory_status' => vynx_ai_memory_status($db, $owner, $conversation['id'])];
         } elseif ($action === 'send' && $method === 'POST') {
-            // VYNX-FEATURE: AI_ADMIN_CHAT | Service chịu trách nhiệm hạn mức, lịch sử và bridge; controller không gọi LLM trực tiếp.
+            // VYNX-FEATURE: AI_ADMIN_CHAT | Nút Gửi chuyển ID phòng và câu hỏi xuống vynx_ai_send trong services/meow_ai.php.
+            // Đọc hàm đó để theo tiếp các bước giữ lượt, lấy lịch sử, chọn câu PHP/Meow-AI rồi lưu kết quả.
+            // Controller chỉ nhận mảng kết quả và đổi thành JSON ở cuối, không tự tạo câu trả lời ở dòng này.
             $result = vynx_ai_send($db, $actor, $_POST);
         } else {
             throw new InvalidArgumentException('Thao tác không hợp lệ.');

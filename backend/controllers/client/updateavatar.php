@@ -68,6 +68,8 @@ if ($fileSize < 1 || $fileSize > $maxFileSize) {
 
 // VYNX-FEATURE: ACCOUNT_AVATAR | Dò MIME từ nội dung thay vì tin đuôi tên; chỉ nhận JPG/PNG/WebP.
 $finfo = new finfo(FILEINFO_MIME_TYPE);
+// [Kiểm loại ảnh] MIME được đọc từ tệp tạm, không dùng tên kiểu anh.png để kết luận đó là ảnh PNG.
+// Map bên dưới quyết định cả loại được nhận lẫn đuôi file mới do server tạo.
 $mimeType = (string)$finfo->file($tmpFile);
 $allowedTypes = [
     'image/webp' => 'webp',
@@ -120,6 +122,8 @@ if (!move_uploaded_file($tmpFile, $targetFile)) {
 }
 
 $oldAvatar = (string)($data_user['avatar'] ?? '');
+// [Hai nơi cần đồng bộ] File ảnh đã được lưu, giờ mới đổi đường dẫn trong users của chính tài khoản đăng nhập.
+// Nếu DB lỗi thì xóa ảnh mới; nếu DB thành công mới xét xóa ảnh cũ để tránh avatar trỏ vào file không còn.
 $updated = $db->update_safe('users', [
     'avatar' => $avatarUrl,
 ], '`id` = ?', [(int)$data_user['id']]);
@@ -136,6 +140,8 @@ if (preg_match('#^/upload/avatars/avatar-[0-9]+(?:-(?:frame|layer)-a[1-9][0-9]{0
     $avatarRoot = realpath($uploadRoot);
     if ($oldFile && $avatarRoot) {
         $avatarPrefix = rtrim($avatarRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+        // [Chỉ dọn ảnh cũ đúng thư mục] So prefix có dấu phân cách cuối để không nhầm thư mục có tên gần giống.
+        // Đồng thời không xóa targetFile vừa lưu dù dữ liệu cũ vô tình trỏ trùng nó.
         if (strncmp($oldFile, $avatarPrefix, strlen($avatarPrefix)) === 0 && $oldFile !== realpath($targetFile)) {
             @unlink($oldFile);
         }

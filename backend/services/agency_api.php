@@ -24,6 +24,8 @@ class AgencyAPI {
         $url = rtrim($this->apiUrl, '/') . '/' . ltrim($endpoint, '/');
 
         // Thêm token trực tiếp vào data do API yêu cầu param
+        // [Xác thực với bên cấp Cronjob] Credential từ cấu hình server, không từ tài khoản khách.
+        // API dùng tham số token; không ghi nguyên URL/payload vào log vì sẽ mang theo credential.
         $data['token'] = $this->apiToken;
 
         $headers = [
@@ -78,6 +80,7 @@ class AgencyAPI {
             ];
         }
 
+        // [Adapter chưa chốt nghiệp vụ] Caller vẫn kiểm error/data trước khi ghi dịch vụ; JSON đọc được chưa chắc cấp thành công.
         return $decoded;
     }
 

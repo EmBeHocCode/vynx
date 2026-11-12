@@ -4,7 +4,10 @@ class Redirect
 {
     public function __construct($url = null)
     {
-        // VYNX-FEATURE: APP_ROUTING | Redirect legacy xuất JavaScript và thêm base path; không phải HTTP Location, URL phải do caller tin cậy.
+        // VYNX-FEATURE: APP_ROUTING | Chuyển trang bằng JavaScript, có điều chỉnh đường dẫn thư mục con.
+        // Ví dụ new Redirect('/home') in ra đoạn script yêu cầu trình duyệt mở trang Home.
+        // vynx_url bổ sung tên thư mục khi chạy XAMPP. Lớp này không tự exit; code PHP phía sau vẫn có thể chạy.
+        // Vì URL được ghép vào script, bên gọi chỉ nên truyền đường dẫn do ứng dụng tự chọn, không ghép input chưa kiểm.
         if ($url) {
             if (function_exists('vynx_url')) {
                 $url = vynx_url($url);
@@ -16,26 +19,29 @@ class Redirect
 function Anti_xss($data)
 {
     // VYNX-FEATURE: INPUT_VALIDATION | Bộ lọc regex legacy bỏ một số markup/nguy cơ rồi addslashes; không thay prepared SQL hay escape theo ngữ cảnh HTML/JS.
-    // Fix &entity\n;
+    // Trước tiên đưa các cách viết mã HTML về dạng mà những bước lọc phía sau nhận ra được.
+    // Chẳng hạn ký tự có thể được viết bằng entity thay vì dấu < hoặc > trực tiếp.
     $data = str_replace(array('&amp;', '&lt;', '&gt;'), array('&amp;amp;', '&amp;lt;', '&amp;gt;'), $data);
     $data = preg_replace('/(&#*\w+)[\x00-\x20]+;/u', '$1;', $data);
     $data = preg_replace('/(&#x*[0-9A-F]+);*/iu', '$1;', $data);
     $data = html_entity_decode($data, ENT_COMPAT, 'UTF-8');
 
-    // Remove any attribute starting with "on" or xmlns
+    // Loại thuộc tính bắt đầu bằng on, như onclick/onerror, và thuộc tính xmlns trong thẻ HTML.
+    // Đây là một lớp lọc cũ bằng biểu thức chính quy, không phải bộ phân tích HTML đầy đủ.
     $data = preg_replace('#(<[^>]+?[\x00-\x20"\'])(?:on|xmlns)[^>]*+>#iu', '$1>', $data);
 
-    // Remove javascript: and vbscript: protocols
+    // Thay những cách viết đường dẫn javascript:/vbscript: có thể chứa mã thực thi.
+    // Biểu thức dài vì nó còn xét khoảng trắng xen giữa các chữ cái, không chỉ chuỗi javascript: nguyên vẹn.
     $data = preg_replace('#([a-z]*)[\x00-\x20]*=[\x00-\x20]*([`\'"]*)[\x00-\x20]*j[\x00-\x20]*a[\x00-\x20]*v[\x00-\x20]*a[\x00-\x20]*s[\x00-\x20]*c[\x00-\x20]*r[\x00-\x20]*i[\x00-\x20]*p[\x00-\x20]*t[\x00-\x20]*:#iu', '$1=$2nojavascript...', $data);
     $data = preg_replace('#([a-z]*)[\x00-\x20]*=([\'"]*)[\x00-\x20]*v[\x00-\x20]*b[\x00-\x20]*s[\x00-\x20]*c[\x00-\x20]*r[\x00-\x20]*i[\x00-\x20]*p[\x00-\x20]*t[\x00-\x20]*:#iu', '$1=$2novbscript...', $data);
     $data = preg_replace('#([a-z]*)[\x00-\x20]*=([\'"]*)[\x00-\x20]*-moz-binding[\x00-\x20]*:#u', '$1=$2nomozbinding...', $data);
 
-    // Only works in IE: <span style="width: expression(alert('Ping!'));"></span>
+    // Bỏ các thuộc tính style chứa cơ chế thực thi cũ của trình duyệt, như expression(...) trên IE.
     $data = preg_replace('#(<[^>]+?)style[\x00-\x20]*=[\x00-\x20]*[`\'"]*.*?expression[\x00-\x20]*\([^>]*+>#i', '$1>', $data);
     $data = preg_replace('#(<[^>]+?)style[\x00-\x20]*=[\x00-\x20]*[`\'"]*.*?behaviour[\x00-\x20]*\([^>]*+>#i', '$1>', $data);
     $data = preg_replace('#(<[^>]+?)style[\x00-\x20]*=[\x00-\x20]*[`\'"]*.*?s[\x00-\x20]*c[\x00-\x20]*r[\x00-\x20]*i[\x00-\x20]*p[\x00-\x20]*t[\x00-\x20]*:*[^>]*+>#iu', '$1>', $data);
 
-    // Remove namespaced elements (we do not need them)
+    // Bỏ các thẻ có tiền tố namespace, dạng <ten:the>. Sau đó kiểm thêm chuỗi query của request hiện tại.
     $data = preg_replace('#</*\w+:\w[^>]*+>#i', '', $data);
     $query_string = (string)($_SERVER['QUERY_STRING'] ?? '');
     // VYNX-FEATURE: INPUT_VALIDATION | Còn kiểm toàn bộ QUERY_STRING theo blacklist và redirect nếu khớp; có thể ảnh hưởng request ngoài chính chuỗi đang lọc.
@@ -48,17 +54,23 @@ function Anti_xss($data)
             exit;
         }
     }
+    // trim bỏ khoảng trắng đầu/cuối; addslashes thêm dấu gạch chéo trước một số ký tự đặc biệt.
+    // Kết quả có thể khác chuỗi khách nhập, nên mật khẩu mới không dùng hàm này để biến đổi trước khi băm.
     $data = addslashes(trim($data));
     do {
-        // Remove really unwanted tags
+        // Lọc nhiều vòng vì bỏ một lớp thẻ có thể làm lộ ra lớp thẻ cần bỏ tiếp.
+        // Khi vòng lọc không còn làm thay đổi chuỗi ($old_data === $data) thì dừng, tránh lặp vô hạn.
         $old_data = $data;
         $data = preg_replace('#</*(?:applet|b(?:ase|gsound|link)|embed|frame(?:set)?|i(?:frame|layer)|l(?:ayer|ink)|meta|object|s(?:cript|tyle)|title|xml)[^>]*+>#i', '', $data);
     } while ($old_data !== $data);
-    // we are done...
+    // Trả chuỗi đã lọc cho nơi gọi; hàm này không tự ghi database.
+    // Khi chèn chuỗi vào HTML/JavaScript hoặc câu SQL vẫn cần cách escape/bind phù hợp tại nơi sử dụng.
     return $data;
 }
 function format_cash($price)
 {
+    // Chỉ đổi cách hiển thị số: ví dụ 200000 thành 200.000 để khách dễ đọc.
+    // Kết quả là chuỗi có dấu phân nhóm, không dùng chuỗi này làm số tiền để cộng/trừ trong database.
     return str_replace(",", ".", number_format($price));
 }
 function custom_cal_days_in_month($month, $year)
@@ -67,8 +79,11 @@ function custom_cal_days_in_month($month, $year)
     if ($month < 1 || $month > 12 || $year < 0) {
         return false;
     }
+    // Tìm tháng kế tiếp; nếu đang là tháng 12 thì tháng sau quay về 1 và năm tăng thêm một.
     $nextMonth = $month % 12 + 1;
     $nextYear = ($month == 12) ? $year + 1 : $year;
+    // Ngày 0 của tháng kế tiếp chính là ngày cuối tháng đang hỏi.
+    // Ví dụ tháng kế tiếp là 3, ngày 0 là ngày cuối tháng 2; mktime tự xử lý năm nhuận.
     $lastDayOfNextMonth = mktime(0, 0, 0, $nextMonth, 0, $nextYear);
     $numberOfDays = date('d', $lastDayOfNextMonth);
 
@@ -127,6 +142,9 @@ function pagination_client($url, $start, $total, $kmess)
     if ($pages <= 1) {
         return '';
     }
+    // $start là số hàng đã bỏ qua khi SELECT, không phải số trang.
+    // Ví dụ mỗi trang 10 hàng và start=20 thì đang ở trang floor(20/10)+1 = 3.
+    // max/min giữ số trang trong khoảng 1..pages để nút trước/sau không trỏ ra ngoài danh sách.
     $current = min($pages, max(1, (int)floor(max(0, (int)$start) / $kmess) + 1));
     $parts = parse_url($url);
     $path = $parts['path'] ?? '/';
@@ -139,6 +157,8 @@ function pagination_client($url, $start, $total, $kmess)
             return '<li class="' . $class . '"><span class="page-link" aria-label="' . $escape($label) . '"'
                 . ($active ? ' aria-current="page"' : ' aria-disabled="true"') . '>' . $content . '</span></li>';
         }
+        // Mỗi nút giữ lại các bộ lọc đang có trong query, chỉ thay số page của nút đó.
+        // Khách đang lọc tên tài khoản sẽ không mất bộ lọc khi bấm sang trang tiếp theo.
         $query['page'] = $page;
         $href = $path . '?' . http_build_query($query);
         if (function_exists('vynx_url')) {
@@ -149,6 +169,8 @@ function pagination_client($url, $start, $total, $kmess)
     };
     $out = ['<nav aria-label="Phân trang"><ul class="pagination vynx-pagination">'];
     $out[] = $link($current - 1, 'Trang trước', '<i class="ri-arrow-left-s-line" aria-hidden="true"></i>', $current === 1);
+    // Luôn hiện trang đầu/cuối và hai trang mỗi bên trang hiện tại.
+    // array_unique bỏ số trùng, ví dụ đang ở trang 1 thì không hiện hai nút cùng mang số 1.
     $visible = array_unique(array_merge([1, $pages], range(max(1, $current - 2), min($pages, $current + 2))));
     sort($visible);
     $previous = 0;
@@ -211,6 +233,8 @@ function curl_get($url)
     // VYNX-FEATURE: EXTERNAL_HTTP | GET legacy trả body thô; không kiểm status, schema, timeout hoặc allowlist URL trong helper này.
     $ch = curl_init();
     curl_setopt($ch, CURLOPT_URL, $url);
+    // Yêu cầu cURL trả nội dung về biến $data thay vì in thẳng lên trang.
+    // Hàm chỉ tải nội dung; nơi gọi phải giải mã JSON và kiểm kết quả nghiệp vụ nếu API trả JSON.
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     $data = curl_exec($ch);
 
@@ -238,6 +262,8 @@ function random($string, $int)
 function JsonMsg($status, $msg)
 {
     // VYNX-FEATURE: API_RESPONSE | Chỉ tạo JSON status/msg; header, HTTP code và dừng request vẫn là trách nhiệm của controller.
+    // Tạo chuỗi như {"status":"error","msg":"..."} để JavaScript đọc và hiện thông báo.
+    // return chỉ đưa chuỗi cho nơi gọi: echo để gửi ra trình duyệt, die/exit nếu muốn gửi xong dừng request.
     return json_encode(array("status" => $status, "msg" => $msg));
 }
 function display_service_admin($status)
@@ -296,6 +322,8 @@ function normalize_phone_number($phone)
         return '';
     }
 
+    // [Cùng số điện thoại, cùng cách lưu] Bỏ ký tự trình bày trước khi quy đầu số để kiểm trùng không bỏ sót vì dấu cách/dấu chấm.
+    // Hàm chỉ chuẩn hóa hình thức; không gửi OTP nên không chứng minh khách sở hữu số điện thoại đó.
     $compact = preg_replace('/[\s\-.()]/', '', $raw);
     $digits = preg_replace('/\D+/', '', $compact);
     if ($digits === '') {
@@ -367,6 +395,8 @@ function parse_order_id($des, $memo)
         return null;
     $orderCode = $matches[0][0];
     $prefixLength = strlen($memo);
+    // [Mã nạp tiền kiểu cũ] Bỏ phần prefix cấu hình, phần số còn lại được dùng làm ID người nhận ví ở caller.
+    // Trích ra ID không xác minh số tiền đã vào ngân hàng hay giao dịch chưa từng được cộng; phải kiểm riêng.
     $orderId = intval(substr($orderCode, $prefixLength));
     return $orderId;
 }

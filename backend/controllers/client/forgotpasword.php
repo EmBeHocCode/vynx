@@ -12,6 +12,12 @@ require_once $__vynxRoot . '/backend/bootstrap/init.php';
 require_once $__vynxRoot . '/backend/services/auth_email.php';
 // VYNX-FEATURE: AUTH_PASSWORD | Endpoint gồm hai nhánh POST: forgot gửi link, change tiêu thụ link để đặt mật khẩu mới.
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    /* CHỨC NĂNG: QUÊN MẬT KHẨU - BƯỚC 1: GỬI LINK QUA EMAIL
+     * action=forgot nhận email, không nhận quyền tự đổi mật khẩu của bất kỳ tài khoản nào.
+     * Kiểm CSRF/CAPTCHA, định dạng email và cấu hình gửi thư trước khi phát link.
+     * Email có/không tồn tại đều dùng câu thành công chung ở nhánh tương ứng để tránh dò tài khoản.
+     * Nơi phát và lưu dấu băm token: vynx_issue_password_reset trong services/auth_security.php.
+     */
     if (isset($_POST['action']) && $_POST['action'] == 'forgot') {
         // VYNX-FEATURE: AUTH_PASSWORD | Đối chiếu CSRF của phiên trước khi xác minh CAPTCHA, tra email hoặc phát token.
         $csrfToken = $_POST['csrf_token'] ?? null;
@@ -53,6 +59,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
         $getUser = $db->get_row_safe('SELECT * FROM `users` WHERE `email` = ? LIMIT 1', [$email]);
         // VYNX-FEATURE: AUTH_PASSWORD | Email không tồn tại nhận cùng câu thành công chung, hạn chế dò danh sách tài khoản.
+        // [Chống dò email] Không báo "email không tồn tại": cùng câu chữ giúp người ngoài khó kiểm danh sách khách.
+        // Đây là thông báo tiếp nhận theo nhánh, không phải bằng chứng người nhận đã mở thư hoặc đổi mật khẩu.
         $genericSuccess = 'Nếu email tồn tại trong hệ thống, Vynx đã gửi hướng dẫn đặt lại mật khẩu.';
         if (!$getUser) {
             die(JsonMsg('success', $genericSuccess));
@@ -63,6 +71,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         if (($issued['status'] ?? '') !== 'issued') {
             die(JsonMsg('error', 'Bạn thao tác quá nhanh, vui lòng thử lại sau 5 phút.'));
         }
+        // QUÊN MẬT KHẨU - Link chứa token để người nhận chứng minh có quyền dùng yêu cầu reset.
+        // DB lưu dấu băm để đối chiếu; token không phải mật khẩu mới và không tạo phiên đăng nhập.
+        // Gửi thư lỗi thì hủy đúng token vừa phát ở bên dưới, tránh để link chưa gửi vẫn có hiệu lực.
         $token = $issued['token'];
         $tokenDigest = $issued['digest'];
         // VYNX-FEATURE: AUTH_PASSWORD | Dựng link từ DOMAIN của hệ thống và render email qua helper, không nhận URL đích từ khách.
@@ -92,6 +103,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
     }
     // VYNX-FEATURE: AUTH_PASSWORD | Nhánh đặt lại kiểm tra CSRF độc lập; có link reset không có nghĩa đã đăng nhập.
+    /* QUÊN MẬT KHẨU - BƯỚC 2: MỞ LINK VÀ ĐẶT MẬT KHẨU MỚI
+     * action=change nhận otp là token của link email, không phải OTP sáu số của ứng dụng 2FA.
+     * Kiểm mật khẩu mới và xác nhận khớp trước khi giao service kiểm token/hạn dùng.
+     * Service dùng transaction: các thay đổi cùng thành công, hoặc được hoàn tác khi có lỗi.
+     * Link đúng chỉ được dùng một lần; đổi xong phải đăng nhập lại, không tự vào Console.
+     */
     if (isset($_POST['action']) && $_POST['action'] == 'change') {
         $csrfToken = $_POST['csrf_token'] ?? null;
         $sessionCsrf = $_SESSION['csrf_token'] ?? null;
@@ -115,6 +132,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             die(JsonMsg('error', 'Xác nhận mật khẩu không chính xác'));
         }
         // VYNX-FEATURE: AUTH_PASSWORD | Service khóa bản ghi, kiểm tra hạn/token, băm mật khẩu và thu hồi phiên cũ trong transaction.
+        // [Dùng link reset] Controller không tự UPDATE password theo email khách gửi; service phải tìm và tiêu thụ token đúng.
+        // Kết quả expired, invalid và success dẫn tới ba thông báo khác nhau bên dưới.
         $result = vynx_consume_password_reset($db, $otp, $newPassword);
         if (($result['status'] ?? '') === 'expired') {
             die(JsonMsg('error', 'Liên kết đặt lại mật khẩu đã hết hạn'));

@@ -10,7 +10,11 @@ $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
 require_once $__vynxRoot . '/backend/services/hosting_management.php';
 /* VYNX-FEATURE: HOSTING_DEMO
- * Tách nhánh Hosting đồ án trước luồng live; việc bật mode còn phụ thuộc cấu hình và schema.
+ * CHỨC NĂNG: MUA HOSTING - BƯỚC 1: CHỌN LUỒNG MÔ PHỎNG HAY THẬT
+ * vynx_hosting_demo_enabled đọc chế độ ở server. Bật demo thì kiểm POST, đăng nhập và CSRF,
+ * rồi chuyển cả yêu cầu cho vynx_hosting_demo_buy trong services/hosting_demo.php xử lý bằng ví demo riêng.
+ * vynx_management_reply trả JSON và dừng request; vì vậy không rơi tiếp xuống các lệnh WHM phía dưới.
+ * Tắt demo mới đi tiếp luồng live. Đây là hai cách xử lý khác nhau, không phải chỉ đổi chữ trên giao diện.
  */
 if (vynx_hosting_demo_enabled($db)) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !$user || !vynx_management_csrf($_POST, $_SESSION)) {
@@ -44,11 +48,15 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             if (!($product = $db->get_row_safe("SELECT * FROM `hosting_packages` WHERE `id` = ? AND `status` = 1", [Anti_xss($_POST["id"])]))) {
                 die(JsonMsg('error', 'Gói hosting không tồn tại'));
             }
-            // VYNX-FEATURE: HOSTING_ORDER | Nhánh live cần gói và máy chủ WHM đang bật; nhánh demo đã được trả về phía trên.
+            // VYNX-FEATURE: HOSTING_ORDER | Gói lấy từ hosting_packages, còn whm_id trong gói chỉ tới máy chủ cấp Hosting.
+            // Phải tìm thấy máy chủ đó trong whm_info và status=1 mới tiếp tục. Có gói trên web nhưng server
+            // bị tắt/thiếu cấu hình vẫn chưa đủ để mua Hosting thật; nhánh mô phỏng đã kết thúc ở trên.
             if (!$whm = $db->get_row_safe("SELECT * FROM `whm_info` WHERE `id`=? AND `status`=1", [$product['whm_id']])) {
                 die(JsonMsg('error', 'Máy chủ đang bảo trì, vui lòng quay lại sau'));
             }
 
+            // $ck là % chiết khấu riêng của tài khoản, không phải số tiền giảm cố định.
+            // Đọc lại users còn hoạt động để lấy tỷ lệ; không nhận phần trăm giảm do khách tự điền vào form.
             $ck = 0;
             if ($user) {
                 if ($getUser = $db->get_row_safe("SELECT * FROM `users` WHERE `id` = ? AND `banned` = 0", [$data_user['id']])) {
@@ -57,7 +65,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             }
             $month = Anti_xss($_POST["selectedMonths"]);
             $domain = Anti_xss($_POST["domain"]);
-            // VYNX-FEATURE: HOSTING_ORDER | Kiểm tra domain trên WHM thật trước khi thu tiền; thất bại thì không tiếp tục cấp Hosting.
+            // VYNX-FEATURE: HOSTING_ORDER | Hỏi WHM danh sách domain đã tồn tại trước khi thu tiền.
+            // Không nhận được mảng phản hồi thì dừng với lỗi kết nối. Có danh sách thì so domain không phân biệt
+            // chữ hoa/thường; tìm thấy domain trùng sẽ báo đã tồn tại, chưa chạy tới RemoveCredits.
             $data = checkDomainHostingPackageViaAPI($whm['ip'], $whm['username'], $whm['password']);
             if (!is_array($data)) {
                 die(JsonMsg('error', 'Không thể kết nối máy chủ WHM/cPanel, vui lòng kiểm tra cấu hình máy chủ'));
@@ -80,7 +90,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             }
             $trans_id = random("QWERTYUOPASDFGHJKZXCVBNM123456789", 3) . uniqid();
 
-            // VYNX-FEATURE: HOSTING_ORDER | Tính giá từ gói trong database, chiết khấu tài khoản và coupon, rồi kiểm tra số dư.
+            // VYNX-FEATURE: HOSTING_ORDER | Tính giá theo thứ tự: số tháng × giá tháng trong DB -> trừ % chiết khấu -> trừ % coupon.
+            // Ví dụ giả định 100.000đ/tháng, mua 2 tháng, chiết khấu 10%, coupon 5%: 200.000 -> 180.000 -> 171.000đ.
+            // Hai phần trăm áp lần lượt, không cộng thành 15% trên giá ban đầu. $money giữ mức sau chiết khấu,
+            // còn $total giữ mức sau coupon để kiểm tiền và thu; giá âm hoặc vượt số dư thì dừng ở dưới.
             $money = $month * $product["price"];
             $money = $money - $money * $ck / 100;
             $total = $money;
@@ -118,11 +131,20 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 'coupon' => trim((string)($_POST['coupon'] ?? '')),
                 'total' => (string)$total
             ];
-            // VYNX-FEATURE: HOSTING_ORDER | Khóa request chống lặp trước RemoveCredits; cơ chế live này khác checkout ví demo.
+            // VYNX-FEATURE: HOSTING_ORDER | Nhận diện yêu cầu bằng gói, domain, số tháng, coupon và giá đã tính.
+            // Nếu khách gửi lại cùng mã, replay_or_wait trả kết quả cũ hoặc yêu cầu chờ trước khi đi tới trừ ví.
+            // Cơ chế này tránh một số lần gửi lặp, nhưng không có nghĩa mọi lệnh tiền và lệnh WHM bên dưới cùng hoàn tác được.
             $operationKey = operation_request_key('buy_hosting', (int)$data_user['id'], $operationPayload, 900);
             $operationState = operation_begin($db, 'buy_hosting', $operationKey, (int)$data_user['id'], $operationPayload, 900);
             operation_replay_or_wait($operationState);
 
+            /* MUA HOSTING LIVE - BƯỚC 2: TRỪ VÍ RỒI YÊU CẦU TẠO TÀI KHOẢN
+             * RemoveCredits giảm ví trước; trả true mới vào nhánh tạo tài khoản. Tên đăng nhập Hosting được
+             * rút từ domain (bỏ dấu -, chuyển thường, tối đa 12 ký tự), mật khẩu được sinh ngẫu nhiên.
+             * Nếu WHM dùng root thì tên gói giữ nguyên; tài khoản reseller dùng tiền tố tên WHM để chọn đúng gói.
+             * Bước gọi WHM là tác động ngoài database: nếu có lỗi thì nhánh cũ gọi PlusCredits để cộng bù,
+             * không phải tự động hoàn tác như transaction của vps_checkout. Chưa có xử lý kết quả mơ hồ tương đương VPS.
+             */
             $isMoney = RemoveCredits($data_user['id'], $total, "Thanh toán đơn hàng mua hosting" . " <b>" . $product["name"] . "</b> - #" . $trans_id, "ORDER_" . $trans_id);
             if ($isMoney) {
                $username = substr(str_replace('-','',strtolower(extractDomain($domain))), 0, 12);
@@ -146,8 +168,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                         $info_whm = array();
                         $info_whm['ip'] = $whm['ip'];
                         $info_whm['username'] = $whm['username'];
-                        // VYNX-FEATURE: HOSTING_ORDER | WHM thành công thì ghi tài khoản cPanel, thời hạn và snapshot server/gói cho chủ đơn.
-                        // Luồng legacy này chưa gom cấp phát remote/lưu đơn/chốt ví vào state machine như VPS.
+                        // VYNX-FEATURE: HOSTING_ORDER | WHM báo tạo được tài khoản thì lưu dịch vụ vào purchased_hosting.
+                        // user_id gắn chủ đơn; username/password dùng cho Hosting; server_whm/info_package chụp thông tin
+                        // server/gói lúc mua. end_date tính mỗi tháng 2.592.000 giây (30 ngày), không phải tháng lịch.
+                        // price/total ở đây đều lưu $money trước coupon, khác $total đã dùng thu ví ở trên; comment không sửa quy tắc này.
                         $db->insert_safe("purchased_hosting", array(
                             'user_id' => $data_user['id'],
                             'package_id' => $product['id'],

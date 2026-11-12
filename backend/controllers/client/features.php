@@ -24,6 +24,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $status_telegram = Anti_xss($_POST['status_telegram']);
 
             $telegram_token = Anti_xss($_POST['telegram_token']);
+            // [Liên kết Telegram cá nhân] getMe hỏi Telegram token này thuộc bot nào; getChat kiểm bot truy cập được chat đích.
+            // Có ID chat trên form chưa đủ để biết bot gửi được thông báo; hai kết quả hợp lệ mới đi xuống lưu users.
             $usernameBot = json_decode(curl_get("https://api.telegram.org/bot" . $telegram_token . "/getMe"), true);
             if (!isset($usernameBot['result']['username'])) {
                 die(JsonMsg('error', 'Token Bot Không Chính Xác Vui Lòng Kiểm Tra Lại !'));
@@ -70,6 +72,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $db->update("users", array(
             'login_attempts' => 0,
         ), " `id` = '" . $getUser['id'] . "' ");
+        // [Xác minh cũ] send chỉ ghi username vào PHP session, không tạo bản ghi auth_sessions.
+        // Không dùng nhánh legacy này để giải thích cơ chế đăng nhập mới; luồng mới ở authenticator.php + auth_security.php.
         $session->send($getUser['username']);
         die(JsonMsg('success', 'Đăng nhập thành công'));
     }

@@ -9,7 +9,9 @@
 if (!function_exists('vynx_admin_role')) {
     function vynx_admin_role(array $user): string
     {
-        // VYNX-FEATURE: ADMIN_PERMISSIONS | Chuẩn hóa level về role đã biết; chuỗi lạ về member, không suy quyền từ tên hiển thị.
+        // VYNX-FEATURE: ADMIN_PERMISSIONS | Đọc vai trò từ hồ sơ người dùng, không từ tên/ảnh hiển thị.
+        // Kiểm tài khoản AI trước để nó luôn được xem là ai_bot. Còn lại lấy cột level, bỏ khoảng trắng,
+        // chuyển về chữ thường; giá trị không nằm trong danh sách được xem như member, không tự nâng quyền.
         if (function_exists('vynx_is_ai_account') && vynx_is_ai_account($user)) {
             return 'ai_bot';
         }
@@ -38,12 +40,19 @@ if (!function_exists('vynx_admin_can')) {
      */
     function vynx_admin_can(array $user, string $permission): bool
     {
+        /* CHỨC NĂNG: KIỂM TRA QUYỀN QUẢN TRỊ TRƯỚC KHI XỬ LÝ
+         * $user phải do backend lấy sau xác thực, không phải hồ sơ trình duyệt tự gửi lên.
+         * $permission là tên việc cần xin quyền, ví dụ finance.view là xem tài chính, users.write là sửa tài khoản.
+         * Hàm chỉ trả true/false để nơi gọi quyết định cho đi tiếp hay dừng, không tự thực hiện việc đó.
+         * Ví dụ được xem danh sách tài khoản chưa chắc được sửa tài khoản; các quyền là những tên riêng biệt.
+         */
         if (empty($user['id']) || !empty($user['banned'])) {
             return false;
         }
 
         $role = vynx_admin_role($user);
-        // VYNX-FEATURE: AI_ACCOUNT | Tài khoản bot không được biến thành admin chỉ vì xuất hiện trong khu vực quản trị.
+        // VYNX-FEATURE: AI_ACCOUNT | Có ID nhưng là khách thường hoặc tài khoản AI thì vẫn từ chối quyền quản trị.
+        // AI xuất hiện trong chat admin không làm tài khoản bot có quyền của người admin đang chat với nó.
         if ($role === 'ai_bot' || $role === 'member') {
             return false;
         }
@@ -54,7 +63,9 @@ if (!function_exists('vynx_admin_can')) {
             return true;
         }
 
-        // VYNX-FEATURE: ADMIN_PERMISSIONS | Role còn lại chỉ được dùng các quyền liệt kê; quyền không có trong bảng bị từ chối.
+        // VYNX-FEATURE: ADMIN_PERMISSIONS | $matrix là bảng phân công cho SP-Admin và Staff.
+        // Mỗi dòng vai trò chứa tên các việc vai trò đó được làm. Ví dụ cả hai có users.view,
+        // nhưng chỉ SP-Admin có users.write ở bảng này. Không tìm thấy tên quyền thì trả false ở cuối hàm.
         $matrix = [
             'sp_admin' => [
                 'admin.access', 'dashboard.view', 'ai.chat',
@@ -77,6 +88,8 @@ if (!function_exists('vynx_admin_can')) {
             ],
         ];
 
+        // $matrix[$role] lấy danh sách quyền của vai trò; ?? [] dùng danh sách rỗng nếu không có vai trò đó.
+        // in_array(..., true) tìm đúng tên quyền với so sánh chặt, không đổi kiểu giá trị để đoán khớp.
         return in_array($permission, $matrix[$role] ?? [], true);
     }
 }
@@ -84,12 +97,16 @@ if (!function_exists('vynx_admin_can')) {
 if (!function_exists('vynx_admin_require')) {
     function vynx_admin_require(array $user, string $permission, bool $json = false): void
     {
-        // VYNX-FEATURE: ADMIN_PERMISSIONS | Helper chỉ kiểm quyền; không thay kiểm CSRF, tham số, sở hữu tài nguyên hoặc trạng thái giao dịch.
+        // VYNX-FEATURE: ADMIN_PERMISSIONS | Khác vynx_admin_can chỉ trả đúng/sai, hàm require này còn dừng request khi thiếu quyền.
+        // Được phép thì return để code gọi phía sau chạy tiếp. Nó chưa kiểm form hợp lệ, tài nguyên thuộc ai
+        // hoặc giao dịch còn được sửa không; từng controller vẫn phải kiểm các điều đó tại chỗ thực hiện.
         if (vynx_admin_can($user, $permission)) {
             return;
         }
 
-        // VYNX-FEATURE: ADMIN_PERMISSIONS | Endpoint JSON trả HTTP 403; trang HTML dùng nhánh từ chối/điều hướng bên dưới.
+        // VYNX-FEATURE: ADMIN_PERMISSIONS | $json=true dành cho nút/form gọi API: trả mã HTTP 403 kèm JSON lỗi.
+        // exit dừng hẳn để đoạn sửa dữ liệu sau lời gọi require không còn cơ hội chạy khi người dùng thiếu quyền.
+        // Với trang HTML, thử điều hướng về trang gốc; nếu không có lớp Redirect thì trả chữ Forbidden.
         if ($json) {
             http_response_code(403);
             exit(function_exists('JsonMsg')
@@ -113,6 +130,9 @@ if (!function_exists('vynx_admin_can_manage_user')) {
      */
     function vynx_admin_can_manage_user(array $actor, array $target, array $changes = []): bool
     {
+        // QUẢN LÝ TÀI KHOẢN: $actor là người bấm Lưu, $target là tài khoản đang được sửa.
+        // $changes chứa các giá trị dự định đổi, chưa phải dữ liệu đã lưu. Ví dụ đổi level từ member sang staff.
+        // Trước hết xét người thao tác có users.write không, rồi mới xét họ có được sửa người cụ thể này không.
         $actorRole = vynx_admin_role($actor);
         $targetRole = vynx_admin_role($target);
         $actorId = (int)($actor['id'] ?? 0);
@@ -127,10 +147,14 @@ if (!function_exists('vynx_admin_can_manage_user')) {
             return false;
         }
 
+        // VYNX-FEATURE: ADMIN_PERMISSIONS | Nếu form định đổi level thì xét vai trò mới; không đổi thì xét vai trò đang có.
+        // Phải xét cả đích đến: một người được sửa member không có nghĩa được biến member đó thành admin.
+        // Hàm này chưa kiểm tên level mới có hợp lệ không; nơi nhận form vẫn cần kiểm danh sách giá trị được nhận.
         $newRole = array_key_exists('level', $changes)
-            // VYNX-FEATURE: ADMIN_PERMISSIONS | So cả role hiện tại và role dự kiến; hàm kiểm quyền này không thay validator allowlist role đầu vào.
             ? strtolower(trim((string)$changes['level']))
             : $targetRole;
+        // [Xét trạng thái sau sửa] Không gửi banned thì giữ trạng thái target hiện có, không mặc định mở khóa.
+        // So cả trạng thái mới/role mới để ngăn admin tự khóa hoặc tự hạ quyền ở các điều kiện sau.
         $newBanned = array_key_exists('banned', $changes) ? (string)$changes['banned'] : (string)($target['banned'] ?? '0');
 
         // VYNX-FEATURE: ADMIN_PERMISSIONS | Người không phải admin tối cao không được sửa tài khoản admin/bot hoặc nâng lên hai role đó.

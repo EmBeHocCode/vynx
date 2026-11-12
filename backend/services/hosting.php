@@ -83,6 +83,8 @@ function addCronJobViaAPI($whmHost, $whmUser, $whmPass, $cpanelUser, $minute, $c
 // VYNX-FEATURE: HOSTING_MANAGEMENT | Tạo subdomain dưới rootdomain và thư mục public_html tương ứng; caller xác minh rootdomain thuộc Hosting.
 function addSubDomainViaAPI($whmHost, $whmUser, $whmPass, $cpanelUser, $subdomain, $rootdomain)
 {
+    // [Thêm tên miền phụ] Ghép nhãn con với tên miền gốc để chọn thư mục riêng, không đăng ký domain ở registrar.
+    // Service phải xác minh rootdomain thuộc Hosting trước khi gọi wrapper này.
     $result = $subdomain . '.' . $rootdomain;
     $data = array(
         'cpanel_jsonapi_apiversion' => 2,
@@ -327,6 +329,8 @@ function callWHMAPI($apiUrl, $whmUser, $whmPass)
     curl_setopt($ch, CURLOPT_USERAGENT, $userAgent);
     $response = curl_exec($ch);
     $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    // [Mạng khác nghiệp vụ] Không lỗi mạng/HTTP mới trả body; caller còn phải giải mã và kiểm metadata/status.
+    // Ví dụ HTTP 200 vẫn có thể chứa WHM báo không đủ quyền, không được coi chỉ mã HTTP là đã tạo Hosting.
     $failed = curl_errno($ch) !== 0;
     curl_close($ch);
     // VYNX-FEATURE: HOSTING_CPANEL | Lỗi mạng/HTTP trả false, 2xx trả body thô; chưa đồng nghĩa metadata nghiệp vụ đã thành công.

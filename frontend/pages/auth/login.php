@@ -1,6 +1,15 @@
 <?php
 /* VYNX-FEATURE: AUTH_LOGIN
  * Giao diện đăng nhập; gửi form tới /model/login, không tự xác minh mật khẩu ở trình duyệt.
+ *
+ * VYNX-FLOW: AUTH_LOGIN | BƯỚC 1 - MỞ TRANG VÀ NHẬP THÔNG TIN
+ * Điểm bắt đầu: người dùng mở /login; router đưa yêu cầu vào file này.
+ * bootstrap/init.php khôi phục và kiểm tra phiên trước khi dựng giao diện.
+ * Nếu đã có $user thì chuyển tới /home; nếu chưa thì hiện form #loginForm.
+ * Form chỉ thu thập tên tài khoản, mật khẩu và kết quả CAPTCHA nếu đang bật.
+ * Nút hiện/ẩn mật khẩu chỉ đổi cách hiển thị, không kiểm tra mật khẩu.
+ * Đọc tiếp: handler #loginForm bên dưới, rồi backend/controllers/client/login.php.
+ * Bản giải thích xuyên suốt: docs/LUONG_DANG_NHAP.md.
  */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
@@ -20,6 +29,8 @@ $prefillUsername = '';
 $prefillPassword = '';
 $hasPendingLogin = false;
 
+// VYNX-FLOW: AUTH_LOGIN | Nhánh sau đăng ký chỉ điền sẵn form từ pending_login rồi xóa giá trị tạm.
+// Việc có dữ liệu điền sẵn KHÔNG đăng nhập thay người dùng; vẫn phải bấm nút và qua backend.
 if (isset($_GET['registered']) && $_GET['registered'] === '1' && !empty($_SESSION['pending_login'])) {
     $pendingLogin = $_SESSION['pending_login'];
     unset($_SESSION['pending_login']);
@@ -293,6 +304,13 @@ $(document).ready(function() {
         }
     }
 
+    /* VYNX-FLOW: AUTH_LOGIN | BƯỚC 2 - BẤM ĐĂNG NHẬP VÀ GỬI REQUEST
+     * Chặn submit mặc định để nhận JSON và hiện thông báo ngay trên trang.
+     * Khóa nút trong lúc chờ để hạn chế bấm lặp ở giao diện, không phải khóa request phía server.
+     * POST /model/login được router chuyển tới backend/controllers/client/login.php.
+     * csrf_token được PHP tạo theo phiên; captcha là kết quả widget, backend còn phải xác minh.
+     * remember đang bị comment trong form và payload nên giao diện này không gửi tùy chọn đó.
+     */
     $("#loginForm").on("submit", function(e) {
         e.preventDefault();
 
@@ -311,6 +329,13 @@ $(document).ready(function() {
                 // remember: $('#remember').is(':checked'),   // bật nếu muốn thêm remember me
                 captcha: getCaptchaResponse()
             },
+            /* VYNX-FLOW: AUTH_LOGIN | BƯỚC 5 - ĐỌC KẾT QUẢ BACKEND
+             * Callback success chỉ có nghĩa nhận được phản hồi AJAX hợp lệ, chưa chắc đăng nhập đúng.
+             * status=success: backend đã lập phiên, đợi 1,2 giây rồi chuyển /home.
+             * status=verify: mới đúng mật khẩu, đợi 2 giây rồi mở trang nhập mã 2FA.
+             * Trạng thái khác: báo lỗi và ở lại form; callback complete mở lại nút.
+             * Callback error bên dưới dành cho lỗi HTTP/kết nối/đọc JSON, không phải nhánh sai mật khẩu.
+             */
             success: function(response) {
                 if (response.status === 'success') {
                     showMessage(response.msg || 'Đăng nhập thành công!', 'success');

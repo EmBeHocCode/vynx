@@ -50,6 +50,8 @@ if (!function_exists('submission_guard_is_duplicate')) {
         $encoded = json_encode($normalized, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $fingerprint = hash('sha256', (string)$scope . '|' . ($encoded === false ? serialize($normalized) : $encoded));
         // VYNX-FEATURE: SUBMISSION_GUARD | Scope do caller đặt cần chứa user/tài nguyên/action; cùng nội dung ở scope khác không bị gộp.
+        // [Khách bấm gửi hai lần] Cùng scope/nội dung trong TTL thì nhận là trùng và trả true để controller dừng.
+        // Khác session hoặc ngoài TTL có thể qua kiểm này; giao dịch tiền vẫn cần khóa/mã chống lặp trong database.
         $previous = isset($entries[$fingerprint]) ? (float)$entries[$fingerprint] : 0.0;
 
         if ($previous > 0 && ($now - $previous) < $ttlSeconds) {

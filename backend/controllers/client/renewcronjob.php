@@ -88,6 +88,8 @@ if ($isMoney) {
 
     if (isset($res['error']) && $res['error'] == 0) {
         // VYNX-FEATURE: CRONJOB_MANAGEMENT | API thành công mới cộng hạn từ mốc lớn hơn giữa hiện tại và hạn cũ, đồng thời kích hoạt lịch.
+        // [Cộng hạn] Còn hạn thì cộng từ hạn cũ; hết hạn thì cộng từ hiện tại để không mất ngày khách vừa trả tiền.
+        // Quy ước ở đây là tháng 30 ngày, không phải cộng tháng theo lịch.
         $new_end_date = max(time(), $cronjob['end_date']) + ($months * 30 * 24 * 3600);
         $db->update('tbl_cronjobs', [
             'end_date' => $new_end_date,
@@ -116,6 +118,8 @@ if ($isMoney) {
     } else {
         // Hoàn tiền
         // VYNX-FEATURE: CRONJOB_MANAGEMENT | Nhánh API không báo thành công hoàn đúng phí vừa trừ theo legacy, không có bước đối soát riêng.
+        // [API gia hạn lỗi] Hoàn đúng total_price vừa trừ, không hoàn tổng price của những lần mua trước.
+        // Nhánh cũ chưa phân loại timeout mơ hồ như VPS checkout; chú thích không sửa giới hạn đó.
         PlusCredits($data_user['id'], $total_price, "Hoàn tiền do lỗi gia hạn Cronjob API");
         $msg = isset($res['message']) ? $res['message'] : 'Lỗi hệ thống mẹ';
         die(JsonMsg('error', 'Lỗi API: ' . $msg));

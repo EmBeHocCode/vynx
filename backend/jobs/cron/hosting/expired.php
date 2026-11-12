@@ -17,6 +17,8 @@ if (vynx_hosting_demo_enabled($db)) {
 foreach ($db->get_list("SELECT * FROM `purchased_hosting` WHERE `status` = 'active'") as $data) {
     // VYNX-FEATURE: HOSTING_EXPIRY | Nhánh live bỏ qua từng dịch vụ demo; chỉ Hosting active quá hạn mới gửi suspend.
     if (vynx_hosting_is_demo($data)) continue;
+    // [Khóa Hosting quá hạn] Chọn active trước, đến đây mới so end_date với giờ hiện tại.
+    // WHM xác nhận suspend rồi mới lưu expired để không báo đã khóa khi API chưa thực hiện.
     if (time() > $data['end_date']) {
         $whm = json_decode($data['server_whm'], true);
         if (!$check_server = $db->get_row("SELECT * FROM `whm_info` WHERE `username` = '" . $whm['username'] . "'")) {

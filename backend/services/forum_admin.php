@@ -22,6 +22,8 @@ function forum_admin_update_post($db, array $input, bool $isAdmin): void
     $changed = false;
     // VYNX-FEATURE: FORUM | Không ghi lại nếu các trường nghiệp vụ không đổi; chỉ cập nhật updated_at khi có thay đổi thực.
     foreach ($values as $key => $value) if ((string)$post[$key] !== (string)$value) $changed = true;
+    // [Lưu nhưng không sửa gì] Trả bình thường thay vì UPDATE chỉ để thay updated_at, tránh đảo thứ tự bài vô cớ.
+    // Chỉ những cột values đã kiểm được lưu, không nhận user_id hoặc lượt xem do form tự khai.
     if (!$changed) return;
     $values['updated_at'] = date('Y-m-d H:i:s');
     if (!$db->update_safe('forum_posts', $values, '`id` = ?', [$id])) throw new RuntimeException('Không thể lưu bài viết.');

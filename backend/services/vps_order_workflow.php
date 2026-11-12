@@ -18,6 +18,12 @@ function vynx_vps_orders_ready($db): bool
  */
 function vynx_vps_orders_enqueue($db, string $key, int $userId, array $params): array
 {
+    /* CHỨC NĂNG: ĐƠN VPS CHỜ DUYỆT - NHẬN ĐƠN, CHƯA CẤP MÁY
+     * buyvps.php gọi sau khi đã giữ tiền. key nối hàng chờ với đúng checkout/hóa đơn.
+     * Ghi tham số cấp phát đã mã hóa vào vps_order_queue; không gọi nhà cung cấp ở hàm này.
+     * Queue pending = chờ duyệt; checkout review = giữ tiền chờ xử lý, hai cột có ý nghĩa khác nhau.
+     * Trả status=success để báo nhận đơn, fulfillment_status=pending để biết chưa cấp dịch vụ.
+     */
     $response = ['status'=>'success','fulfillment_status'=>'pending',
         'msg'=>'Đã giữ tiền từ ví. Đơn đang chờ xác nhận cấp phát; không thanh toán lại.'];
     return $db->transaction(static function ($db) use ($key,$userId,$params,$response) {
@@ -43,6 +49,13 @@ function vynx_vps_orders_enqueue($db, string $key, int $userId, array $params): 
  */
 function vynx_vps_orders_approve($db, array $actor, string $key, bool $automatic = false): array
 {
+    /* DUYỆT ĐƠN VPS - TỪ HÀNG CHỜ SANG DỊCH VỤ ĐÃ CẤP
+     * actor là người/worker yêu cầu duyệt; đọc lại danh tính DB để kiểm quyền, không tin mỗi mảng gửi vào.
+     * Khóa đơn và tài khoản, so hóa đơn/số tiền/payload với checkout trước khi nhận xử lý.
+     * Ghi dispatching trước gọi createOrder; sau kết quả đủ ID/IP/mật khẩu mới lưu tbl_cloudvps.
+     * Lưu VPS, chốt tiền và hoàn tất queue đi cùng transaction; dữ liệu cấp phát tạm được xóa.
+     * Lỗi sau khi gửi lệnh chuyển review, không tự gửi lại vì có thể máy đã được tạo ở bên kia.
+     */
     if (!preg_match('/^[A-Za-z0-9._:-]{8,120}$/D',$key)) throw new VpsCheckoutException('Mã đơn không hợp lệ.');
     if ($automatic && PHP_SAPI !== 'cli') throw new VpsCheckoutException('Tự duyệt chỉ chạy qua lịch CLI.');
     $lock = 'vynx-vps-order:' . substr(hash('sha256',$key),0,40);
@@ -72,6 +85,8 @@ function vynx_vps_orders_approve($db, array $actor, string $key, bool $automatic
                 $db->update_safe('vps_order_queue',['status'=>$order['status']==='paid'?'completed':'refunded','request_encrypted'=>null,'updated_at'=>date('Y-m-d H:i:s')],'operation_key=?',[$key]);
                 return ['done'=>true,'response'=>json_decode($order['response_json'],true)];
             }
+            // [Chỉ duyệt đơn chưa gửi] Queue pending cùng checkout review là đơn đang giữ tiền chờ duyệt.
+            // dispatching/review ở queue có thể đã gửi lệnh, không quay lại createOrder để thử may rủi.
             if ($queue['status']!=='pending' || $order['status']!=='review') throw new VpsCheckoutException('Đơn đã gửi cấp phát hoặc cần đối soát; không gửi lại.');
             $context=vps_reconciliation_context($order);
             // VYNX-FEATURE: VPS_FULFILLMENT | Đối chiếu hóa đơn unpaid, số tiền, người mua và provider trước khi cho cấp phát.
@@ -135,6 +150,7 @@ function vynx_vps_orders_approve($db, array $actor, string $key, bool $automatic
             throw new VpsCheckoutException('Đơn cần đối soát sau cấp phát. Không gửi lại hoặc thanh toán lại.');
         }
     } finally {
+        // [Luôn nhả khóa] finally chạy cả khi return hoặc exception, không để đơn/tài khoản bị giữ khóa bởi nhánh lỗi bình thường.
         if ($accountLock!==null) $db->get_row_safe('SELECT RELEASE_LOCK(?) AS released',[$accountLock]);
         $db->get_row_safe('SELECT RELEASE_LOCK(?) AS released',[$lock]);
     }
@@ -145,6 +161,9 @@ function vynx_vps_orders_approve($db, array $actor, string $key, bool $automatic
  */
 function vynx_vps_orders_tick($db): array
 {
+    // TỰ XỬ LÝ HÀNG CHỜ: worker CLI lấy tối đa 5 đơn pending mỗi lượt khi cấu hình cho phép.
+    // Dùng tài khoản bot được ánh xạ trong DB, không dùng lời nhắn "tôi là admin" trong hội thoại.
+    // Hàm tồn tại trong source không chứng minh Task Scheduler/cron production đang chạy nó.
     if (PHP_SAPI!=='cli') throw new RuntimeException('CLI worker only');
     $summary=['completed'=>0,'review'=>0];
     if (!vynx_vps_orders_ready($db)) return $summary;

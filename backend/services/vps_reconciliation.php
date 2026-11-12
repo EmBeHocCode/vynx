@@ -50,6 +50,8 @@ function vps_reconciliation_resolve($db, array $admin, array $input): array
         // VYNX-FEATURE: VPS_RECONCILIATION | Chờ ít nhất 120 giây từ cập nhật; muốn chốt paid phải có context và đơn đã qua reserved.
         $context = vps_reconciliation_context($order);
         if ($decision === 'paid' && (!$context || $order['status'] === 'reserved')) throw new VpsCheckoutException('Đơn cũ thiếu thông tin khôi phục hoặc chưa gửi đến nhà cung cấp. Không thể xác nhận thành công tự động.');
+        // [Khôi phục kết quả, không cấp lại máy] paid giao hàm lưu dịch vụ đã được xác nhận, refunded không gọi fulfill.
+        // Cả hai dùng settle của đơn cũ nên chốt số tiền đã giữ, không mở giao dịch mua mới.
         $save = $decision === 'paid' ? static function ($db) use ($order, $context, $input) { vps_reconciliation_fulfill($db, $order, $context, $input); } : null;
         $response = ['status'=>$decision === 'paid' ? 'success' : 'error','msg'=>$decision === 'paid' ? 'Đã đối soát thành công và cập nhật dịch vụ. Không trừ ví thêm.' : 'Đã đối soát và hoàn đúng tiền vào ví.'];
         $audit = static function ($db, $locked) use ($admin, $decision, $evidence, $context, $key, $response) {
@@ -99,6 +101,7 @@ function vps_reconciliation_resolve($db, array $admin, array $input): array
 function vps_reconciliation_fulfill($db, array $order, array $context, array $input): void
 {
     $payload = $context['payload'];
+    // [Chủ đơn gốc] Dùng user_id của checkout, không dùng ID admin đang đối soát làm chủ VPS.
     $userId = (int)$order['user_id'];
     // VYNX-FEATURE: VPS_FULFILLMENT | Khôi phục đơn mua từ allocation demo đã có hoặc thông tin live quản trị đã xác minh, không createOrder lại.
     if ($order['operation'] === 'buy') {

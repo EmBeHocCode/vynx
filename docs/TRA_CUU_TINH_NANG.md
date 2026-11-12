@@ -1,10 +1,30 @@
 # Tra Cứu Tính Năng Khi Bảo Vệ Đồ Án
 
-Ngày chú thích ban đầu: **09/11/2026**; bổ sung backend: **10/11/2026**; rà theo nhóm tài khoản: **11/11/2026**. Source được chú thích: `C:/Users/Meow/.codex/visualizations/2026/10/26/vynx-catalog-release` (repo Vynx, không phải checkout MVC LittleCloud khác).
+Ngày chú thích ban đầu: **09/11/2026**; bổ sung backend: **10/11/2026**; rà theo nhóm: **11/11/2026**; đang viết lại lời giải thích cho dễ hiểu từ **12/11/2026**. Source được chú thích: `C:/Users/Meow/.codex/visualizations/2026/10/26/vynx-catalog-release` (repo Vynx, không phải checkout MVC LittleCloud khác).
 
-Tiến độ chi tiết nằm trong [Kế hoạch chú thích source theo tính năng](KE_HOACH_CHU_THICH_SOURCE.md): **đủ 112/112 file PHP backend đã rà chú thích qua 5 nhóm**, gồm tài khoản 15 file, VPS/Hosting/Cronjob 39 file, ví/thanh toán/thống kê 17 file, AI/hỗ trợ/diễn đàn 23 file và quản trị/nền tảng chung 18 file. Đây là phạm vi backend đã kiểm kê, không phải tuyên bố mọi file frontend/script khác đều được rà hoặc mọi tính năng đã nghiệm thu runtime.
+Tiến độ nằm trong [Kế hoạch chú thích source theo tính năng](KE_HOACH_CHU_THICH_SOURCE.md). **112 file backend đã có chú thích từ các đợt trước, nhưng lời giải thích đang được viết lại vì còn cứng và thiếu chi tiết.** Xem bảng đợt 12/11 để biết chính xác file nào đã viết lại; chưa coi toàn bộ năm nhóm đạt chỉ vì đủ số file. Không dùng việc thêm comment làm bằng chứng mọi tính năng đã nghiệm thu runtime.
 
 ## Cách Tìm Trong 30 Giây
+
+### Không Nhớ Keyword Vẫn Tìm Được
+
+Comment mới dùng **tên tính năng tiếng Việt có dấu**, không bắt buộc học thuộc mã. Trong file, tìm `CHỨC NĂNG:` để thấy điểm bắt đầu; các đoạn tiếp theo ghi tên thao tác và bước xử lý ngay cạnh code. `Ctrl+F` có thể tìm các từ như `MUA VPS`, `TRỪ SỐ DƯ`, `GỬI YÊU CẦU HỖ TRỢ`, không cần nhớ `VYNX-FEATURE`.
+
+Đợt mới không bắt em nhận diện một dạng nhãn cố định. Đọc comment ngay trước đoạn đang cần trình bày: nó giải thích biến là thông tin gì, vì sao phải kiểm điều kiện, và phía sau có ghi DB/gọi API/trả JSON hay chưa. Một số file vẫn còn lời giải thích cũ; bảng phạm vi trong kế hoạch ghi rõ các phần chưa viết lại. Các ví dụ số trong comment là minh họa giả định, không phải giá bán/cấu hình production.
+
+| Em muốn giải thích | Mở source chính | Điểm cần đọc |
+| --- | --- | --- |
+| Đăng ký, quên/đổi mật khẩu, sửa hồ sơ | [Đăng ký](../backend/controllers/client/register.php), [Quên mật khẩu](../backend/controllers/client/forgotpasword.php), [Đổi mật khẩu](../backend/controllers/client/updatepassword.php), [Hồ sơ](../backend/controllers/client/updateinfo.php) | Nhận form -> kiểm dữ liệu -> ghi tài khoản hoặc token -> trả kết quả. Mẫu đăng nhập ở tài liệu bên dưới. |
+| Mua và quản lý dịch vụ | [Mua VPS](../backend/controllers/client/buyvps.php), [Giữ/chốt tiền](../backend/services/vps_checkout.php), [Duyệt đơn](../backend/services/vps_order_workflow.php), [Điều khiển VPS](../backend/controllers/client/actionvps.php), [Hosting](../backend/services/hosting_management.php) | Phân biệt báo giá, đã giữ tiền, đã gửi lệnh, đã cấp dịch vụ và chờ đối soát; demo không phải máy thật. |
+| Nạp tiền và dashboard | [Webhook ngân hàng](../backend/controllers/callbacks/sepay.php), [Cộng ví](../backend/services/sepay_payment.php), [Doanh số tháng](../backend/services/sales_report.php), [Tình trạng VPS](../backend/services/vps_health.php) | Tiền nạp không phải doanh số, doanh số không phải lợi nhuận; không dữ liệu khác với lỗi truy vấn. |
+| Chat, AI và diễn đàn | [Chat hỗ trợ](../backend/controllers/public/support_chat.php), [AI hỗ trợ](../backend/services/support_ai.php), [AI quản trị](../backend/services/meow_ai.php), [Ticket](../backend/controllers/client/ticket.php), [Diễn đàn](../backend/controllers/forum/action.php) | Tin được lưu ở đâu, khi nào gọi bot, lấy lịch sử nào, kiểm quyền gì trước khi giao câu trả lời. |
+| Quyền quản trị và nền tảng | [Phân quyền](../backend/services/admin_permissions.php), [Sửa tài khoản](../backend/services/admin_user_security.php), [Cài đặt](../backend/services/site_settings.php), [Transaction](../backend/services/db.php), [Tài chính AI](../backend/controllers/admin/meow_finance.php) | Có quyền vào trang chưa đủ quyền sửa dữ liệu; transaction không hoàn tác được API bên ngoài. |
+
+**Cách đọc một khối:** xem tên chức năng -> dữ liệu đi vào -> điều kiện dừng -> thao tác DB/API -> kết quả trả về. Các từ `transaction`, `callback`, `pending`, `review` được giải thích tại những khối sử dụng chúng, không chỉ nêu tên thuật ngữ.
+
+### Tra Bằng Keyword Khi Cần
+
+Muốn hiểu **một tính năng chạy từ đầu đến cuối**, đọc mẫu [Đăng nhập Vynx hoạt động như thế nào?](LUONG_DANG_NHAP.md), rồi tìm `VYNX-FLOW: AUTH_LOGIN` trong source. Mẫu nối từ thao tác bấm nút đến request, DB, 2FA, tạo phiên và request tiếp theo, không chỉ đặt tên từng khối code.
 
 1. Trong VS Code, mở đúng thư mục source trên, bấm **Ctrl+Shift+F** và nhập `VYNX-FEATURE: AUTH_LOGIN` (ví dụ tính năng đăng nhập).
 2. Mở controller để trình bày kiểm tra đầu vào/quyền; mở service để giải thích xử lý; mở page hoặc JS để chỉ giao diện/gửi request.
@@ -54,14 +74,14 @@ Bảng sau dẫn tới **dòng chú thích hiện tại**, không phải số d�
 
 | Keyword | Tính năng | Điểm vào | Đi sâu |
 | --- | --- | --- | --- |
-| `AUTH_REGISTER` | Đăng ký tài khoản | [backend/controllers/client/register.php:95](../backend/controllers/client/register.php#L95) | [backend/services/auth_security.php:3](../backend/services/auth_security.php#L3) |
-| `AUTH_LOGIN` | Đăng nhập bằng tài khoản | [backend/controllers/client/login.php:94](../backend/controllers/client/login.php#L94) | [backend/services/auth_security.php:231](../backend/services/auth_security.php#L231) |
+| `AUTH_REGISTER` | Đăng ký tài khoản | [backend/controllers/client/register.php:119](../backend/controllers/client/register.php#L119) | [backend/services/auth_security.php:3](../backend/services/auth_security.php#L3) |
+| `AUTH_LOGIN` | Đăng nhập bằng tài khoản | [backend/controllers/client/login.php:5](../backend/controllers/client/login.php#L5) | [backend/services/auth_security.php:243](../backend/services/auth_security.php#L243) |
 | `AUTH_GOOGLE` | Đăng nhập Google | [backend/controllers/client/google.php:3](../backend/controllers/client/google.php#L3) | [backend/services/google_auth_security.php:21](../backend/services/google_auth_security.php#L21) |
-| `AUTH_PASSWORD` | Khôi phục và đổi mật khẩu | [backend/controllers/client/forgotpasword.php:3](../backend/controllers/client/forgotpasword.php#L3) | [backend/services/auth_security.php:455](../backend/services/auth_security.php#L455)<br>[backend/controllers/client/updatepassword.php:3](../backend/controllers/client/updatepassword.php#L3) |
-| `ACCOUNT_SECURITY` | 2FA, thiết bị và thu hồi phiên | [backend/controllers/client/authenticator.php:3](../backend/controllers/client/authenticator.php#L3) | [frontend/pages/account/security.php:3](../frontend/pages/account/security.php#L3)<br>[backend/services/auth_security.php:339](../backend/services/auth_security.php#L339) |
-| `ACCOUNT_PROFILE` | Hồ sơ cá nhân và điều kiện mua | [backend/controllers/client/updateinfo.php:3](../backend/controllers/client/updateinfo.php#L3) | [backend/services/profile.php:67](../backend/services/profile.php#L67) |
+| `AUTH_PASSWORD` | Khôi phục và đổi mật khẩu | [backend/controllers/client/forgotpasword.php:3](../backend/controllers/client/forgotpasword.php#L3) | [backend/services/auth_security.php:493](../backend/services/auth_security.php#L493)<br>[backend/controllers/client/updatepassword.php:3](../backend/controllers/client/updatepassword.php#L3) |
+| `ACCOUNT_SECURITY` | 2FA, thiết bị và thu hồi phiên | [backend/controllers/client/authenticator.php:3](../backend/controllers/client/authenticator.php#L3) | [frontend/pages/account/security.php:3](../frontend/pages/account/security.php#L3)<br>[backend/services/auth_security.php:368](../backend/services/auth_security.php#L368) |
+| `ACCOUNT_PROFILE` | Hồ sơ cá nhân và điều kiện mua | [backend/controllers/client/updateinfo.php:3](../backend/controllers/client/updateinfo.php#L3) | [backend/services/profile.php:69](../backend/services/profile.php#L69) |
 | `ACCOUNT_AVATAR` | Avatar và khung avatar | [backend/controllers/client/updateavatar.php:3](../backend/controllers/client/updateavatar.php#L3) | [frontend/pages/account/index.php:3](../frontend/pages/account/index.php#L3) |
-| `PUBLIC_PROFILE` | Hồ sơ công khai và riêng tư | [backend/controllers/client/updateinfo.php:4](../backend/controllers/client/updateinfo.php#L4) | [frontend/pages/public-profile.php:3](../frontend/pages/public-profile.php#L3)<br>[backend/services/profile.php:78](../backend/services/profile.php#L78) |
+| `PUBLIC_PROFILE` | Hồ sơ công khai và riêng tư | [backend/controllers/client/updateinfo.php:4](../backend/controllers/client/updateinfo.php#L4) | [frontend/pages/public-profile.php:3](../frontend/pages/public-profile.php#L3)<br>[backend/services/profile.php:82](../backend/services/profile.php#L82) |
 | `ACCOUNT_LOGS` | Nhật ký tài khoản | [frontend/pages/account/log.php:3](../frontend/pages/account/log.php#L3) | Tìm keyword trong file ở cột bên. |
 | `UI_PREFERENCES` | Giao diện, cursor và âm thanh | [frontend/layouts/app/header.php:3](../frontend/layouts/app/header.php#L3) | Tìm keyword trong file ở cột bên. |
 | `LEGAL_POLICIES` | Chính sách và chấp thuận phiên bản | [frontend/pages/legal/consent.php:3](../frontend/pages/legal/consent.php#L3) | [backend/services/legal.php:259](../backend/services/legal.php#L259) |
@@ -71,21 +91,21 @@ Bảng sau dẫn tới **dòng chú thích hiện tại**, không phải số d�
 
 | Keyword | Tính năng | Điểm vào | Đi sâu |
 | --- | --- | --- | --- |
-| `VPS_CATALOG` | Danh mục và báo giá VPS | [frontend/pages/home/index.php:2](../frontend/pages/home/index.php#L2) | [backend/services/vps_api.php:97](../backend/services/vps_api.php#L97)<br>[backend/services/meow_readonly.php:73](../backend/services/meow_readonly.php#L73) |
-| `VPS_ORDER` | Đặt VPS và giữ/trừ số dư | [backend/controllers/client/buyvps.php:3](../backend/controllers/client/buyvps.php#L3) | [backend/services/vps_checkout.php:79](../backend/services/vps_checkout.php#L79)<br>[backend/services/idempotency.php:26](../backend/services/idempotency.php#L26) |
-| `VPS_FULFILLMENT` | Hàng chờ, duyệt và cấp phát VPS | [backend/services/vps_order_workflow.php:40](../backend/services/vps_order_workflow.php#L40) | Tìm keyword trong file ở cột bên. |
-| `VPS_MANAGEMENT` | Danh sách và quản lý VPS đã mua | [backend/controllers/client/actionvps.php:29](../backend/controllers/client/actionvps.php#L29) | [frontend/pages/vps/dashboard.php:3](../frontend/pages/vps/dashboard.php#L3) |
-| `VPS_POWER` | Bật, dừng và khởi động lại VPS | [backend/controllers/client/actionvps.php:81](../backend/controllers/client/actionvps.php#L81) | Tìm keyword trong file ở cột bên. |
-| `VPS_REINSTALL` | Cài lại hệ điều hành VPS | [backend/controllers/client/actionvps.php:93](../backend/controllers/client/actionvps.php#L93) | Tìm keyword trong file ở cột bên. |
+| `VPS_CATALOG` | Danh mục và báo giá VPS | [frontend/pages/home/index.php:2](../frontend/pages/home/index.php#L2) | [backend/services/vps_api.php:99](../backend/services/vps_api.php#L99)<br>[backend/services/meow_readonly.php:73](../backend/services/meow_readonly.php#L73) |
+| `VPS_ORDER` | Đặt VPS và giữ/trừ số dư | [backend/controllers/client/buyvps.php:3](../backend/controllers/client/buyvps.php#L3) | [backend/services/vps_checkout.php:79](../backend/services/vps_checkout.php#L79)<br>[backend/services/idempotency.php:31](../backend/services/idempotency.php#L31) |
+| `VPS_FULFILLMENT` | Hàng chờ, duyệt và cấp phát VPS | [backend/services/vps_order_workflow.php:46](../backend/services/vps_order_workflow.php#L46) | Tìm keyword trong file ở cột bên. |
+| `VPS_MANAGEMENT` | Danh sách và quản lý VPS đã mua | [backend/controllers/client/actionvps.php:34](../backend/controllers/client/actionvps.php#L34) | [frontend/pages/vps/dashboard.php:3](../frontend/pages/vps/dashboard.php#L3) |
+| `VPS_POWER` | Bật, dừng và khởi động lại VPS | [backend/controllers/client/actionvps.php:95](../backend/controllers/client/actionvps.php#L95) | Tìm keyword trong file ở cột bên. |
+| `VPS_REINSTALL` | Cài lại hệ điều hành VPS | [backend/controllers/client/actionvps.php:110](../backend/controllers/client/actionvps.php#L110) | Tìm keyword trong file ở cột bên. |
 | `VPS_RENEW` | Gia hạn VPS | [backend/controllers/client/renewvps.php:3](../backend/controllers/client/renewvps.php#L3) | [backend/services/service_management.php:3](../backend/services/service_management.php#L3)<br>[backend/services/vps_checkout.php:4](../backend/services/vps_checkout.php#L4) |
 | `VPS_UPGRADE` | Nâng cấp tài nguyên VPS | [backend/controllers/client/upgradevps.php:3](../backend/controllers/client/upgradevps.php#L3) | [backend/services/service_management.php:4](../backend/services/service_management.php#L4) |
-| `VPS_DEMO` | VPS mô phỏng và giới hạn đồ án | [frontend/pages/vps/dashboard.php:4](../frontend/pages/vps/dashboard.php#L4) | [backend/services/vps_demo.php:72](../backend/services/vps_demo.php#L72) |
+| `VPS_DEMO` | VPS mô phỏng và giới hạn đồ án | [frontend/pages/vps/dashboard.php:4](../frontend/pages/vps/dashboard.php#L4) | [backend/services/vps_demo.php:74](../backend/services/vps_demo.php#L74) |
 | `VPS_RECONCILIATION` | Đối soát và hoàn tiền checkout VPS | [backend/controllers/admin/vps_reconcile.php:3](../backend/controllers/admin/vps_reconcile.php#L3) | [backend/services/vps_reconciliation.php:17](../backend/services/vps_reconciliation.php#L17) |
 | `ADMIN_VPS_ACTIONS` | Quản trị khóa, mở khóa, hủy VPS | [backend/controllers/admin/actionvps.php:3](../backend/controllers/admin/actionvps.php#L3) | Tìm keyword trong file ở cột bên. |
 | `VPS_EXPIRY` | Worker VPS hết hạn và xóa quá hạn | [backend/jobs/cron/vps/_lifecycle.php:3](../backend/jobs/cron/vps/_lifecycle.php#L3) | Tìm keyword trong file ở cột bên. |
-| `VPS_STATUS_LIMITS` | Telemetry VPS, backup và snapshot | [frontend/pages/vps/dashboard.php:5](../frontend/pages/vps/dashboard.php#L5) | [backend/services/vps_api.php:320](../backend/services/vps_api.php#L320) |
+| `VPS_STATUS_LIMITS` | Telemetry VPS, backup và snapshot | [frontend/pages/vps/dashboard.php:5](../frontend/pages/vps/dashboard.php#L5) | [backend/services/vps_api.php:322](../backend/services/vps_api.php#L322) |
 | `HOSTING_ORDER` | Mua Hosting live | [backend/controllers/client/buyhosting.php:3](../backend/controllers/client/buyhosting.php#L3) | [backend/services/hosting.php:3](../backend/services/hosting.php#L3) |
-| `HOSTING_DEMO` | Hosting đồ án không gọi nhà cung cấp | [backend/controllers/client/buyhosting.php:12](../backend/controllers/client/buyhosting.php#L12) | [backend/services/hosting_mode.php:3](../backend/services/hosting_mode.php#L3)<br>[backend/services/hosting_demo.php:49](../backend/services/hosting_demo.php#L49) |
+| `HOSTING_DEMO` | Hosting đồ án không gọi nhà cung cấp | [backend/controllers/client/buyhosting.php:12](../backend/controllers/client/buyhosting.php#L12) | [backend/services/hosting_mode.php:3](../backend/services/hosting_mode.php#L3)<br>[backend/services/hosting_demo.php:54](../backend/services/hosting_demo.php#L54) |
 | `HOSTING_MANAGEMENT` | Quản lý Hosting đã mua | [backend/controllers/client/actionhosting.php:3](../backend/controllers/client/actionhosting.php#L3) | [backend/services/hosting_management.php:240](../backend/services/hosting_management.php#L240) |
 | `HOSTING_CPANEL` | cPanel và tài nguyên Hosting | [backend/services/hosting_management.php:153](../backend/services/hosting_management.php#L153) | [backend/services/hosting.php:4](../backend/services/hosting.php#L4) |
 | `ADMIN_HOSTING_CATALOG` | Server và gói Hosting quản trị | [backend/controllers/admin/hosting.php:3](../backend/controllers/admin/hosting.php#L3) | [frontend/pages/admin/hosting/package-edit.php:3](../frontend/pages/admin/hosting/package-edit.php#L3)<br>[backend/services/hosting.php:5](../backend/services/hosting.php#L5) |
@@ -105,8 +125,8 @@ Bảng sau dẫn tới **dòng chú thích hiện tại**, không phải số d�
 | `CARD_TOPUP_PAUSED` | Nạp thẻ cào đang tạm đóng trong source | [backend/controllers/callbacks/card.php:3](../backend/controllers/callbacks/card.php#L3) | [backend/services/card_topup.php:3](../backend/services/card_topup.php#L3)<br>[backend/controllers/client/card.php:3](../backend/controllers/client/card.php#L3) |
 | `COUPONS` | Coupon VPS và khuyến mại | [frontend/pages/admin/recharge/coupons.php:3](../frontend/pages/admin/recharge/coupons.php#L3) | [backend/services/vps_coupon.php:6](../backend/services/vps_coupon.php#L6) |
 | `REFUND_BOUNDARY` | Yêu cầu hoàn tiền và ranh giới tự động | [backend/controllers/client/ticket.php:3](../backend/controllers/client/ticket.php#L3) | [backend/services/vps_checkout.php:6](../backend/services/vps_checkout.php#L6)<br>[backend/services/legal.php:4](../backend/services/legal.php#L4) |
-| `FORUM` | Diễn đàn, bình luận và phản ứng | [backend/controllers/forum/action.php:209](../backend/controllers/forum/action.php#L209) | Tìm keyword trong file ở cột bên. |
-| `FORUM_CHAT` | Hội thoại và thông báo trong forum | [backend/controllers/forum/action.php:466](../backend/controllers/forum/action.php#L466) | [backend/services/forum.php:124](../backend/services/forum.php#L124) |
+| `FORUM` | Diễn đàn, bình luận và phản ứng | [backend/controllers/forum/action.php:215](../backend/controllers/forum/action.php#L215) | Tìm keyword trong file ở cột bên. |
+| `FORUM_CHAT` | Hội thoại và thông báo trong forum | [backend/controllers/forum/action.php:487](../backend/controllers/forum/action.php#L487) | [backend/services/forum.php:126](../backend/services/forum.php#L126) |
 | `AFFILIATE` | Giới thiệu, hoa hồng và chuyển về ví chính | [backend/controllers/client/affiliate_withdraw.php:3](../backend/controllers/client/affiliate_withdraw.php#L3) | [frontend/pages/account/affiliate.php:3](../frontend/pages/account/affiliate.php#L3) |
 | `NOTIFICATIONS` | Chuông thông báo và đánh dấu đã đọc | [backend/controllers/client/notifications.php:3](../backend/controllers/client/notifications.php#L3) | [backend/services/notifications.php:123](../backend/services/notifications.php#L123) |
 
@@ -117,14 +137,14 @@ Bảng sau dẫn tới **dòng chú thích hiện tại**, không phải số d�
 | `SUPPORT_TICKETS` | Ticket hỗ trợ của khách hàng | [backend/controllers/client/ticket.php:77](../backend/controllers/client/ticket.php#L77) | Tìm keyword trong file ở cột bên. |
 | `SUPPORT_CHAT` | Chat hỗ trợ công khai và vòng đời phiên | [backend/controllers/public/support_chat.php:3](../backend/controllers/public/support_chat.php#L3) | [backend/services/support_chat_lifecycle.php:31](../backend/services/support_chat_lifecycle.php#L31) |
 | `ADMIN_SUPPORT` | Quản trị ticket và hồi đáp hỗ trợ | [backend/controllers/admin/ticket.php:3](../backend/controllers/admin/ticket.php#L3) | [backend/services/support_chat_lifecycle.php:4](../backend/services/support_chat_lifecycle.php#L4) |
-| `SUPPORT_SHIFTS` | Check-in/check-out ca và chuyển người/AI | [backend/controllers/admin/meow_ai.php:50](../backend/controllers/admin/meow_ai.php#L50) | [backend/services/support_ai.php:49](../backend/services/support_ai.php#L49) |
-| `AI_ADMIN_CHAT` | Chat Meow quản trị và phiên hội thoại riêng | [backend/controllers/admin/meow_ai.php:4](../backend/controllers/admin/meow_ai.php#L4) | [backend/services/meow_ai.php:199](../backend/services/meow_ai.php#L199) |
-| `AI_SUPPORT_CHAT` | AI hỗ trợ khách và giới hạn dữ liệu | [backend/services/meow_readonly.php:4](../backend/services/meow_readonly.php#L4) | [backend/services/support_ai.php:127](../backend/services/support_ai.php#L127) |
+| `SUPPORT_SHIFTS` | Check-in/check-out ca và chuyển người/AI | [backend/controllers/admin/meow_ai.php:58](../backend/controllers/admin/meow_ai.php#L58) | [backend/services/support_ai.php:49](../backend/services/support_ai.php#L49) |
+| `AI_ADMIN_CHAT` | Chat Meow quản trị và phiên hội thoại riêng | [backend/controllers/admin/meow_ai.php:4](../backend/controllers/admin/meow_ai.php#L4) | [backend/services/meow_ai.php:205](../backend/services/meow_ai.php#L205) |
+| `AI_SUPPORT_CHAT` | AI hỗ trợ khách và giới hạn dữ liệu | [backend/services/meow_readonly.php:4](../backend/services/meow_readonly.php#L4) | [backend/services/support_ai.php:148](../backend/services/support_ai.php#L148) |
 | `AI_PRIVATE_MEMORY` | Đồng bộ bộ nhớ riêng có hàng chờ | [backend/services/ai_private_memory.php:13](../backend/services/ai_private_memory.php#L13) | [scripts/process-meow-memory.php:3](../scripts/process-meow-memory.php#L3) |
-| `AI_PHP_DIRECT` | Đọc dữ liệu trực tiếp có giới hạn ở PHP | [backend/services/meow_ai.php:240](../backend/services/meow_ai.php#L240) | [backend/services/meow_readonly.php:212](../backend/services/meow_readonly.php#L212) |
+| `AI_PHP_DIRECT` | Đọc dữ liệu trực tiếp có giới hạn ở PHP | [backend/services/meow_ai.php:267](../backend/services/meow_ai.php#L267) | [backend/services/meow_readonly.php:214](../backend/services/meow_readonly.php#L214) |
 | `AI_READ_TOOLS_STAGING` | Gateway tools đọc riêng theo phiên (local/staging) | [backend/controllers/public/meow_read.php:3](../backend/controllers/public/meow_read.php#L3) | [backend/services/meow_read_gateway.php:100](../backend/services/meow_read_gateway.php#L100)<br>[backend/services/meow_read_facade.php:117](../backend/services/meow_read_facade.php#L117) |
 | `AI_ACCOUNT` | Danh tính tài khoản AI không phải quản trị viên | [backend/services/admin_permissions.php:5](../backend/services/admin_permissions.php#L5) | [backend/services/ai_account.php:3](../backend/services/ai_account.php#L3) |
-| `AI_FINANCE` | Đề nghị tài chính AI có bằng chứng và hạn mức | [backend/controllers/admin/meow_finance.php:3](../backend/controllers/admin/meow_finance.php#L3) | [backend/services/ai_finance.php:248](../backend/services/ai_finance.php#L248) |
+| `AI_FINANCE` | Đề nghị tài chính AI có bằng chứng và hạn mức | [backend/controllers/admin/meow_finance.php:3](../backend/controllers/admin/meow_finance.php#L3) | [backend/services/ai_finance.php:252](../backend/services/ai_finance.php#L252) |
 | `CHAT_RENDERING` | Renderer hội thoại và Markdown | [frontend/public/assets/js/landing-support-chat.js:360](../frontend/public/assets/js/landing-support-chat.js#L360) | [frontend/public/assets/js/meow-ai-admin.js:74](../frontend/public/assets/js/meow-ai-admin.js#L74) |
 
 ### Quản Trị Và Vận Hành
@@ -132,10 +152,10 @@ Bảng sau dẫn tới **dòng chú thích hiện tại**, không phải số d�
 | Keyword | Tính năng | Điểm vào | Đi sâu |
 | --- | --- | --- | --- |
 | `ADMIN_DASHBOARD` | Dashboard quản trị | [frontend/pages/admin/index.php:3](../frontend/pages/admin/index.php#L3) | [backend/services/admin_permissions.php:3](../backend/services/admin_permissions.php#L3) |
-| `MONTHLY_SALES` | Số giao dịch và doanh số VPS theo tháng | [backend/services/sales_report.php:27](../backend/services/sales_report.php#L27) | [frontend/components/admin-monthly-sales.php:3](../frontend/components/admin-monthly-sales.php#L3) |
+| `MONTHLY_SALES` | Số giao dịch và doanh số VPS theo tháng | [backend/services/sales_report.php:29](../backend/services/sales_report.php#L29) | [frontend/components/admin-monthly-sales.php:3](../frontend/components/admin-monthly-sales.php#L3) |
 | `VPS_HEALTH` | Phân loại tình trạng dịch vụ VPS | [backend/services/vps_health.php:27](../backend/services/vps_health.php#L27) | [frontend/components/admin-vps-health.php:3](../frontend/components/admin-vps-health.php#L3) |
 | `WEB_SERVER_METRICS` | Metrics máy chủ chạy webshop | [backend/controllers/admin/server_metrics.php:3](../backend/controllers/admin/server_metrics.php#L3) | [backend/services/server_metrics.php:154](../backend/services/server_metrics.php#L154) |
-| `ADMIN_PERMISSIONS` | Tài khoản và phân quyền quản trị | [frontend/pages/admin/users/edit.php:3](../frontend/pages/admin/users/edit.php#L3) | [backend/services/admin_permissions.php:36](../backend/services/admin_permissions.php#L36)<br>[backend/services/admin_user_security.php:25](../backend/services/admin_user_security.php#L25) |
+| `ADMIN_PERMISSIONS` | Tài khoản và phân quyền quản trị | [frontend/pages/admin/users/edit.php:3](../frontend/pages/admin/users/edit.php#L3) | [backend/services/admin_permissions.php:38](../backend/services/admin_permissions.php#L38)<br>[backend/services/admin_user_security.php:27](../backend/services/admin_user_security.php#L27) |
 | `ADMIN_VPS_CATALOG` | Quản trị danh mục VPS và cấu hình kinh doanh | [frontend/pages/admin/vps/config.php:3](../frontend/pages/admin/vps/config.php#L3) | [backend/services/admin_vps_catalog.php:3](../backend/services/admin_vps_catalog.php#L3)<br>[frontend/pages/admin/vps/plan.php:3](../frontend/pages/admin/vps/plan.php#L3) |
 | `ADMIN_HISTORY` | Lịch sử giao dịch và hoạt động quản trị | [frontend/pages/admin/history/logs.php:3](../frontend/pages/admin/history/logs.php#L3) | [backend/services/admin_bank_history.php:3](../backend/services/admin_bank_history.php#L3)<br>[frontend/pages/admin/history/transactions.php:3](../frontend/pages/admin/history/transactions.php#L3) |
 | `ADMIN_SETTINGS` | Cấu hình website, theme và kiểm duyệt nội dung | [frontend/pages/admin/system/settings.php:3](../frontend/pages/admin/system/settings.php#L3) | [backend/services/site_settings.php:108](../backend/services/site_settings.php#L108)<br>[backend/services/forum_admin.php:3](../backend/services/forum_admin.php#L3) |
@@ -148,10 +168,10 @@ Bảng sau dẫn tới **dòng chú thích hiện tại**, không phải số d�
 
 | Keyword | Tính năng | Điểm vào | Đi sâu |
 | --- | --- | --- | --- |
-| `APP_BOOTSTRAP` | Khởi tạo request, phụ thuộc và schema tương thích | [backend/bootstrap/init.php:2](../backend/bootstrap/init.php#L2) | [backend/bootstrap/init.php:229](../backend/bootstrap/init.php#L229) |
+| `APP_BOOTSTRAP` | Khởi tạo request, phụ thuộc và schema tương thích | [backend/bootstrap/init.php:2](../backend/bootstrap/init.php#L2) | [backend/bootstrap/init.php:231](../backend/bootstrap/init.php#L231) |
 | `APP_ROUTING` | URL nội bộ và prefix thư mục XAMPP | [backend/bootstrap/init.php:42](../backend/bootstrap/init.php#L42) | [backend/services/functions.php:7](../backend/services/functions.php#L7) |
-| `DATABASE_TRANSACTION` | Giữ kết nối/khóa, commit và rollback | [backend/services/db.php:45](../backend/services/db.php#L45) | [backend/services/db.php:11](../backend/services/db.php#L11) |
-| `SEARCH_FILTERS` | Tìm kiếm, khoảng ngày và phân trang | [backend/services/search_filters.php:2](../backend/services/search_filters.php#L2) | [backend/services/functions.php:123](../backend/services/functions.php#L123) |
+| `DATABASE_TRANSACTION` | Giữ kết nối/khóa, commit và rollback | [backend/services/db.php:51](../backend/services/db.php#L51) | [backend/services/db.php:11](../backend/services/db.php#L11) |
+| `SEARCH_FILTERS` | Tìm kiếm, khoảng ngày và phân trang | [backend/services/search_filters.php:2](../backend/services/search_filters.php#L2) | [backend/services/functions.php:138](../backend/services/functions.php#L138) |
 | `SUBMISSION_GUARD` | Chặn double-click theo session | [backend/services/submission_guard.php:2](../backend/services/submission_guard.php#L2) | Không thay khóa/idempotency DB trong checkout. |
 
 ## Các Điểm Cần Nói Đúng

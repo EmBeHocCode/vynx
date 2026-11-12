@@ -55,6 +55,8 @@ function vynx_ai_account_guard(array $user): void
     $path = (string)(parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) ?: '/');
     if (VYNX_BASE_PATH !== '' && str_starts_with($path, VYNX_BASE_PATH . '/')) $path = substr($path, strlen(VYNX_BASE_PATH));
     $policy = empty($user['banned']) ? vynx_ai_account_route($path, (string)($_SERVER['REQUEST_METHOD'] ?? '')) : 'deny';
+    // [Giới hạn tài khoản bot] allow chỉ cho đi tiếp tới endpoint, không bỏ kiểm quyền/nghiệp vụ riêng trong endpoint đó.
+    // redirect đưa bot về trang được phép, deny trả 403 và kết thúc request, không chỉ ẩn menu.
     if ($policy === 'allow') return;
     while (ob_get_level() > 0) ob_end_clean();
     header('Cache-Control: no-store, private');
@@ -96,6 +98,8 @@ function vynx_ai_account_provision($db, string $password): int
     if (strlen($password) < 20 || strlen($password) > 128 || str_contains($password, "\0")) throw new InvalidArgumentException('Bot password must have 20-128 bytes');
     return $db->transaction(static function ($db) use ($password): int {
         $mapping = $db->get_row_safe("SELECT user_id FROM vynx_ai_bot_accounts WHERE bot_key='meow-ai' FOR UPDATE");
+        // [Tái dùng danh tính bot] Có mapping thì kiểm đúng tài khoản rồi trả ID, không tạo bot mới hoặc reset mật khẩu mỗi deploy.
+        // Username meow-ai bị người khác chiếm mà không có mapping sẽ bị từ chối bên dưới, không tự nhận là bot chuẩn.
         if ($mapping) {
             $existing = $db->get_row_safe('SELECT id, username, level FROM users WHERE id=? FOR UPDATE', [(int)$mapping['user_id']]);
             if (!$existing || $existing['level'] !== 'ai_bot' || $existing['username'] !== 'meow-ai') throw new RuntimeException('Registered bot identity is inconsistent');

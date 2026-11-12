@@ -55,6 +55,8 @@ if ($filter === 'pinned') {
 } elseif ($filter === 'solved') {
     $where[] = "p.status = 'solved'";
 }
+// [Ghép bộ lọc danh sách] Các điều kiện kết hợp AND: bài vừa công khai, vừa đúng tìm kiếm/danh mục/trạng thái đã chọn.
+// Giá trị tìm kiếm đi whereParams, không ghép nguyên câu người dùng thành mã SQL.
 $whereSql = implode(' AND ', $where);
 
 // VYNX-FEATURE: FORUM | Phân trang 10 bài, ưu tiên bài ghim; truy vấn kèm số tương tác và reaction của chính người xem.
@@ -83,6 +85,8 @@ unset($post);
 // VYNX-FEATURE: FORUM | Đếm tổng bằng cùng điều kiện lọc; lưu ý page được chặn sau truy vấn danh sách, không truy vấn lại offset.
 $totalRow = $db->get_row_safe("SELECT COUNT(*) AS total FROM forum_posts p WHERE $whereSql", $whereParams);
 $totalPosts = (int)($totalRow['total'] ?? 0);
+// [Số trang] Chia tổng bài cho 10 rồi làm tròn lên; ít nhất một trang để giao diện không có trang số 0.
+// Code hiện chặn page sau truy vấn rows, nên không mô tả như đã tự tải lại rows khi page nhập quá lớn.
 $totalPages = max(1, (int)ceil($totalPosts / $limit));
 if ($page > $totalPages) {
     $page = $totalPages;

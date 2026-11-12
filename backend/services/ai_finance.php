@@ -82,6 +82,8 @@ function vynx_ai_finance_key(): string
 function vynx_ai_finance_claims(array $row): string
 {
     // VYNX-FEATURE: AI_FINANCE | Ký bộ trường theo thứ tự cố định, gồm nguồn/khách/số tiền/hạn/hash nguồn để phát hiện thay đổi evidence.
+    // [Bằng chứng không bị sửa] Chọn đúng các trường nghiệp vụ theo thứ tự cố định rồi ký HMAC ở lớp gọi.
+    // Chỉ hash/HMAC để phát hiện đổi nội dung, không che giấu hoặc mã hóa dữ liệu; quyền đọc vẫn kiểm riêng.
     $claims = [];
     foreach (['id', 'source_type', 'source_key', 'order_key', 'action', 'user_id', 'amount', 'issuer_id', 'source_hash', 'expires_at'] as $name) {
         $claims[$name] = (string)($row[$name] ?? '');
@@ -212,6 +214,8 @@ function vynx_ai_finance_propose($db, array $actor, $evidenceId, $nonce): array
         $recent = $db->get_row_safe('SELECT COUNT(*) AS n FROM vynx_ai_finance_requests WHERE creator_id=? AND created_at>=DATE_SUB(NOW(), INTERVAL 1 MINUTE)', [(int)$actor['id']]);
         if ((int)$recent['n'] >= 10) throw new VynxAiFinanceDenied('Tối đa 10 đề nghị mỗi phút.');
         // VYNX-FEATURE: AI_FINANCE | Chụp số dư, mốc sổ ví và revision policy để preview hết hiệu lực khi dữ liệu thay đổi.
+        // [Ảnh chụp lúc đề nghị] Giữ số dư, ID sổ ví cuối và phiên bản policy để nút duyệt không dùng preview đã cũ.
+        // Ví phát sinh mới rồi quay về cùng số dư vẫn có watermark khác, nên không chỉ so mỗi con số money.
         $watermark = (int)($db->get_row_safe('SELECT id FROM log_balance WHERE user_id=? ORDER BY id DESC LIMIT 1 FOR UPDATE', [(int)$user['id']])['id'] ?? 0);
         $id = bin2hex(random_bytes(16));
         $db->insert_safe('vynx_ai_finance_requests', ['id'=>$id,'creator_id'=>(int)$actor['id'],'nonce'=>$nonce,'evidence_id'=>$evidenceId,
@@ -296,6 +300,8 @@ function vynx_ai_finance_decide($db, array $actor, $requestId, string $decision,
         $amount = vynx_ai_finance_int((string)$evidence['amount']);
         // VYNX-FEATURE: AI_FINANCE | Hành động/số tiền lấy từ evidence đã xác minh, không lấy từ câu chat của model.
         if (in_array($evidence['action'],['credit','debit'],true)) {
+            // [Đổi số dư có ủy quyền] credit tạo delta dương, debit tạo delta âm; số tiền lấy từ evidence đã xác minh.
+            // Không nhận số tiền trong câu chat để UPDATE trực tiếp; kiểm dưới 0/tràn số trước khi ghi money và sổ ví.
             $delta = $evidence['action']==='credit' ? $amount : -$amount;
             if ((int)$user['money']+$delta < 0 || (int)$user['money']+$delta > 2147483647) throw new VynxAiFinanceDenied('Số dư không đủ hoặc vượt giới hạn.');
             if (!$db->query_safe('UPDATE users SET money=money+? WHERE id=?', [$delta,(int)$user['id']])) throw new RuntimeException('Cannot apply finance correction');
@@ -306,6 +312,8 @@ function vynx_ai_finance_decide($db, array $actor, $requestId, string $decision,
         } elseif ($evidence['action'] !== 'confirm') throw new VynxAiFinanceDenied('Thao tác không được hỗ trợ.');
         // VYNX-FEATURE: AI_FINANCE | Action confirm chỉ tiêu thụ bằng chứng/ghi executed và audit, tuyệt đối không cộng lại hóa đơn nạp đã chốt.
         // VYNX-FEATURE: AI_FINANCE | Tiêu thụ chứng cứ một lần, chốt executed và audit cùng transaction với thay đổi ví.
+        // [Chỉ dùng bằng chứng một lần] Cột consumed_by liên kết evidence với request đã thực hiện.
+        // Ghi consumed, trạng thái executed và audit trong cùng transaction với biến động ví để không ghi tiền thiếu dấu vết.
         if (!$db->query_safe('UPDATE vynx_ai_finance_evidence SET consumed_by=? WHERE id=? AND consumed_by IS NULL', [$requestId,$evidence['id']])) throw new RuntimeException('Cannot consume finance evidence');
         if (!$db->query_safe("UPDATE vynx_ai_finance_requests SET status='executed' WHERE id=? AND status='pending'", [$requestId])) throw new RuntimeException('Cannot finish finance request');
         vynx_ai_finance_audit($db,(int)$actor['id'],'executed',$requestId,$evidence,$automatic,$policy,$budgetDay);

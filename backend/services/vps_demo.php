@@ -63,6 +63,8 @@ class VynxDemoVpsAPI
     private function server($remoteId): ?array
     {
         if (!is_numeric($remoteId) || (int)$remoteId >= 0) return null;
+        // [Hai ID demo] Remote ID âm để phân biệt máy thật; đổi dấu mới ra ID allocation dương trong bảng demo.
+        // Ví dụ vps_id=-12 trỏ allocation id=12, không phải VPS thật số 12 của nhà cung cấp.
         $row = $this->db->get_row_safe('SELECT * FROM `vps_demo_allocations` WHERE `id` = ? LIMIT 1', [-(int)$remoteId]);
         $actor = $this->actor();
         if (!$row || ($row['user_id'] != ($actor['id'] ?? 0) && ($actor['level'] ?? '') !== 'admin' && PHP_SAPI !== 'cli')) return null;
@@ -110,6 +112,7 @@ class VynxDemoVpsAPI
         if (!isset($states[$action])) return $this->rejected('Lệnh mô phỏng không hợp lệ.');
         $actor = $this->actor();
         if (in_array($action, ['suspend','unsuspend','delete'], true) && ($actor['level'] ?? '') !== 'admin' && PHP_SAPI !== 'cli') return $this->rejected('Chỉ quản trị viên được thực hiện lệnh này.');
+        // [Lệnh mô phỏng] Map action thành state được lưu trong DB; restart đưa về running, không reboot hệ điều hành thật.
         $values = ['state' => $states[$action]];
         if ($action === 'reinstall') {
             if (!in_array((int)$os, [1,2,3], true)) return $this->rejected('Hệ điều hành mô phỏng không hợp lệ.');

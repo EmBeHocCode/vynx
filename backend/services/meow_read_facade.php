@@ -135,6 +135,8 @@ final class MeowReadFacade
         } else {
             MeowReadGateway::keys($input, ['month']); vynx_sales_month($input['month']);
         }
+        // [Gói dữ liệu đã đọc] Snapshot mang nguồn/thời điểm/phạm vi để bot phân biệt dữ liệu thật, cũ, demo hay chưa lấy được.
+        // data chỉ được điền từ câu SQL/helper cố định; model không truyền SQL để chọn thêm bảng/cột.
         $snapshot = ['available'=>true, 'observed_at'=>self::stamp(), 'stale'=>false, 'provider_mode'=>'unknown',
             'scope'=>$scope, 'subject'=>$scope === 'public' ? null : $actor['subject'],
             'request_id'=>$actor['request_id'], 'conversation_id'=>$actor['conversation_id'], 'data'=>null];
@@ -178,6 +180,8 @@ final class MeowReadFacade
                     // VYNX-FEATURE: AI_READ_TOOLS_STAGING | Kiểm sở hữu local trước khi tra provider; không tồn tại và không có quyền đều bị từ chối.
                     if (!$row) throw new DomainException('Forbidden');
                     $data = self::service($row);
+                    // [Trạng thái dịch vụ khác trạng thái nguồn] active trong DB không chứng minh hệ điều hành máy đang running.
+                    // Chưa có adapter đo thì để unknown/null, không dựng CPU/RAM usage từ cấu hình đã mua.
                     $data += ['power_status'=>'unknown', 'power_observed_at'=>null, 'telemetry'=>null];
                     // Lookup provider ID only AFTER owned local ID lookup. Raw provider fields never leave PHP.
                     if ($data['provider_mode'] === 'demo') {

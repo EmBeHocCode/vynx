@@ -60,11 +60,15 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             // VYNX-FEATURE: HOSTING_MANAGEMENT | Giá/thời hạn được ghi theo số tháng nhập; không trừ ví hoặc tạo hóa đơn checkout ở đây.
             $total = $month * $product["price"];
 
+            // [Nhập Hosting đã có] Chỉ tạo dữ liệu quản lý trên webshop từ tài khoản/IP người quản trị cung cấp.
+            // server_whm và info_package là bản chụp để các lần quản lý sau tìm đúng máy chủ/gói.
             $info_whm = array();
             $info_whm['ip'] = $ip;
             $info_whm['username'] = $account_server;
             // VYNX-FEATURE: HOSTING_MANAGEMENT | Chỉ nhập bản ghi Hosting từ thông tin quản trị cung cấp, không gọi createHostingViaAPI.
             // Lưu snapshot gói và định danh server để các thao tác quản lý sau có dữ liệu đối chiếu.
+            // [Gán chủ dịch vụ] user_id là khách vừa tra từ username, khác admin trong $data_user.
+            // end_date tính tháng 30 ngày; số tiền chỉ ghi nhận, không trừ ví trong chức năng nhập tay.
             $db->insert("purchased_hosting", array(
                 'user_id' => $getUser['id'],
                 'package_id' => $product['id'],

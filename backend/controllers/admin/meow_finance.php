@@ -28,11 +28,20 @@ $actor = $data_user;
 // VYNX-FEATURE: AI_FINANCE | Nhả khóa PHP session sau kiểm tra request; quyền và dữ liệu cần thiết sẽ được xác minh lại trong transaction service.
 if (session_status()===PHP_SESSION_ACTIVE) session_write_close();
 try {
+    // [Đọc hay quyết định tiền?] GET chỉ đọc state; các hành động đề nghị/duyệt/chính sách phải đi POST đã kiểm CSRF.
+    // Mã action chọn hàm cố định bên dưới, không chạy SQL hoặc tên công cụ do hội thoại tự đưa ra.
     $action = $method==='GET' ? ($_GET['action'] ?? 'state') : ($_POST['action'] ?? null);
     if (!is_string($action)) throw new InvalidArgumentException('Thao tác không hợp lệ.');
     if (!vynx_ai_finance_ready($db)) throw new VynxAiFinanceDenied('Chưa cài migration tài chính AI. Chưa có tiền nào được thay đổi.');
     // VYNX-FEATURE: AI_FINANCE | Allowlist state/propose/approve/reject/policy, không thực thi lệnh do model tự đặt tên.
     // Propose chỉ lập đề nghị từ evidence; approve phải qua xác nhận, quyền, hạn mức và audit ở service.
+    /* CHỨC NĂNG: ĐỀ NGHỊ VÀ DUYỆT TÀI CHÍNH CÓ BẰNG CHỨNG
+     * state chỉ đọc; propose tạo đề nghị từ evidence_id/nonce, không lấy số tiền tùy ý do chat bịa ra.
+     * approve/reject giao service đọc lại quyền, kiểm xác nhận và chính sách trước khi quyết định.
+     * policy thay cấu hình kiểm soát, không phải cùng thao tác với duyệt một đề nghị cụ thể.
+     * Có quyền mở trang không tự có quyền duyệt; các hàm trong services/ai_finance.php kiểm tiếp.
+     * Chat hỗ trợ công khai không đi qua luồng này chỉ vì khách nhắn yêu cầu nạp số dư.
+     */
     if ($method==='GET' && $action==='state') $result = ['status'=>'success','data'=>vynx_ai_finance_view($db,$actor)];
     elseif ($method==='POST' && $action==='propose') $result = ['status'=>'success','data'=>vynx_ai_finance_propose($db,$actor,$_POST['evidence_id'] ?? null,$_POST['nonce'] ?? null)];
     elseif ($method==='POST' && in_array($action,['approve','reject'],true)) $result = vynx_ai_finance_decide($db,$actor,$_POST['id'] ?? null,$action,$_POST['confirmed'] ?? null);

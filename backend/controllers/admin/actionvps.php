@@ -38,6 +38,8 @@ if (!$vps) {
 if ($vps['status'] === 'terminated') die(JsonMsg('error', 'Dịch vụ đã được hủy.'));
 // VYNX-FEATURE: ADMIN_VPS_ACTIONS | Chọn adapter theo provider của bản ghi; ID local dùng tra dữ liệu, vps_id dùng gọi API.
 $vpsApi = new TdhostAPI($vps['provider'] ?? 'live');
+// [Quản trị VPS] id của tbl_cloudvps dùng truy vấn webshop, vps_id mới là mã hệ thống cấp phát nhận biết.
+// Lấy provider từ bản ghi giúp lệnh trên VPS demo không vô tình gửi sang máy thật.
 $api_vps_id = $vps['vps_id'];
 
 $res = $vpsApi->post("vps/action", [
@@ -58,6 +60,8 @@ if (isset($res['status']) && $res['status'] == 'success') {
         ], " `id` = '{$id}' ");
         vynx_management_log($db, (int)$data_user['id'], "Đổi trạng thái VPS #" . $id . " thành " . $new_status);
     }
+    // [Thông báo sau xử lý] Chủ dịch vụ nhận mail, còn logs ghi quản trị viên đã bấm lệnh.
+    // Hai danh tính khác nhau: không gửi mail cho admin chỉ vì admin đang thao tác hộ khách.
     $body = '<p>Trạng thái VPS #' . (int)$id . ': ' . ($action === 'delete' ? 'TERMINATED' : ($action === 'suspend' ? 'SUSPENDED' : 'ACTIVE')) . '.</p>';
     if ($vpsApi->isDemo()) $body .= '<p>VPS mô phỏng, không có máy chủ thật.</p>';
     // VYNX-FEATURE: ADMIN_VPS_ACTIONS | Xếp hàng mail cho chủ dịch vụ sau đổi trạng thái; nội dung demo được ghi rõ, không giả thành máy thật.

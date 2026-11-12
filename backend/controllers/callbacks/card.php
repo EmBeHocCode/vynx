@@ -40,6 +40,8 @@ if (isset($_GET["request_id"]) && isset($_GET["callback_sign"])) {
     if ($status == 1) {
         $db->update_safe("cards", ["status" => "processing", "update_date" => gettime()], " `id` = ? AND `status` = 'pending' ", [$row["id"]]);
         // VYNX-FEATURE: CARD_TOPUP_PAUSED | Claim pending→processing có điều kiện, chỉ request đổi được một hàng mới tiếp tục cộng tiền.
+        // [Chỉ một callback nhận thẻ] Hai lượt có thể cùng đọc pending; chỉ lượt UPDATE đổi được đúng một hàng mới cộng tiền.
+        // Lượt còn lại dừng để callback gửi lại không làm ví tăng lần hai; đây chưa phải transaction bao cả xử lý thẻ.
         if ($db->affected_rows() !== 1) {
             exit("payment.already_handled");
         }
@@ -50,6 +52,8 @@ if (isset($_GET["request_id"]) && isset($_GET["callback_sign"])) {
         } else {
             $price = $value - $value * $db->site("card_ck") / 100;
         }
+        // [Số thực nhận] price đã qua quy tắc amount/chiết khấu, khác mệnh giá declared_value khách tự chọn.
+        // Dữ liệu thẻ là nhạy cảm; không sao chép chuỗi legacy này sang log chẩn đoán hoặc slide minh họa thật.
         $isCong = PlusCredits($row["user_id"], $price, "Nạp thẻ cào Seri " . $row["serial"] . " - Pin " . $row["pin"], "TOPUP_CARD_" . $row["pin"]);
         // VYNX-FEATURE: CARD_TOPUP_PAUSED | PlusCredits thành công mới ghi completed/price rồi tính hoa hồng và thông báo.
         // Claim/cộng ví/cập nhật thẻ chưa được bọc thành một transaction chung trong file legacy này.

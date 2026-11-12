@@ -16,6 +16,8 @@ if (!is_string($_POST['csrf_token'] ?? null) || empty($_SESSION['csrf_token']) |
     exit(JsonMsg('error','Phiên xác thực không hợp lệ, vui lòng tải lại trang.'));
 }
 // VYNX-FEATURE: VPS_RECONCILIATION | Sau CSRF, service xác minh bằng chứng/khóa giao dịch rồi mới chốt; câu trả lời AI không thay bước này.
+// [Đối soát khoản chưa rõ] POST mang quyết định/căn cứ người vận hành đã kiểm, không mang lệnh tùy ý từ AI.
+// Service chốt đơn cũ hoặc hoàn khoản đã giữ, không đặt VPS mới hay thu tiền lại để che kết quả chưa rõ.
 try { echo json_encode(vps_reconciliation_resolve($db, $data_user, $_POST), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR); }
 catch (Throwable $error) {
     // VYNX-FEATURE: VPS_RECONCILIATION | Log loại exception, trả thông điệp đã lọc qua checkout_error thay vì lộ lỗi SQL/provider nội bộ.

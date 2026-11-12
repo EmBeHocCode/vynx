@@ -52,6 +52,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $trans_id = random("QWERTYUOPASDFGHJKZXCVBNM123456789", 3) . uniqid();
 
             // VYNX-FEATURE: HOSTING_ORDER | Tính giá ghi nhận theo tháng/gói; file này không gọi RemoveCredits để thu tiền khách.
+            // [Giá trị ghi nhận] Tổng theo số tháng phục vụ bản ghi dịch vụ; không có RemoveCredits như khách đặt mua.
+            // Có hàng Hosting cấp tay không chứng minh đã có giao dịch thu tiền thành công.
             $total = $month * $product["price"];
 
             if ($total < 0) {
@@ -67,6 +69,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             } else {
                 $package = $whm['username'] . '_' . $product['package_name'];
             }
+            // [Admin cấp Hosting mới] Khác nhập tay: gửi lệnh tạo tài khoản WHM rồi mới ghi purchased_hosting.
+            // metadata.result là kết quả nghiệp vụ phải kiểm; có phản hồi HTTP chưa có nghĩa tạo thành công.
             $result = createHostingViaAPI($whm['ip'], $whm['username'], $whm['password'], $username, $domain, $getUser['email'], $package, $password);
             if (isset($result['metadata']['result'])) {
                 if ($result['metadata']['result'] == 1) {

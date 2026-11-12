@@ -29,6 +29,13 @@ function vynx_vps_health_filter($value, int $now): ?array
  */
 function vynx_vps_health_report($db, array $actor, ?int $now = null): array
 {
+    /* CHỨC NĂNG: DASHBOARD TÌNH TRẠNG DỊCH VỤ VPS
+     * Đọc tbl_cloudvps theo trạng thái/hạn dùng, không kết nối vào máy khách để đo CPU hay RAM.
+     * Các nhóm giúp quản trị biết dịch vụ đang dùng, hết hạn, cần chú ý; demo được tách riêng.
+     * Sắp hết hạn là một phần của đang hoạt động, nên không cộng hai số này để tính tổng máy.
+     * Cùng bộ lọc được dùng để đi từ ô thống kê sang danh sách tương ứng, tránh hai cách đếm khác nhau.
+     * Trả available=false khi không đủ quyền hoặc dữ liệu lỗi; không khẳng định hệ thống có 0 VPS.
+     */
     // VYNX-FEATURE: VPS_HEALTH | Báo cáo trạng thái cần dashboard.view và mốc thời gian dương; không yêu cầu quyền sửa dịch vụ để chỉ đọc.
     if (!vynx_admin_can($actor, 'dashboard.view')) return ['available'=>false,'reason'=>'permission'];
     $now ??= time();
@@ -54,6 +61,8 @@ function vynx_vps_health_report($db, array $actor, ?int $now = null): array
             $counts[$key] = (int)$value;
         }
         // VYNX-FEATURE: VPS_HEALTH | Đối chiếu tổng các nhóm không trùng và quan hệ expiring≤active trước khi báo dashboard có dữ liệu.
+        // [Số tổng không được đếm trùng] expiring nằm trong active nên không cộng expiring thêm vào tổng.
+        // Tổng không khớp các nhóm là dấu hiệu dữ liệu/phân loại cần kiểm tra, không tiếp tục hiện số như đã xác minh.
         if ($counts['expiring'] > $counts['active'] || $counts['total'] !== $counts['demo'] + $counts['unverified'] + $counts['closed'] + $counts['active'] + $counts['expired'] + $counts['attention']) throw new RuntimeException('Inconsistent health counts');
         return ['available'=>true,'at'=>$now,'counts'=>$counts];
     } catch (Throwable $error) {

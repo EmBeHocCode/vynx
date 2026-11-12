@@ -12,6 +12,13 @@ require_once $__vynxRoot . '/backend/services/vps_checkout.php';
 require_once $__vynxRoot . '/backend/services/vps_order_mail.php';
 require_once $__vynxRoot . '/backend/services/vps_order_workflow.php';
 
+/* CHỨC NĂNG: MUA VPS - BƯỚC 1: KIỂM TRA NGƯỜI MUA VÀ YÊU CẦU
+ * Nhận lựa chọn gói, hệ điều hành, chu kỳ, tài nguyên thêm và coupon từ form mua VPS.
+ * POST/CSRF/đăng nhập giúp xác định người đang mua; hồ sơ đầy đủ được kiểm khi đặt mua thật.
+ * Khóa theo tài khoản để các yêu cầu VPS của cùng người không cùng xử lý tiền một lúc.
+ * Đọc tiếp trong file: tính giá -> báo giá hoặc đặt đơn -> giữ tiền -> cấp phát -> JSON kết quả.
+ * Nghiệp vụ tiền nằm trong services/vps_checkout.php, không chỉ ở đoạn tạo VPS cuối file.
+ */
 // VYNX-FEATURE: VPS_ORDER | Chỉ nhận POST có CSRF và tài khoản đăng nhập; chưa tính giá hoặc trừ ví ở bước này.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     die(JsonMsg('error', 'Invalid request method'));
@@ -38,6 +45,9 @@ if ((string)($_POST['accept_policies'] ?? '') !== '1') {
     die(JsonMsg('error', 'Vui lòng đồng ý Chính sách dịch vụ và Chính sách thanh toán trước khi đặt hàng.'));
 }
 
+// Các giá trị này là lựa chọn từ form, không phải dữ liệu đáng tin chỉ vì ép về số nguyên.
+// package_id là mã gói, os_id là mã hệ điều hành, billing_cycle là số tháng mua; thiếu kỳ thì tạm dùng 1.
+// CPU/RAM/disk ở dưới là phần mua THÊM, không phải tổng cấu hình máy đã bao gồm trong gói.
 $package_id = isset($_POST['package_id']) ? (int)$_POST['package_id'] : 0;
 $os_id = isset($_POST['os_id']) ? (int)$_POST['os_id'] : 0;
 $billing_cycle = isset($_POST['billing_cycle']) ? (int)$_POST['billing_cycle'] : 1;
@@ -52,14 +62,16 @@ if ($cpu < 0) $cpu = 0;
 if ($ram < 0) $ram = 0;
 if ($disk < 0) $disk = 0;
 
-// VYNX-FEATURE: VPS_ORDER | Form mua thêm disk tính theo đơn vị 10 GB; adapter và bản ghi dịch vụ nhận GB, không dùng lẫn hai đơn vị.
-$disk_gb = $disk * 10; // Convert 1 unit (10GB) to GB
+// VYNX-FEATURE: VPS_ORDER | Ô disk đếm số phần 10 GB. Ví dụ chọn 2 là mua thêm 20 GB, không phải 2 GB.
+// $disk dùng nhân đơn giá một phần; $disk_gb dùng gửi nơi cấp máy và lưu cấu hình. Không đổi lẫn hai biến này.
+$disk_gb = $disk * 10; // Đổi số phần mua thêm sang số GB thật của phần thêm.
 
 if (!$package_id || !$os_id || !$billing_cycle) {
     die(JsonMsg('error', 'Vui lòng nhập đầy đủ thông tin bắt buộc.'));
 }
 
-// Gọi API lấy giá gốc
+// TdhostAPI chọn nguồn cấp VPS theo cấu hình hiện tại, có thể là nguồn thật hoặc bộ mô phỏng.
+// Dữ liệu gói sẽ được đọc lại ở server thay vì nhận giá do trình duyệt tự gửi lên.
 $vpsApi = new TdhostAPI();
 // VYNX-FEATURE: VPS_DEMO | Mua VPS mô phỏng vẫn dùng checkout ví tài khoản và cần accept_demo, khác Hosting demo dùng ví riêng.
 if ($vpsApi->isDemo() && ($_POST['action'] ?? '') !== 'quote' && (string)($_POST['accept_demo'] ?? '') !== '1') {
@@ -86,6 +98,12 @@ if (!$current_product) {
     die(JsonMsg('error', 'Gói VPS không tồn tại hoặc đã ngừng bán!'));
 }
 
+/* MUA VPS - BƯỚC 2: TÍNH GIÁ TẠI SERVER, KHÔNG TIN TỔNG TIỀN TRÊN FORM
+ * Tìm lại gói trong catalog, lấy giá ứng với số tháng; chu kỳ không có giá thì dừng.
+ * Tổng trước coupon = giá gói có biên giá bán + giá tài nguyên thêm theo chu kỳ.
+ * Disk trên form là số đơn vị 10 GB; disk_gb là số GB dùng lúc cấp phát/lưu dịch vụ.
+ * action=quote chỉ trả báo giá sau coupon, thoát trước phần tạo đơn và trừ số dư.
+ */
 // VYNX-FEATURE: VPS_ORDER | Chọn giá theo chu kỳ, sau đó cộng biên giá bán và tài nguyên mua thêm.
 $price_total = 0;
 if ($billing_cycle == 1) $price_total = $current_product['pricing']['monthly']['amount'] ?? 0;
@@ -100,11 +118,14 @@ if ($price_total == 0) {
     die(JsonMsg('error', 'Chu kỳ thanh toán không hợp lệ hoặc gói không hỗ trợ chu kỳ này!'));
 }
 
-// VYNX-FEATURE: VPS_ORDER | Cộng phần trăm biên giá bán cấu hình vào giá catalog, không đồng nghĩa đã lưu đủ giá vốn để tính lợi nhuận.
+// VYNX-FEATURE: VPS_ORDER | Lấy phần trăm cộng giá do quản trị cấu hình, áp lên giá catalog của cả chu kỳ đã chọn.
+// Ví dụ giả định giá kỳ là 100.000đ, margin=10 thì thành 110.000đ trước phần mua thêm/coupon.
+// Đây là cách tính giá bán tại thời điểm đặt, chưa phải phép tính lợi nhuận và chưa lưu đủ giá vốn lịch sử.
 $margin = $db->site('vps_profit_margin_percent') ?: 0;
 $price_total = $price_total + ($price_total * $margin / 100);
 
-// VYNX-FEATURE: VPS_ORDER | Addon có đơn giá tháng riêng và hệ số giảm theo chu kỳ; cộng vào giá gói trước khi áp coupon.
+// VYNX-FEATURE: VPS_ORDER | $rates là hệ số cho riêng phần tài nguyên mua thêm theo số tháng.
+// Ví dụ mua 3 tháng dùng 0.97, nghĩa là phí phần thêm bằng 97% mức nhân thẳng 3 tháng; không giảm lại giá gói.
 $rates = [
     1 => 1.0,
     2 => 0.98,
@@ -121,11 +142,17 @@ $addon_ram_price = $db->site('vps_addon_ram_price') ?: 20000;
 $addon_disk_price = $db->site('vps_addon_disk_price') ?: 10000;
 
 $addon_monthly = ($cpu * $addon_cpu_price) + ($ram * $addon_ram_price) + ($disk * $addon_disk_price);
+// $addon_monthly cộng phí CPU, RAM và số phần disk mua thêm của MỘT tháng.
+// Nhân số tháng rồi nhân hệ số kỳ để ra addon_total. Ví dụ giả định phí thêm 50.000đ/tháng,
+// mua 3 tháng, rate=0.97: phần thêm cả kỳ là 145.500đ. Sau đó mới cộng vào giá gói và xét coupon.
 $addon_total = $addon_monthly * $billing_cycle * $rate;
 
 $price_total += $addon_total;
 
-// VYNX-FEATURE: COUPONS | Tính lại mã giảm giá ở server; quote chỉ trả báo giá, chưa tạo đơn hoặc giữ tiền.
+// VYNX-FEATURE: COUPONS | Tính lại giá sau coupon tại server để không tin con số hiển thị cũ trên form.
+// quote chỉ xin báo giá: die trả JSON ngay bên dưới, không chạy tới phần tạo checkout/trừ ví.
+// Khi đặt thật có coupon và có expected_total, đối chiếu giá khách vừa thấy với giá vừa tính;
+// nếu đã thay đổi thì yêu cầu áp lại mã trước, không âm thầm thu số khác với số khách xác nhận.
 try {
     $price_total = vps_checkout_amount($price_total);
     if (isset($_POST['coupon']) && !is_string($_POST['coupon'])) throw new VpsCheckoutException('Mã giảm giá không hợp lệ.');
@@ -142,7 +169,8 @@ try {
     die(JsonMsg('error', vps_checkout_error($exception)));
 }
 
-// Cấu hình tham số gửi API
+// Chuẩn bị dữ liệu cho nơi cấp máy, chưa gửi mạng tại đây. Disk đã đổi sang GB; note nhận tên khách đặt.
+// $apiParams có thể chứa dữ liệu truy cập nên không dùng nguyên mảng này làm thông báo/log công khai.
 $apiParams = [
     'product_id' => $package_id,
     'os_id' => $os_id,
@@ -178,7 +206,10 @@ $operationPayload = [
 ];
 // VYNX-FEATURE: COUPONS | Chỉ đưa coupon có mã vào payload, giữ fingerprint đơn không coupon tương thích với checkout trước.
 if ($quote['code'] !== '') $operationPayload['coupon'] = $quote['code'];
-// VYNX-FEATURE: VPS_ORDER | Gắn khóa chống lặp vào payload; request cũ được phát lại/chờ thay vì cấp VPS lần nữa.
+// VYNX-FEATURE: VPS_ORDER | Gom lựa chọn và giá đã tính thành nội dung nhận diện của đơn.
+// operation_request_key nhận phạm vi buy_vps, người mua, nội dung và hạn 900 giây để tạo/kiểm mã chống gửi lặp.
+// operation_begin ghi nhận lượt xử lý; replay_or_wait trả lại kết quả cũ hợp lệ hoặc dừng khi đang xử lý/mã xung đột.
+// Hàm này không chốt tiền; bước vps_checkout_prepare phía dưới còn đọc hồ sơ checkout để tránh giữ ví lại cho cùng mã.
 $operationKey = operation_request_key('buy_vps', (int)$data_user['id'], $operationPayload, 900);
 $apiParams['operation_key'] = $operationKey;
 $operationState = operation_begin($db, 'buy_vps', $operationKey, (int)$data_user['id'], $operationPayload, 900);
@@ -191,6 +222,12 @@ if ($cpu > 0 || $ram > 0 || $disk > 0) {
 
 try {
     // VYNX-FEATURE: VPS_ORDER | Giữ tiền và lượt dùng coupon trong cùng transaction với bản ghi checkout.
+    /* MUA VPS - BƯỚC 3: GIỮ TIỀN VÀ TẠO HÓA ĐƠN CHỜ
+     * operationKey là mã nhận diện cùng một yêu cầu; gửi lại mã cũ thì đọc kết quả cũ.
+     * prepare giảm số dư, ghi sổ biến động, hóa đơn unpaid và checkout reserved cùng transaction.
+     * reserved nghĩa là đã giữ tiền nhưng chưa có máy; lỗi ghi dữ liệu trong transaction thì hoàn tác.
+     * Chưa gọi createOrder ở bước này. Không coi giữ tiền là bằng chứng VPS đã được tạo.
+     */
     $state = vps_checkout_prepare($db, $operationKey, (int)$data_user['id'], $price_total,
         "Thanh toán mua gói VPS: " . $current_product['name'] . " ($billing_cycle tháng)" . $addon_desc,
         'buy', 0, operation_payload_hash($operationPayload), [
@@ -199,14 +236,24 @@ try {
         ], function ($db) use ($data_user, $operationKey, $quote) {
             vynx_vps_coupon_reserve($db, (int)$data_user['id'], $operationKey, $quote);
         });
+    // [Đã giữ tiền từ lượt trước] replay dừng request nếu prepare tìm checkout cũ; không đi xuống createOrder lần nữa.
+    // Chỉ state.created=true mới được tiếp tục cấp phát hoặc đưa đơn vào hàng chờ.
     vps_checkout_replay($state);
     // VYNX-FEATURE: VPS_FULFILLMENT | Nếu bật duyệt tay, đưa vào hàng chờ; không gọi createOrder ngay.
+    // MUA VPS - BƯỚC 4A: Nếu cần duyệt, lưu hàng chờ để quản trị viên/worker xử lý sau.
+    // JSON nhận đơn thành công ở nhánh này không có nghĩa đã cấp VPS hoặc có SSH/RDP thật.
     if ($manualApproval) {
         $response = vynx_vps_orders_enqueue($db, $operationKey, (int)$data_user['id'], $apiParams);
         operation_finish($db, $operationKey, 'success', $response);
         die(json_encode($response, JSON_UNESCAPED_UNICODE));
     }
     // VYNX-FEATURE: VPS_FULFILLMENT | Gọi adapter rồi lưu VPS theo chủ sở hữu; mã hóa mật khẩu trước khi ghi database.
+    /* MUA VPS - BƯỚC 4B: CẤP PHÁT NGAY QUA ADAPTER
+     * Callback thứ nhất gửi lệnh tạo VPS; callback thứ hai lưu kết quả vào tbl_cloudvps.
+     * Callback là hàm được chuyển cho checkout gọi đúng thời điểm, không chạy ngay khi khai báo.
+     * Checkout quyết định chốt paid, hoàn refunded hoặc review nếu chưa rõ kết quả phía cấp phát.
+     * Adapter demo chỉ mô phỏng; cùng giao diện thành công không chứng minh có máy chủ thật.
+     */
     $response = vps_checkout_execute($db, $operationKey, (int)$data_user['id'],
         function () use ($vpsApi, $apiParams) { return $vpsApi->createOrder($apiParams); },
         function ($db, $result) use ($data_user, $os_id, $package_id, $billing_cycle, $cpu, $ram, $disk_gb, &$api_ip, &$api_password) {

@@ -6,6 +6,8 @@ class Session {
     // Hàm bắt đầu session
     public function start()
     {
+        // [Mở/khôi phục phiên PHP] PHP dùng ID cookie để đọc dữ liệu session trên server.
+        // Mở session không có nghĩa đã đăng nhập; bootstrap còn phải tìm user và kiểm auth_sessions.
         @session_start();
     }
  
@@ -23,6 +25,7 @@ class Session {
         }else{
             $user = '';
         }
+        // [Đọc danh tính tạm từ session] Chuỗi rỗng là chưa có username; không kiểm mật khẩu/quyền ở getter này.
         return $user;
     }
     

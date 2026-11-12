@@ -46,6 +46,8 @@ if ($submittedToken === '' || $sessionToken === '' || !hash_equals($sessionToken
 }
 
 // VYNX-FEATURE: LEGAL_POLICIES | Chuẩn hóa đích nội bộ qua legal_safe_redirect để không điều hướng tùy ý ra website khác.
+// [Sau đồng ý chính sách sẽ đi đâu?] Chỉ giữ đích nội bộ đã lọc; không tin URL chuyển tiếp khách tự đưa vào form.
+// nextPath dùng cho cả phản hồi JSON và điều hướng HTML nên hai kiểu gửi form đi cùng một đích.
 $nextPath = legal_safe_redirect((string)($_POST['next'] ?? '/home'));
 $errorRedirect = '/policies/consent?next=' . rawurlencode($nextPath);
 
@@ -72,12 +74,16 @@ if ($context === 'console_entry') {
         $respondError('Phiên xác nhận không hợp lệ. Vui lòng tải lại trang.', 422);
     }
 
+    // [Đếm thời gian phía server] Tính từ lúc challenge được lưu trong session, không dựa vào số giây client báo.
+    // Sửa đồng hồ hoặc mở khóa nút bằng DevTools không thay được startedAt này.
     if ((microtime(true) - $startedAt) < 5) {
         $respondError('Vui lòng chờ đủ 5 giây trước khi xác nhận.', 429);
     }
 }
 
 // VYNX-FEATURE: LEGAL_POLICIES | Lưu chấp thuận terms/privacy theo phiên bản hiện hành và context; lỗi lưu thì không cho đi tiếp.
+// [Bằng chứng chấp thuận] Ghi user nào đồng ý phiên bản terms/privacy nào và trong ngữ cảnh nào.
+// Chỉ sau lưu thành công mới tiêu thụ challenge và cho đi tiếp; không chỉ đánh dấu checkbox ở trình duyệt.
 $saved = legal_record_acceptances(
     $db,
     (int)$data_user['id'],

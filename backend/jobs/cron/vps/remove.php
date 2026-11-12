@@ -20,6 +20,8 @@ $summary = vynx_vps_cron_run_remove(
         if ($db->site('pass_email_smtp') === '' || $db->site('email_smtp') === '') {
             return;
         }
+        // [Mail thu hồi] Thông báo chủ dịch vụ, không chèn mật khẩu VPS vào mail hủy.
+        // terminated giữ lịch sử local, khác DELETE hàng trong worker Hosting cũ.
         $vps_user = $db->get_row_safe('SELECT * FROM `users` WHERE `id` = ? LIMIT 1', [(int)$vps['user_id']]);
         if (!$vps_user) {
             return;

@@ -17,6 +17,8 @@ foreach ($db->get_list("SELECT * FROM `purchased_hosting` WHERE `status` = 'expi
     // VYNX-FEATURE: HOSTING_EXPIRY | Ngưỡng thu hồi Hosting legacy là quá 3 ngày sau end_date, khác VPS dùng 7 ngày.
     $three_days_after_end = $end_date + (3 * 24 * 60 * 60);
 
+    // [Thu hồi sau thời gian chờ] Chưa quá 3 ngày sau hạn thì giữ để khách còn gia hạn.
+    // Quá ngưỡng gọi xóa WHM, thành công mới DELETE hàng local; khác chỉ đổi cờ ẩn giao diện.
     if (time() > $three_days_after_end) {
         $whm = json_decode($data['server_whm'], true);
         if (!$check_server = $db->get_row("SELECT * FROM `whm_info` WHERE `username` = '" . $whm['username'] . "'")) {

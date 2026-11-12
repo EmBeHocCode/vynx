@@ -10,7 +10,9 @@ function vynx_sales_month($month): array
     if (!is_string($month) || !preg_match('/^20\d{2}-(?:0[1-9]|1[0-2])$/D', $month)) {
         throw new InvalidArgumentException('Tháng không hợp lệ.');
     }
-    // VYNX-FEATURE: MONTHLY_SALES | Khoảng tháng theo giờ Việt Nam: lấy từ đầu tháng, không gồm đầu tháng kế tiếp.
+    // VYNX-FEATURE: MONTHLY_SALES | Biến tháng khách chọn thành hai mốc để lọc dữ liệu.
+    // Ví dụ chọn 2026-11: start là 01/11 lúc 00:00, end là 01/12 lúc 00:00 theo giờ Việt Nam.
+    // SQL lấy thời điểm >= start và < end: đủ cả tháng 11, không lấy nhầm giao dịch đầu tháng 12.
     $start = new DateTimeImmutable($month . '-01 00:00:00', new DateTimeZone('Asia/Ho_Chi_Minh'));
     return ['month'=>$month, 'label'=>$start->format('m/Y'), 'start'=>$start->format('Y-m-d H:i:s'),
         'end'=>$start->modify('+1 month')->format('Y-m-d H:i:s'), 'days'=>(int)$start->format('t')];
@@ -30,13 +32,22 @@ function vynx_sales_integer($value): int
  */
 function vynx_sales_monthly_report($db, array $actor, $month): array
 {
+    /* CHỨC NĂNG: THỐNG KÊ SỐ ĐƠN VÀ DOANH SỐ THEO THÁNG
+     * $actor là người xem báo cáo; $month là tháng dạng YYYY-MM. Hàm trả số liệu cho dashboard,
+     * không tự vẽ biểu đồ. "Số đơn" ở đây đếm giao dịch mua/gia hạn/nâng cấp, không đếm số máy duy nhất.
+     * Ví dụ cùng một VPS được mua rồi gia hạn trong tháng thì là hai giao dịch được tính riêng.
+     * Doanh số chỉ cộng giao dịch VPS live đối chiếu được với hóa đơn; chưa phải lợi nhuận vì chưa trừ giá vốn.
+     */
     // VYNX-FEATURE: MONTHLY_SALES | Cần quyền xem tài chính và tháng hợp lệ trước truy vấn; sai quyền/tháng trả unavailable kèm reason.
     if (!vynx_admin_can($actor, 'finance.view')) return ['available'=>false, 'reason'=>'permission'];
     try { $period = vynx_sales_month($month); }
     catch (InvalidArgumentException $error) { return ['available'=>false, 'reason'=>'month']; }
 
-    // VYNX-FEATURE: MONTHLY_SALES | Mốc kỳ lấy checkout.updated_at, fallback invoice.created_at; không dùng ngày nạp ngân hàng hoặc ngày tạo VPS.
-    // VYNX-FEATURE: MONTHLY_SALES | SQL tách buy/renew/upgrade live khỏi demo và chưa xác minh, dựa trên hóa đơn/checkout khớp nhau.
+    // VYNX-FEATURE: MONTHLY_SALES | Bắt đầu từ hóa đơn dịch vụ đã paid, nối checkout bằng invoice_id.
+    // LEFT JOIN giữ cả hóa đơn chưa nối được checkout để đưa vào unverified, không lặng lẽ bỏ mất dữ liệu đó.
+    // CASE thứ nhất kiểm checkout đã paid, cùng người, cùng tiền và đúng loại buy/renew/upgrade.
+    // CASE bên trong đọc provider trong request_json: live giữ loại giao dịch; demo tách riêng; còn lại unverified.
+    // Mốc lọc là checkout.updated_at; nếu null thì dùng invoice.created_at bằng COALESCE, không dùng ngày nạp ví.
     $sql = "SELECT '' AS day, 'sentinel' AS kind, 0 AS total, 0 AS amount
         UNION ALL
         SELECT DATE(COALESCE(c.updated_at,i.created_at)) AS day,
@@ -53,17 +64,24 @@ function vynx_sales_monthly_report($db, array $actor, $month): array
     try {
         $rows = $db->get_list_safe($sql, [$period['start'], $period['end']]);
         if (!is_array($rows) || !$rows || count($rows) > 156) throw new RuntimeException('Missing sales result');
-        // VYNX-FEATURE: MONTHLY_SALES | Sentinel phân biệt tháng không có giao dịch với truy vấn lỗi trả mảng rỗng.
+        // VYNX-FEATURE: MONTHLY_SALES | Câu SELECT đầu SQL cố ý tạo một dòng đánh dấu tên sentinel.
+        // Nó không phải đơn hàng thật và array_shift sẽ lấy nó ra khỏi danh sách trước khi cộng số liệu.
+        // Có dòng này mà không có đơn nào phía sau: tháng thực sự không phát sinh đơn theo truy vấn.
+        // Không có dòng này: không tin kết quả đọc, báo chưa lấy được dữ liệu thay vì dựng doanh số 0đ.
         $sentinel = array_shift($rows);
         if (($sentinel['kind'] ?? '') !== 'sentinel' || ($sentinel['day'] ?? null) !== ''
             || vynx_sales_integer($sentinel['total'] ?? null) !== 0
             || vynx_sales_integer($sentinel['amount'] ?? null) !== 0) throw new RuntimeException('Missing sales sentinel');
         $types = array_fill_keys(['buy','renew','upgrade','demo','unverified'], ['count'=>0,'amount'=>0]);
         $daily = [];
-        // VYNX-FEATURE: MONTHLY_SALES | Khởi tạo đủ ngày với số 0; không tạo giao dịch giả để biểu đồ có dữ liệu.
+        // VYNX-FEATURE: MONTHLY_SALES | Chuẩn bị sẵn mọi ngày trong tháng với count=0, amount=0.
+        // Khi gặp giao dịch mới cộng vào ngày tương ứng. Ngày không bán được gì vẫn có điểm 0 trên biểu đồ;
+        // chỉ tạo mảng trong bộ nhớ để hiển thị, hoàn toàn không INSERT đơn giả vào database.
         for ($day = 1; $day <= $period['days']; ++$day) $daily[sprintf('%s-%02d', $month, $day)] = ['count'=>0,'amount'=>0];
         $seen = [];
-        // VYNX-FEATURE: MONTHLY_SALES | Mỗi cặp ngày/loại chỉ xuất hiện một lần, phải nằm trong tháng/allowlist trước khi cộng tổng và biểu đồ.
+        // VYNX-FEATURE: MONTHLY_SALES | SQL đã gộp thành một dòng cho mỗi cặp ngày/loại giao dịch.
+        // $seen nhớ cặp đã gặp để không cộng hai lần nếu dữ liệu trả về bất thường; ngày/loại lạ cũng bị từ chối.
+        // $types nhận tất cả nhóm, nhưng $daily chỉ cộng buy/renew/upgrade live, không trộn demo/chưa xác minh.
         foreach ($rows as $row) {
             $day = $row['day'] ?? ''; $kind = $row['kind'] ?? '';
             if (!isset($daily[$day], $types[$kind]) || isset($seen[$day . ':' . $kind])) throw new RuntimeException('Invalid sales group');
@@ -75,11 +93,15 @@ function vynx_sales_monthly_report($db, array $actor, $month): array
                 $daily[$day]['count'] += $count; $daily[$day]['amount'] += $amount;
             }
         }
-        // VYNX-FEATURE: MONTHLY_SALES | Tổng hiển thị chỉ cộng giao dịch live đã xác minh; không gồm tiền nạp ví và không tính lợi nhuận.
+        // VYNX-FEATURE: MONTHLY_SALES | Tính con số tổng ở đầu dashboard bằng cách cộng lại ba loại giao dịch live.
+        // Tiền nạp ví nằm ở bảng invoices, không phải tbl_invoices đang đọc, nên không tính nạp tiền là bán dịch vụ.
+        // Không lấy tổng này đặt tên lợi nhuận: code chưa có phép trừ chi phí/giá vốn ở đây.
         $count = $amount = 0;
         foreach (['buy','renew','upgrade'] as $kind) { $count += $types[$kind]['count']; $amount += $types[$kind]['amount']; }
         if ($amount > 9000000000000000) throw new RuntimeException('Sales total overflow');
-        // VYNX-FEATURE: MONTHLY_SALES | complete chỉ phản ánh không còn nhóm unverified; demo vẫn tách riêng, không cộng vào doanh số live.
+        // VYNX-FEATURE: MONTHLY_SALES | available=true nghĩa là đọc và kiểm dữ liệu được, kể cả khi tổng bằng 0.
+        // complete=false báo còn giao dịch chưa xác minh; không có nghĩa truy vấn thất bại. Demo vẫn tách riêng
+        // và không làm tăng doanh số live, dù complete có thể là true khi chỉ có dữ liệu demo.
         return ['available'=>true, 'period'=>$period, 'count'=>$count, 'amount'=>$amount, 'types'=>$types,
             'daily'=>$daily, 'complete'=>$types['unverified']['count'] === 0, 'scope'=>'verified_live_vps'];
     } catch (Throwable $error) {

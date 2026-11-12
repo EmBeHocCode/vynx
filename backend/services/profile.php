@@ -42,6 +42,8 @@ function vynx_profile_missing_required_fields(array $userData): array
     // VYNX-FEATURE: ACCOUNT_PROFILE | Gom trường rỗng rồi kiểm tra thêm email/CCCD; không ghi hồ sơ hoặc xác minh danh tính thật.
     foreach (vynx_profile_required_fields() as $field => $label) {
         if (trim((string)($userData[$field] ?? '')) === '') {
+            // [Hồ sơ thiếu gì?] Dùng tên cột làm khóa để không thêm hai mục cho cùng trường; nhãn là chữ khách đọc được.
+            // Mảng này chỉ mô tả lỗi, không tự sửa hồ sơ hay xác minh thông tin cá nhân thật.
             $missing[$field] = $label;
         }
     }
@@ -71,6 +73,8 @@ function vynx_require_complete_profile_for_checkout(array $userData): void
 {
     $missing = vynx_profile_missing_required_fields($userData);
     if (!empty($missing)) {
+        // [Chặn đặt mua] Dừng request ngay với tên các mục còn thiếu để chưa đi xuống bước thu tiền/cấp dịch vụ.
+        // Giao diện bỏ thuộc tính required cũng không vượt được điều kiện kiểm tại backend này.
         die(JsonMsg('error', vynx_profile_completion_message($missing)));
     }
 }

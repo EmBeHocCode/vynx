@@ -132,6 +132,8 @@ function RemoveCredits($user_id, $amount, $reason)
         'content' => $reason,
         'user_id' => $user_id
     ));
+    // [Trừ ví kiểu cũ] Log đã INSERT riêng phía trên, rồi mới chạy phép trừ này; không có khóa ví chung tại helper.
+    // Không lấy việc gọi helper làm bảo đảm đủ số dư/chống lặp; caller phải có workflow phù hợp.
     $isRemove = $db->tru("users", "money", $amount, " `id` = '$user_id' ");
     if ($isRemove) {
         return true;
@@ -190,6 +192,8 @@ function addRef($user_id, $price, $note = '')
         if (getRowUser($getUser['ref_id'], 'ref_ck') != 0) {
             $ck = getRowUser($getUser['ref_id'], 'ref_ck');
         }
+        // [Tính hoa hồng] price từ caller là căn cứ, sau dòng này biến price đổi nghĩa thành tiền hoa hồng phải trả.
+        // Người nhận là ref_id của khách, không phải chính khách đang nạp/mua dịch vụ; tiền vào ref_money riêng.
         $price = $price * $ck / 100;
         // VYNX-FEATURE: AFFILIATE | Ưu tiên tỷ lệ riêng của người giới thiệu; cộng ba bộ đếm và log bằng các lệnh riêng, chưa idempotency/transaction chung.
         $db->cong('users', 'ref_money', $price, " `id` = '" . $getUser['ref_id'] . "' ");

@@ -41,6 +41,8 @@ $isAdmin = vynx_admin_can($data_user, 'admin.access');
 
 if ($action === 'mark_read') {
     // VYNX-FEATURE: NOTIFICATIONS | Service ràng buộc user_id khi cập nhật; không tin quyền sở hữu từ notification_id.
+    // [Đánh dấu đã đọc] ID dương chọn một thông báo, 0 là tất cả của user theo hợp đồng service hiện tại.
+    // userId luôn lấy từ phiên; form không được chọn user khác rồi đánh dấu thông báo của họ.
     notification_mark_read($db, $userId, max(0, (int)($_POST['notification_id'] ?? 0)));
 } elseif ($action !== 'list') {
     notification_respond('error', 'Thao tác không hợp lệ.', [], 400);

@@ -35,6 +35,8 @@ final class MeowStagingChatTurn
         // VYNX-FEATURE: AI_READ_TOOLS_STAGING | Mỗi turn chỉ dùng một lần với deadline cố định; không retry hay tự fallback qua bridge thường.
         if ($this->used) throw new RuntimeException('Staging chat unavailable');
         $this->used = true;
+        // [Một ngân sách thời gian cho cả lượt] Trừ thời gian đã chuẩn bị/chờ, không cấp thêm timeout mới sau từng bước.
+        // used phía trên khóa một lần dùng; lỗi không tự retry qua provider khác hoặc rơi về nhánh bot thường.
         $remaining = (int)floor($this->deadline - hrtime(true) / 1e6);
         if ($remaining < 1000) throw new RuntimeException('Staging chat unavailable');
         // VYNX-FEATURE: AI_READ_TOOLS_STAGING | Giữ tối đa 24 tin và 24.000 byte lịch sử gửi; không xóa lịch sử đã lưu trong DB.
@@ -55,6 +57,8 @@ final class MeowStagingChatTurn
         // VYNX-FEATURE: AI_READ_TOOLS_STAGING | Tái xác minh ticket/quyền sau khi chờ bot, rồi caller còn kiểm lại lúc lưu DB.
         vynx_meow_measure($this->telemetry,'php_authorize',$this->validate);
         if (hrtime(true) / 1e6 >= $this->deadline) throw new RuntimeException('Staging chat unavailable');
+        // [Trước giao câu] Callback validate vừa kiểm lại vé/quyền sau khi bot xong; caller còn kiểm khi lưu hội thoại.
+        // Câu hợp lệ ở transport không có nghĩa được cấp quyền admin hoặc đã thực thi hành động quản trị.
         return $data['reply'];
     }
 

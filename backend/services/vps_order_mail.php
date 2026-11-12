@@ -23,6 +23,8 @@ function vynx_vps_mail_render($db, string $key): ?array
     $receipt = json_decode((string)$order['provider_receipt'], true);
     $context = json_decode((string)$order['request_json'], true);
     if (!isset($receipt['vps_id']) || !in_array($context['provider'] ?? '', ['demo','live'], true)) return null;
+    // [Thông tin VPS để gửi thư] So cả user/provider/remote ID để không nhầm ID demo với ID live hoặc dịch vụ khách khác.
+    // Dựng từ đơn paid và biên nhận đã lưu, không lấy IP/mật khẩu từ form vừa gửi.
     $service = $db->get_row_safe('SELECT * FROM tbl_cloudvps WHERE user_id=? AND vps_id=? AND provider=?',
         [(int)$order['user_id'], (int)$receipt['vps_id'], $context['provider']]);
     $recipient = $db->get_row_safe('SELECT username,email FROM users WHERE id=?', [(int)$order['user_id']]);
@@ -80,6 +82,7 @@ function vynx_vps_mail_tick($db, callable $sender, int $limit = 5): array
         try {
             $item = $db->get_row_safe("SELECT * FROM vps_order_mail WHERE operation_key=? AND status='pending' AND next_attempt_at<=NOW()", [$key]);
             if (!$item) continue;
+            // [Email không phải checkout] Chỉ gửi lại thông báo của đơn đã chốt; retry SMTP không được tạo hoặc thu tiền VPS lần nữa.
             $attempts = (int)$item['attempts'] + 1;
             // VYNX-FEATURE: NOTIFICATIONS | Ghi số lần thử trước SMTP để crash không retry vô hạn; tối đa 3 lần, cách nhau 5 phút.
             $db->query_safe("UPDATE vps_order_mail SET attempts=?,status=?,next_attempt_at=DATE_ADD(NOW(),INTERVAL 5 MINUTE) WHERE operation_key=?", [$attempts,$attempts>=3?'failed':'pending',$key]);

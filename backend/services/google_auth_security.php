@@ -24,6 +24,8 @@ function vynx_google_profile_value($profile, string $property, string $getter)
 function vynx_google_verified_profile($profile): array
 {
     // VYNX-FEATURE: AUTH_GOOGLE | Chỉ nhận cờ email đã xác minh với giá trị cho phép; tên trường không tự chứng minh email hợp lệ.
+    // [Email Google đã xác minh] Chỉ nhận các kiểu true được liệt kê; chuỗi tùy ý như "false" không được ép thành đúng.
+    // Dữ liệu profile phải do controller lấy từ Google, không lấy trực tiếp mảng tên/email từ POST công khai.
     $verified = vynx_google_profile_value($profile, 'verifiedEmail', 'getVerifiedEmail');
     if (!in_array($verified, [true, 1, '1'], true)) {
         throw new InvalidArgumentException('Email Google chưa được xác minh.');
@@ -49,6 +51,8 @@ function vynx_google_verified_profile($profile): array
         $name = substr($name, 0, 255);
     }
 
+    // [Đầu ra thống nhất] Controller chỉ dùng ba trường đã kiểm, bất kể SDK trả object hay mảng.
+    // Hàm này không INSERT users và không lập session; đó là trách nhiệm của controller google.php.
     return ['id' => $id, 'email' => strtolower($email), 'name' => $name];
 }
 

@@ -17,6 +17,8 @@ class TdhostAPI {
         // Demo dùng adapter DB riêng, còn live đọc URL/token backend; không đồng nghĩa hệ thống có hypervisor nội bộ.
         $mode = $provider ?? ($db->site('vps_external_enabled') === '0' ? 'demo' : ($db->site('vps_provider_mode') ?: 'live'));
         if (!in_array($mode, ['live', 'demo'], true)) throw new RuntimeException('Chế độ VPS không hợp lệ.');
+        // [Chọn cách cấp VPS] Có object demo thì hàm công khai trả về xử lý DB mô phỏng trước khi gọi request live.
+        // Adapter chỉ nối nghiệp vụ với nguồn cấp, không phải hypervisor hay dịch vụ tạo VM nội bộ.
         $this->demo = $mode === 'demo' ? new VynxDemoVpsAPI($db) : null;
         $this->apiUrl = $db->site('vps_api_url') ? $db->site('vps_api_url') : (defined('TDHOST_API_URL') ? TDHOST_API_URL : 'https://sunihost.com/api/v1/cloudvps/');
         $this->apiToken = $db->site('vps_api_token') ? $db->site('vps_api_token') : (defined('TDHOST_API_TOKEN') ? TDHOST_API_TOKEN : '');

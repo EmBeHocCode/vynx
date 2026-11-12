@@ -20,6 +20,8 @@ $summary = vynx_vps_cron_run_expired(
         if ($db->site('pass_email_smtp') === '' || $db->site('email_smtp') === '') {
             return;
         }
+        // [Đúng người nhận mail] Tìm chủ từ dịch vụ đã xử lý, không dùng session của người chạy lịch.
+        // Thiếu SMTP/user thì bỏ thông báo, không đảo lại trạng thái hết hạn hoặc cấp máy lần nữa.
         $vps_user = $db->get_row_safe('SELECT * FROM `users` WHERE `id` = ? LIMIT 1', [(int)$vps['user_id']]);
         if (!$vps_user) {
             return;

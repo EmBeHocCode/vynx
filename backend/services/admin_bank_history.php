@@ -65,6 +65,8 @@ function admin_bank_history_load($db, array $input): array
     $limit = (int)recharge_history_input($input, 'limit');
     $limit = in_array($limit, [5, 10, 20, 50, 100], true) ? $limit : 10;
     $page = min(max(1, (int)ceil($total / $limit)), max(1, (int)recharge_history_input($input, 'page')));
+    // [Phân trang lịch sử nạp] page bắt đầu từ 1 nhưng OFFSET bắt đầu từ 0; trang 2 bỏ qua limit hàng đầu.
+    // Dùng cùng where/params cho đếm, tổng tiền và lấy trang để số tổng khớp bộ lọc người quản trị đang xem.
     $offset = ($page - 1) * $limit;
     // VYNX-FEATURE: ADMIN_HISTORY | Limit thuộc allowlist và page được chặn theo tổng; dữ liệu trang mới nhất theo ID giảm dần, filter giữ trong query phân trang.
     $rows = $db->get_list_safe("SELECT i.*, u.`username` AS customer_username $fromSql ORDER BY i.`id` DESC LIMIT $offset, $limit", $params);

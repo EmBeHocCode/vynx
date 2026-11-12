@@ -36,6 +36,8 @@ function vynx_admin_feedback_target(?string $target = null): string
 function vynx_admin_feedback_redirect(string $message, string $type = 'success', ?string $target = null): void
 {
     vynx_admin_feedback_queue($message, $type);
+    // [Thông báo qua lần tải trang] Globals chỉ sống trong request POST, session giữ flash sang request GET kế tiếp.
+    // Redirect 303 để F5 trang kết quả không gửi lại form, giảm thao tác lưu/xóa lặp từ trình duyệt.
     $_SESSION['vynx_admin_feedback'] = $GLOBALS['vynx_admin_feedback_messages'];
     $baseLevel = $GLOBALS['vynx_admin_feedback_buffer'] ?? ob_get_level();
     // VYNX-FEATURE: ADMIN_FEEDBACK | Lưu flash vào session rồi bỏ buffer POST và dùng 303 để refresh không tự gửi lại form.
@@ -48,6 +50,7 @@ function vynx_admin_feedback_json(): string
 {
     // VYNX-FEATURE: ADMIN_FEEDBACK | Flash đọc một lần rồi xóa; JSON_HEX_* bảo vệ khi nhúng dữ liệu thông báo vào script HTML.
     $messages = array_merge($_SESSION['vynx_admin_feedback'] ?? [], $GLOBALS['vynx_admin_feedback_messages'] ?? []);
+    // [Flash chỉ hiện một lần] Đọc xong xóa dấu cũ để lần F5 tiếp theo không hiện lại "lưu thành công" của lượt trước.
     unset($_SESSION['vynx_admin_feedback'], $GLOBALS['vynx_admin_feedback_messages']);
     return json_encode($messages, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE);
 }
