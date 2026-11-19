@@ -66,6 +66,7 @@ function notification_url(array $notification, $isAdmin = false)
     // Link là điều hướng, không cấp quyền; trang đích vẫn phải kiểm quyền sở hữu hoặc RBAC.
     $relatedType = (string)($notification['related_type'] ?? '');
     $relatedId = max(0, (int)($notification['related_id'] ?? 0));
+    if ($relatedType === 'security') return '/customer/security';
 
     if ($relatedType === 'invoice' && $relatedId > 0) {
         return $isAdmin ? '/cpanel/transactions' : '/deposit';
@@ -87,6 +88,7 @@ function notification_url(array $notification, $isAdmin = false)
 function notification_icon($type)
 {
     $icons = [
+        'security' => 'ri-shield-keyhole-line',
         'ticket_message' => 'ri-customer-service-2-line',
         'ticket_reply' => 'ri-chat-check-line',
         'chat' => 'ri-chat-3-line',

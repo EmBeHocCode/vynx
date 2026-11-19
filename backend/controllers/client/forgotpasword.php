@@ -141,6 +141,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         // VYNX-FEATURE: AUTH_PASSWORD | Chỉ báo thành công theo kết quả service; xóa cookie ghi nhớ và ghi log, không tự đăng nhập.
         if (($result['status'] ?? '') === 'success') {
             $getUser = $result['user'];
+            vynx_security_alert($db, $getUser, 'password_reset');
             vynx_clear_remember_cookie();
             insert_log($getUser['id'],'Thực hiện đặt lại mật khẩu mới');
             die(JsonMsg('success', 'Thay đổi mật khẩu thành công'));

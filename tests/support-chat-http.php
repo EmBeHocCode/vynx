@@ -200,8 +200,9 @@ try {
         $stmt->bind_param('isssss', $id, $username, $hash, $email, $level, $now); $stmt->execute();
     }
     foreach (['backend/bootstrap','backend/services','frontend/layouts','frontend/components','frontend/pages/auth','frontend/public/assets/js'] as $directory) sc_copy($source . '/' . $directory, $root . '/' . $directory);
+    if (in_array('--console-browser', $argv, true)) sc_copy($source . '/frontend/public/assets/css', $root . '/frontend/public/assets/css');
     foreach (['backend/controllers/public/support_chat.php','backend/controllers/client/login.php',
-        'backend/controllers/client/ticket.php','backend/controllers/admin/ticket.php','backend/controllers/admin/meow_ai.php','version.php'] as $file) {
+        'backend/controllers/client/ticket.php','backend/controllers/client/legal_acceptance.php','backend/controllers/admin/ticket.php','backend/controllers/admin/meow_ai.php','version.php'] as $file) {
         $target=$root . '/' . $file;
         if (!is_dir(dirname($target))) mkdir(dirname($target), 0700, true);
         if (!copy($source . '/' . $file, $target)) throw new RuntimeException('Cannot copy controller ' . $file);
@@ -397,8 +398,8 @@ try {
     });
     }
     if ($supportAi) require $source.'/tests/fixtures/support-chat/ai-checks.php';
-    if (in_array('--browser',$argv,true) || in_array('--browser-only',$argv,true)) {
-        $script=$source . '/tests/support-chat-browser.cjs';
+    if (in_array('--browser',$argv,true) || in_array('--browser-only',$argv,true) || in_array('--console-browser',$argv,true)) {
+        $script=$source . '/tests/' . (in_array('--console-browser',$argv,true) ? 'console-quick-support-browser.cjs' : 'support-chat-browser.cjs');
         if (!is_file($script)) throw new RuntimeException('Browser test agent has not supplied tests/support-chat-browser.cjs');
         $output=(getenv('USERPROFILE') ?: sys_get_temp_dir()) . '/.codex/private/support-chat/' . substr($name,-16);
         foreach ($argv as $arg) if (str_starts_with($arg,'--out=')) $output=substr($arg,6);

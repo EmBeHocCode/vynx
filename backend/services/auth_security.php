@@ -292,6 +292,7 @@ function vynx_establish_authenticated_session($db, array $user, string $source =
         unset($_SESSION['user'], $_SESSION['auth_user_id'], $_SESSION['auth_session_id'], $_SESSION['auth_last_sync']);
         throw $error;
     }
+    if (function_exists('vynx_security_after_login')) vynx_security_after_login($db, $user);
 }
 
 // VYNX-FEATURE: ACCOUNT_SECURITY | UPDATE có điều kiện chỉ claim token chưa thu hồi và còn cả hai hạn; request đồng thời không được dùng lại.

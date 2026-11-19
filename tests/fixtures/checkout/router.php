@@ -20,7 +20,7 @@ if ($path === '/__hosting_demo_state' && ($_SERVER['HTTP_X_VYNX_TEST_CONTROL'] ?
         'real_invoices'=>(int)$connection->query('SELECT COUNT(*) FROM tbl_invoices WHERE user_id=9')->fetch_row()[0],
     ]); exit;
 }
-if (in_array($path, ['/model/update/features', '/deposit', '/customer/security'], true)) {
+if (in_array($path, ['/model/update/features', '/deposit'], true)) {
     require $root . '/backend/bootstrap/init.php';
     http_response_code(404); exit;
 }
@@ -79,6 +79,8 @@ $routes = [
     '/model/admin/server-metrics' => '/backend/controllers/admin/server_metrics.php',
     '/login' => '/frontend/pages/auth/login.php',
     '/model/login' => '/backend/controllers/client/login.php',
+    '/model/authenticator' => '/backend/controllers/client/authenticator.php',
+    '/model/forgot-password' => '/backend/controllers/client/forgotpasword.php',
     '/logout' => '/frontend/pages/auth/logout.php',
     '/vps' => '/frontend/pages/vps/index.php',
     '/customer/history/vps' => '/frontend/pages/vps/history.php',
@@ -100,6 +102,7 @@ $routes = [
     '/model/admin/vps/reconcile' => '/backend/controllers/admin/vps_reconcile.php',
     '/model/notifications' => '/backend/controllers/client/notifications.php',
     '/customer/profile' => '/frontend/pages/account/index.php',
+    '/customer/security' => '/frontend/pages/account/security.php',
     '/customer/log' => '/frontend/pages/account/log.php',
     '/customer/balance' => '/frontend/pages/account/balance.php',
     '/model/update/info' => '/backend/controllers/client/updateinfo.php',

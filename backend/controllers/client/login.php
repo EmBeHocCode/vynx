@@ -91,10 +91,13 @@ if (empty($username)) {
             'create_date' => gettime(),
             'action' => "Tài khoản của bạn đã bị tạm khoá do đang nhập sai nhiều lần",
         ]);
+        vynx_security_alert($db, $getUser, 'login_failures');
         die(JsonMsg('error', 'Tài khoản của bạn đã bị tạm khoá do đang nhập sai nhiều lần'));
     }
     // VYNX-FEATURE: AUTH_LOGIN | Sai mật khẩu nhưng chưa vào nhánh khóa thì tăng bộ đếm; không cấp session ở nhánh lỗi này.
     $db->query_safe("UPDATE `users` SET `login_attempts` = `login_attempts` + 1 WHERE `id` = ?", [$getUser['id']]);
+    $failedLoginState = $db->get_row_safe('SELECT login_attempts FROM users WHERE id=?', [(int)$getUser['id']]);
+    if ((int)($failedLoginState['login_attempts'] ?? 0) >= 5) vynx_security_alert($db, $getUser, 'login_failures');
     die(JsonMsg('error', 'Tài khoản hoặc mật khẩu không chính xác'));
 } else {
     // Tới else này là đã tìm thấy tài khoản và mật khẩu đã khớp.

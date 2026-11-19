@@ -66,6 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         // JSON có redirect=/login chỉ là lời nhắn cho giao diện chuyển trang; không phải lệnh HTTP chuyển trang tại PHP.
         // Các lần đăng nhập khác được thu hồi trong service, còn hai hàm dưới xử lý cookie ghi nhớ/phiên hiện tại.
         if ($isUpdate) {
+            vynx_security_alert($db, $data_user, 'password_changed');
             vynx_clear_remember_cookie();
             // [Buộc đăng nhập lại] Thu hồi phiên ở DB đã do service thực hiện; tại đây xóa session/cookie trên trình duyệt này.
             // Chỉ chuyển về /login mà không xóa trạng thái xác thực sẽ không tương đương đăng xuất.

@@ -35,6 +35,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['session_ac
     exit;
 }
 $activeAuthSessions = vynx_active_sessions($db, (int)$data_user['id']);
+$securityEvents = vynx_security_events_for_user($db, (int)$data_user['id']);
 
 $title = "Thiết lập bảo mật - " . $db->site('title');
 require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.php');
@@ -129,6 +130,7 @@ $qrCodeUrl = $google2fa->getQRCodeInline(
                     <?php require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/account/menu.php');?>
 
                     <div class="col-lg-8 col-md-8">
+                        <?php require $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/security-events.php'; ?>
                         <div class="profile-card mb-4">
                             <div class="profile-header d-flex align-items-center gap-3">
                                 <div class="bg-white text-primary rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width: 48px; height: 48px;">

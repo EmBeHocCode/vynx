@@ -83,6 +83,10 @@ try {
     if ($hostingDemo) fixture_sql($admin, $source . '/backend/migrations/20261101_hosting_demo.sql');
     if (in_array('--vps-orders', $argv, true)) fixture_sql($admin, $source . '/backend/migrations/20261013_vps_order_workflow.sql');
     if ($meowOnly || $profileOnly) {
+        if ($profileOnly) {
+            fixture_sql($admin, $source . '/backend/migrations/20261119_account_security_alerts.sql');
+            fixture_sql($admin, $source . '/backend/migrations/20261119_account_security_alerts.sql');
+        }
         fixture_sql($admin, $source . '/backend/migrations/20260903_create_forum.sql');
         fixture_sql($admin, $source . '/backend/migrations/20261013_meow_admin_chat.sql');
         fixture_sql($admin, $source . '/backend/migrations/20261013_meow_admin_chat.sql');
@@ -117,6 +121,7 @@ try {
         $stmt->bind_param('isssiss', $id, $username, $hash, $email, $money, $level, $now); $stmt->execute();
     }
     $admin->query("UPDATE users SET name='Fixture User',phone='0900000000',cccd=LPAD(id,12,'0'),address='Fixture contact address',permanent_address='Fixture permanent address'");
+    if ($profileOnly) $admin->query("UPDATE users SET secretkey='JBSWY3DPEHPK3PXP'");
     foreach (['backend/bootstrap', 'backend/services', 'frontend/layouts', 'frontend/components', 'frontend/pages/auth', 'frontend/pages/vps', 'frontend/pages/legal', 'frontend/public/assets/js'] as $directory) fixture_copy_tree($source . '/' . $directory, $root . '/' . $directory);
     mkdir($root . '/vendor', 0700);
     copy($source . '/tests/fixtures/checkout/autoload.php', $root . '/vendor/autoload.php');
@@ -125,7 +130,7 @@ try {
     if ($meowOnly || $profileOnly) {
         foreach (['frontend/pages/account','frontend/pages/home'] as $directory) fixture_copy_tree($source . '/' . $directory, $root . '/' . $directory);
         if ($profileOnly) fixture_copy_tree($source . '/frontend/pages/admin/users', $root . '/frontend/pages/admin/users');
-        foreach (['updateinfo','updateavatar','updatepassword'] as $controller) copy($source . '/backend/controllers/client/' . $controller . '.php', $root . '/backend/controllers/client/' . $controller . '.php');
+        foreach (['updateinfo','updateavatar','updatepassword','authenticator','forgotpasword'] as $controller) copy($source . '/backend/controllers/client/' . $controller . '.php', $root . '/backend/controllers/client/' . $controller . '.php');
         copy($source . '/frontend/pages/public-profile.php', $root . '/frontend/pages/public-profile.php');
         copy($source . '/error-404.html', $root . '/error-404.html');
     }

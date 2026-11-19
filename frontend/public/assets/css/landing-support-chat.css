@@ -1,3 +1,26 @@
+.pc-sidebar button.vynx-quick-support {
+    width: 100%; border: 0; background: transparent; text-align: left; font: inherit; cursor: pointer;
+}
+
+.vynx-console-chat {
+    --landing-background: var(--background, #18181b);
+    --landing-foreground: var(--foreground, #fafafa);
+    --landing-card: var(--card, #202024);
+    --landing-card-foreground: var(--card-foreground, #fafafa);
+    --landing-border: var(--border, #3f3f46);
+    --landing-border-strong: var(--border, #52525b);
+    --landing-muted: var(--secondary, #27272a);
+    --landing-muted-foreground: var(--muted-foreground, #a1a1aa);
+    --landing-primary: var(--primary, #f70052);
+    --landing-primary-hover: var(--primary-hover, #be123c);
+    --landing-primary-foreground: #fff;
+    --landing-primary-subtle: rgba(247, 0, 82, 0.1);
+    --landing-positive: #15803d;
+    --landing-positive-subtle: rgba(22, 163, 74, 0.12);
+    --landing-positive-foreground: var(--foreground, #fafafa);
+    --landing-ring: var(--primary, #f70052);
+}
+
 .landing-support-nav-trigger {
     position: relative;
     display: inline-flex;

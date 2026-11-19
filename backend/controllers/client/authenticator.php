@@ -34,10 +34,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             }
             // VYNX-FEATURE: ACCOUNT_SECURITY | Biểu thức điều kiện ? : chọn giá trị mới: đang là 1 thì lưu 0, còn lại lưu 1.
             // Chỉ đổi cờ bật/tắt trong users, không tạo lại secretkey. Ứng dụng xác thực vẫn dùng khóa đã thiết lập.
-            // Nhánh hiện tại chưa kiểm $isUpdate trước khi ghi log/trả thành công; comment không coi đó là bảo đảm UPDATE đã đổi hàng.
-            $isUpdate = $db->update("users", [
-                'status_2fa' => $data_user['status_2fa'] == 1 ? 0 : 1,
-            ], " `id` = '" . Anti_xss($getUser['id']) . "' ");
+            // Chỉ ghi cảnh báo khi thay đổi đã lưu thành công; OTP sai không được tạo cảnh báo thay đổi giả.
+            $newTwoFactorState = (int)$getUser['status_2fa'] === 1 ? 0 : 1;
+            $isUpdate = $db->update_safe("users", [
+                'status_2fa' => $newTwoFactorState,
+            ], '`id` = ? AND `status_2fa` = ?', [(int)$getUser['id'], (int)$getUser['status_2fa']]);
+            if (!$isUpdate) die(JsonMsg('error', 'Không thể lưu thay đổi 2FA. Vui lòng thử lại.'));
+            vynx_security_alert($db, $getUser, $newTwoFactorState === 0 ? 'two_factor_disabled' : 'two_factor_enabled');
             insert_log($getUser['id'], 'Cập nhật trạng thái 2FA');
             die(JsonMsg('success', 'Lưu thành công'));
         } else {

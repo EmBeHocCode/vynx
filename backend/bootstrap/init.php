@@ -158,6 +158,7 @@ require_once $projectRoot . '/backend/services/ai_account.php';
 require_once $projectRoot . '/backend/services/admin_permissions.php';
 require_once $projectRoot . '/backend/services/card_topup.php';
 require_once $projectRoot . '/backend/services/notifications.php';
+require_once $projectRoot . '/backend/services/security_alerts.php';
 require_once $projectRoot . '/backend/services/idempotency.php';
 require_once $projectRoot . '/backend/services/legal.php';
 require_once $projectRoot . '/backend/services/site_settings.php';

@@ -112,10 +112,10 @@
                     </a>
                 </li>
                 <li class="pc-item">
-                    <a href="<?= htmlspecialchars(trim((string)$db->site('telegram')) ?: vynx_url('/customer/ticket'), ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="pc-link">
+                    <button type="button" class="pc-link vynx-quick-support" data-support-chat-open aria-controls="landing-support-chat" aria-haspopup="dialog">
                         <span class="pc-micon"><i class="ri-customer-service-2-line"></i></span>
                         <span class="pc-mtext">Hỗ trợ nhanh</span>
-                    </a>
+                    </button>
                 </li>
             </ul>
         </div>

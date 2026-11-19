@@ -90,6 +90,10 @@ if ($isConsoleAuthenticated) {
     <link rel="stylesheet" href="/assets/css/style-preset.css" />
     <link rel="stylesheet" href="/assets/css/custom.css?v=<?= time() ?>" />
     <link rel="stylesheet" href="/assets/css/custom-cursor.css?v=<?= time() ?>" />
+    <?php if ($isConsoleAuthenticated && !$isBotConsole): ?>
+    <link rel="stylesheet" href="<?= htmlspecialchars(vynx_url('/assets/css/landing-support-chat.css'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/css/landing-support-chat.css') ?>">
+    <script src="<?= htmlspecialchars(vynx_url('/assets/js/landing-support-chat.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/js/landing-support-chat.js') ?>" defer></script>
+    <?php endif; ?>
 
     <!-- Các thư viện hỗ trợ -->
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
@@ -1768,10 +1772,10 @@ if ($isConsoleAuthenticated) {
                     </a>
                 </li>
                 <li class="pc-item">
-                    <a href="<?= htmlspecialchars(trim((string)$db->site('telegram')) ?: vynx_url('/customer/ticket'), ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="pc-link">
+                    <button type="button" class="pc-link vynx-quick-support" data-support-chat-open aria-controls="landing-support-chat" aria-haspopup="dialog">
                         <span class="pc-micon"><i class="ri-customer-service-2-line"></i></span>
                         <span class="pc-mtext">Hỗ trợ nhanh</span>
-                    </a>
+                    </button>
                 </li>
                 <?php endif; ?>
             </ul>
@@ -1944,3 +1948,7 @@ if ($isConsoleAuthenticated) {
         </div>
     </div>
 </header>
+<?php
+// VYNX-FEATURE: CONSOLE_QUICK_SUPPORT | Dùng lại chat khách; không mở phòng chat admin hoặc biến ticket Console thành chat tạm.
+if ($isConsoleAuthenticated && !$isBotConsole) require_once $_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/landing/support-chat.php';
+?>

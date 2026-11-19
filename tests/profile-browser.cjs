@@ -76,6 +76,16 @@ const {chromium} = require(args['--module'] || 'playwright');
         await page.locator('#input_profile_visibility').waitFor();
         assert.deepEqual(errors,[]);
         console.log('PASS: Own profile redirects and visibility control exists without JS errors');
+        await page.goto(args['--url']+'/customer/security');
+        await page.locator('#security-events-title').waitFor();
+        await page.locator('.security-events-list').waitFor();
+        for(const width of [1440,390,320]) {
+            await page.setViewportSize({width,height:844});
+            const widthOK=await page.locator('.security-events-list').evaluate(el=>el.scrollWidth<=el.clientWidth+1);
+            assert.ok(widthOK);
+            await page.locator('.security-events-list').screenshot({path:path.join(output,`security-events-${width}.png`)});
+        }
+        console.log('PASS: Own security event history renders and fits desktop/mobile');
         const adminPage=await browser.newPage({viewport:{width:1440,height:1000}});
         await adminPage.goto(args['--url']+'/login');
         await adminPage.locator('#username').fill('checkout-demo-8');

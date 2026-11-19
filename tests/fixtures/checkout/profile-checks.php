@@ -39,6 +39,7 @@ require_once $source.'/backend/services/profile.php';
 fixture_check('Profile URL uses account editor only for owner',vynx_profile_url_for_viewer(1,1)==='/customer/profile' && vynx_profile_url_for_viewer(1,9)==='/user/1');
 fixture_check('Checkout gate remains installed for all three products',count(array_filter(['buyvps','buyhosting','buycronjob'],static fn($name)=>str_contains(file_get_contents($source.'/backend/controllers/client/'.$name.'.php'),'vynx_require_complete_profile_for_checkout')))===3);
 require $source . '/tests/fixtures/checkout/admin-member-checks.php';
+require $source . '/tests/fixtures/checkout/security-alert-checks.php';
 if (in_array('--browser',$argv,true)) {
     $module=getenv('VYNX_PLAYWRIGHT_MODULE') ?: 'playwright';
     $process=proc_open(['node',$source.'/tests/profile-browser.cjs','--url='.$url,'--module='.$module],[0=>['pipe','r'],1=>STDOUT,2=>STDERR],$pipes,$source);

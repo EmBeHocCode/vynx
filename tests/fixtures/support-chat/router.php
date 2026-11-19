@@ -70,6 +70,7 @@ if (str_starts_with($path, '/upload/avatars/')) {
 }
 $routes = ['/login'=>'/frontend/pages/auth/login.php', '/logout'=>'/frontend/pages/auth/logout.php',
     '/model/login'=>'/backend/controllers/client/login.php',
+    '/model/legal/accept'=>'/backend/controllers/client/legal_acceptance.php',
     '/model/support-chat'=>'/backend/controllers/public/support_chat.php',
     '/model/admin/meow-ai'=>'/backend/controllers/admin/meow_ai.php',
     '/model/admin/ticket/action'=>'/backend/controllers/admin/ticket.php',
@@ -79,6 +80,14 @@ if ($path === '/login') {
     ob_start(static fn($html) => str_replace('https://code.jquery.com/jquery-3.7.1.min.js', '/assets/js/jquery.min.js', $html));
 }
 if (isset($routes[$path])) { require $root . $routes[$path]; exit; }
+if ($path === '/console') {
+    require $root . '/backend/bootstrap/init.php';
+    if (empty($user)) { header('Location: /login'); exit; }
+    require $root . '/frontend/layouts/app/header.php';
+    echo '<main class="pc-container"><div class="pc-content"><h1>Console thử nghiệm</h1></div></main>';
+    require $root . '/frontend/layouts/app/footer.php';
+    exit;
+}
 if (in_array($path, ['/', '/home'], true)) {
     require $root . '/backend/bootstrap/init.php';
     $landingUrl = static fn($path) => vynx_url($path);

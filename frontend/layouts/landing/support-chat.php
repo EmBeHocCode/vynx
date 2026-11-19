@@ -1,17 +1,21 @@
 <?php
 // VYNX-FEATURE: SUPPORT_CHAT | Cấu hình widget chỉ chứa route, CSRF và danh tính hiển thị; không gửi khóa bridge/model cho browser.
+$supportChatConsole = !isset($landingUrl);
+$supportChatUrl = $landingUrl ?? static fn($path) => vynx_url($path);
+$supportChatAuthenticated = $landingIsAuthenticated ?? (!empty($user) && !empty($data_user['id']));
+$supportChatAccountLabel = $landingAccountLabel ?? (string)(($data_user['name'] ?? '') ?: ($data_user['username'] ?? ''));
 $supportChatConfig = [
     // VYNX-FEATURE: AI_SUPPORT_CHAT | Widget là chat khách, không phải phòng admin; backend kiểm user/guest/visit và ca trước trả lời AI.
-    'endpoint' => $landingUrl('/model/support-chat'),
+    'endpoint' => $supportChatUrl('/model/support-chat'),
     'csrfToken' => generate_csrf_token(),
-    'isAuthenticated' => $landingIsAuthenticated,
-    'userId' => $landingIsAuthenticated ? (int)$data_user['id'] : null,
-    'accountLabel' => $landingIsAuthenticated ? $landingAccountLabel : '',
-    'ticketBaseUrl' => $landingUrl('/customer/ticket/view/'),
+    'isAuthenticated' => $supportChatAuthenticated,
+    'userId' => $supportChatAuthenticated ? (int)$data_user['id'] : null,
+    'accountLabel' => $supportChatAuthenticated ? $supportChatAccountLabel : '',
+    'ticketBaseUrl' => $supportChatUrl('/customer/ticket/view/'),
 ];
 ?>
 
-<div class="landing-support-chat" id="landing-support-chat" data-support-chat hidden>
+<div class="landing-support-chat<?= $supportChatConsole ? ' vynx-console-chat' : '' ?>" id="landing-support-chat" data-support-chat hidden>
     <button class="landing-support-chat-backdrop" type="button" data-support-chat-close tabindex="-1" aria-label="Đóng chat hỗ trợ"></button>
     <section class="landing-support-chat-dialog" role="dialog" aria-modal="true" aria-labelledby="landing-support-chat-title" aria-describedby="landing-support-chat-description">
         <header class="landing-support-chat-header">
@@ -58,7 +62,7 @@ $supportChatConfig = [
                 <div class="landing-support-chat-messages" data-support-chat-messages role="log" aria-live="polite" aria-relevant="additions">
                     <div class="landing-support-chat-intro" data-support-chat-intro>
                         <span aria-hidden="true"><i class="ri-sparkling-2-line"></i></span>
-                        <strong>Xin chào<?= $landingIsAuthenticated && $landingAccountLabel !== '' ? ', ' . htmlspecialchars($landingAccountLabel, ENT_QUOTES, 'UTF-8') : '' ?>!</strong>
+                        <strong>Xin chào<?= $supportChatAuthenticated && $supportChatAccountLabel !== '' ? ', ' . htmlspecialchars($supportChatAccountLabel, ENT_QUOTES, 'UTF-8') : '' ?>!</strong>
                         <p>Hãy gửi câu hỏi về Cloud VPS, Hosting, đơn hàng hoặc tài khoản. Đội ngũ Vynx sẽ phản hồi ngay trong cuộc trò chuyện này.</p>
                     </div>
                 </div>
@@ -88,5 +92,5 @@ $supportChatConfig = [
 </div>
 
 <script>
-window.vynxSupportChatConfig = <?= json_encode($supportChatConfig, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+window.vynxSupportChatConfig = <?= json_encode($supportChatConfig, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
 </script>
