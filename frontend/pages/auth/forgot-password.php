@@ -133,6 +133,7 @@ function showMessage(message, type = 'info') {
                 <div class="mb-4 text-center">
                     <div style="display:inline-block">
                         <div class="g-recaptcha"
+                             data-size="compact"
                              data-sitekey="<?= $db->site('site_key') ?>"
                              data-expired-callback="onCaptchaExpired"></div>
                     </div>

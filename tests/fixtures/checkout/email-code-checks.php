@@ -57,3 +57,7 @@ $saved=fixture_json($profileClient,$url.'/model/update/info',$profile);
 fixture_check('Correct profile code updates email and phone together',$saved['status']==='success'&&fixture_row($admin,'SELECT email FROM users WHERE id=3')['email']==='profile-new@example.invalid'&&fixture_row($admin,'SELECT phone FROM users WHERE id=3')['phone']==='0900666999');
 $notice=fixture_row($admin,"SELECT recipient_email FROM account_security_events WHERE user_id=3 AND event_type='profile_changed' ORDER BY id DESC LIMIT 1");
 fixture_check('Profile-change security notice retains the old recipient email',($notice['recipient_email'] ?? '')==='checkout-demo-3@example.invalid');
+$admin->query("UPDATE options SET value='1' WHERE `key`='status_captcha'");
+$captchaHtml=fixture_request($recovery,$url.'/forgot-password');
+fixture_check('Enabled recovery CAPTCHA uses compact layout for narrow screens',str_contains($captchaHtml,'data-size="compact"'));
+$admin->query("UPDATE options SET value='0' WHERE `key`='status_captcha'");
