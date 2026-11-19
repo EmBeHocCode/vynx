@@ -15,6 +15,8 @@
 
 Widget dùng `POST /model/support-chat`, các ràng buộc user/guest/visit và vòng đời có sẵn. Tải lại hoặc rời trang vẫn kết thúc chat tạm. Ticket thường không bị xóa bởi thao tác kết thúc chat nhanh.
 
+Console sản phẩm cho phép khách chưa đăng nhập xem một số trang, nên cũng nạp widget cho khách để nút Hỗ trợ nhanh không bị mất tác dụng. Khách dùng danh tính guest riêng, không được mượn user ID hoặc lịch sử của người đã đăng nhập. Tài khoản bot không được nạp widget này.
+
 ## Sự kiện bảo mật
 
 | Sự kiện | Điểm ghi nhận | Điều kiện |

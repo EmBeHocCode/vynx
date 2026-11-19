@@ -60,5 +60,26 @@ const {chromium}=require(args['--module']||'playwright');
         assert.deepEqual(errors,[]);
         console.log('PASS: Chat sends and ends safely without navigating to Ticket or calling a live AI model');
         console.log('PASS: Console chat fits desktop/tablet/mobile in light and dark themes');
+        const guest=await browser.newContext();
+        await guest.route('**/*',route=>{
+            const url=new URL(route.request().url());
+            return url.origin===args['--url']||['data:','blob:'].includes(url.protocol)?route.continue():route.abort();
+        });
+        const guestPage=await guest.newPage();
+        await guestPage.goto(args['--url']+'/console');
+        assert.equal(await guestPage.locator('[data-support-chat]').count(),1);
+        assert.equal(await guestPage.evaluate(()=>window.vynxSupportChatConfig.isAuthenticated),false);
+        assert.equal(await guestPage.evaluate(()=>window.vynxSupportChatConfig.userId),null);
+        await guestPage.locator('.vynx-quick-support').first().click();
+        await guestPage.locator('[data-support-chat-identity]').waitFor({state:'visible'});
+        await guestPage.locator('[name="guest_name"]').fill('Console guest fixture');
+        await guestPage.locator('[name="guest_email"]').fill('fixture@example.invalid');
+        await guestPage.locator('[data-support-chat-identity] button[type="submit"]').click();
+        await guestPage.locator('[data-support-chat-conversation]').waitFor({state:'visible'});
+        assert.equal(new URL(guestPage.url()).pathname,'/console');
+        await guestPage.locator('.landing-support-chat-header [data-support-chat-close]').click();
+        await guestPage.locator('[data-support-chat]').waitFor({state:'hidden'});
+        await guest.close();
+        console.log('PASS: Guest Console also opens quick support without borrowing an authenticated identity');
     } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

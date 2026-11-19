@@ -82,7 +82,7 @@ if ($path === '/login') {
 if (isset($routes[$path])) { require $root . $routes[$path]; exit; }
 if ($path === '/console') {
     require $root . '/backend/bootstrap/init.php';
-    if (empty($user)) { header('Location: /login'); exit; }
+    // Console sản phẩm thật cho phép khách xem; quyền dữ liệu/tin nhắn vẫn do backend kiểm tra.
     require $root . '/frontend/layouts/app/header.php';
     echo '<main class="pc-container"><div class="pc-content"><h1>Console thử nghiệm</h1></div></main>';
     require $root . '/frontend/layouts/app/footer.php';

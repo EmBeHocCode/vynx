@@ -90,7 +90,7 @@ if ($isConsoleAuthenticated) {
     <link rel="stylesheet" href="/assets/css/style-preset.css" />
     <link rel="stylesheet" href="/assets/css/custom.css?v=<?= time() ?>" />
     <link rel="stylesheet" href="/assets/css/custom-cursor.css?v=<?= time() ?>" />
-    <?php if ($isConsoleAuthenticated && !$isBotConsole): ?>
+    <?php if (!$isBotConsole): ?>
     <link rel="stylesheet" href="<?= htmlspecialchars(vynx_url('/assets/css/landing-support-chat.css'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/css/landing-support-chat.css') ?>">
     <script src="<?= htmlspecialchars(vynx_url('/assets/js/landing-support-chat.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/js/landing-support-chat.js') ?>" defer></script>
     <?php endif; ?>
@@ -1950,5 +1950,5 @@ if ($isConsoleAuthenticated) {
 </header>
 <?php
 // VYNX-FEATURE: CONSOLE_QUICK_SUPPORT | Dùng lại chat khách; không mở phòng chat admin hoặc biến ticket Console thành chat tạm.
-if ($isConsoleAuthenticated && !$isBotConsole) require_once $_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/landing/support-chat.php';
+if (!$isBotConsole) require_once $_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/landing/support-chat.php';
 ?>
