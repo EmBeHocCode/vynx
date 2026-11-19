@@ -14,6 +14,9 @@ if (!@$user) {
     exit;
 }
 
+$profileOnboardingMissing = vynx_profile_needs_onboarding($data_user)
+    ? vynx_profile_missing_required_fields($data_user) : [];
+
 $avatarFrames = [];
 $avatarFrameRoot = realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/images/frame');
 if (!$avatarFrameRoot) {
@@ -467,6 +470,14 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
     }
 </style>
 
+<style>
+    .profile-completion-notice { margin-bottom: 20px; padding: 16px; border-left: 3px solid var(--primary, #f70052); background: var(--secondary, #f4f4f5); color: var(--foreground, #18181b); overflow-wrap: anywhere; }
+    .profile-completion-notice h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.4; color: inherit; }
+    .profile-completion-notice p { margin: 0 0 8px; line-height: 1.6; }
+    .profile-completion-notice a { display: inline-block; padding: 6px 0; color: #a91944; text-decoration: underline; text-underline-offset: 3px; }
+    html[data-theme="dark"] .profile-completion-notice a { color: #ff86ac; }
+</style>
+
 <body data-pc-preset="preset-1" data-pc-sidebar-theme="dark" data-pc-sidebar-caption="true" data-pc-direction="ltr" data-pc-theme="dark">
 <div class="pc-container">
     <div class="pc-content vynx-page account-page profile-page">
@@ -476,6 +487,14 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                     <?php require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/account/menu.php');?>
 
                     <div class="col-lg-8 col-md-8">
+                        <?php if ($profileOnboardingMissing): ?>
+                        <aside class="profile-completion-notice" role="note" aria-labelledby="profile-completion-title">
+                            <h2 id="profile-completion-title">Hoàn thiện hồ sơ của bạn</h2>
+                            <p>Tài khoản của bạn đã dùng được. Hãy bổ sung các thông tin còn thiếu trước khi thanh toán dịch vụ.</p>
+                            <p><strong>Còn thiếu:</strong> <?= htmlspecialchars(implode(', ', $profileOnboardingMissing), ENT_QUOTES, 'UTF-8') ?>.</p>
+                            <a href="<?= htmlspecialchars(vynx_url('/home'), ENT_QUOTES, 'UTF-8') ?>">Để sau, vào Console</a>
+                        </aside>
+                        <?php endif; ?>
                         <div class="profile-card mb-4">
                             <div class="profile-header">
                                 <h4 class="text-white fw-bold mb-1">Hồ sơ cá nhân</h4>

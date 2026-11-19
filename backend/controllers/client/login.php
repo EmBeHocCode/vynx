@@ -5,7 +5,7 @@
  * VYNX-FLOW: AUTH_LOGIN | BƯỚC 3 - BACKEND QUYẾT ĐỊNH CHO ĐĂNG NHẬP HAY KHÔNG
  * Nhận dữ liệu từ #loginForm qua POST /model/login, không phải trang HTML /login.
  * Thứ tự xử lý: CSRF -> CAPTCHA nếu bật -> dữ liệu nhập -> users -> mật khẩu -> khóa tài khoản.
- * Đúng và không bật 2FA: gọi dịch vụ tạo phiên, trả JSON status=success để frontend chuyển /home.
+ * Đúng và không bật 2FA: tạo phiên, rồi chuyển khách tới hồ sơ nếu còn thiếu thông tin; còn lại về /home.
  * Đúng và bật 2FA: chỉ lưu pending_2fa, trả status=verify để frontend chuyển /verify/<token>.
  * Sai điều kiện: trả thông báo lỗi; các nhánh lỗi này không tạo phiên đăng nhập mới.
  * File này không có lớp controller riêng; mã chạy trực tiếp khi router chuyển request tới đây.
@@ -141,13 +141,13 @@ if (empty($username)) {
     // VYNX-FLOW: AUTH_LOGIN | BƯỚC 4A - KHÔNG BẬT 2FA, LẬP PHIÊN NGAY
     // vynx_establish_authenticated_session ở services/auth_security.php mới thực sự ghi nhận lượt đăng nhập.
     // Hàm tạo bản ghi auth_sessions và ghi username/ID theo dõi vào $_SESSION để những trang sau nhận ra khách.
-    // Khi hàm chạy xong không ném lỗi, JSON bên dưới báo success; JavaScript đọc redirect rồi mở /home.
+    // Khi hàm chạy xong, JSON báo success; JavaScript đọc redirect để mở hồ sơ hoặc Console.
     // PHP không tự vẽ Console trong request này: nó chỉ gửi kết quả để trình duyệt thực hiện lần tải trang tiếp theo.
     vynx_establish_authenticated_session($db, $users, 'password', $remember);
     echo json_encode([
         'status' => 'success',
         'msg' => 'Đăng nhập thành công!',
-        'redirect' => '/home',
+        'redirect' => vynx_profile_login_redirect($users),
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     
 }

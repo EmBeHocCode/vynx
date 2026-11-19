@@ -124,6 +124,7 @@ try {
     foreach (['login', 'buyvps', 'renewvps', 'upgradevps', 'actionvps', 'notifications', 'legal_acceptance'] as $controller) copy($source . '/backend/controllers/client/' . $controller . '.php', $root . '/backend/controllers/client/' . $controller . '.php');
     if ($meowOnly || $profileOnly) {
         foreach (['frontend/pages/account','frontend/pages/home'] as $directory) fixture_copy_tree($source . '/' . $directory, $root . '/' . $directory);
+        if ($profileOnly) fixture_copy_tree($source . '/frontend/pages/admin/users', $root . '/frontend/pages/admin/users');
         foreach (['updateinfo','updateavatar','updatepassword'] as $controller) copy($source . '/backend/controllers/client/' . $controller . '.php', $root . '/backend/controllers/client/' . $controller . '.php');
         copy($source . '/frontend/pages/public-profile.php', $root . '/frontend/pages/public-profile.php');
         copy($source . '/error-404.html', $root . '/error-404.html');
@@ -168,6 +169,25 @@ try {
         $admin->query("INSERT INTO purchased_hosting (id,user_id,package_id,start_date,end_date,username,password,email,domain_name,server_whm,info_package,price,month,total,status) VALUES (9001,9,9001,UNIX_TIMESTAMP(),UNIX_TIMESTAMP()+2592000,'fixture','test-only','fixture@example.invalid','fixture.invalid','{\"ip\":\"fixture.invalid\",\"username\":\"reseller\"}','{\"package_name\":\"basic\",\"disk_quota\":100}',20000,1,20000,'active')");
     }
     copy($source . '/tests/fixtures/checkout/config.php', $root . '/config.php');
+    // Kiểm thử đúng các file chuẩn bị deploy, nhưng chỉ chạy trong bản sao và database thử riêng.
+    $overlay = (string)getenv('VYNX_TEST_RUNTIME_OVERLAY');
+    if ($overlay !== '') {
+        $overlay = realpath($overlay);
+        if (!$overlay) throw new RuntimeException('Runtime overlay does not exist');
+        $runtimeFiles = ['backend/services/admin_user_security.php','backend/services/profile.php',
+            'backend/controllers/client/login.php','backend/controllers/client/authenticator.php',
+            'backend/controllers/client/google.php','backend/controllers/client/updateinfo.php',
+            'frontend/pages/admin/users/index.php','frontend/pages/auth/login.php','frontend/pages/account/index.php'];
+        // Bản production có thể có helper tìm kiếm mới hơn local; chỉ đưa vào fixture, không tự deploy chúng.
+        foreach (['admin_user_search.php', 'search_filters.php'] as $supportFile) {
+            if (is_file($overlay . '/backend/services/' . $supportFile)) $runtimeFiles[] = 'backend/services/' . $supportFile;
+        }
+        foreach ($runtimeFiles as $relative) {
+            $candidate = realpath($overlay . '/' . $relative);
+            if (!$candidate || !str_starts_with(str_replace('\\', '/', $candidate), str_replace('\\', '/', $overlay) . '/')) throw new RuntimeException('Unsafe runtime overlay file');
+            if (!copy($candidate, $root . '/' . $relative)) throw new RuntimeException('Cannot copy runtime overlay');
+        }
+    }
     if (!$demo) copy($source . '/tests/fixtures/checkout/provider.php', $root . '/backend/services/vps_api.php');
     $socket = stream_socket_server('tcp://127.0.0.1:0', $errno, $error);
     if (!$socket) throw new RuntimeException('No available loopback port');

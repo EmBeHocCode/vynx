@@ -14,7 +14,7 @@ const {chromium} = require(args['--module'] || 'playwright');
         await page.locator('#username').fill('checkout-demo-9');
         await page.locator('#password').fill('Test-only-login-123!');
         await page.locator('#btnLoginPage').click();
-        await page.waitForURL('**/vps?package=900001');
+        await page.waitForURL('**/customer/profile?complete=1');
         if(await page.locator('[data-console-policy-gate]').count()) {
             await page.waitForFunction(()=>!document.querySelector('[data-policy-checkbox]')?.disabled);
             await page.locator('[data-policy-checkbox]').check();
@@ -23,6 +23,34 @@ const {chromium} = require(args['--module'] || 'playwright');
             assert.equal((await (await accepted).json()).status,'success');
             await page.locator('[data-console-policy-gate]').waitFor({state:'detached'});
         }
+        await page.locator('.profile-completion-notice').waitFor();
+        const onboardingOutput=path.join(require('node:os').tmpdir(),'vynx-profile-browser');
+        fs.mkdirSync(onboardingOutput,{recursive:true});
+        for(const theme of ['light','dark']) {
+            await page.evaluate(value=>window.VynxTheme.apply(value,false),theme);
+            for(const width of [1440,768,390,320]) {
+                await page.setViewportSize({width,height:width===1440?1000:844});
+                await page.waitForTimeout(200);
+                const size=await page.locator('.profile-completion-notice').evaluate(el=>{
+                    const style=getComputedStyle(el);
+                    const lum=color=>{
+                        const canvas=document.createElement('canvas');canvas.width=canvas.height=1;
+                        const ctx=canvas.getContext('2d');ctx.fillStyle=color;ctx.fillRect(0,0,1,1);
+                        const rgb=[...ctx.getImageData(0,0,1,1).data].slice(0,3).map(v=>{v/=255;return v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4;});
+                        return rgb[0]*0.2126+rgb[1]*0.7152+rgb[2]*0.0722;
+                    };
+                    const bg=lum(style.backgroundColor);
+                    const contrast=color=>{const fg=lum(color);return (Math.max(fg,bg)+0.05)/(Math.min(fg,bg)+0.05);};
+                    return {width:el.clientWidth,scroll:el.scrollWidth,right:el.getBoundingClientRect().right,viewport:innerWidth,textContrast:contrast(style.color),linkContrast:contrast(getComputedStyle(el.querySelector('a')).color)};
+                });
+                assert.ok(size.scroll<=size.width+1 && size.right<=size.viewport+1,JSON.stringify(size));
+                assert.ok(size.textContrast>=4.5 && size.linkContrast>=4.5,JSON.stringify(size));
+                await page.locator('.profile-completion-notice').screenshot({path:path.join(onboardingOutput,`onboarding-${theme}-${width}.png`)});
+                console.log(`PASS: Onboarding reminder ${theme} ${width}px fits without overflow`);
+            }
+        }
+        await page.getByRole('link',{name:'Để sau, vào Console'}).click();
+        await page.waitForURL('**/vps?package=900001');
         await page.goto(args['--url']+'/user/1');
         await page.locator('.public-profile-shell').waitFor();
         const output=path.join(require('node:os').tmpdir(),'vynx-profile-browser');
@@ -48,5 +76,23 @@ const {chromium} = require(args['--module'] || 'playwright');
         await page.locator('#input_profile_visibility').waitFor();
         assert.deepEqual(errors,[]);
         console.log('PASS: Own profile redirects and visibility control exists without JS errors');
+        const adminPage=await browser.newPage({viewport:{width:1440,height:1000}});
+        await adminPage.goto(args['--url']+'/login');
+        await adminPage.locator('#username').fill('checkout-demo-8');
+        await adminPage.locator('#password').fill('Test-only-login-123!');
+        await adminPage.locator('#btnLoginPage').click();
+        await adminPage.waitForURL('**/vps?package=900001');
+        await adminPage.goto(args['--url']+'/cpanel/users/list');
+        await adminPage.locator('[data-bs-target="#exampleModalScrollable2"]').click();
+        await adminPage.locator('#exampleModalScrollable2').waitFor({state:'visible'});
+        assert.equal(await adminPage.locator('#new-member-password').getAttribute('type'),'password');
+        for(const width of [1440,390,320]) {
+            await adminPage.setViewportSize({width,height:844});
+            await adminPage.waitForTimeout(200);
+            const box=await adminPage.locator('#exampleModalScrollable2 .modal-content').boundingBox();
+            assert.ok(box.x>=0 && box.x+box.width<=width+1);
+            await adminPage.locator('#exampleModalScrollable2 .modal-content').screenshot({path:path.join(output,`admin-create-${width}.png`)});
+        }
+        console.log('PASS: Quick-create modal opens, masks password and fits desktop/mobile');
     } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

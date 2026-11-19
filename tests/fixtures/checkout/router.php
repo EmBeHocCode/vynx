@@ -70,6 +70,7 @@ if (preg_match('~^/upload/avatars/avatar-[0-9]+(?:-layer-a[1-9][0-9]{0,2})?-[a-f
     http_response_code(404); exit;
 }
 $routes = [
+    '/cpanel/users/list' => '/frontend/pages/admin/users/index.php',
     '/cpanel/home' => '/frontend/pages/admin/index.php',
     '/cpanel/meow-ai' => '/frontend/pages/admin/meow-ai.php',
     '/model/admin/meow-ai' => '/backend/controllers/admin/meow_ai.php',

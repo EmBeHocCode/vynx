@@ -3,8 +3,6 @@ $title = "Dashboard";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
 require_once(realpath($_SERVER['DOCUMENT_ROOT']) . '/backend/services/admin_user_security.php');
-use PragmaRX\Google2FA\Google2FA;
-$google2fa = new Google2FA();
 $canAddUser = vynx_admin_can($data_user, 'users.write');
 $canDeleteUsers = vynx_admin_can($data_user, 'users.delete');
 if (isset($_POST['AddUser'])) {
@@ -15,38 +13,18 @@ if (isset($_POST['AddUser'])) {
         vynx_admin_feedback_redirect('Phiên xác thực không hợp lệ. Vui lòng tải lại trang.', 'error');
     }
     try {
-        $newPassword = admin_user_password($_POST['password'] ?? '', true);
-        $passwordHash = vynx_password_hash($newPassword);
+        admin_user_create($db, $data_user, $_POST, [
+            'device' => (string)($_SERVER['HTTP_USER_AGENT'] ?? ''),
+            'ip' => myip(),
+        ]);
+    } catch (InvalidArgumentException | DomainException $exception) {
+        vynx_admin_feedback_redirect($exception->getMessage(), 'error');
     } catch (Throwable $exception) {
-        vynx_admin_feedback_redirect('Mật khẩu không hợp lệ. Vui lòng nhập ít nhất 6 ký tự.', 'error');
+        // Không đưa lỗi SQL hoặc dữ liệu nhập của khách ra giao diện và log.
+        error_log('VYNX_ADMIN_USER_CREATE_FAILED: ' . get_class($exception));
+        vynx_admin_feedback_redirect('Không thể tạo tài khoản. Vui lòng thử lại hoặc kiểm tra hệ thống.', 'error');
     }
-    $user = Anti_xss($_POST['username']);
-    $email = Anti_xss($_POST['email']);
-    if ($db->num_rows_safe('SELECT `id` FROM `users` WHERE `username` = ?', [$user]) > 0){
-        vynx_admin_feedback_redirect('Tài khoản đã tồn tại !', 'error');
-    }
-    if ($db->num_rows_safe('SELECT `id` FROM `users` WHERE `email` = ?', [$email]) > 0){
-        vynx_admin_feedback_redirect('Email đã tồn tại !', 'error');
-    }
-    
-    $isInsert = $db->insert_safe("users", array(
-        'username'         => Anti_xss($_POST['username']),
-        'password'         => $passwordHash,
-        'email'         => Anti_xss($_POST['email']),
-        'device'=>$_SERVER['HTTP_USER_AGENT'],
-        'ip' => myip(),
-        'ref_id'        => !empty($_SESSION['ref']) ? $_SESSION['ref'] : 0,
-        'token' => md5(random('QWERTYUIOPASDGHJKLZXCVBNMqwertyuiopasdfghjklzxcvbnm0123456789', 6).time()),
-        'secretkey' => $google2fa->generateSecretKey(),
-        'time_all_bank' => time(),
-        'time_session' => time(),
-        'create_date' => gettime()
-    ));
-    if($isInsert){
-        vynx_admin_feedback_redirect('Thêm thành công !', 'success');
-    }else{
-        vynx_admin_feedback_redirect('Thêm thất bại !', 'error');
-    }
+    vynx_admin_feedback_redirect('Đã tạo tài khoản. Khách sẽ được nhắc bổ sung hồ sơ khi đăng nhập.', 'success');
 }
 
 $sotin1trang = 10;
@@ -324,33 +302,34 @@ $listUsers = $db->get_list("SELECT * FROM `users` WHERE $where $order_by LIMIT $
             <form action="" method="POST" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
                 <div class="modal-body">
+                    <p class="text-muted small">Tạo thông tin đăng nhập trước. Khách tự bổ sung họ tên, điện thoại và địa chỉ trong hồ sơ sau khi đăng nhập.</p>
                     <div class="row mb-4">
-                        <label class="col-sm-4 col-form-label" for="example-hf-email">Username</label>
+                        <label class="col-sm-4 col-form-label" for="new-member-username">Tên đăng nhập</label>
                         <div class="col-sm-8">
-                            <input type="text" class="form-control" name="username"
-                                placeholder="Please enter your username" required>
+                            <input type="text" class="form-control" id="new-member-username" name="username" autocomplete="off"
+                                minlength="5" maxlength="32" pattern="[A-Za-z0-9_.]{5,32}" placeholder="Ví dụ: khach_vynx" required>
                         </div>
                     </div>
                     <div class="row mb-4">
-                        <label class="col-sm-4 col-form-label" for="example-hf-email">Password</label>
+                        <label class="col-sm-4 col-form-label" for="new-member-password">Mật khẩu ban đầu</label>
                         <div class="col-sm-8">
-                            <input type="text" class="form-control" name="password"
-                                placeholder="Please enter your password" required>
+                            <input type="password" class="form-control" id="new-member-password" name="password" autocomplete="new-password"
+                                minlength="6" maxlength="4096" placeholder="Tối thiểu 6 ký tự" required>
                         </div>
                     </div>
                     <div class="row mb-4">
-                        <label class="col-sm-4 col-form-label" for="example-hf-email">Email</label>
+                        <label class="col-sm-4 col-form-label" for="new-member-email">Email</label>
                         <div class="col-sm-8">
-                            <input type="email" class="form-control" name="email"
-                                placeholder="Please enter your email address" required>
+                            <input type="email" class="form-control" id="new-member-email" name="email" autocomplete="off" maxlength="254"
+                                placeholder="Email của khách hàng" required>
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Hủy</button>
                     <button type="submit" name="AddUser" class="btn btn-primary btn-sm"><i
                             class="fa fa-fw fa-plus me-1"></i>
-                        Submit</button>
+                        Tạo tài khoản</button>
                 </div>
             </form>
         </div>

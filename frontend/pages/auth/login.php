@@ -5,7 +5,7 @@
  * VYNX-FLOW: AUTH_LOGIN | BƯỚC 1 - MỞ TRANG VÀ NHẬP THÔNG TIN
  * Điểm bắt đầu: người dùng mở /login; router đưa yêu cầu vào file này.
  * bootstrap/init.php khôi phục và kiểm tra phiên trước khi dựng giao diện.
- * Nếu đã có $user thì chuyển tới /home; nếu chưa thì hiện form #loginForm.
+ * Nếu đã có $user thì mở hồ sơ khi khách còn thiếu thông tin, hoặc Console; chưa có thì hiện #loginForm.
  * Form chỉ thu thập tên tài khoản, mật khẩu và kết quả CAPTCHA nếu đang bật.
  * Nút hiện/ẩn mật khẩu chỉ đổi cách hiển thị, không kiểm tra mật khẩu.
  * Đọc tiếp: handler #loginForm bên dưới, rồi backend/controllers/client/login.php.
@@ -19,7 +19,7 @@ $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
 
 if (!empty($user)) {
-    new Redirect('/home');
+    new Redirect(vynx_profile_login_redirect($data_user));
     exit;
 }
 

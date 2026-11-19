@@ -24,6 +24,67 @@ function admin_user_csrf_valid($token): bool
         && hash_equals($_SESSION['csrf_token'], $token);
 }
 
+/* VYNX-FEATURE: ADMIN_USER_CREATE
+ * Admin chỉ tạo thông tin đăng nhập. Hồ sơ và việc đồng ý chính sách do chính khách bổ sung sau.
+ * Không lấy quyền, số dư hoặc thông tin xác thực hai bước từ form gửi lên.
+ */
+function admin_user_create($db, array $actor, array $input, array $metadata = []): int
+{
+    if (!vynx_admin_can($actor, 'users.write')) {
+        throw new DomainException('Bạn không có quyền thêm thành viên.');
+    }
+    $username = is_string($input['username'] ?? null) ? trim($input['username']) : '';
+    $email = is_string($input['email'] ?? null) ? trim($input['email']) : '';
+    if (!preg_match('/^[A-Za-z0-9_.]{5,32}$/D', $username)) {
+        throw new InvalidArgumentException('Tên đăng nhập cần 5–32 ký tự, chỉ gồm chữ không dấu, số, dấu chấm hoặc gạch dưới.');
+    }
+    if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        throw new InvalidArgumentException('Vui lòng nhập email hợp lệ.');
+    }
+    $password = admin_user_password($input['password'] ?? '', true);
+    $newUser = [
+        'username' => $username,
+        'password' => vynx_password_hash($password),
+        'email' => $email,
+        'level' => 'user',
+        'device' => (string)($metadata['device'] ?? ''),
+        'ip' => (string)($metadata['ip'] ?? ''),
+        'ref_id' => 0,
+        'token' => bin2hex(random_bytes(16)),
+        'secretkey' => (new \PragmaRX\Google2FA\Google2FA())->generateSecretKey(),
+        'time_session' => 0,
+        'create_date' => date('Y-m-d H:i:s'),
+    ];
+
+    return $db->transaction(static function ($db) use ($actor, $newUser): int {
+        // Kiểm lại quyền dưới khóa: quyền admin có thể bị thu hồi trong lúc form đang mở.
+        // Các lượt tạo của cùng admin được xếp hàng trước khi kiểm trùng và ghi tài khoản.
+        $currentActor = $db->get_row_safe('SELECT id,level,banned FROM users WHERE id=? FOR UPDATE', [(int)$actor['id']]);
+        if (!$currentActor || !vynx_admin_can($currentActor, 'users.write')) {
+            throw new DomainException('Quyền thêm thành viên đã bị thu hồi.');
+        }
+        if ($db->get_row_safe('SELECT id FROM users WHERE username=? LIMIT 1', [$newUser['username']])) {
+            throw new InvalidArgumentException('Tên đăng nhập đã tồn tại.');
+        }
+        if ($db->get_row_safe('SELECT id FROM users WHERE email=? LIMIT 1', [$newUser['email']])) {
+            throw new InvalidArgumentException('Email đã tồn tại.');
+        }
+        if (!$db->insert_safe('users', $newUser)) {
+            throw new RuntimeException('Cannot create member');
+        }
+        $newId = (int)$db->get_id_insert();
+        if ($newId <= 0 || !$db->insert_safe('logs', [
+            'user_id' => (int)$currentActor['id'],
+            'ip' => $newUser['ip'], 'device' => $newUser['device'],
+            'create_date' => $newUser['create_date'],
+            'action' => 'Tạo tài khoản thành viên ID ' . $newId . ' từ cpanel',
+        ])) {
+            throw new RuntimeException('Cannot record member creation');
+        }
+        return $newId;
+    });
+}
+
 /* VYNX-FEATURE: ADMIN_PERMISSIONS
  * Lưu thay đổi dưới transaction, kiểm tra lại actor/target và thu hồi phiên khi đổi mật khẩu.
  */

@@ -54,7 +54,16 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $nameLength = function_exists('mb_strlen') ? mb_strlen($name, 'UTF-8') : strlen($name);
             $addressLength = function_exists('mb_strlen') ? mb_strlen($address, 'UTF-8') : strlen($address);
             $permanentAddressLength = function_exists('mb_strlen') ? mb_strlen($permanentAddress, 'UTF-8') : strlen($permanentAddress);
-            if (time() - $data_user['time_session'] < 60) {
+            // VYNX-FEATURE: ACCOUNT_ONBOARDING | Đăng nhập không phải là sửa hồ sơ.
+            // Chỉ giới hạn hai lần lưu hồ sơ liên tiếp, để khách mới đăng nhập vẫn bổ sung được ngay.
+            $lastProfileSave = $_SESSION['profile_last_saved'] ?? [];
+            $lastProfileLog = $db->get_row_safe('SELECT create_date FROM logs WHERE user_id=? AND action=? ORDER BY id DESC LIMIT 1',
+                [(int)$data_user['id'], 'Cập nhật thông tin cá nhân']);
+            $lastProfileTime = $lastProfileLog ? (int)strtotime((string)$lastProfileLog['create_date']) : 0;
+            // Đọc lần lưu gần nhất để đăng xuất hoặc đổi thiết bị không làm mất giới hạn của tài khoản.
+            if ((int)($lastProfileSave['user_id'] ?? 0) === (int)$data_user['id']
+                && time() - (int)($lastProfileSave['time'] ?? 0) < 60
+                || ($lastProfileTime > 0 && time() - $lastProfileTime < 60)) {
                 die(JsonMsg('error', 'Vui lòng thử lại sau 60 giây'));
             }
             if (check_email($email) != true) {
@@ -103,6 +112,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 'time_session' => time()
             ), " `id` = ? ", [$data_user['id']]);
             if ($isUpdate) {
+                $_SESSION['profile_last_saved'] = ['user_id' => (int)$data_user['id'], 'time' => time()];
                 insert_log($data_user['id'], 'Cập nhật thông tin cá nhân');
                 die(JsonMsg('success', 'Cập nhật thành công'));
             } else {

@@ -101,12 +101,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         // VYNX-FEATURE: AUTH_LOGIN | Đúng mã TOTP mới tạo auth_session và áp tùy chọn ghi nhớ từ bước nhập mật khẩu.
         // VYNX-FLOW: AUTH_LOGIN | 4B.3 - OTP đúng: dùng cùng dịch vụ lập phiên như nhánh không 2FA.
         // source=password-2fa chỉ ghi nhận cách đăng nhập, không tự cấp quyền quản trị.
-        // Dịch vụ cũng xóa pending_2fa; sau đó frontend nhận success và chuyển /home.
+        // Dịch vụ cũng xóa pending_2fa; sau đó mới chọn trang hồ sơ hoặc Console theo dữ liệu của tài khoản.
         vynx_establish_authenticated_session($db, $getUser, 'password-2fa', !empty($pending['remember']));
         die(json_encode([
             'status' => 'success',
             'msg' => 'Đăng nhập thành công',
-            'redirect' => '/home',
+            'redirect' => vynx_profile_login_redirect($getUser),
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
 }

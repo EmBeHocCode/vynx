@@ -83,7 +83,7 @@ if (isset($_GET['code']) || isset($_GET['error'])) {
                 insert_log($user_id, "Tham gia hệ thống bằng phương thức google");
                 $createdUser = $db->get_row_safe('SELECT * FROM `users` WHERE `id` = ? LIMIT 1', [(int)$user_id]);
                 vynx_establish_authenticated_session($db, $createdUser, 'google', true);
-                new Redirect('/home');
+                new Redirect(vynx_profile_login_redirect($createdUser));
             } else {
                 die(JsonMsg('error', 'Hệ thống lỗi rồi, inbox admin đi nào'));
             }
@@ -113,7 +113,7 @@ if (isset($_GET['code']) || isset($_GET['error'])) {
             ), ' `id` = ?', [(int)$user['id']]);
             insert_log($user['id'], "Đăng nhập vào hệ thống bằng phương thức google");
             vynx_establish_authenticated_session($db, $user, 'google', true);
-            new Redirect('/home');
+            new Redirect(vynx_profile_login_redirect($user));
         }
     } else {
         die(JsonMsg('error', 'Không thể xác thực với Google, vui lòng thử lại'));

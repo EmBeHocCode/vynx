@@ -66,6 +66,23 @@ function vynx_profile_completion_message(array $missing): string
     return 'Vui lòng cập nhật hồ sơ trước khi thanh toán: ' . implode(', ', array_values($missing)) . '.';
 }
 
+// VYNX-FEATURE: ACCOUNT_ONBOARDING | Chỉ nhắc khách thiếu hồ sơ; không chuyển admin hoặc bot sang luồng khách hàng.
+function vynx_profile_needs_onboarding(array $userData): bool
+{
+    if (empty($userData['id']) || !empty($userData['banned'])) return false;
+    $role = strtolower(trim((string)($userData['level'] ?? '')));
+    return !in_array($role, ['admin', 'sp_admin', 'staff', 'ai_bot'], true)
+        && vynx_profile_missing_required_fields($userData) !== [];
+}
+
+function vynx_profile_login_redirect(array $userData): string
+{
+    // Dùng chung cho mật khẩu, Google và sau 2FA. Chỉ chọn đích sau khi đăng nhập đã thành công.
+    // Không lưu dấu "đã hoàn tất" giả: khách bỏ qua thì lần đăng nhập sau vẫn được nhắc nếu còn thiếu.
+    $path = vynx_profile_needs_onboarding($userData) ? '/customer/profile?complete=1' : '/home';
+    return function_exists('vynx_url') ? vynx_url($path) : $path;
+}
+
 /* VYNX-FEATURE: ACCOUNT_PROFILE
  * Chặn checkout khi hồ sơ thiếu trường bắt buộc; giao diện nhập liệu không thay kiểm tra backend.
  */
