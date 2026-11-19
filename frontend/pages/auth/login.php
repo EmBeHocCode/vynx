@@ -213,7 +213,7 @@ function showMessage(message, type = 'info') {
 
                 <div class="login-actions">
                     <!-- <label><input type="checkbox" id="remember"> Ghi nhớ đăng nhập</label> -->
-                    <a href="/forgot-password">Quên mật khẩu?</a>
+                    <a href="/forgot-password">Quên tài khoản hoặc mật khẩu?</a>
                 </div>
 
                 <?php if ($captchaEnabled): ?>

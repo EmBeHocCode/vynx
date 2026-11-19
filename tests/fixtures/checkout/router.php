@@ -8,6 +8,15 @@ if (!$root || !$source || !preg_match('/^vynx-http-[a-f0-9]{16}$/D', basename($r
 $_SERVER['DOCUMENT_ROOT'] = $root;
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 if ($path === '/__health') { header('Content-Type: text/plain'); exit('checkout-fixture'); }
+if ($path === '/__email_code' && ($_SERVER['HTTP_X_VYNX_TEST_CONTROL'] ?? '') === 'fixture') {
+    require $root . '/config.php';
+    $connection = new mysqli('localhost',username,password,database);
+    $recipient = is_string($_GET['recipient'] ?? null) ? $_GET['recipient'] : '';
+    $statement=$connection->prepare('SELECT body FROM test_mailbox WHERE recipient=? ORDER BY id DESC LIMIT 1');
+    $statement->bind_param('s',$recipient);$statement->execute();$mail=$statement->get_result()->fetch_assoc();
+    preg_match('/font-size:36px[^>]*>\s*([0-9]{6})\s*</',$mail['body'] ?? '',$match);
+    header('Content-Type: application/json');echo json_encode(['code'=>$match[1] ?? null]);exit;
+}
 if ($path === '/__hosting_demo_state' && ($_SERVER['HTTP_X_VYNX_TEST_CONTROL'] ?? '') === 'fixture') {
     require $root . '/config.php';
     $connection = new mysqli('localhost',username,password,database);
@@ -81,6 +90,8 @@ $routes = [
     '/model/login' => '/backend/controllers/client/login.php',
     '/model/authenticator' => '/backend/controllers/client/authenticator.php',
     '/model/forgot-password' => '/backend/controllers/client/forgotpasword.php',
+    '/model/forgotpassword' => '/backend/controllers/client/forgotpasword.php',
+    '/forgot-password' => '/frontend/pages/auth/forgot-password.php',
     '/logout' => '/frontend/pages/auth/logout.php',
     '/vps' => '/frontend/pages/vps/index.php',
     '/customer/history/vps' => '/frontend/pages/vps/history.php',

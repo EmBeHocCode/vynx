@@ -84,6 +84,8 @@ try {
     if (in_array('--vps-orders', $argv, true)) fixture_sql($admin, $source . '/backend/migrations/20261013_vps_order_workflow.sql');
     if ($meowOnly || $profileOnly) {
         if ($profileOnly) {
+            fixture_sql($admin, $source . '/backend/migrations/20261120_account_email_codes.sql');
+            fixture_sql($admin, $source . '/backend/migrations/20261120_account_email_codes.sql');
             fixture_sql($admin, $source . '/backend/migrations/20261119_account_security_alerts.sql');
             fixture_sql($admin, $source . '/backend/migrations/20261119_account_security_alerts.sql');
         }
@@ -100,10 +102,12 @@ try {
         fixture_sql($admin, $source . '/backend/migrations/20261013_ai_finance.sql');
     }
     $admin->query('CREATE TABLE test_provider_calls (id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, operation VARCHAR(20), params TEXT, scenario VARCHAR(30)) ENGINE=InnoDB');
+    $admin->query('CREATE TABLE test_mailbox (id INT AUTO_INCREMENT PRIMARY KEY, recipient VARCHAR(254), subject TEXT, body MEDIUMTEXT) ENGINE=InnoDB');
     $admin->query('CREATE TABLE operation_locks (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, operation_key VARCHAR(120) NOT NULL UNIQUE, operation VARCHAR(50) NOT NULL, user_id INT NOT NULL, payload_hash CHAR(64) NOT NULL, status VARCHAR(20) NOT NULL, response_json MEDIUMTEXT, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, expires_at DATETIME NOT NULL) ENGINE=InnoDB');
     $settings = ['title' => 'Vynx TEST', 'timezone' => 'Asia/Ho_Chi_Minh', 'status_captcha' => '0', 'custom_cursor_status' => '0', 'vps_profit_margin_percent' => '10', 'vps_addon_cpu_price' => '30000', 'vps_addon_ram_price' => '20000', 'vps_addon_disk_price' => '10000', 'fixture_scenario' => 'success', 'logo' => '/assets/images/logo.png'];
     $stmt = $admin->prepare('INSERT INTO options (`key`, `value`) VALUES (?, ?)');
     foreach ($settings as $key => $value) { $stmt->bind_param('ss', $key, $value); $stmt->execute(); }
+    if ($profileOnly) $admin->query("INSERT INTO options (`key`,value) VALUES ('smtp_status','1'),('email_smtp','sender@example.invalid'),('pass_email_smtp','Test-only-not-real')");
     if ($demo) {
         if (in_array('--settings-only', $argv, true) || $serverMetrics || $meowOnly || $profileOnly) fixture_copy_tree($source . '/frontend/public/assets/css', $root . '/frontend/public/assets/css');
         mkdir($root . '/frontend/pages/admin/system', 0700, true);

@@ -629,6 +629,14 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                                 <label class="form-label text-muted small fw-semibold">Địa chỉ thường trú</label>
                                                 <input type="text" id="input_permanent_address" name="permanent_address" class="form-control modern-input" value="<?= htmlspecialchars($data_user['permanent_address'] ?? '') ?>" required placeholder="Nơi thường trú theo giấy tờ" maxlength="255">
                                             </div>
+                                            <div class="mb-3">
+                                                <label for="profileEmailCode" class="form-label text-muted small fw-semibold">Mã xác nhận qua email</label>
+                                                <div class="d-flex flex-wrap gap-2">
+                                                    <input type="text" id="profileEmailCode" class="form-control modern-input" style="flex:1 1 140px;min-width:0" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 chữ số">
+                                                    <button type="button" id="btnProfileEmailCode" class="btn btn-outline-primary" style="min-width:180px"><i class="ri-mail-send-line me-1" aria-hidden="true"></i>Gửi mã xác nhận</button>
+                                                </div>
+                                                <p class="small text-muted mt-2 mb-0" id="profileCodeStatus" role="status">Mã gửi tới email đang liên kết trước khi thay đổi, có hiệu lực 10 phút.</p>
+                                            </div>
                                             <?php endif; ?>
                                             <button type="submit" id="btnChangeMail" class="btn btn-primary premium-btn w-100">
                                                 <i class="bx bx-save me-1"></i> Lưu thay đổi
@@ -1247,6 +1255,40 @@ $("#formChangePassword").on("submit", function(e) {
 
 <script type="text/javascript">
 $(document).ready(function() {
+    let profileChallenge = '';
+    let codeCooldown = 0;
+    function profileFields() {
+        const fields = {csrf_token:csrf_token,action:'changeInfo',name:$('#input_real_name').val().trim()};
+        <?php if (!$isBotProfile): ?>
+        Object.assign(fields,{email:$('#input_new_email').val().trim(),phone:$('#input_phone').val().trim(),cccd:$('#input_cccd').val().trim(),address:$('#input_address').val().trim(),permanent_address:$('#input_permanent_address').val().trim(),profile_visibility:$('#input_profile_visibility').val()});
+        <?php endif; ?>
+        return fields;
+    }
+    function invalidateProfileCode(){
+        profileChallenge=''; $('#profileEmailCode').val('');
+        $('#profileCodeStatus').text('Thông tin đã đổi. Vui lòng gửi mã mới cho nội dung hiện tại.');
+    }
+    $('#formChangeMail').on('input change','input:not(#profileEmailCode),select',invalidateProfileCode);
+    $('#input_profile_visibility').on('change',invalidateProfileCode);
+    $('#btnProfileEmailCode').on('click',function(){
+        if (!document.getElementById('formChangeMail').reportValidity() || Date.now()<codeCooldown) return;
+        const button=$(this);button.prop('disabled',true);
+        const fields=profileFields();fields.action='requestInfoCode';
+        const requested=JSON.stringify(profileFields());
+        $.ajax({url:'/model/update/info',method:'POST',dataType:'json',data:fields,
+            success:function(result){
+                if(result.status!=='success'){showMessage(result.msg||'Chưa gửi được mã.','error');return;}
+                codeCooldown=Date.now()+60000;
+                if(JSON.stringify(profileFields())!==requested){$('#profileCodeStatus').text('Thông tin đã thay đổi trong lúc gửi mã. Vui lòng gửi mã mới sau 60 giây.');return;}
+                profileChallenge=result.challenge_id;
+                $('#profileCodeStatus').text(result.msg+' Mã có hiệu lực 10 phút.');$('#profileEmailCode').trigger('focus');
+            },error:function(){showMessage('Chưa gửi được mã. Vui lòng thử lại.','error');},
+            complete:function(){
+                function tick(){const left=Math.ceil((codeCooldown-Date.now())/1000);button.prop('disabled',left>0).text(left>0?'Gửi lại sau '+left+' giây':'Gửi mã xác nhận');if(left>0)setTimeout(tick,1000);}
+                tick();
+            }
+        });
+    });
     $("#formChangeMail").on("submit", function(e) {
         e.preventDefault(); 
 
@@ -1257,20 +1299,13 @@ $(document).ready(function() {
             .html('<i class="bx bx-loader-circle bx-spin"></i> Đang xử lý...')
             .prop('disabled', true);
 
-        const fields = {
-            csrf_token: csrf_token,
-            action: 'changeInfo',
-            name: $("#input_real_name").val().trim()
-        };
+        const fields = profileFields();
         <?php if (!$isBotProfile): ?>
-        Object.assign(fields, {
-            email: $("#input_new_email").val().trim(),
-            phone: $("#input_phone").val().trim(),
-            cccd: $("#input_cccd").val().trim(),
-            address: $("#input_address").val().trim(),
-            permanent_address: $("#input_permanent_address").val().trim(),
-            profile_visibility: $("#input_profile_visibility").val()
-        });
+        if(!profileChallenge || !/^[0-9]{6}$/.test($('#profileEmailCode').val())){
+            showMessage('Hãy gửi và nhập mã xác nhận trước khi lưu thay đổi.','error');
+            $btn.html(originalText).prop('disabled',false);return;
+        }
+        fields.challenge_id=profileChallenge;fields.email_code=$('#profileEmailCode').val();
         <?php endif; ?>
         $.ajax({
             url: "/model/update/info",

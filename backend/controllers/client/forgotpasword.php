@@ -12,6 +12,54 @@ require_once $__vynxRoot . '/backend/bootstrap/init.php';
 require_once $__vynxRoot . '/backend/services/auth_email.php';
 // VYNX-FEATURE: AUTH_PASSWORD | Endpoint gồm hai nhánh POST: forgot gửi link, change tiêu thụ link để đặt mật khẩu mới.
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    // VYNX-FEATURE: EMAIL_RECOVERY | Luồng mới dùng mã email; nhánh change bên dưới vẫn nhận link reset cũ còn hạn.
+    $emailCodeAction = $_POST['action'] ?? '';
+    if (is_string($emailCodeAction) && in_array($emailCodeAction, ['request_code','reset_code','username_code'], true)) {
+        header('Content-Type: application/json; charset=UTF-8');
+        header('Cache-Control: no-store, private');
+        $csrf = $_POST['csrf_token'] ?? null;
+        $expected = $_SESSION['csrf_token'] ?? null;
+        if (!is_string($csrf) || !is_string($expected) || $expected === '' || !hash_equals($expected,$csrf)) {
+            http_response_code(403); exit(JsonMsg('error','Phiên xác thực không hợp lệ. Vui lòng tải lại trang.'));
+        }
+        try {
+            $binding = vynx_email_code_binding();
+            if ($emailCodeAction === 'request_code') {
+                if ($db->site('status_captcha') == 1) {
+                    $captcha = is_string($_POST['captcha'] ?? null) ? $_POST['captcha'] : '';
+                    if ($captcha === '') throw new InvalidArgumentException('Vui lòng xác thực CAPTCHA.');
+                    $result = json_decode(curl_get('https://www.google.com/recaptcha/api/siteverify?' . http_build_query([
+                        'secret'=>$db->site('secret_key'),'response'=>$captcha,'remoteip'=>$_SERVER['REMOTE_ADDR'] ?? '',
+                    ], '', '&', PHP_QUERY_RFC3986)), true);
+                    if (($result['success'] ?? false) !== true) throw new InvalidArgumentException('Vui lòng xác thực CAPTCHA.');
+                }
+                $email = is_string($_POST['email'] ?? null) ? $_POST['email'] : '';
+                $purpose = ($_POST['mode'] ?? '') === 'username' ? 'recover_username' : 'reset_password';
+                $issued = vynx_email_code_issue($db,$purpose,$binding,[],$email);
+                if ($issued['status'] === 'rate_limited') exit(JsonMsg('error','Vui lòng chờ ít nhất 60 giây; mỗi email nhận tối đa 5 mã trong một giờ.'));
+                session_write_close();
+                // Không trả recipient/code/trạng thái tài khoản. SMTP lỗi cũng không tiết lộ email nào tồn tại.
+                vynx_email_code_deliver($db,$issued,$purpose);
+                exit(json_encode(['status'=>'success','msg'=>'Nếu email liên kết với tài khoản hợp lệ, mã xác nhận sẽ được gửi tới hộp thư đó.','challenge_id'=>$issued['id'],'expires_in'=>600,'resend_after'=>60], JSON_UNESCAPED_UNICODE));
+            }
+            $id = is_string($_POST['challenge_id'] ?? null) ? $_POST['challenge_id'] : '';
+            $code = is_string($_POST['code'] ?? null) ? $_POST['code'] : '';
+            $password = is_string($_POST['newpassword'] ?? null) ? $_POST['newpassword'] : '';
+            if ($emailCodeAction === 'reset_code' && (!is_string($_POST['renewpassword'] ?? null) || !hash_equals($password,$_POST['renewpassword']))) {
+                throw new InvalidArgumentException('Xác nhận mật khẩu chưa khớp.');
+            }
+            $purpose = $emailCodeAction === 'username_code' ? 'recover_username' : 'reset_password';
+            $result = vynx_email_code_recover($db,$id,$code,$purpose,$binding,$password);
+            if ($result['status'] !== 'success') exit(JsonMsg('error','Mã không đúng, đã hết hạn hoặc không còn hiệu lực. Vui lòng kiểm tra hoặc yêu cầu mã mới.'));
+            if ($purpose === 'reset_password') vynx_clear_remember_cookie();
+            exit(json_encode(['status'=>'success','msg'=>$purpose === 'reset_password' ? 'Đã đặt lại mật khẩu. Hãy đăng nhập lại.' : 'Đã xác nhận email.','username'=>$result['username']], JSON_UNESCAPED_UNICODE));
+        } catch (InvalidArgumentException | DomainException $error) {
+            exit(JsonMsg('error',$error->getMessage()));
+        } catch (Throwable $error) {
+            error_log('Email recovery unavailable: ' . get_class($error));
+            http_response_code(503); exit(JsonMsg('error','Chưa thể xử lý yêu cầu. Vui lòng thử lại sau.'));
+        }
+    }
     /* CHỨC NĂNG: QUÊN MẬT KHẨU - BƯỚC 1: GỬI LINK QUA EMAIL
      * action=forgot nhận email, không nhận quyền tự đổi mật khẩu của bất kỳ tài khoản nào.
      * Kiểm CSRF/CAPTCHA, định dạng email và cấu hình gửi thư trước khi phát link.

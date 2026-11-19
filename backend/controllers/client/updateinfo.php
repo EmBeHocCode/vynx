@@ -43,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
          * profile_visibility quyết định hồ sơ public/private, không quyết định quyền admin.
          * Hợp lệ mới UPDATE users ở dưới; bảng chỉ nhận các cột liệt kê, không nhận role từ form này.
          */
-        if ($_POST['action'] == 'changeInfo') {
+        if (in_array($_POST['action'] ?? '', ['changeInfo','requestInfoCode'], true)) {
             $email = Anti_xss($_POST['email']);
             $name = trim(Anti_xss($_POST['name'] ?? ''));
             $phone = normalize_phone_number(Anti_xss($_POST['phone'] ?? ''));
@@ -101,7 +101,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             // Cập nhật time_session làm mốc hạn chế thao tác tiếp; không nhận trường role từ request này.
             // [Lưu hồ sơ] Danh sách cột cố định giúp form hồ sơ không chen thêm money/level vào lệnh UPDATE này.
             // time_session là mốc hạn chế thao tác tiếp trong các luồng hiện có, không phải ID phiên PHP.
-            $isUpdate = $db->update_safe("users", array(
+            $profileChanges = array(
                 'name' => $name,
                 'email' => $email,
                 'phone' => $phone,
@@ -109,8 +109,45 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 'address' => $address,
                 'permanent_address' => $permanentAddress,
                 'profile_visibility' => $profileVisibility,
-                'time_session' => time()
-            ), " `id` = ? ", [$data_user['id']]);
+            );
+            try {
+                $binding = vynx_email_code_binding();
+                // Mã gửi về email cũ do backend đọc lại, không gửi tới ô email mới do trình duyệt nhập.
+                if ($_POST['action'] === 'requestInfoCode') {
+                    $issued = vynx_email_code_issue($db,'profile_change',$binding,$profileChanges,(string)$data_user['email'],(int)$data_user['id']);
+                    if ($issued['status'] === 'rate_limited') die(JsonMsg('error','Vui lòng chờ 60 giây; mỗi email nhận tối đa 5 mã trong một giờ.'));
+                    session_write_close();
+                    if (!vynx_email_code_deliver($db,$issued,'profile_change')) die(JsonMsg('error','Chưa gửi được mã xác nhận. Vui lòng thử lại sau.'));
+                    die(json_encode(['status'=>'success','msg'=>'Đã gửi mã tới email đang liên kết trước khi thay đổi.','challenge_id'=>$issued['id'],'resend_after'=>60], JSON_UNESCAPED_UNICODE));
+                }
+                $challengeId = is_string($_POST['challenge_id'] ?? null) ? $_POST['challenge_id'] : '';
+                $emailCode = is_string($_POST['email_code'] ?? null) ? $_POST['email_code'] : '';
+                $result = vynx_email_code_consume($db,$challengeId,$emailCode,'profile_change',$binding,$profileChanges,
+                    static function ($db,$owner) use ($profileChanges): array {
+                        foreach (['email','phone','cccd'] as $field) {
+                            if ($db->get_row_safe("SELECT id FROM users WHERE `$field`=? AND id<>? LIMIT 1 FOR UPDATE", [$profileChanges[$field],(int)$owner['id']])) {
+                                throw new DomainException('Email, điện thoại hoặc CCCD đã được sử dụng. Vui lòng kiểm tra lại.');
+                            }
+                        }
+                        $contactChanged = $profileChanges['email'] !== $owner['email'] || $profileChanges['phone'] !== ($owner['phone'] ?? '');
+                        $changes = $profileChanges + ['time_session'=>time()];
+                        if ($contactChanged) $changes += ['otp'=>null,'token_password'=>null,'password_reset_digest'=>null,'password_reset_requested_at'=>null,'password_reset_expires_at'=>null];
+                        $updated = $db->update_safe('users',$changes,'id=?',[(int)$owner['id']]);
+                        if (!$updated) throw new RuntimeException('Profile update failed');
+                        if ($contactChanged) {
+                            vynx_revoke_user_auth($db,(int)$owner['id'],(int)($_SESSION['auth_session_id'] ?? 0));
+                        }
+                        if (vynx_security_alerts_ready($db)) vynx_security_insert_event($db,$owner,'profile_changed');
+                        return ['status'=>'success'];
+                    }, (int)$data_user['id']);
+                if ($result['status'] !== 'success') die(JsonMsg('error','Cần mã email hợp lệ cho đúng thông tin đang thay đổi. Mã hết hạn sau 10 phút và tối đa 5 lần nhập sai.'));
+                $isUpdate = true;
+            } catch (InvalidArgumentException | DomainException $error) {
+                die(JsonMsg('error',$error->getMessage()));
+            } catch (Throwable $error) {
+                error_log('Verified profile update unavailable: ' . get_class($error));
+                die(JsonMsg('error','Chưa thể cập nhật hồ sơ. Vui lòng thử lại sau.'));
+            }
             if ($isUpdate) {
                 $_SESSION['profile_last_saved'] = ['user_id' => (int)$data_user['id'], 'time' => time()];
                 insert_log($data_user['id'], 'Cập nhật thông tin cá nhân');

@@ -42,6 +42,13 @@ fixture_check('Incomplete customer can skip onboarding and open Console', !str_c
 $html = fixture_request($newClient, $url . '/customer/profile');
 preg_match('/var csrf_token = "([^"]+)"/', $html, $csrf);
 $profile = ['csrf_token'=>$csrf[1], 'action'=>'changeInfo', 'email'=>$create['email'], 'name'=>'Onboarding Fixture', 'phone'=>'0900999888', 'cccd'=>'999888777666', 'address'=>'Fixture contact address', 'permanent_address'=>'Fixture permanent address', 'profile_visibility'=>'private'];
+$withoutCode = fixture_json($newClient, $url . '/model/update/info', $profile);
+fixture_check('Onboarding profile cannot be saved without proving access to the linked email', $withoutCode['status'] === 'error' && empty(fixture_row($admin,'SELECT phone FROM users WHERE id=' . $createdId)['phone']));
+$requested = fixture_json($newClient, $url . '/model/update/info', array_replace($profile,['action'=>'requestInfoCode']));
+fixture_check('Onboarding can request a code at the linked email', $requested['status'] === 'success' && isset($requested['challenge_id']));
+$mail = fixture_row($admin,"SELECT * FROM test_mailbox WHERE recipient='onboarding@example.invalid' ORDER BY id DESC LIMIT 1");
+if(!preg_match('/font-size:36px[^>]*>\s*([0-9]{6})\s*</',$mail['body'] ?? '',$codeMatch)) throw new RuntimeException('Fixture code email missing');
+$profile['challenge_id']=$requested['challenge_id'];$profile['email_code']=$codeMatch[1];
 $saved = fixture_json($newClient, $url . '/model/update/info', $profile);
 fixture_check('Customer can save their complete profile immediately after login', $saved['status'] === 'success');
 fixture_check('Saving a profile does not silently accept policies', (int)fixture_row($admin, 'SELECT COUNT(*) AS n FROM legal_acceptances WHERE user_id=' . $createdId)['n'] === 0);

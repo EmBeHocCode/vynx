@@ -26,6 +26,7 @@ function vynx_security_event_types(): array
         'password_reset' => ['Mật khẩu đã được đặt lại', 'Mật khẩu vừa được đặt lại qua liên kết khôi phục.'],
         'two_factor_enabled' => ['Đã bật xác thực hai bước', 'Tài khoản vừa bật bảo vệ bằng mã xác thực hai bước.'],
         'two_factor_disabled' => ['Đã tắt xác thực hai bước', 'Tài khoản vừa tắt bảo vệ bằng mã xác thực hai bước.'],
+        'profile_changed' => ['Thông tin tài khoản đã được thay đổi', 'Thông tin hồ sơ vừa được cập nhật sau khi xác nhận bằng email đang liên kết.'],
     ];
 }
 
@@ -140,18 +141,7 @@ function vynx_security_mail_message($db, array $event): array
 
 function vynx_security_mail_send($db, array $message): bool
 {
-    $config = vynx_smtp_config($db);
-    if (!$config['enabled'] || $config['username'] === '' || $config['password'] === '') return false;
-    $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
-    $mail->isSMTP(); $mail->SMTPDebug = 0; $mail->Timeout = 5; $mail->Timelimit = 10;
-    $mail->Host = $config['host']; $mail->Port = $config['port'];
-    $mail->SMTPAuth = true; $mail->Username = $config['username']; $mail->Password = $config['password'];
-    $mail->SMTPSecure = $config['encryption']; $mail->SMTPAutoTLS = $config['encryption'] !== '';
-    $mail->setFrom($config['username'], $message['sender_name']);
-    $mail->addAddress($message['recipient']);
-    $mail->isHTML(true); $mail->CharSet = 'UTF-8';
-    $mail->Subject = $message['subject']; $mail->Body = $message['body'];
-    return $mail->send();
+    return vynx_account_email_send($db, $message);
 }
 
 function vynx_security_mail_tick($db, callable $sender, int $limit = 5): array

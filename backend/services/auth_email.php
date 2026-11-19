@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/account_email.php';
 
 function vynx_password_reset_url(string $baseUrl, string $token): string
 {
@@ -52,22 +53,5 @@ function vynx_render_password_reset_email(string $siteTitle, string $logoUrl, st
 // Bên gọi phải bảo đảm nội dung HTML đã an toàn; không đưa trực tiếp nội dung người dùng vào bodyHtml.
 function vynx_render_basic_email(string $siteTitle, string $logoUrl, string $themeColor, string $heading, string $bodyHtml): string
 {
-    $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    $siteTitle = trim($siteTitle) !== '' ? trim($siteTitle) : 'Vynx';
-    $themeColor = preg_match('/^#[0-9a-f]{6}$/i', $themeColor) ? $themeColor : '#e11d48';
-    $safeTitle = $escape($siteTitle);
-    $logo = '';
-    if ($logoUrl !== '' && filter_var($logoUrl, FILTER_VALIDATE_URL)) {
-        $logo = '<img src="' . $escape($logoUrl) . '" alt="' . $safeTitle . '" width="56" height="56" style="display:block;border:0;border-radius:14px;object-fit:contain;background:#fff;padding:6px;margin:0 auto 18px">';
-    }
-
-    return '<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>'
-        . '<body style="margin:0;background:#f4f4f5;font-family:Arial,sans-serif;color:#18181b">'
-        . '<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td style="padding:32px 16px">'
-        . '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:auto;background:#fff;border:1px solid #e4e4e7;border-radius:16px">'
-        . '<tr><td style="padding:32px">' . $logo
-        . '<h1 style="margin:0 0 16px;text-align:center;font-size:24px">' . $escape($heading) . '</h1>'
-        . '<div style="line-height:1.7;color:#3f3f46;font-size:15px">' . $bodyHtml . '</div>'
-        . '</td></tr><tr><td style="padding:18px 32px;text-align:center;background:#fafafa;border-radius:0 0 16px 16px;color:#71717a;font-size:12px">' . $safeTitle . '</td></tr>'
-        . '</table></td></tr></table></body></html>';
+    return vynx_render_account_email($siteTitle, $heading, $bodyHtml, $logoUrl);
 }

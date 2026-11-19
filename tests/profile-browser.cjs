@@ -76,6 +76,25 @@ const {chromium} = require(args['--module'] || 'playwright');
         await page.locator('#input_profile_visibility').waitFor();
         assert.deepEqual(errors,[]);
         console.log('PASS: Own profile redirects and visibility control exists without JS errors');
+        await page.locator('#input_real_name').fill('UI Email Fixture');
+        await page.locator('#input_phone').fill('0900555444');
+        await page.locator('#input_cccd').fill('888777666555');
+        const sent=page.waitForResponse(response=>response.url().endsWith('/model/update/info')&&response.request().postData()?.includes('requestInfoCode'));
+        await page.locator('#btnProfileEmailCode').click();
+        assert.equal((await (await sent).json()).status,'success');
+        const mailbox=await page.request.get(args['--url']+'/__email_code?recipient=checkout-demo-9%40example.invalid',{headers:{'X-Vynx-Test-Control':'fixture'}});
+        await page.locator('#profileEmailCode').fill((await mailbox.json()).code);
+        for(const width of [1440,768,390,320]){
+            await page.setViewportSize({width,height:844});
+            const fits=await page.locator('#formChangeMail').evaluate(el=>el.scrollWidth<=el.clientWidth+1);
+            assert.ok(fits);
+            await page.locator('#formChangeMail').screenshot({path:path.join(output,`profile-email-code-${width}.png`)});
+        }
+        const saved=page.waitForResponse(response=>response.url().endsWith('/model/update/info')&&response.request().postData()?.includes('changeInfo'));
+        await page.locator('#btnChangeMail').click();
+        assert.equal((await (await saved).json()).status,'success');
+        await page.waitForTimeout(1700);
+        console.log('PASS: Profile code can be requested, entered and used to save the actual form on desktop/mobile');
         await page.goto(args['--url']+'/customer/security');
         await page.locator('#security-events-title').waitFor();
         await page.locator('.security-events-list').waitFor();
@@ -86,6 +105,32 @@ const {chromium} = require(args['--module'] || 'playwright');
             await page.locator('.security-events-list').screenshot({path:path.join(output,`security-events-${width}.png`)});
         }
         console.log('PASS: Own security event history renders and fits desktop/mobile');
+        for(const scenario of [{mode:'username',email:'checkout-demo-2@example.invalid',expected:'checkout-demo-2'},{mode:'password',email:'private-one@example.invalid',expected:'checkout-demo-1'}]){
+            const recovery=await browser.newPage({viewport:{width:390,height:844}});
+            await recovery.goto(args['--url']+'/forgot-password');
+            await recovery.locator('#email').fill(scenario.email);
+            await recovery.locator('#recoveryMode').selectOption(scenario.mode);
+            const requested=recovery.waitForResponse(response=>response.url().endsWith('/model/forgotpassword'));
+            await recovery.locator('#btnSubmit').click();
+            assert.equal((await (await requested).json()).status,'success');
+            await recovery.locator('#recoverCodeForm').waitFor({state:'visible'});
+            const inbox=await recovery.request.get(args['--url']+'/__email_code?recipient='+encodeURIComponent(scenario.email),{headers:{'X-Vynx-Test-Control':'fixture'}});
+            await recovery.locator('#recoveryCode').fill((await inbox.json()).code);
+            if(scenario.mode==='password'){
+                await recovery.locator('#recoveryPassword').fill('UI-recovered-test-password!');
+                await recovery.locator('#recoveryPasswordConfirm').fill('UI-recovered-test-password!');
+            }
+            for(const width of [1440,768,390,320]){
+                await recovery.setViewportSize({width,height:900});
+                assert.equal(await recovery.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+                await recovery.screenshot({path:path.join(output,`recovery-${scenario.mode}-${width}.png`),fullPage:true});
+            }
+            const confirmed=recovery.waitForResponse(response=>response.url().endsWith('/model/forgotpassword'));
+            await recovery.locator('#btnVerifyCode').click();
+            const result=await (await confirmed).json();assert.equal(result.status,'success');assert.equal(result.username,scenario.expected);
+            await recovery.close();
+        }
+        console.log('PASS: Username/password email-code recovery forms work and fit desktop/tablet/mobile');
         const adminPage=await browser.newPage({viewport:{width:1440,height:1000}});
         await adminPage.goto(args['--url']+'/login');
         await adminPage.locator('#username').fill('checkout-demo-8');

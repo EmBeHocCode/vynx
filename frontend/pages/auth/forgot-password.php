@@ -8,7 +8,7 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 }
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
-$title = 'Quên mật khẩu - ' . $db->site('title');
+$title = 'Khôi phục tài khoản - ' . $db->site('title');
 $captchaEnabled = $db->site('status_captcha') == 1;
 ?>
 <!DOCTYPE html>
@@ -112,13 +112,21 @@ function showMessage(message, type = 'info') {
                 <img src="<?= $db->site('logo') ?>" class="logo-main" alt=" Logo">
             </div>
 
-            <h2>Quên mật khẩu?</h2>
-            <p>Chúng tôi sẽ gửi liên kết đặt lại mật khẩu đến email của bạn.</p>
+            <h2>Khôi phục tài khoản</h2>
+            <p>Nhận mã xác nhận tại email đã liên kết với tài khoản.</p>
+            <p id="recoveryStatus" role="status" aria-live="polite" style="overflow-wrap:anywhere"></p>
 
             <form id="forgotForm" method="post">
                 <div class="form-group">
-                    <label>Email</label>
+                    <label for="email">Email đã liên kết</label>
                     <input type="email" id="email" name="email" placeholder="Nhập email của bạn" required autocomplete="email">
+                </div>
+                <div class="form-group">
+                    <label for="recoveryMode">Bạn cần khôi phục gì?</label>
+                    <select id="recoveryMode" class="form-control" style="width:100%;min-height:44px">
+                        <option value="password">Đặt lại mật khẩu</option>
+                        <option value="username">Tìm tên đăng nhập</option>
+                    </select>
                 </div>
 
                 <?php if ($captchaEnabled): ?>
@@ -132,8 +140,26 @@ function showMessage(message, type = 'info') {
                 <?php endif; ?>
 
                 <button type="submit" id="btnSubmit" class="btn-login w-full">
-                    Gửi liên kết đặt lại
+                    Gửi mã xác nhận
                 </button>
+            </form>
+            <form id="recoverCodeForm" method="post" hidden style="margin-top:24px">
+                <div class="form-group">
+                    <label for="recoveryCode">Mã xác nhận 6 số</label>
+                    <input type="text" id="recoveryCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required placeholder="Nhập mã trong email">
+                    <small>Mã có hiệu lực 10 phút, tối đa 5 lần nhập sai.</small>
+                </div>
+                <div id="recoveryPasswords">
+                    <div class="form-group">
+                        <label for="recoveryPassword">Mật khẩu mới</label>
+                        <input type="password" id="recoveryPassword" autocomplete="new-password" minlength="8" maxlength="128" required placeholder="Từ 8 đến 128 ký tự">
+                    </div>
+                    <div class="form-group">
+                        <label for="recoveryPasswordConfirm">Nhập lại mật khẩu mới</label>
+                        <input type="password" id="recoveryPasswordConfirm" autocomplete="new-password" minlength="8" maxlength="128" required>
+                    </div>
+                </div>
+                <button type="submit" id="btnVerifyCode" class="btn-login w-full">Xác nhận</button>
             </form>
 
             <div class="mt-6 text-center">
@@ -161,8 +187,16 @@ function onCaptchaExpired() {
 }
 
 $(document).ready(function() {
+    let challengeId='';
+    let cooldown=0;
+    let activeMode='password';
+    function status(text,type){$('#recoveryStatus').text(text).attr('data-status',type||'info');}
+    $('#email,#recoveryMode').on('input change',function(){challengeId='';$('#recoverCodeForm').prop('hidden',true);$('#recoveryCode,#recoveryPassword,#recoveryPasswordConfirm').val('');});
     $('#forgotForm').on('submit', function(e) {
         e.preventDefault();
+        if(Date.now()<cooldown)return;
+        const requestedEmail=$('#email').val().trim();
+        const requestedMode=$('#recoveryMode').val();
 
         $('#btnSubmit')
             .html('<i class="bx bx-loader-alt bx-spin"></i> Đang gửi...')
@@ -174,16 +208,21 @@ $(document).ready(function() {
             dataType: 'JSON',
             data: {
                 csrf_token: csrf_token,
-                email: $('#email').val().trim(),
-                action: 'forgot',
+                email: requestedEmail,
+                mode: requestedMode,
+                action: 'request_code',
                 captcha: getCaptchaResponse()
             },
             success: function(response) {
                 if (response.status === 'success') {
-                    showMessage(response.msg || 'Đã gửi liên kết đặt lại mật khẩu đến email của bạn!', 'success');
-                    setTimeout(() => {
-                        location.href = '/'; 
-                    }, 2500);
+                    cooldown=Date.now()+60000;
+                    resetCaptcha();
+                    if(requestedEmail!==$('#email').val().trim() || requestedMode!==$('#recoveryMode').val()){status('Email hoặc mục khôi phục đã thay đổi. Vui lòng yêu cầu mã mới sau 60 giây.');return;}
+                    challengeId=response.challenge_id;activeMode=requestedMode;
+                    $('#recoveryPasswords').prop('hidden',activeMode!=='password');
+                    $('#recoveryPassword,#recoveryPasswordConfirm').prop('required',activeMode==='password');
+                    $('#recoveryCode').val('');$('#recoverCodeForm').prop('hidden',false);
+                    status(response.msg,'success');$('#recoveryCode').trigger('focus');
                 } else {
                     showMessage(response.msg || 'Không thể gửi yêu cầu. Vui lòng kiểm tra lại.', 'error');
                     resetCaptcha();
@@ -193,10 +232,22 @@ $(document).ready(function() {
                 showMessage('Không thể kết nối máy chủ. Vui lòng thử lại sau!', 'error');
             },
             complete: function() {
-                $('#btnSubmit')
-                    .html('Gửi liên kết đặt lại')
-                    .prop('disabled', false);
+                function tick(){const left=Math.ceil((cooldown-Date.now())/1000);$('#btnSubmit').text(left>0?'Gửi lại sau '+left+' giây':'Gửi mã xác nhận').prop('disabled',left>0);if(left>0)setTimeout(tick,1000);}
+                tick();
             }
+        });
+    });
+    $('#recoverCodeForm').on('submit',function(event){
+        event.preventDefault();
+        if(!challengeId){status('Vui lòng yêu cầu mã trước.','error');return;}
+        $('#btnVerifyCode').prop('disabled',true).text('Đang xác nhận...');
+        $.ajax({url:'/model/forgotpassword',method:'POST',dataType:'json',data:{csrf_token:csrf_token,action:activeMode==='username'?'username_code':'reset_code',challenge_id:challengeId,code:$('#recoveryCode').val(),newpassword:$('#recoveryPassword').val(),renewpassword:$('#recoveryPasswordConfirm').val()},
+            success:function(result){
+                if(result.status!=='success'){status(result.msg||'Không thể xác nhận mã.','error');return;}
+                status(result.msg+' Tên đăng nhập: '+result.username,'success');
+                challengeId='';$('#recoverCodeForm').prop('hidden',true);$('#recoveryCode,#recoveryPassword,#recoveryPasswordConfirm').val('');
+            },error:function(){status('Không thể kết nối máy chủ. Vui lòng thử lại.','error');},
+            complete:function(){$('#btnVerifyCode').prop('disabled',false).text('Xác nhận');}
         });
     });
 });
