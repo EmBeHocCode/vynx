@@ -210,6 +210,7 @@ try {
         foreach ($runtimeFiles as $relative) {
             $candidate = realpath($overlay . '/' . $relative);
             if (!$candidate || !str_starts_with(str_replace('\\', '/', $candidate), str_replace('\\', '/', $overlay) . '/')) throw new RuntimeException('Unsafe runtime overlay file');
+            if(!is_dir(dirname($root.'/'.$relative)))mkdir(dirname($root.'/'.$relative),0700,true);
             if (!copy($candidate, $root . '/' . $relative)) throw new RuntimeException('Cannot copy runtime overlay');
         }
     }

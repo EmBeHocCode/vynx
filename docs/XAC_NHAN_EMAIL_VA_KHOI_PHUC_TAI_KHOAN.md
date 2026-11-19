@@ -71,7 +71,7 @@ Một mail mẫu đã được chủ dự án cho phép gửi tới email liên 
 
 ## Phát hành
 
-Phần bên dưới bổ sung mail chào mừng, biên nhận, nhắc hạn và chiến dịch ưu đãi. Chỉ mã nguồn và kiểm thử local đã được chuẩn bị; không dùng tài liệu này làm bằng chứng rằng migration/worker mới đã được triển khai lên production.
+Phần bên dưới bổ sung mail chào mừng, biên nhận, nhắc hạn và chiến dịch ưu đãi. Trạng thái phát hành thực tế được ghi riêng ở cuối tài liệu; kết quả test local không tự chứng minh người nhận đã nhận được thư trên production.
 
 Đối chiếu/sao lưu đúng file trên production trước khi thay. Chạy migration có chủ đích, lint bằng PHP trên server, cài các service trước controller/view và kiểm tra hash sau cài. Không ghi đè config, secret hoặc database tài khoản khách. Worker `VynxSecurityAlerts` xử lý cảnh báo mỗi phút sau khi được phép bật; mã xác nhận email gửi trực tiếp theo yêu cầu người dùng, không phụ thuộc worker cảnh báo.
 
@@ -156,3 +156,9 @@ Bộ browser kiểm tra sáng/tối tại 320, 390, 768, 1440px, nhập mã, coo
 ### Đối chiếu phát hành ngày 20/11/2026
 
 Khảo sát server cho thấy route tìm kiếm cpanel có thay đổi độc lập, còn controller mua Hosting chưa có nhánh demo như bản local. Gói mail phải giữ route tìm kiếm và trạng thái các route Meow hiện có; chỉ ghép hai route email mới. Với Hosting production, chỉ thêm hook biên nhận vào controller đang chạy, không đưa nhánh demo và các dependency chưa có lên server. Source local vẫn giữ hook cho Hosting demo đã được kiểm thử. Manifest phát hành và bản sao file trước/sau được giữ trong thư mục release riêng ngoài web root.
+
+Sau xác nhận của chủ dự án, release `customer-mail-20261120-b9d0b848` đã được triển khai trên Azure: 24 file được kiểm hash trước/sau, tạo 3 bảng InnoDB mới, không cập nhật dữ liệu khách cũ và không restart dịch vụ web. Bản sao trước/sau và manifest ở `C:\Sites\VynxCloud-secrets\releases\customer-mail-20261120-b9d0b848`.
+
+Worker `VynxCustomerMail` chạy dưới SYSTEM, mỗi phút, `--collect --send --limit=5`, không chạy chồng và giới hạn 2 phút/lượt. Lần chạy đầu sau kích hoạt trả mã `0`. Giữ nguyên worker cảnh báo, đơn VPS và các tác vụ khác. Không tạo chiến dịch thật, không gửi mail mẫu và không tự bật consent cho tài khoản cũ.
+
+Nghiệm thu: overlay controller/runtime chuẩn bị phát hành đạt 85/85 kiểm tra HTTP hồ sơ/mail và 10/10 kiểm tra biên nhận/CLI trong fixture; 24 hash file trên server trùng manifest. Server kiểm đủ bảng, SMTP đang bật, phân quyền admin, MIME mã nhận ưu đãi và header hủy nhận đều đạt bằng `preSend()` không gửi thư. HTTP `/login`, `/register`, trang hủy nhận trả 200; `/cpanel/email-campaigns` khi chưa đăng nhập trả 302 về `/login`; URL worker qua web bị chặn 403. Chưa dùng tài khoản khách thật để tạo đơn, xác nhận nhận ưu đãi hoặc kiểm tra Inbox sau bản phát hành này.
