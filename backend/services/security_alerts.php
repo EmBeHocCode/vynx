@@ -129,7 +129,7 @@ function vynx_security_mail_message($db, array $event): array
         throw new RuntimeException('Invalid configured public origin');
     }
     $escape = static fn($text) => htmlspecialchars((string)$text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    $site = (string)($db->site('title') ?: 'VynxCloud');
+    $site = vynx_account_email_brand();
     $body = '<p>' . $escape($type[1]) . '</p><p>Thời gian: ' . $escape($event['created_at'])
         . '<br>Trình duyệt: ' . $escape($event['device_name']) . '<br>IP: ' . $escape($event['ip']) . '</p>'
         . '<p>Nếu đây là bạn, không cần làm gì thêm. Nếu không phải bạn, hãy đổi mật khẩu, kiểm tra các phiên đăng nhập và bật xác thực hai bước.</p>'

@@ -9,6 +9,8 @@ Nguồn bổ sung ngày 20/11/2026. Tách mã email sáu số khỏi OTP của G
 - Tài khoản bot vẫn dùng nhánh đổi tên riêng; không nhận quyền sửa hồ sơ khách hàng.
 - Mẫu email dùng nền graphite, nội dung sáng, accent hồng Vynx và bản plain text. Mã chỉ có trong thư, không có trong JSON hoặc log ứng dụng.
 
+Tên người gửi thư tài khoản dùng thương hiệu cố định `VynxCloud`, không lấy nguyên tiêu đề SEO của website. Tiêu đề mã/cảnh báo chỉ mô tả thao tác và thương hiệu. PHPMailer tự tạo Message-ID duy nhất với hostname `vynxcloud.me`, không lấy `127.0.0.1` hoặc Host của request. Địa chỉ gửi và thông tin xác thực SMTP được giữ nguyên. Việc chuẩn hóa này không chứng minh hoặc bảo đảm thư hết vào Spam/tab Quảng cáo; cần đối chiếu kết quả trên hộp thư nhận.
+
 ## Luồng khôi phục
 
 1. Khách nhập email, chọn tìm tên đăng nhập hoặc đặt lại mật khẩu. Backend kiểm CSRF và CAPTCHA nếu đang bật.
@@ -57,6 +59,7 @@ Chưa bổ sung lịch dọn challenge/bucket hết hạn hoặc sao lưu tự �
 
 ```text
 php tests/email-codes.php
+php tests/account-email-headers.php
 php tests/security-alerts.php
 php tests/auth-security.php
 php tests/checkout-http.php --demo --profile-only --browser

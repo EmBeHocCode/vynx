@@ -1,5 +1,11 @@
 <?php
 /* VYNX-FEATURE: ACCOUNT_EMAIL | Mẫu thư giao dịch và bộ gửi SMTP dùng chung; không ghi mã hoặc mật khẩu vào log. */
+function vynx_account_email_brand(): string
+{
+    // Tiêu đề SEO phục vụ trang web, không phải tên người gửi thư giao dịch.
+    return 'VynxCloud';
+}
+
 function vynx_render_account_email(string $siteTitle, string $heading, string $bodyHtml, string $logoUrl = ''): string
 {
     $escape = static fn($value) => htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -28,9 +34,9 @@ function vynx_render_email_code(string $siteTitle, string $code, string $purpose
 {
     if (!preg_match('/^[0-9]{6}$/D', $code)) throw new InvalidArgumentException('Invalid email code');
     $labels = [
-        'reset_password' => ['Đặt lại mật khẩu', 'Bạn vừa yêu cầu đặt lại mật khẩu tài khoản Vynx.'],
-        'recover_username' => ['Khôi phục tên đăng nhập', 'Bạn vừa yêu cầu tìm lại tên đăng nhập tài khoản Vynx.'],
-        'profile_change' => ['Xác nhận thay đổi hồ sơ', 'Bạn vừa yêu cầu thay đổi thông tin cá nhân. Mã được gửi tới email đang liên kết trước khi thay đổi.'],
+        'reset_password' => ['Mã đặt lại mật khẩu', 'Bạn vừa yêu cầu đặt lại mật khẩu tài khoản Vynx.'],
+        'recover_username' => ['Mã khôi phục tên đăng nhập', 'Bạn vừa yêu cầu tìm lại tên đăng nhập tài khoản Vynx.'],
+        'profile_change' => ['Mã xác nhận thay đổi hồ sơ', 'Bạn vừa yêu cầu thay đổi thông tin cá nhân. Mã được gửi tới email đang liên kết trước khi thay đổi.'],
     ];
     if (!isset($labels[$purpose])) throw new InvalidArgumentException('Invalid email purpose');
     [$heading, $intro] = $labels[$purpose];
@@ -41,19 +47,27 @@ function vynx_render_email_code(string $siteTitle, string $code, string $purpose
     return ['subject' => $heading . ' - ' . $siteTitle, 'body' => vynx_render_account_email($siteTitle, $heading, $body)];
 }
 
-function vynx_account_email_send($db, array $message): bool
+function vynx_account_email_prepare($db, array $message): ?\PHPMailer\PHPMailer\PHPMailer
 {
     $config = vynx_smtp_config($db);
-    if (!$config['enabled'] || $config['username'] === '' || $config['password'] === '') return false;
+    if (!$config['enabled'] || $config['username'] === '' || $config['password'] === '') return null;
     $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
     $mail->isSMTP(); $mail->SMTPDebug = 0; $mail->Timeout = 5; $mail->Timelimit = 10;
     $mail->Host = $config['host']; $mail->Port = $config['port'];
     $mail->SMTPAuth = true; $mail->Username = $config['username']; $mail->Password = $config['password'];
     $mail->SMTPSecure = $config['encryption']; $mail->SMTPAutoTLS = $config['encryption'] !== '';
-    $mail->setFrom($config['username'], (string)($message['sender_name'] ?? 'VynxCloud'));
+    // PHPMailer vẫn tự sinh ID ngẫu nhiên; chỉ cố định miền, không lấy Host do trình duyệt gửi.
+    $mail->Hostname = 'vynxcloud.me';
+    $mail->setFrom($config['username'], vynx_account_email_brand());
     $mail->addAddress($message['recipient']);
     $mail->isHTML(true); $mail->CharSet = 'UTF-8';
     $mail->Subject = $message['subject']; $mail->Body = $message['body'];
     $mail->AltBody = html_entity_decode(strip_tags(preg_replace('/<(?:br\s*\/?|\/p|\/div|\/h1|\/tr)>/i', "\n", $message['body'])), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-    return $mail->send();
+    return $mail;
+}
+
+function vynx_account_email_send($db, array $message): bool
+{
+    $mail = vynx_account_email_prepare($db, $message);
+    return $mail !== null && $mail->send();
 }

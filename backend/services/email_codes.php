@@ -91,7 +91,7 @@ function vynx_email_code_issue($db, string $purpose, string $binding, array $pay
 function vynx_email_code_deliver($db, array $issued, string $purpose, ?callable $sender = null): bool
 {
     if (($issued['status'] ?? '') !== 'issued' || empty($issued['recipient'])) return false;
-    $site = (string)($db->site('title') ?: 'VynxCloud');
+    $site = vynx_account_email_brand();
     $message = vynx_render_email_code($site, $issued['code'], $purpose);
     $message += ['recipient'=>$issued['recipient'],'sender_name'=>$site];
     try {
