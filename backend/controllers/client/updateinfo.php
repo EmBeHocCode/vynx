@@ -32,10 +32,39 @@ if (vynx_is_ai_account($data_user ?? [])) {
     }
 }
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    if (!isset($_POST["csrf_token"]) || $_POST["csrf_token"] != $_SESSION["csrf_token"]) {
+    if (!is_string($_POST['csrf_token'] ?? null) || !is_string($_SESSION['csrf_token'] ?? null) || $_SESSION['csrf_token']==='' || !hash_equals($_SESSION['csrf_token'],$_POST['csrf_token'])) {
         die(jsonMsg('error', 'Invalid CSRF Protection Token'));
     }
     if ($user) {
+        // VYNX-FEATURE: MARKETING_CONSENT | Tùy chọn ưu đãi tách khỏi hồ sơ/OTP thay đổi thông tin và mail giao dịch.
+        if(in_array($_POST['action'] ?? '',['marketingRequest','marketingConfirm','marketingDisable'],true)){
+            header('Content-Type: application/json; charset=UTF-8');header('Cache-Control: no-store, private');
+            try{
+                if(!vynx_marketing_ready($db))throw new DomainException('Email ưu đãi chưa sẵn sàng.');
+                $owner=$db->get_row_safe('SELECT * FROM users WHERE id=?',[(int)$data_user['id']]);
+                if(!$owner||!empty($owner['banned'])||($owner['level'] ?? '')==='ai_bot')throw new DomainException('Tài khoản không thể đăng ký nhận ưu đãi.');
+                if($_POST['action']==='marketingDisable'){
+                    $db->transaction(static function($db)use($owner):void{
+                        $fresh=$db->get_row_safe('SELECT * FROM users WHERE id=? FOR UPDATE',[(int)$owner['id']]);
+                        vynx_marketing_save($db,$fresh,false,false);
+                    });
+                    die(json_encode(['status'=>'success','msg'=>'Đã tắt nhận ưu đãi. Email bảo mật và dịch vụ vẫn giữ nguyên.','enabled'=>false],JSON_UNESCAPED_UNICODE));
+                }
+                $binding=vynx_email_code_binding();
+                if($_POST['action']==='marketingRequest'){
+                    $issued=vynx_email_code_issue($db,'marketing_opt_in',$binding,[],(string)$owner['email'],(int)$owner['id']);
+                    if($issued['status']==='rate_limited')throw new DomainException('Vui lòng chờ 60 giây; mỗi email nhận tối đa 5 mã/giờ.');
+                    session_write_close();
+                    if(!vynx_email_code_deliver($db,$issued,'marketing_opt_in'))throw new DomainException('Chưa gửi được mã. Vui lòng thử lại sau.');
+                    die(json_encode(['status'=>'success','msg'=>'Đã gửi mã xác nhận nhận ưu đãi tới email đang liên kết.','challenge_id'=>$issued['id']],JSON_UNESCAPED_UNICODE));
+                }
+                $id=is_string($_POST['challenge_id'] ?? null)?$_POST['challenge_id']:'';$code=is_string($_POST['email_code'] ?? null)?$_POST['email_code']:'';
+                $result=vynx_email_code_consume($db,$id,$code,'marketing_opt_in',$binding,[],static function($db,$fresh):array{vynx_marketing_save($db,$fresh,true,true);return ['status'=>'success'];},(int)$owner['id']);
+                if($result['status']!=='success')throw new DomainException('Mã không đúng, hết hạn hoặc đã dùng. Vui lòng yêu cầu mã mới.');
+                die(json_encode(['status'=>'success','msg'=>'Đã bật nhận ưu đãi và mã giảm giá qua email.','enabled'=>true],JSON_UNESCAPED_UNICODE));
+            }catch(InvalidArgumentException|DomainException $error){die(JsonMsg('error',$error->getMessage()));}
+            catch(Throwable $error){error_log('Marketing consent unavailable: '.get_class($error));die(JsonMsg('error','Chưa thể lưu tùy chọn. Vui lòng thử lại.'));}
+        }
         // VYNX-FEATURE: ACCOUNT_PROFILE | Chuẩn hóa hồ sơ rồi kiểm tra định dạng, trùng email/điện thoại/CCCD và độ dài địa chỉ.
         /* CHỨC NĂNG: SỬA HỒ SƠ CÁ NHÂN - KIỂM TRA TRƯỚC KHI LƯU
          * Tài khoản cần sửa lấy từ phiên, không lấy ID người khác do trình duyệt gửi.

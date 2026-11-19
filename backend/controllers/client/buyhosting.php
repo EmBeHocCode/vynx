@@ -172,7 +172,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                         // user_id gắn chủ đơn; username/password dùng cho Hosting; server_whm/info_package chụp thông tin
                         // server/gói lúc mua. end_date tính mỗi tháng 2.592.000 giây (30 ngày), không phải tháng lịch.
                         // price/total ở đây đều lưu $money trước coupon, khác $total đã dùng thu ví ở trên; comment không sửa quy tắc này.
-                        $db->insert_safe("purchased_hosting", array(
+                        $hostingInserted = $db->insert_safe("purchased_hosting", array(
                             'user_id' => $data_user['id'],
                             'package_id' => $product['id'],
                             'ip' => $result['data']['ip'],
@@ -190,6 +190,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                             'status' => 'active',
                             'created_at' => gettime(),
                         ));
+                        $mailHostingId=$hostingInserted?(int)$db->get_id_insert():0;
                         if ($db->site("noti_action") != "") {
                             $my_text = $db->site("noti_action");
                             $replacements = [
@@ -204,6 +205,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                         }
                         $response = ['status' => 'success', 'msg' => 'Đã tạo hosting thành công, cảm ơn bạn đã sử dụng dịch vụ'];
                         operation_finish($db, $operationKey, 'success', $response);
+                        if($mailHostingId>0)vynx_customer_receipt_enqueue($db,(int)$data_user['id'],'hosting',$mailHostingId,(int)$total);
                         die(json_encode($response, JSON_UNESCAPED_UNICODE));
                     } else {
                         PlusCredits($data_user['id'],$total,"Hoàn tiền khi đăng ký lỗi hosting ".$product["name"]);

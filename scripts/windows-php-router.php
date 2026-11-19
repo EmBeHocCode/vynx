@@ -188,6 +188,8 @@ $rules = [
     '#^cpanel/user/edit/([0-9]+)$#' => 'frontend/pages/admin/users/edit.php?id=$1',
     '#^cpanel/promotions$#' => 'frontend/pages/admin/recharge/promotions.php',
     '#^cpanel/coupons$#' => 'frontend/pages/admin/recharge/coupons.php',
+    '#^cpanel/email-campaigns$#' => 'frontend/pages/admin/email-campaigns.php',
+    '#^email/unsubscribe$#' => 'frontend/pages/email-unsubscribe.php',
     '#^cpanel/coupon/edit/([0-9]+)$#' => 'frontend/pages/admin/recharge/edit-coupon.php?id=$1',
     '#^cpanel/affiliate/history$#' => 'frontend/pages/admin/affiliate/history.php',
     '#^cpanel/affiliate/withdraw$#' => 'frontend/pages/admin/affiliate/withdraw.php',

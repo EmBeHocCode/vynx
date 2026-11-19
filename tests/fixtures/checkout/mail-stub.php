@@ -10,6 +10,7 @@ class PHPMailer
     public function isHTML($html = true) {}
     public function setFrom($email, $name = '') {}
     public function addAddress($email, $name = '') { $this->recipient = $email; }
+    public function addCustomHeader($name, $value = '') {}
     public function send(): bool
     {
         $database = (string)getenv('VYNX_HTTP_TEST_DATABASE');

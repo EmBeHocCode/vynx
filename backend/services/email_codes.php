@@ -52,12 +52,12 @@ function vynx_email_code_limit($db, array $rules, int $now): bool
 
 function vynx_email_code_issue($db, string $purpose, string $binding, array $payload, string $email, int $userId = 0): array
 {
-    if (!in_array($purpose, ['reset_password','recover_username','profile_change'], true)
+    if (!in_array($purpose, ['reset_password','recover_username','profile_change','marketing_opt_in'], true)
         || !preg_match('/^[a-f0-9]{64}$/D', $binding)) throw new InvalidArgumentException('Invalid verification request');
     if (!vynx_email_codes_ready($db)) throw new DomainException('Xác nhận email chưa sẵn sàng. Vui lòng liên hệ hỗ trợ.');
     $email = strtolower(trim($email));
     if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 254) throw new InvalidArgumentException('Email không đúng định dạng.');
-    if ($purpose === 'profile_change' && $userId <= 0) throw new InvalidArgumentException('Authenticated owner required');
+    if (in_array($purpose,['profile_change','marketing_opt_in'],true) && $userId <= 0) throw new InvalidArgumentException('Authenticated owner required');
     $candidates = $userId > 0 ? [] : $db->get_list_safe('SELECT id FROM users WHERE email=? LIMIT 2', [$email]);
     $candidateId = $userId > 0 ? $userId : (count($candidates) === 1 ? (int)$candidates[0]['id'] : 0);
     $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
@@ -68,7 +68,7 @@ function vynx_email_code_issue($db, string $purpose, string $binding, array $pay
         $owner = $candidateId ? $db->get_row_safe('SELECT * FROM users WHERE id=? FOR UPDATE', [$candidateId]) : null;
         if ($owner && (!empty($owner['banned']) || ($owner['level'] ?? '') === 'ai_bot'
             || ($userId <= 0 && strtolower(trim((string)$owner['email'])) !== $email))) $owner = null;
-        if ($purpose === 'profile_change' && (!$owner || !filter_var($owner['email'], FILTER_VALIDATE_EMAIL))) {
+        if (in_array($purpose,['profile_change','marketing_opt_in'],true) && (!$owner || !filter_var($owner['email'], FILTER_VALIDATE_EMAIL))) {
             throw new DomainException('Tài khoản chưa có email nhận mã hợp lệ. Vui lòng liên hệ hỗ trợ.');
         }
         $rateEmail = $owner ? strtolower(trim((string)$owner['email'])) : $email;
@@ -120,7 +120,7 @@ function vynx_email_code_consume($db, string $id, string $code, string $purpose,
         $row = $db->get_row_safe('SELECT * FROM account_email_codes WHERE id=? FOR UPDATE', [$id]);
         if (!$row || !$owner || !empty($owner['banned']) || $row['consumed_at'] !== null || !$row['sent_at']
             || (int)$row['expires_at'] <= $now || (int)$row['attempts'] >= 5
-            || ($userId > 0 && $ownerId !== $userId) || ($purpose === 'profile_change' && $userId <= 0)
+            || ($userId > 0 && $ownerId !== $userId) || (in_array($purpose,['profile_change','marketing_opt_in'],true) && $userId <= 0)
             || $row['purpose'] !== $purpose || !hash_equals($row['binding_digest'], $binding)
             || !hash_equals($row['payload_digest'], vynx_email_code_payload($payload))
             || !hash_equals($row['version_digest'], vynx_email_code_version($owner))) return ['status'=>'invalid'];

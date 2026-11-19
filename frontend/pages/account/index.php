@@ -642,6 +642,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                                 <i class="bx bx-save me-1"></i> Lưu thay đổi
                                             </button>
                                         </form>
+                                        <?php if(!$isBotProfile&&vynx_marketing_ready($db))require $_SERVER['DOCUMENT_ROOT'].'/frontend/components/marketing-preferences.php'; ?>
                                     </div>
 
                                     <!-- Cột 2: mật khẩu -->

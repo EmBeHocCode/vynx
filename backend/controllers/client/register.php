@@ -159,6 +159,8 @@ if ($acceptPolicies !== '1') {
             $db->query_safe('DELETE FROM `users` WHERE `id` = ?', [$newUserId]);
             die(JsonMsg('error', 'Không thể lưu xác nhận chính sách, vui lòng liên hệ hỗ trợ'));
         }
+        vynx_customer_welcome_enqueue($db,$newUserId);
+        if(($_POST['marketing_requested'] ?? '')==='1')vynx_marketing_interest($db,$newUserId);
         // VYNX-FEATURE: AUTH_REGISTER | Giữ thông tin để trang đăng nhập điền sẵn sau đăng ký.
         // pending_login ở đây có cả mật khẩu gốc trong phiên server, không phải chuỗi băm $realPass.
         // Chưa đặt $_SESSION['user'], nên khách vẫn cần qua luồng đăng nhập; không được coi đây là phiên đã xác thực.

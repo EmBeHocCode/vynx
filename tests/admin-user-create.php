@@ -15,7 +15,7 @@ class AdminCreateFixture
         try { return $callback($this); }
         catch (Throwable $error) { $this->inserts = $before; $this->rollback = true; throw $error; }
     }
-    public function get_row_safe($sql, $params) {
+    public function get_row_safe($sql, $params = []) {
         if (str_contains($sql, 'FOR UPDATE')) return $this->actor;
         if (str_contains($sql, 'username=') && $this->duplicateUsername) return ['id' => 2];
         if (str_contains($sql, 'email=') && $this->duplicateEmail) return ['id' => 2];

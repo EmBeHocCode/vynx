@@ -41,6 +41,7 @@ fixture_check('Checkout gate remains installed for all three products',count(arr
 require $source . '/tests/fixtures/checkout/admin-member-checks.php';
 require $source . '/tests/fixtures/checkout/security-alert-checks.php';
 require $source . '/tests/fixtures/checkout/email-code-checks.php';
+require $source . '/tests/fixtures/checkout/customer-mail-checks.php';
 if (in_array('--browser',$argv,true)) {
     $module=getenv('VYNX_PLAYWRIGHT_MODULE') ?: 'playwright';
     $process=proc_open(['node',$source.'/tests/profile-browser.cjs','--url='.$url,'--module='.$module],[0=>['pipe','r'],1=>STDOUT,2=>STDERR],$pipes,$source);

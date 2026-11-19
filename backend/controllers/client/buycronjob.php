@@ -128,7 +128,7 @@ if ($isMoney) {
         $trans_id = isset($res['data']['trans_id']) ? $res['data']['trans_id'] : (isset($res['data']['id']) ? $res['data']['id'] : uniqid('CRON_'));
         
         // VYNX-FEATURE: CRONJOB_ORDER | Adapter báo thành công mới lưu Cronjob và hạn dùng gắn với tài khoản mua.
-        $db->insert_safe('tbl_cronjobs', [
+        $cronjobInserted=$db->insert_safe('tbl_cronjobs', [
             'user_id' => $data_user['id'],
             'trans_id' => $trans_id,
             'server_id' => $server_id,
@@ -143,6 +143,8 @@ if ($isMoney) {
             'status' => 'Active',
             'created_at' => date('Y-m-d H:i:s')
         ]);
+        $mailCronjobId=$cronjobInserted?(int)$db->get_id_insert():0;
+        if($mailCronjobId>0)vynx_customer_receipt_enqueue($db,(int)$data_user['id'],'cronjob',$mailCronjobId,(int)$total_price);
 
         // Tính hoa hồng Affiliate
         // VYNX-FEATURE: AFFILIATE | Hoa hồng dựa trên tổng tiền và ref_id, được ghi vào ví giới thiệu/log_ref, không phải ví mua hàng.

@@ -18,7 +18,9 @@ $serverMetrics = in_array('--server-metrics-only', $argv, true) || $salesOnly ||
 $privateRoomsOnly = in_array('--private-rooms-only', $argv, true);
 $meowUiOnly = in_array('--meow-ui-only', $argv, true);
 $meowOnly = in_array('--meow-only', $argv, true) || $privateRoomsOnly || $meowUiOnly;
-$profileOnly = in_array('--profile-only', $argv, true);
+$customerMailBrowser = in_array('--customer-mail-browser-only', $argv, true);
+$customerMailOrders = in_array('--customer-mail-orders-only', $argv, true);
+$profileOnly = in_array('--profile-only', $argv, true) || $customerMailBrowser;
 
 function fixture_copy_tree(string $from, string $to): void
 {
@@ -80,6 +82,8 @@ try {
     fixture_sql($admin, $source . '/backend/migrations/20261013_vps_local_catalog.sql');
     fixture_sql($admin, $source . '/backend/migrations/20261007_vps_reconciliation.sql');
     fixture_sql($admin, $source . '/backend/migrations/20261031_service_management.sql');
+    fixture_sql($admin, $source . '/backend/migrations/20261120_customer_mail_campaigns.sql');
+    fixture_sql($admin, $source . '/backend/migrations/20261120_customer_mail_campaigns.sql');
     if ($hostingDemo) fixture_sql($admin, $source . '/backend/migrations/20261101_hosting_demo.sql');
     if (in_array('--vps-orders', $argv, true)) fixture_sql($admin, $source . '/backend/migrations/20261013_vps_order_workflow.sql');
     if ($meowOnly || $profileOnly) {
@@ -130,10 +134,14 @@ try {
     mkdir($root . '/vendor', 0700);
     copy($source . '/tests/fixtures/checkout/autoload.php', $root . '/vendor/autoload.php');
     mkdir($root . '/backend/controllers/client', 0700, true);
-    foreach (['login', 'buyvps', 'renewvps', 'upgradevps', 'actionvps', 'notifications', 'legal_acceptance'] as $controller) copy($source . '/backend/controllers/client/' . $controller . '.php', $root . '/backend/controllers/client/' . $controller . '.php');
+    foreach (['login', 'register', 'buyvps', 'renewvps', 'upgradevps', 'actionvps', 'notifications', 'legal_acceptance'] as $controller) copy($source . '/backend/controllers/client/' . $controller . '.php', $root . '/backend/controllers/client/' . $controller . '.php');
     if ($meowOnly || $profileOnly) {
         foreach (['frontend/pages/account','frontend/pages/home'] as $directory) fixture_copy_tree($source . '/' . $directory, $root . '/' . $directory);
-        if ($profileOnly) fixture_copy_tree($source . '/frontend/pages/admin/users', $root . '/frontend/pages/admin/users');
+        if ($profileOnly) {
+            fixture_copy_tree($source . '/frontend/pages/admin/users', $root . '/frontend/pages/admin/users');
+            copy($source . '/frontend/pages/admin/email-campaigns.php',$root . '/frontend/pages/admin/email-campaigns.php');
+            copy($source . '/frontend/pages/email-unsubscribe.php',$root . '/frontend/pages/email-unsubscribe.php');
+        }
         foreach (['updateinfo','updateavatar','updatepassword','authenticator','forgotpasword'] as $controller) copy($source . '/backend/controllers/client/' . $controller . '.php', $root . '/backend/controllers/client/' . $controller . '.php');
         copy($source . '/frontend/pages/public-profile.php', $root . '/frontend/pages/public-profile.php');
         copy($source . '/error-404.html', $root . '/error-404.html');
@@ -177,6 +185,13 @@ try {
         $admin->query("INSERT INTO hosting_packages (id,whm_id,package_name,name,disk_quota,bandwidth_limit,max_subdomains,max_parked_domains,max_addon_domains,status,price) VALUES (9001,9001,'basic','Fixture Basic','100','0','10','10','10',1,20000),(9002,9001,'pro','Fixture Pro','200','0','20','20','20',1,40000)");
         $admin->query("INSERT INTO purchased_hosting (id,user_id,package_id,start_date,end_date,username,password,email,domain_name,server_whm,info_package,price,month,total,status) VALUES (9001,9,9001,UNIX_TIMESTAMP(),UNIX_TIMESTAMP()+2592000,'fixture','test-only','fixture@example.invalid','fixture.invalid','{\"ip\":\"fixture.invalid\",\"username\":\"reseller\"}','{\"package_name\":\"basic\",\"disk_quota\":100}',20000,1,20000,'active')");
     }
+    if($customerMailOrders){
+        if(!$demo||!in_array('--services',$argv,true)||$hostingDemo)throw new RuntimeException('Mail order fixture requires --demo --services without --hosting-demo');
+        copy($source.'/backend/controllers/client/buycronjob.php',$root.'/backend/controllers/client/buycronjob.php');
+        copy($source.'/tests/fixtures/checkout/cron-provider.php',$root.'/backend/services/agency_api.php');
+        if(!is_dir($root.'/scripts'))mkdir($root.'/scripts',0700);
+        copy($source.'/scripts/process-customer-mail.php',$root.'/scripts/process-customer-mail.php');
+    }
     copy($source . '/tests/fixtures/checkout/config.php', $root . '/config.php');
     // Kiểm thử đúng các file chuẩn bị deploy, nhưng chỉ chạy trong bản sao và database thử riêng.
     $overlay = (string)getenv('VYNX_TEST_RUNTIME_OVERLAY');
@@ -186,6 +201,7 @@ try {
         $runtimeFiles = ['backend/services/admin_user_security.php','backend/services/profile.php',
             'backend/controllers/client/login.php','backend/controllers/client/authenticator.php',
             'backend/controllers/client/google.php','backend/controllers/client/updateinfo.php',
+            'backend/controllers/client/buyhosting.php',
             'frontend/pages/admin/users/index.php','frontend/pages/auth/login.php','frontend/pages/account/index.php'];
         // Bản production có thể có helper tìm kiếm mới hơn local; chỉ đưa vào fixture, không tự deploy chúng.
         foreach (['admin_user_search.php', 'search_filters.php'] as $supportFile) {
@@ -226,7 +242,14 @@ try {
     }
     curl_close($health);
     if ($profileOnly) {
-        require $source . '/tests/fixtures/checkout/profile-checks.php';
+        if($customerMailBrowser){
+            $module=getenv('VYNX_PLAYWRIGHT_MODULE') ?: 'playwright';
+            $process=proc_open(['node',$source.'/tests/customer-mail-browser.cjs','--url='.$url,'--module='.$module],[0=>['pipe','r'],1=>STDOUT,2=>STDERR],$browserPipes,$source);
+            if(!is_resource($process))throw new RuntimeException('Cannot launch customer mail browser');
+            fclose($browserPipes[0]);fixture_check('Customer mail browser desktop/tablet/mobile',proc_close($process)===0);
+        }else require $source . '/tests/fixtures/checkout/profile-checks.php';
+    } elseif ($customerMailOrders) {
+        require $source.'/tests/fixtures/checkout/customer-mail-order-checks.php';
     } elseif ($meowOnly) {
         if (!$demo) throw new RuntimeException('Meow fixture requires --demo');
         require $source . '/tests/fixtures/checkout/' . ($privateRoomsOnly ? 'private-room-checks.php' : ($meowUiOnly ? 'meow-ui-checks.php' : 'meow-checks.php'));
@@ -341,6 +364,10 @@ try {
     }
 } catch (Throwable $error) {
     fixture_check('Bộ test HTTP hoàn tất: ' . $error->getMessage(), false);
+    // Chỉ in lỗi PHP của fixture khi chủ động chẩn đoán; không đọc log/config production.
+    if(getenv('VYNX_TEST_SHOW_ERRORS')==='1'&&is_file($root.'/http-stderr.log')){
+        foreach(file($root.'/http-stderr.log') as $line)if(str_contains($line,'Fatal error:'))echo $line;
+    }
 } finally {
     if (is_resource($meowServer)) { proc_terminate($meowServer); proc_close($meowServer); }
     foreach ($clients as $client) curl_close($client);

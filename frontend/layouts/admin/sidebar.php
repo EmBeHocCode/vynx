@@ -13,6 +13,7 @@ $canServicesWrite = vynx_admin_can($data_user ?? [], 'services.write');
 $canTicketWrite = vynx_admin_can($data_user ?? [], 'ticket.write');
 $canContentWrite = vynx_admin_can($data_user ?? [], 'content.write');
 $canCouponWrite = vynx_admin_can($data_user ?? [], 'coupon.write');
+$canMarketingWrite = vynx_admin_can($data_user ?? [], 'marketing.write');
 ?>
 <aside id="sidebar" aria-label="Main Navigation">
     <div class="bg-header-dark">
@@ -217,6 +218,9 @@ $canCouponWrite = vynx_admin_can($data_user ?? [], 'coupon.write');
                 </li>
                 <?php endif; ?>
 
+                <?php if ($canMarketingWrite): ?>
+                <li class="nav-main-item"><a class="nav-main-link" href="/cpanel/email-campaigns"><i class="nav-main-link-icon ri-mail-send-line fs-18" aria-hidden="true"></i><span class="nav-main-link-name">Email ưu đãi</span></a></li>
+                <?php endif; ?>
                 <?php if ($canCouponWrite): ?>
                 <li class="nav-main-item">
                     <a class="nav-main-link" href="/cpanel/coupons">

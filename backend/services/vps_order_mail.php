@@ -30,8 +30,9 @@ function vynx_vps_mail_render($db, string $key): ?array
     $recipient = $db->get_row_safe('SELECT username,email FROM users WHERE id=?', [(int)$order['user_id']]);
     if (!$service || !$recipient || !filter_var($recipient['email'], FILTER_VALIDATE_EMAIL)) return null;
     $escape = static fn($value) => htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    $siteTitle = (string)($db->site('title') ?: 'Vynx');
+    $siteTitle = vynx_account_email_brand();
     $body = '<p>Cảm ơn bạn đã sử dụng dịch vụ tại ' . $escape($siteTitle) . '.</p>';
+    $body.='<p>Đơn #'.$escape($order['invoice_id']).' đã được thanh toán từ ví Vynx: <strong>'.number_format((float)$order['amount'],0,',','.').' đ</strong>.</p>';
     if ($context['provider'] === 'demo') $body .= '<p><b>VPS mô phỏng; không có máy chủ thật hoặc kết nối SSH/RDP.</b></p>';
     // VYNX-FEATURE: NOTIFICATIONS | Email này có thông tin đăng nhập VPS: giải mã tại lúc dựng mail cho chủ dịch vụ, escape trước khi ghép HTML.
     // Không ghi nội dung mail/mật khẩu vào log; demo phải ghi rõ không có SSH/RDP thật.
@@ -39,35 +40,14 @@ function vynx_vps_mail_render($db, string $key): ?array
         . 'Mật khẩu: <b>' . $escape(decryptAES($service['password'])) . '</b><br>'
         . 'Chu kỳ: ' . $escape($context['payload']['billing_cycle'] ?? '') . ' tháng</p>';
     return ['recipient'=>$recipient['email'], 'name'=>$recipient['username'], 'sender_name'=>$siteTitle,
-        'subject'=>'Thông tin Cloud VPS - ' . $siteTitle,
-        'body'=>vynx_render_basic_email($siteTitle, '', '#e11d48', 'Khởi tạo Cloud VPS thành công', $body)];
+        'subject'=>'Thanh toán Cloud VPS thành công - ' . $siteTitle,
+        'body'=>vynx_render_basic_email($siteTitle, '', '#e11d48', 'Thanh toán và khởi tạo Cloud VPS thành công', $body)];
 }
 
 // VYNX-FEATURE: NOTIFICATIONS | Luồng hiện tại gọi SMTP từ worker CLI thay vì chờ trong checkout HTTP; hàm gửi không tự kiểm tra PHP_SAPI.
 function vynx_vps_mail_send($db, array $message): bool
 {
-    $config = vynx_smtp_config($db);
-    if (!$config['enabled'] || $config['username'] === '' || $config['password'] === '') return false;
-    // VYNX-FEATURE: NOTIFICATIONS | Dùng SMTP backend, tắt debug, timeout ngắn; thiếu cấu hình trả false để worker quyết định lần thử tiếp.
-    $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
-    $mail->isSMTP();
-    $mail->SMTPDebug = 0;
-    $mail->Timeout = 5;
-    $mail->Timelimit = 10;
-    $mail->Host = $config['host'];
-    $mail->Port = $config['port'];
-    $mail->SMTPAuth = true;
-    $mail->Username = $config['username'];
-    $mail->Password = $config['password'];
-    $mail->SMTPSecure = $config['encryption'];
-    $mail->SMTPAutoTLS = $config['encryption'] !== '';
-    $mail->setFrom((string)$db->site('email_smtp'), $message['sender_name']);
-    $mail->addAddress($message['recipient'], $message['name']);
-    $mail->isHTML(true);
-    $mail->CharSet = 'UTF-8';
-    $mail->Subject = $message['subject'];
-    $mail->Body = $message['body'];
-    return $mail->send();
+    return vynx_account_email_send($db,$message);
 }
 
 function vynx_vps_mail_tick($db, callable $sender, int $limit = 5): array

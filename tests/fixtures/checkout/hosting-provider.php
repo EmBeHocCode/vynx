@@ -11,7 +11,9 @@ function loginCpanelHostingViaAPI(...$args) { return fixture_hosting_response('c
 function changePackageHostingViaAPI(...$args) { return fixture_hosting_response('upgrade'); }
 function changePasswordHostingViaAPI(...$args) { return fixture_hosting_response('password'); }
 function removeHostingViaAPI(...$args) { return fixture_hosting_response('delete'); }
-function createHostingViaAPI(...$args) { return fixture_hosting_response('create'); }
+function checkDomainHostingPackageViaAPI(...$args) { return ['data'=>['domains'=>[]]]; }
+function extractDomain($domain) { return explode('.',$domain,2)[0]; }
+function createHostingViaAPI(...$args) { return fixture_hosting_response('create') + ['data'=>['ip'=>'198.51.100.20']]; }
 function unsuspendacctHostingViaAPI(...$args) { return fixture_hosting_response('unsuspend'); }
 function suspendacctHostingViaAPI(...$args) { return fixture_hosting_response('suspend'); }
 function changeDomainViaAPI(...$args) { return fixture_hosting_response('domain'); }

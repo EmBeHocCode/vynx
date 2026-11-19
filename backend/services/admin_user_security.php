@@ -5,6 +5,7 @@
 require_once __DIR__ . '/auth_security.php';
 require_once __DIR__ . '/ai_account.php';
 require_once __DIR__ . '/admin_permissions.php';
+require_once __DIR__ . '/customer_mail.php';
 
 function admin_user_password($value, bool $required = false): string
 {
@@ -56,7 +57,7 @@ function admin_user_create($db, array $actor, array $input, array $metadata = []
         'create_date' => date('Y-m-d H:i:s'),
     ];
 
-    return $db->transaction(static function ($db) use ($actor, $newUser): int {
+    $newId = $db->transaction(static function ($db) use ($actor, $newUser): int {
         // Kiểm lại quyền dưới khóa: quyền admin có thể bị thu hồi trong lúc form đang mở.
         // Các lượt tạo của cùng admin được xếp hàng trước khi kiểm trùng và ghi tài khoản.
         $currentActor = $db->get_row_safe('SELECT id,level,banned FROM users WHERE id=? FOR UPDATE', [(int)$actor['id']]);
@@ -83,6 +84,8 @@ function admin_user_create($db, array $actor, array $input, array $metadata = []
         }
         return $newId;
     });
+    vynx_customer_welcome_enqueue($db,$newId);
+    return $newId;
 }
 
 /* VYNX-FEATURE: ADMIN_PERMISSIONS

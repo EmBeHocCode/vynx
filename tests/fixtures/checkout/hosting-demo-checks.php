@@ -7,6 +7,9 @@ fixture_check('Hosting purchase rejects missing consent',$call(['accept_policies
 $buy=$call();
 fixture_check('Real HTTP controller buys Hosting from demo wallet',$buy['status']==='success' && $buy['demo']===true && $buy['demo_balance']===980000);
 fixture_check('Real HTTP repeated purchase does not duplicate service',$call()===$buy && (int)fixture_row($admin,'SELECT COUNT(*) n FROM hosting_demo_orders')['n']===1);
+$mail=fixture_row($admin,"SELECT * FROM customer_mail_events WHERE event_type='receipt' AND user_id=9");
+$mailPayload=json_decode($mail['payload_json'] ?? '{}',true);
+fixture_check('Demo checkout queues one receipt with actual points and service owner',(int)fixture_row($admin,"SELECT COUNT(*) n FROM customer_mail_events WHERE event_type='receipt'")['n']===1&&($mailPayload['amount'] ?? 0)===20000&&($mailPayload['service_id'] ?? 0)===(int)$buy['hosting_id']&&($mailPayload['demo'] ?? false)===true);
 $status=$call(['action'=>'operation_status']);
 fixture_check('HTTP purchase status recovers confirmed simulation',$status===$buy);
 foreach (['/hosting','/hosting/9001','/customer/history/hosting','/customer/history/hosting/dashboard/'.$buy['hosting_id']] as $path) {

@@ -22,6 +22,12 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
 <div class="pc-container">
     <div class="pc-content">
         <main class="vynx-home">
+        <?php if(!empty($user)&&!vynx_is_ai_account($data_user)&&vynx_marketing_ready($db)&&!vynx_marketing_eligible($data_user,vynx_marketing_preferences($db,(int)$data_user['id']))): ?>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-3 mb-3 border-bottom">
+            <span><i class="ri-mail-star-line me-2" aria-hidden="true"></i>Nhận mã giảm giá và ưu đãi mới từ Vynx.</span>
+            <a class="btn btn-sm btn-outline-primary" href="<?= htmlspecialchars(vynx_url('/customer/profile#email-preferences'),ENT_QUOTES,'UTF-8') ?>">Bật nhận ưu đãi <i class="ri-arrow-right-line ms-1" aria-hidden="true"></i></a>
+        </div>
+        <?php endif; ?>
 
         <?php $homeNotice = vynx_home_notice((string)$db->site('notice_home')); ?>
         <?php if (trim($homeNotice) !== ''): ?>

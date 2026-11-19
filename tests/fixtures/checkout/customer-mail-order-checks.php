@@ -1,0 +1,43 @@
+<?php
+// Dùng controller mua thật nhưng adapter nhà cung cấp giả, ví/đơn/hộp thư chỉ trong database tạm.
+$clients[9]=curl_init();curl_setopt_array($clients[9],[CURLOPT_COOKIEFILE=>'',CURLOPT_USERAGENT=>'Vynx-Mail-Order-Fixture']);
+$html=fixture_request($clients[9],$url.'/login');preg_match('/var csrf_token = "([^"]+)"/',$html,$token);
+$login=fixture_json($clients[9],$url.'/model/login',['csrf_token'=>$token[1],'username'=>'checkout-demo-9','password'=>'Test-only-login-123!']);
+if($login['status']!=='success')throw new RuntimeException('Order fixture login failed');
+$html=fixture_request($clients[9],$url.'/vps?package=900001');preg_match('/var csrf_token = "([^"]+)"/',$html,$token);$csrf=$token[1];
+$hosting=['csrf_token'=>$csrf,'id'=>9001,'domain'=>'mail-order.example.invalid','selectedMonths'=>2,'accept_policies'=>1,'idempotency_key'=>'mail-order-hosting-fixture'];
+$before=(int)fixture_row($admin,'SELECT money FROM users WHERE id=9')['money'];
+$result=fixture_json($clients[9],$url.'/model/order/hosting',$hosting);
+$event=fixture_row($admin,"SELECT * FROM customer_mail_events WHERE user_id=9 AND event_type='receipt'");$payload=json_decode($event['payload_json'] ?? '{}',true);
+fixture_check('Live Hosting success queues receipt only after service creation',$result['status']==='success'&&($payload['kind'] ?? '')==='hosting'&&($payload['amount'] ?? 0)===40000&&(int)fixture_row($admin,'SELECT user_id FROM purchased_hosting WHERE id='.(int)($payload['service_id'] ?? 0))['user_id']===9);
+fixture_check('Receipt does not change the checkout debit',(int)fixture_row($admin,'SELECT money FROM users WHERE id=9')['money']===$before-40000);
+fixture_json($clients[9],$url.'/model/order/hosting',$hosting);
+fixture_check('Repeated live Hosting request cannot enqueue a duplicate receipt',(int)fixture_row($admin,"SELECT COUNT(*) n FROM customer_mail_events WHERE event_type='receipt'")['n']===1);
+$cron=['csrf_token'=>$csrf,'url'=>'https://cron-target.example.invalid/job','cron_expression'=>'*/5 * * * *','server_id'=>1,'months'=>3,'accept_policies'=>1];
+$result=fixture_json($clients[9],$url.'/model/order/cronjob',$cron);
+$events=$admin->query("SELECT * FROM customer_mail_events WHERE event_type='receipt' ORDER BY id DESC")->fetch_all(MYSQLI_ASSOC);$cronPayload=json_decode($events[0]['payload_json'] ?? '{}',true);
+fixture_check('Cronjob success queues the actual amount and newly created owner service',$result['status']==='success'&&count($events)===2&&($cronPayload['kind'] ?? '')==='cronjob'&&($cronPayload['amount'] ?? 0)===30000&&(int)fixture_row($admin,'SELECT user_id FROM tbl_cronjobs WHERE id='.(int)($cronPayload['service_id'] ?? 0))['user_id']===9);
+$admin->query("UPDATE options SET value='rejected' WHERE `key`='fixture_scenario'");
+$before=(int)fixture_row($admin,'SELECT money FROM users WHERE id=9')['money'];
+$result=fixture_json($clients[9],$url.'/model/order/cronjob',$cron);
+fixture_check('Provider rejection cannot queue a payment-success email',$result['status']==='error'&&(int)fixture_row($admin,"SELECT COUNT(*) n FROM customer_mail_events WHERE event_type='receipt'")['n']===2&&(int)fixture_row($admin,'SELECT money FROM users WHERE id=9')['money']===$before);
+fixture_check('Checkout receipt producers never open SMTP inline',(int)fixture_row($admin,'SELECT COUNT(*) n FROM test_mailbox')['n']===0);
+$cli=static function(array $arguments=[])use($root,$env):array{
+    $process=proc_open(array_merge([PHP_BINARY,$root.'/scripts/process-customer-mail.php'],$arguments),[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,$root,$env);
+    if(!is_resource($process))throw new RuntimeException('Cannot launch isolated mail CLI');
+    fclose($pipes[0]);$output=stream_get_contents($pipes[1]);$errors=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);
+    $exit=proc_close($process);$result=json_decode($output,true);
+    if($exit!==0||!is_array($result)||$errors!=='')throw new RuntimeException('Isolated mail CLI failed');
+    return $result;
+};
+$wallet=(int)fixture_row($admin,'SELECT money FROM users WHERE id=9')['money'];
+$dry=$cli();
+fixture_check('Mail CLI defaults to dry-run without collecting or sending',$dry===['ready'=>true,'dry_run'=>true]&&(int)fixture_row($admin,'SELECT COUNT(*) n FROM customer_mail_events')['n']===2&&(int)fixture_row($admin,'SELECT COUNT(*) n FROM test_mailbox')['n']===0);
+$admin->query('UPDATE purchased_hosting SET end_date=UNIX_TIMESTAMP()+172800 WHERE id='.(int)$payload['service_id']);
+$collected=$cli(['--collect']);
+fixture_check('Mail CLI collect only queues passive expiry notices',$collected['expiry_queued']===1&&$collected['dry_run']===true&&(int)fixture_row($admin,'SELECT COUNT(*) n FROM test_mailbox')['n']===0);
+$admin->query("INSERT INTO options (`key`,value) VALUES ('smtp_status','1'),('email_smtp','sender@example.invalid'),('pass_email_smtp','Test-only-not-real')");
+$delivered=$cli(['--send','--limit=5']);
+fixture_check('Mail CLI send uses fixture transport and cannot change wallet or call provider',$delivered['mail']['sent']===3&&(int)fixture_row($admin,'SELECT COUNT(*) n FROM test_mailbox')['n']===3&&(int)fixture_row($admin,'SELECT money FROM users WHERE id=9')['money']===$wallet&&(int)fixture_row($admin,'SELECT COUNT(*) n FROM test_provider_calls')['n']===3);
+curl_setopt($clients[9],CURLOPT_HTTPHEADER,['X-Vynx-Test-Control: fixture']);fixture_request($clients[9],$url.'/__customer_mail_cli');curl_setopt($clients[9],CURLOPT_HTTPHEADER,[]);
+fixture_check('Mail CLI refuses HTTP before reading app configuration',curl_getinfo($clients[9],CURLINFO_HTTP_CODE)===403);

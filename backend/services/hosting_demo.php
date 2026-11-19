@@ -5,6 +5,7 @@
  */
 require_once __DIR__ . '/hosting_mode.php';
 require_once __DIR__ . '/service_management.php';
+require_once __DIR__ . '/customer_mail.php';
 
 // VYNX-FEATURE: HOSTING_DEMO | Chỉ kiểm tra schema/engine và cột provider; không tự chạy migration hoặc tạo bảng khi khách mua demo.
 function vynx_hosting_demo_storage($db): void
@@ -83,7 +84,7 @@ function vynx_hosting_demo_buy($db, array $actor, array $request): array
         // Tạo dấu băm từ gói, số tháng và domain để nhớ nội dung đi cùng mã đặt đơn.
         // Mã cũ + nội dung giống -> trả biên nhận cũ. Mã cũ + nội dung khác -> báo lỗi, không coi là đơn mới.
         $payloadHash = operation_payload_hash(['package_id'=>$id,'months'=>$months,'domain'=>$domain]);
-        return $db->transaction(function () use ($db,$actor,$id,$months,$domain,$key,$payloadHash) {
+        $response = $db->transaction(function () use ($db,$actor,$id,$months,$domain,$key,$payloadHash) {
             $wallet = vynx_hosting_demo_wallet($db,(int)$actor['id']);
             $existing = $db->get_row_safe('SELECT * FROM hosting_demo_orders WHERE operation_key=? AND user_id=?',[$key,(int)$actor['id']]);
             // VYNX-FEATURE: HOSTING_DEMO | Cùng khóa phải cùng nội dung; trả biên nhận cũ thay vì tạo dịch vụ mô phỏng mới.
@@ -118,6 +119,8 @@ function vynx_hosting_demo_buy($db, array $actor, array $request): array
                 'response_json'=>json_encode($response,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),'created_at'=>date('Y-m-d H:i:s')])) throw new RuntimeException('Cannot record demo receipt');
             return $response;
         });
+        if(($response['status'] ?? '')==='success')vynx_customer_receipt_enqueue($db,(int)$actor['id'],'hosting',(int)$response['hosting_id'],(int)$response['amount'],true);
+        return $response;
     } catch (Throwable $error) {
         // VYNX-FEATURE: HOSTING_DEMO | Lỗi form trả terminal=true để giao diện biết lượt này đã bị từ chối.
         // Lỗi hệ thống trả terminal=false: chưa xác nhận chắc kết quả nhận được phía khách, nên kiểm lại cùng mã.

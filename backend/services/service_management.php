@@ -85,7 +85,7 @@ function vynx_service_mail_tick($db, callable $sender, int $limit): array
             $sent = false;
             try {
                 $recipient = $db->get_row_safe('SELECT username,email FROM users WHERE id=?', [(int)$mail['user_id']]);
-                $title = (string)($db->site('title') ?: 'VynxCloud');
+                $title = vynx_account_email_brand();
                 if ($recipient && filter_var($recipient['email'], FILTER_VALIDATE_EMAIL)) {
                     $sent = $sender(['recipient' => $recipient['email'], 'name' => $recipient['username'],
                         'sender_name' => $title, 'subject' => $mail['heading'] . ' - ' . $title,

@@ -257,6 +257,10 @@ function showMessage(message, type = 'info') {
                     <span>Tôi đồng ý với <a href="/policies/terms" target="_blank" rel="noopener">Điều khoản sử dụng</a> và đã đọc <a href="/policies/privacy" target="_blank" rel="noopener">Chính sách bảo mật</a>.</span>
                 </label>
 
+                <label class="auth-policy-consent" for="marketing_requested">
+                    <input type="checkbox" id="marketing_requested" name="marketing_requested" value="1">
+                    <span>Tôi muốn nhận ưu đãi và mã giảm giá qua email (không bắt buộc, cần xác nhận email sau đăng ký).</span>
+                </label>
                 <button type="submit" id="btnRegister" class="btn-login">
                     Đăng ký tài khoản
                 </button>
@@ -344,6 +348,7 @@ $(document).ready(function() {
                 address: $('#address').val().trim(),
                 permanent_address: $('#permanent_address').val().trim(),
                 accept_policies: $('#accept_policies').is(':checked') ? 1 : 0,
+                marketing_requested: $('#marketing_requested').is(':checked') ? 1 : 0,
                 captcha: getCaptchaResponse()
             },
             success: function(response) {

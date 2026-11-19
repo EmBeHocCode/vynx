@@ -80,6 +80,7 @@ if (isset($_GET['code']) || isset($_GET['error'])) {
             ]);
             if ($create) {
                 $user_id = $db->get_id_insert();
+                vynx_customer_welcome_enqueue($db,(int)$user_id);
                 insert_log($user_id, "Tham gia hệ thống bằng phương thức google");
                 $createdUser = $db->get_row_safe('SELECT * FROM `users` WHERE `id` = ? LIMIT 1', [(int)$user_id]);
                 vynx_establish_authenticated_session($db, $createdUser, 'google', true);

@@ -8,6 +8,14 @@ if (!$root || !$source || !preg_match('/^vynx-http-[a-f0-9]{16}$/D', basename($r
 $_SERVER['DOCUMENT_ROOT'] = $root;
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 if ($path === '/__health') { header('Content-Type: text/plain'); exit('checkout-fixture'); }
+if($path==='/__customer_mail_cli'&&($_SERVER['HTTP_X_VYNX_TEST_CONTROL'] ?? '')==='fixture'){
+    require $root.'/scripts/process-customer-mail.php';exit;
+}
+if ($path === '/__customer_mail_tick' && ($_SERVER['HTTP_X_VYNX_TEST_CONTROL'] ?? '') === 'fixture' && $_SERVER['REQUEST_METHOD']==='POST') {
+    require $root.'/backend/bootstrap/init.php';
+    header('Content-Type: application/json');
+    echo json_encode(vynx_customer_mail_tick($db,static fn($message)=>vynx_account_email_send($db,$message),10));exit;
+}
 if ($path === '/__email_code' && ($_SERVER['HTTP_X_VYNX_TEST_CONTROL'] ?? '') === 'fixture') {
     require $root . '/config.php';
     $connection = new mysqli('localhost',username,password,database);
@@ -92,6 +100,10 @@ $routes = [
     '/model/forgot-password' => '/backend/controllers/client/forgotpasword.php',
     '/model/forgotpassword' => '/backend/controllers/client/forgotpasword.php',
     '/forgot-password' => '/frontend/pages/auth/forgot-password.php',
+    '/register' => '/frontend/pages/auth/register.php',
+    '/model/register' => '/backend/controllers/client/register.php',
+    '/cpanel/email-campaigns' => '/frontend/pages/admin/email-campaigns.php',
+    '/email/unsubscribe' => '/frontend/pages/email-unsubscribe.php',
     '/logout' => '/frontend/pages/auth/logout.php',
     '/vps' => '/frontend/pages/vps/index.php',
     '/customer/history/vps' => '/frontend/pages/vps/history.php',
@@ -101,6 +113,7 @@ $routes = [
     '/model/action/vps' => '/backend/controllers/client/actionvps.php',
     '/model/action/hosting' => '/backend/controllers/client/actionhosting.php',
     '/model/order/hosting' => '/backend/controllers/client/buyhosting.php',
+    '/model/order/cronjob' => '/backend/controllers/client/buycronjob.php',
     '/hosting' => '/frontend/pages/hosting/index.php',
     '/customer/history/hosting' => '/frontend/pages/hosting/history.php',
     '/model/admin/hosting' => '/backend/controllers/admin/hosting.php',
@@ -124,6 +137,7 @@ $routes = [
 ];
 if ($path === '/home') {
     require $root . '/backend/bootstrap/init.php';
+    if(($_SERVER['HTTP_X_VYNX_TEST_CONTROL'] ?? '')==='fixture'){require $root.'/frontend/pages/home/index.php';exit;}
     if (vynx_is_ai_account($data_user ?? [])) {
         require $root . '/frontend/pages/home/index.php';
         exit;

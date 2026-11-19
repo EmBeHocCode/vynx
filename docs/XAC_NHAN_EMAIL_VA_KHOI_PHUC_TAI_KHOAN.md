@@ -71,4 +71,88 @@ Một mail mẫu đã được chủ dự án cho phép gửi tới email liên 
 
 ## Phát hành
 
+Phần bên dưới bổ sung mail chào mừng, biên nhận, nhắc hạn và chiến dịch ưu đãi. Chỉ mã nguồn và kiểm thử local đã được chuẩn bị; không dùng tài liệu này làm bằng chứng rằng migration/worker mới đã được triển khai lên production.
+
 Đối chiếu/sao lưu đúng file trên production trước khi thay. Chạy migration có chủ đích, lint bằng PHP trên server, cài các service trước controller/view và kiểm tra hash sau cài. Không ghi đè config, secret hoặc database tài khoản khách. Worker `VynxSecurityAlerts` xử lý cảnh báo mỗi phút sau khi được phép bật; mã xác nhận email gửi trực tiếp theo yêu cầu người dùng, không phụ thuộc worker cảnh báo.
+
+## Mail vòng đời khách hàng và ưu đãi
+
+### Các loại thư
+
+| Loại | Thời điểm xếp hàng | Nguồn dữ liệu, điều kiện |
+| --- | --- | --- |
+| Chào mừng | Sau khi đăng ký, tạo thành viên trong cpanel hoặc tạo tài khoản Google mới thành công | Username/email chủ tài khoản; không chứa mật khẩu; không gửi cho tài khoản cũ chỉ vì phát hành bản mới |
+| Biên nhận Hosting/Cronjob | Sau khi tạo dịch vụ thành công | Đúng chủ và số tiền thực tính ở backend; Hosting demo ghi rõ điểm ví mô phỏng, không phải thanh toán ngân hàng |
+| Thanh toán VPS | Hàng chờ VPS hiện có, sau cấp phát và hoàn tất đơn paid | Tái sử dụng `vps_order_mail`, không thêm một biên nhận VPS trùng ở hàng chờ mới |
+| Nhắc hết hạn | Worker quét dịch vụ active còn hạn trong 7 ngày | Mốc 7/3/1 ngày, khóa sự kiện theo loại dịch vụ/ID/hạn/mốc; kiểm lại hạn và chủ trước gửi; bỏ qua sự kiện cũ sau gia hạn/xóa dịch vụ |
+| Ưu đãi | Admin tạo bản nháp, xem trước rồi xác nhận gửi | Chỉ tài khoản đã xác nhận nhận ưu đãi cho đúng email hiện tại; không gửi theo ý định đăng ký chưa xác minh |
+
+HTTP tạo sự kiện rồi trả kết quả, không chờ SMTP chào mừng/biên nhận. Lỗi hàng chờ được giữ riêng, không biến giao dịch đã thành công thành giao dịch thất bại. Tuy vậy, nếu ghi sự kiện lỗi sau khi nghiệp vụ đã commit, thư có thể bị thiếu; chưa có đối soát tự sửa sự kiện thiếu cho mọi luồng legacy. Worker mail không gọi nhà cung cấp, không cấp máy, không gia hạn/khóa/xóa dịch vụ và không đổi số dư.
+
+VPS giữ mẫu dữ liệu cấp phát cũ, trong đó có thông tin đăng nhập dịch vụ; không ghi body vào log. Bản mở rộng này không thêm mật khẩu vào thư chào mừng/biên nhận Hosting/Cronjob và chưa thay đổi chính sách gửi thông tin VPS cũ.
+
+### Khách biết và tự bật nhận ưu đãi
+
+1. Trang đăng ký có lựa chọn riêng, mặc định không đánh dấu. Chọn ô này chỉ lưu ý định, chưa cho phép gửi ưu đãi.
+2. Console hiển thị lời mời và đường dẫn đến **Hồ sơ → Ưu đãi qua email** cho người chưa xác nhận.
+3. Khách bật công tắc trong hồ sơ và yêu cầu mã gửi đến email đang liên kết. Giới hạn mã dùng chung cơ chế OTP email ở trên; giao diện có đếm ngược gửi lại 60 giây.
+4. Nhập đúng mã mới lưu `marketing_opt_in=1` cùng email đã xác nhận. Đổi email khiến xác nhận cũ không đủ điều kiện gửi đến email mới.
+5. Khách có thể tắt trong hồ sơ hoặc dùng liên kết hủy nhận ở thư ưu đãi. Tắt ưu đãi không tắt thư bảo mật, thanh toán và nhắc hạn.
+
+`/model/update/info` nhận `marketingRequest`, `marketingConfirm`, `marketingDisable`; cả ba yêu cầu phiên chính chủ và CSRF. Mã `marketing_opt_in` không dùng thay mã đổi hồ sơ/reset mật khẩu. Không trả khóa hủy đăng ký trong JSON hoặc đưa khóa đó vào JavaScript.
+
+### Cpanel và người nhận
+
+`/cpanel/email-campaigns` chỉ dành cho quyền `marketing.write` (admin, không phải mặc nhiên staff hoặc bot). Mỗi lần tạo/xếp hàng đều đọc lại quyền từ DB.
+
+- **Toàn bộ**: tất cả khách hiện đủ điều kiện và đã xác nhận; không có nghĩa toàn bộ bảng users.
+- **Khách riêng**: chọn một hoặc nhiều tài khoản đã xác nhận; admin tự lựa chọn khách gắn bó, chưa tự suy diễn tiêu chí VIP/doanh số.
+- Giới hạn 500 khách/chiến dịch; vượt giới hạn cần chọn nhóm nhỏ hơn. Bản nháp không tự gửi. Backend yêu cầu CSRF, nonce xem trước 10 phút, checkbox xác nhận và số người nhận hiện tại khớp lúc xem trước.
+- Nội dung là văn bản được escape, không thực thi HTML/script do người soạn nhập; preview nằm trong iframe sandbox. Có thể kèm coupon thật còn lượt và có điều kiện hợp lệ; kiểm lại trước gửi. Schema coupon hiện không có ngày hết hạn, không tự bịa thời hạn khuyến mãi.
+- Theo dõi đã gửi/đang chờ/lỗi/bỏ qua; nút dừng chỉ hủy phần chưa gửi. SMTP đã bắt đầu ở request worker khác có thể vẫn hoàn thành. Chưa có UI gửi mẫu hoặc chia nhóm tự động theo doanh thu.
+
+Mail ưu đãi được ghi nhãn đúng, có `List-Unsubscribe` và `List-Unsubscribe-Post`. Đường dẫn `/email/unsubscribe` dùng HMAC gắn với tài khoản và email đã xác nhận; GET không thay đổi dữ liệu, POST hợp lệ chỉ tắt ưu đãi, không sửa hồ sơ hay mật khẩu. Trang này không có tài nguyên bên thứ ba, dùng `no-referrer`/`no-store` để hạn chế lộ token; access log/reverse proxy cũng cần tránh lưu query chứa token.
+
+### Worker riêng
+
+Migration `backend/migrations/20261120_customer_mail_campaigns.sql` chỉ thêm ba bảng `customer_mail_preferences`, `customer_mail_campaigns`, `customer_mail_events`. Không tự chạy từ HTTP, không tự bật consent cho khách cũ, không xếp lại lịch sử chào mừng/thanh toán.
+
+```text
+php scripts/process-customer-mail.php
+php scripts/process-customer-mail.php --collect
+php scripts/process-customer-mail.php --collect --send --limit=5
+```
+
+Lệnh đầu mặc định dry-run. Hai lệnh có `--collect` ghi sự kiện nhắc hạn; `--send` mới gọi SMTP cho sự kiện hợp lệ. Chỉ chạy CLI. Sau khi chủ dự án cho phép triển khai, có thể tạo Windows Scheduled Task chạy lệnh cuối mỗi phút, bên cạnh worker cảnh báo và worker đơn VPS hiện có; không thay hoặc tắt hai worker đó.
+
+Worker mới có khóa chống chạy song song, tối đa 10 thư/lượt (mặc định 5), tối đa 3 lần giao SMTP/sự kiện với backoff. Mỗi khách tối đa 5 thư từ hàng chờ mới/giờ; ưu đãi tối đa 100 thư/24 giờ toàn hệ thống và 1 thư/khách/24 giờ. Các ngưỡng này không áp thay giới hạn OTP/cảnh báo hoặc hàng chờ VPS cũ. Thư dịch vụ được ưu tiên trước ưu đãi. Đồng ý nhận, khóa tài khoản, thay email, trạng thái chiến dịch và coupon được kiểm lại trước gửi.
+
+Khóa sự kiện chống xếp trùng nghiệp vụ, nhưng không bảo đảm SMTP exactly-once: crash sau khi SMTP nhận thư và trước khi DB ghi `sent` vẫn có thể gây gửi lại. `sent` chỉ xác nhận phía SMTP chấp nhận, không chứng minh Inbox, đã đọc hay không vào Spam. Chưa có webhook bounce/complaint và retention tự dọn hàng chờ; cần bổ sung trước gửi chiến dịch lớn. Không tự tạo chiến dịch thật hoặc gửi thư mẫu khi bật worker.
+
+### File và nghiệm thu phần mới
+
+| File/module | Vai trò |
+| --- | --- |
+| `backend/services/customer_mail.php` | Xếp sự kiện chào mừng/biên nhận, gom nhắc hạn, dựng thư và chạy hàng chờ |
+| `backend/services/marketing_mail.php` | Ý định/consent, danh sách người nhận, coupon, chiến dịch, HMAC hủy nhận |
+| `frontend/components/marketing-preferences.php` | Công tắc, yêu cầu/nhập mã, gửi lại, hủy nhận của khách |
+| `frontend/pages/admin/email-campaigns.php` | Tạo nháp, xem trước, xác nhận xếp hàng, dừng phần chưa gửi |
+| `frontend/pages/email-unsubscribe.php`, `scripts/process-customer-mail.php` | Hủy đăng ký public giới hạn quyền; worker CLI riêng |
+
+```text
+php tests/customer-mail.php
+php tests/account-email-headers.php
+php tests/admin-user-create.php
+php tests/checkout-http.php --demo --profile-only
+php tests/checkout-http.php --demo --customer-mail-browser-only
+php tests/checkout-http.php --demo --services --customer-mail-orders-only
+php tests/checkout-http.php --demo --hosting-demo --services
+php tests/vps-order-workflow.php
+php tests/service-management.php
+```
+
+Bộ browser kiểm tra sáng/tối tại 320, 390, 768, 1440px, nhập mã, cooldown, chọn khách, preview an toàn, xác nhận/dừng và hủy nhận. Bộ MIME dùng PHPMailer thật với `preSend()` nhưng không mở SMTP. Bộ đơn hàng dùng adapter nhà cung cấp giả; không có thao tác lên dịch vụ hoặc DB production. Kiểm thử này không thay thế nghiệm thu SMTP/worker/routing trên server sau triển khai có phê duyệt.
+
+### Đối chiếu phát hành ngày 20/11/2026
+
+Khảo sát server cho thấy route tìm kiếm cpanel có thay đổi độc lập, còn controller mua Hosting chưa có nhánh demo như bản local. Gói mail phải giữ route tìm kiếm và trạng thái các route Meow hiện có; chỉ ghép hai route email mới. Với Hosting production, chỉ thêm hook biên nhận vào controller đang chạy, không đưa nhánh demo và các dependency chưa có lên server. Source local vẫn giữ hook cho Hosting demo đã được kiểm thử. Manifest phát hành và bản sao file trước/sau được giữ trong thư mục release riêng ngoài web root.
