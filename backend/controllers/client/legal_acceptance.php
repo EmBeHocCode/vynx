@@ -60,7 +60,7 @@ $context = (string)($_POST['context'] ?? '') === 'console_entry'
     : 'account_consent';
 
 if ($context === 'console_entry') {
-    // VYNX-FEATURE: LEGAL_POLICIES | Console yêu cầu challenge đã lưu trong session và chờ đủ 5 giây, không tin đồng hồ client.
+    // VYNX-FEATURE: LEGAL_POLICIES | Challenge phải thuộc phiên hiện tại; không ép người dùng chờ thời gian nhân tạo.
     $challengeToken = (string)($_POST['challenge_token'] ?? '');
     $challenges = is_array($_SESSION['legal_console_challenges'] ?? null)
         ? $_SESSION['legal_console_challenges']
@@ -74,11 +74,6 @@ if ($context === 'console_entry') {
         $respondError('Phiên xác nhận không hợp lệ. Vui lòng tải lại trang.', 422);
     }
 
-    // [Đếm thời gian phía server] Tính từ lúc challenge được lưu trong session, không dựa vào số giây client báo.
-    // Sửa đồng hồ hoặc mở khóa nút bằng DevTools không thay được startedAt này.
-    if ((microtime(true) - $startedAt) < 5) {
-        $respondError('Vui lòng chờ đủ 5 giây trước khi xác nhận.', 429);
-    }
 }
 
 // VYNX-FEATURE: LEGAL_POLICIES | Lưu chấp thuận terms/privacy theo phiên bản hiện hành và context; lỗi lưu thì không cho đi tiếp.

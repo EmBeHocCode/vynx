@@ -14,7 +14,7 @@ if (empty($user)) {
 $isCardHistory = ($_GET['kind'] ?? '') === 'card';
 if($isCardHistory)vynx_card_topup_retired(false);
 $historyPath = $isCardHistory ? '/customer/card' : '/customer/deposit';
-$title = $isCardHistory ? 'Lịch sử nạp thẻ cào' : 'Lịch sử chuyển tiền';
+$title = $isCardHistory ? 'Lịch sử nạp thẻ cào' : 'Lịch sử tiền vào';
 $history = recharge_history_load($db, (int)$data_user['id'], $isCardHistory ? 'card' : 'bank', $_GET);
 $escape = static fn($value) => htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8');
 $searchFields = $isCardHistory ? ['serial' => 'Số serial', 'pin' => 'Mã thẻ (PIN)'] : ['tid' => 'Mã giao dịch', 'content' => 'Nội dung chuyển khoản'];
@@ -82,7 +82,7 @@ require_once $__vynxRoot . '/frontend/layouts/app/header.php';
                                                     <td><?= $escape($row['reason']) ?></td>
                                                 <?php else: ?>
                                                     <td><?= $escape($row['trans_id']) ?></td>
-                                                    <td><?= $escape($row['payment_method']) ?></td>
+                                                    <td><?= $escape(recharge_history_method_label($row['payment_method'])) ?></td>
                                                     <td><?= $escape($row['description']) ?></td>
                                                     <td class="text-success">+<?= format_cash($row['amount']) ?>đ</td>
                                                     <td><time><?= $escape(recharge_history_time($row['create_time'], true)) ?></time></td>

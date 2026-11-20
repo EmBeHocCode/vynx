@@ -19,6 +19,13 @@ const output=path.join(require('node:os').tmpdir(),'vynx-review-browser');fs.mkd
    }
   }
   await login(customer,9);await login(moderator,8);
+  await moderator.goto(base+'/customer/reviews');await moderator.waitForURL('**/reviews');
+  await moderator.locator('[data-review-notice]:visible').waitFor();
+  await moderator.locator('[data-review-notice-close]').click();assert.equal(await moderator.locator('[data-review-notice]').isVisible(),false);
+  const location=moderator.url();await moderator.locator('[data-review-unavailable]').click();
+  assert.equal(moderator.url(),location);assert.equal(await moderator.locator('[data-review-notice]').isVisible(),true);
+  await moderator.reload();assert.equal(await moderator.locator('[data-review-notice]').isVisible(),false);
+  console.log('PASS: admin direct link shows a one-time compact notice; clicking write stays on the page; dismiss and refresh work');
   await customer.goto(base+'/customer/reviews');
   assert.equal(await customer.locator('[name=public_consent]').isChecked(),false);
   await customer.locator('#review-star-1').focus();await customer.keyboard.press('ArrowRight');

@@ -13,7 +13,10 @@ $html=fixture_request($guest,$url.'/reviews');
 fixture_check('Public empty state has no fabricated rating',curl_getinfo($guest,CURLINFO_HTTP_CODE)===200&&str_contains($html,'Chưa có đánh giá được công khai.')&&!str_contains($html,'review-summary'));
 fixture_request($guest,$url.'/customer/reviews');fixture_check('Guest cannot open review editor',curl_getinfo($guest,CURLINFO_HTTP_CODE)===302);
 fixture_request($clients[9],$url.'/cpanel/reviews');fixture_check('Customer cannot open moderation',curl_getinfo($clients[9],CURLINFO_HTTP_CODE)===403);
-fixture_request($clients[8],$url.'/customer/reviews');fixture_check('Admin cannot post a customer review',curl_getinfo($clients[8],CURLINFO_HTTP_CODE)===403);
+fixture_request($clients[8],$url.'/customer/reviews');fixture_check('Admin editor link redirects to a notification instead of bare denial',curl_getinfo($clients[8],CURLINFO_HTTP_CODE)===303&&str_ends_with(curl_getinfo($clients[8],CURLINFO_REDIRECT_URL),'/reviews'));
+$html=fixture_request($clients[8],$url.'/reviews');fixture_check('Admin receives one session-scoped access notice',preg_match('/data-review-notice\s*>/',$html)===1);
+$html=fixture_request($clients[8],$url.'/reviews');fixture_check('Refresh cannot replay the access notice',str_contains($html,'data-review-notice hidden'));
+fixture_request($clients[8],$url.'/customer/reviews',['action'=>'submit']);fixture_check('Direct admin POST remains forbidden',curl_getinfo($clients[8],CURLINFO_HTTP_CODE)===403);
 $html=fixture_request($clients[9],$url.'/customer/reviews');preg_match('/name="csrf_token" value="([^"]+)"/',$html,$token);
 $input=['action'=>'submit','rating'=>'4','display_name'=>'Khách kiểm thử','body'=>'Phần quản lý dịch vụ dễ theo dõi, tôi mong có hướng dẫn chi tiết hơn.','revision'=>'0','public_consent'=>'1'];
 fixture_request($clients[9],$url.'/customer/reviews',$input);
@@ -36,7 +39,7 @@ fixture_request($guest,$url.'/reviews',['action'=>'approve']);fixture_check('Pub
 curl_close($guest);
 // Trả fixture về trống để trình duyệt tự thao tác toàn bộ chu trình bằng form thật.
 $admin->query('DELETE FROM customer_review_events');$admin->query('DELETE FROM customer_reviews');
-if(in_array('--browser',$argv,true)){
+if(in_array('--browser',$argv,true)&&!in_array('--showcase-browser-only',$argv,true)){
     $module=getenv('VYNX_PLAYWRIGHT_MODULE')?:'playwright';
     $process=proc_open(['node',$source.'/tests/customer-reviews-browser.cjs','--url='.$url,'--module='.$module],[0=>['pipe','r'],1=>STDOUT,2=>STDERR],$pipes,$source);
     if(!is_resource($process))throw new RuntimeException('Cannot launch reviews browser');
@@ -53,5 +56,21 @@ $guest=curl_init();$html=fixture_request($guest,$url.'/reviews');
 fixture_check('Public list is bounded to twelve reviews per page',substr_count($html,'class="review-card"')===12&&str_contains($html,'aria-current="page"'));
 $html=fixture_request($guest,$url.'/reviews?page=2');fixture_check('Second public page contains remaining three reviews',substr_count($html,'class="review-card"')===3);
 curl_setopt($guest,CURLOPT_HTTPHEADER,['X-VYNX-TEST-CONTROL: fixture']);$html=fixture_request($guest,$url.'/');
-fixture_check('Landing renders at most six approved reviews before CTA',substr_count($html,'class="review-card"')===6&&strpos($html,'landing-reviews-title')<strpos($html,'<section class="landing-final-cta')&&!str_contains($html,'<b>Warning</b>'));
+fixture_check('Landing renders at most eight approved reviews before CTA',substr_count($html,'class="review-card"')===8&&str_contains($html,'data-review-more')&&strpos($html,'landing-reviews-title')<strpos($html,'<section class="landing-final-cta')&&!str_contains($html,'<b>Warning</b>'));
+$admin->query('DELETE FROM customer_reviews');
+$fixtureExamples=json_decode(file_get_contents($source.'/database/fixtures/review-examples.json'),true,512,JSON_THROW_ON_ERROR)['reviews'];
+$fixtureNames=array_column(json_decode(file_get_contents($source.'/database/fixtures/presentation-storefront.json'),true,512,JSON_THROW_ON_ERROR)['profiles'],'name','username');
+$exampleInsert=$admin->prepare('INSERT INTO customer_review_examples(example_key,user_id,display_name,rating,body,created_at) VALUES(?,?,?,?,?,NOW())');
+for($index=20;$index<32;$index++){
+    $example=$fixtureExamples[$index-20];$exampleKey='fixture-example-'.$index;$displayName=$fixtureNames[$example['username']];$rating=$example['rating'];$body=$example['body'];
+    $exampleInsert->bind_param('sisis',$exampleKey,$index,$displayName,$rating,$body);$exampleInsert->execute();
+}
+$html=fixture_request($guest,$url.'/');fixture_check('Twelve examples render eight landing cards with more link and clear labels',substr_count($html,'class="review-card"')===8&&str_contains($html,'data-review-more')&&substr_count($html,'Nội dung minh họa</span>')===8&&!str_contains($html,'review-summary'));
+$html=fixture_request($guest,$url.'/reviews');fixture_check('All twelve examples appear separately without fabricated average',substr_count($html,'class="review-card"')===12&&!str_contains($html,'review-summary'));
+if(in_array('--browser',$argv,true)){
+    $process=proc_open(['node',$source.'/tests/review-showcase-browser.cjs','--url='.$url,'--module='.(getenv('VYNX_PLAYWRIGHT_MODULE')?:'playwright')],[0=>['pipe','r'],1=>STDOUT,2=>STDERR],$pipes,$source);
+    if(!is_resource($process))throw new RuntimeException('Cannot launch showcase browser');fclose($pipes[0]);fixture_check('Animated review showcase and profile links',proc_close($process)===0);
+}
+$admin->query('DELETE FROM customer_review_examples WHERE user_id>=28');
+$html=fixture_request($guest,$url.'/');fixture_check('Exactly eight reviews omit the more link',substr_count($html,'class="review-card"')===8&&!str_contains($html,'data-review-more'));
 curl_close($guest);

@@ -1,11 +1,22 @@
 <?php
 require_once __DIR__ . '/auth_email.php';
 require_once __DIR__ . '/service_management.php';
+require_once __DIR__ . '/customer_reviews.php';
 
 // VYNX-FEATURE: NOTIFICATIONS | Chỉ enqueue đơn buy đã paid, INSERT IGNORE theo operation_key để không xếp mail lại khi retry checkout.
 function vynx_vps_mail_enqueue($db, string $key): bool
 {
     try {
+        if($db->get_row_safe("SHOW TABLES LIKE 'customer_review_requests'")){
+            $purchase=$db->get_row_safe("SELECT user_id,invoice_id,provider_receipt,request_json FROM vps_checkout WHERE operation_key=? AND status='paid' AND operation='buy'",[$key]);
+            if($purchase){
+                $receipt=json_decode((string)$purchase['provider_receipt'],true);$context=json_decode((string)$purchase['request_json'],true);
+                if(isset($receipt['vps_id'])&&in_array($context['provider']??'',['demo','live'],true)){
+                    $service=$db->get_row_safe('SELECT id FROM tbl_cloudvps WHERE user_id=? AND vps_id=? AND provider=?',[(int)$purchase['user_id'],(int)$receipt['vps_id'],$context['provider']]);
+                    if($service)vynx_review_invite_purchase($db,(int)$purchase['user_id'],'vps',(int)$service['id'],(int)$purchase['invoice_id']);
+                }
+            }
+        }
         if (!$db->get_row_safe("SHOW TABLES LIKE 'vps_order_mail'")) return false;
         return $db->query_safe("INSERT IGNORE INTO vps_order_mail (operation_key,next_attempt_at,created_at)
             SELECT operation_key,NOW(),NOW() FROM vps_checkout WHERE operation_key=? AND status='paid' AND operation='buy'", [$key]);

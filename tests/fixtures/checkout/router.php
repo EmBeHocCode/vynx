@@ -8,6 +8,15 @@ if (!$root || !$source || !preg_match('/^vynx-http-[a-f0-9]{16}$/D', basename($r
 $_SERVER['DOCUMENT_ROOT'] = $root;
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 if ($path === '/__health') { header('Content-Type: text/plain'); exit('checkout-fixture'); }
+if($path==='/__workflow'&&($_SERVER['HTTP_X_VYNX_TEST_CONTROL']??'')==='fixture'&&getenv('VYNX_HTTP_TEST_PUBLIC_PROJECT')==='1'){
+    require $root.'/backend/bootstrap/init.php';header('Content-Type: application/json');
+    $action=$_POST['action']??'state';
+    if($action==='captcha_on'||$action==='captcha_off'){$db->query_safe("UPDATE options SET value=? WHERE `key`='status_captcha'",[$action==='captcha_on'?'1':'0']);echo json_encode(['status'=>'success']);exit;}
+    if($action==='policy_update'){
+        $document=legal_get_active_documents($db,['privacy'])['privacy'];unset($document['id'],$document['sections']);$document['version']='fixture-'.bin2hex(random_bytes(4));$document['content_json']=json_encode(['fixture_policy_revision'=>bin2hex(random_bytes(4))]);$document['content_hash']=hash('sha256',$document['content_json']);$document['effective_at']=date('Y-m-d H:i:s');$db->insert_safe('legal_documents',$document);echo json_encode(['status'=>'success']);exit;
+    }
+    echo json_encode(['money'=>(int)$db->get_row_safe('SELECT money FROM users WHERE id=9')['money'],'invoices'=>(int)$db->get_row_safe('SELECT COUNT(*) n FROM tbl_invoices WHERE user_id=9')['n'],'requests'=>$db->get_list_safe('SELECT id,product_kind,status FROM customer_review_requests WHERE user_id=9 ORDER BY id',[])]);exit;
+}
 if($path==='/__customer_mail_cli'&&($_SERVER['HTTP_X_VYNX_TEST_CONTROL'] ?? '')==='fixture'){
     require $root.'/scripts/process-customer-mail.php';exit;
 }
@@ -130,6 +139,7 @@ $routes = [
     '/model/notifications' => '/backend/controllers/client/notifications.php',
     '/customer/profile' => '/frontend/pages/account/index.php',
     '/customer/payments' => '/frontend/pages/account/payments.php',
+    '/customer/deposit' => '/frontend/pages/account/recharge-history.php',
     '/customer/notifications' => '/frontend/pages/account/notifications.php',
     '/card' => '/frontend/pages/billing/card.php',
     '/model/card' => '/backend/controllers/client/card.php',
@@ -141,6 +151,7 @@ $routes = [
     '/model/update/avatar' => '/backend/controllers/client/updateavatar.php',
     '/model/update/password' => '/backend/controllers/client/updatepassword.php',
     '/model/legal/accept' => '/backend/controllers/client/legal_acceptance.php',
+    '/model/review-invitation' => '/backend/controllers/client/review_invitation.php',
     '/policies/consent' => '/frontend/pages/legal/consent.php',
 ];
 if ($path === '/home') {
@@ -183,6 +194,7 @@ if (preg_match('~^/(?:user|profile)/(\d+)$~D', $path, $match)) {
     require $root . '/frontend/pages/public-profile.php';
     exit;
 }
+if(preg_match('~^/cpanel/user/edit/(\d+)$~D',$path,$match)){$_GET['id']=$match[1];require $root.'/frontend/pages/admin/users/edit.php';exit;}
 if (isset($routes[$path])) {
     // Khi ứng dụng nằm trong thư mục con, Apache báo DOCUMENT_ROOT là thư mục cha.
     if ($path === '/cpanel/home') $_SERVER['DOCUMENT_ROOT'] = dirname($root);

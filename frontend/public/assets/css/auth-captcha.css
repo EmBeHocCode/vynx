@@ -1,0 +1,4 @@
+.auth-captcha-shell{margin:20px 0;padding:14px;border:1px solid var(--border,#d4d4d8);border-radius:8px;background:var(--card,#fff);min-width:0;color:var(--foreground,#18181b)}
+.auth-captcha-heading{display:flex;align-items:center;gap:9px;margin-bottom:12px;font-size:13px;font-weight:600;letter-spacing:0}.auth-captcha-heading i{font-size:19px;color:#f70052}
+.auth-captcha-widget{display:flex;justify-content:center;min-height:78px;max-width:100%}.auth-captcha-widget>div{flex:none}.auth-captcha-error{font-size:12px;line-height:1.7;color:var(--destructive,#b91c1c);margin:12px 0 0}.auth-captcha-error[hidden]{display:none}
+@media(max-width:380px){.auth-captcha-shell{padding:12px}}

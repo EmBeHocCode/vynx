@@ -106,6 +106,7 @@ RewriteRule ^customer/history/cronjob/dashboard/([0-9]+)$ frontend/pages/cronjob
 
 RewriteRule ^model/register$ backend/controllers/client/register.php [L]
 RewriteRule ^model/legal/accept$ backend/controllers/client/legal_acceptance.php [L]
+RewriteRule ^model/review-invitation$ backend/controllers/client/review_invitation.php [L]
 RewriteRule ^model/login$ backend/controllers/client/login.php [L]
 RewriteRule ^model/forgotpassword$ backend/controllers/client/forgotpasword.php [L]
 RewriteRule ^model/update/info$ backend/controllers/client/updateinfo.php [L]

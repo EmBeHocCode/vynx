@@ -1,7 +1,8 @@
 <?php
 /*
  * VYNX-FEATURE: HOSTING_DEMO | Hosting đồ án không gọi nhà cung cấp
- * Lưu ý: Chỉ mô phỏng Hosting và ví demo; không tạo máy chủ hay trừ số dư thật.
+ * Không tạo máy chủ thật. Web đồ án công khai thanh toán bằng users.money;
+ * bản demo riêng mới dùng điểm thử trong hosting_demo_wallets.
  */
 require_once __DIR__ . '/hosting_mode.php';
 require_once __DIR__ . '/service_management.php';
@@ -15,6 +16,11 @@ function vynx_hosting_demo_storage($db): void
     $engines = array_column($rows, 'ENGINE', 'TABLE_NAME');
     foreach ($tables as $table) {
         if (strtoupper((string)($engines[$table] ?? '')) !== 'INNODB') throw new InvalidArgumentException('Chưa cài đủ dữ liệu Hosting mô phỏng. Giao dịch chưa được thực hiện.');
+    }
+    if(function_exists('vynx_is_public_project_environment')&&vynx_is_public_project_environment()){
+        $billing=$db->get_list_safe("SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('log_balance','tbl_invoices')",[]);
+        if(count($billing)!==2)throw new InvalidArgumentException('Chưa có đủ dữ liệu thanh toán Hosting.');
+        foreach($billing as $table)if(strtoupper($table['ENGINE'])!=='INNODB')throw new InvalidArgumentException('Lịch sử thanh toán cần hỗ trợ transaction.');
     }
     if (!$db->get_row_safe("SHOW COLUMNS FROM purchased_hosting LIKE 'provider'")) throw new InvalidArgumentException('Cần cập nhật dữ liệu Hosting mô phỏng trước khi sử dụng.');
 }
@@ -31,8 +37,10 @@ function vynx_hosting_demo_wallet($db, int $userId): array
 {
     // Trước khi tạo/đọc ví, khóa hàng của chủ tài khoản để các lần mua demo cùng người không chạy chồng.
     // Người không còn tồn tại hoặc bị khóa thì dừng ở đây, chưa tạo ví demo mới.
-    $owner = $db->get_row_safe('SELECT id,banned FROM users WHERE id=? FOR UPDATE', [$userId]);
+    $owner = $db->get_row_safe('SELECT id,banned,money FROM users WHERE id=? FOR UPDATE', [$userId]);
     if (!$owner || (int)$owner['banned'] !== 0) throw new InvalidArgumentException('Tài khoản không thể thực hiện giao dịch mô phỏng.');
+    // Bản đồ án công khai dùng đúng ví hiển thị trên Console; bản demo riêng vẫn dùng điểm thử tách biệt.
+    if(function_exists('vynx_is_public_project_environment')&&vynx_is_public_project_environment())return ['balance'=>(int)$owner['money'],'account_wallet'=>true];
     // VYNX-FEATURE: HOSTING_DEMO | INSERT IGNORE chỉ thêm ví 1.000.000 điểm khi chưa có ví của người này.
     // Đã có thì giữ nguyên, không mỗi lần mở/mua lại tặng thêm một triệu. SELECT sau đó đọc balance hiện tại
     // và giữ khóa đến hết transaction. Tiền này ở hosting_demo_wallets, không cộng vào users.money.
@@ -43,24 +51,30 @@ function vynx_hosting_demo_wallet($db, int $userId): array
 }
 
 // VYNX-FEATURE: HOSTING_DEMO | $amount là phí thao tác mô phỏng; $wallet là ví vừa đọc dưới khóa.
-// Phí 0 thì kết thúc ngay, không cần UPDATE. Phí âm/không đủ điểm thì báo lỗi, không chuyển qua trừ ví thật.
+// Phí 0 thì kết thúc ngay. Phí âm/không đủ số dư thì báo lỗi; không tự chuyển qua ví khác.
 // Câu UPDATE vẫn kiểm balance>=amount ngay lúc trừ, không chỉ dựa vào số đã đọc trong PHP.
-function vynx_hosting_demo_debit($db, int $userId, int $amount, array $wallet): void
+function vynx_hosting_demo_debit($db, int $userId, int $amount, array $wallet, string $description='Thanh toán dịch vụ Hosting'): void
 {
     if ($amount === 0) return;
-    if ($amount < 0 || (int)$wallet['balance'] < $amount) throw new InvalidArgumentException('Số dư mô phỏng không đủ. Số dư tài khoản thật không bị thay đổi.');
+    if ($amount < 0 || (int)$wallet['balance'] < $amount) throw new InvalidArgumentException('Số dư không đủ để thực hiện giao dịch.');
+    if(!empty($wallet['account_wallet'])){
+        if(!$db->query_safe('UPDATE users SET money=money-? WHERE id=? AND banned=0 AND money>=?',[$amount,$userId,$amount]))throw new RuntimeException('Cannot debit Hosting account wallet');
+        if(!$db->insert_safe('log_balance',['user_id'=>$userId,'money_before'=>(int)$wallet['balance'],'money_change'=>-$amount,'money_after'=>(int)$wallet['balance']-$amount,'time'=>date('Y-m-d H:i:s'),'content'=>$description]))throw new RuntimeException('Cannot record Hosting wallet movement');
+        return;
+    }
     if (!$db->query_safe('UPDATE hosting_demo_wallets SET balance=balance-? WHERE user_id=? AND balance>=?', [$amount,$userId,$amount])) throw new RuntimeException('Cannot debit demo wallet');
 }
 
 /* VYNX-FEATURE: HOSTING_DEMO
- * Mua Hosting mô phỏng bằng ví demo trong transaction, có khóa chống lặp; không trừ ví thật.
+ * Mua Hosting nội bộ trong transaction, trừ đúng ví của môi trường và có khóa chống lặp.
  */
 function vynx_hosting_demo_buy($db, array $actor, array $request): array
 {
     /* CHỨC NĂNG: MUA HOSTING MÔ PHỎNG CHO ĐỒ ÁN
      * $actor là người đang mua, $request là lựa chọn họ gửi từ form. Controller đã kiểm POST/CSRF trước khi gọi.
      * Nhánh này lưu dữ liệu để trình diễn mua/quản lý Hosting mà không gọi WHM, không tạo tài khoản cPanel thật.
-     * Phí chỉ trừ điểm trong hosting_demo_wallets. purchased_hosting vẫn có bản ghi để giao diện quản lý dùng chung,
+     * Web đồ án công khai trừ ví tài khoản, lập hóa đơn và ghi biến động; bản riêng chỉ trừ điểm thử.
+     * purchased_hosting vẫn có bản ghi để giao diện quản lý dùng chung,
      * nhưng provider='demo' giúp nhận ra đó là dịch vụ mô phỏng, không phải dịch vụ được cấp từ nhà cung cấp.
      */
     try {
@@ -101,7 +115,7 @@ function vynx_hosting_demo_buy($db, array $actor, array $request): array
             // VYNX-FEATURE: HOSTING_DEMO | Qua kiểm tra mới trừ điểm, thêm dịch vụ, cấu hình demo và biên nhận trong cùng transaction.
             // Username/password bên dưới được sinh để minh họa thông tin dịch vụ; IP được đặt sẵn, không phải địa chỉ máy vừa cấp.
             // Nếu bất kỳ INSERT nào ném lỗi, cả thay đổi điểm ví lẫn các bản ghi của lượt mua này được hoàn tác.
-            vynx_hosting_demo_debit($db,(int)$actor['id'],$amount,$wallet);
+            vynx_hosting_demo_debit($db,(int)$actor['id'],$amount,$wallet,'Mua Hosting '.$package['name']);
             $password = 'Demo-' . bin2hex(random_bytes(8));
             if (!$db->insert_safe('purchased_hosting',[
                 'user_id'=>(int)$actor['id'],'package_id'=>$id,'provider'=>'demo','ip'=>'192.0.2.20',
@@ -111,15 +125,20 @@ function vynx_hosting_demo_buy($db, array $actor, array $request): array
                 'price'=>$amount,'month'=>$months,'total'=>$amount,'status'=>'active','extend'=>0,
             ])) throw new RuntimeException('Cannot create demo Hosting');
             $hostingId = (int)$db->get_id_insert();
+            $invoiceId=null;
+            if(!empty($wallet['account_wallet'])){
+                if(!$db->insert_safe('tbl_invoices',['user_id'=>(int)$actor['id'],'amount'=>$amount,'description'=>'Mua Hosting '.$package['name'].' #'.$hostingId,'status'=>'paid','created_at'=>date('Y-m-d H:i:s')]))throw new RuntimeException('Cannot record Hosting invoice');
+                $invoiceId=(int)$db->get_id_insert();
+            }
             // hostingId là ID vừa thêm ở purchased_hosting. Dùng nó nối cấu hình mô phỏng và biên nhận về cùng một dịch vụ.
             // response_json lưu câu trả lời thành công để lần hỏi lại cùng mã có thể lấy đúng kết quả, không mua thêm lần nữa.
             if (!$db->insert_safe('hosting_demo_services',['hosting_id'=>$hostingId,'domain_name'=>$domain,'settings_json'=>'{}'])) throw new RuntimeException('Cannot save demo settings');
-            $response = ['status'=>'success','terminal'=>true,'demo'=>true,'hosting_id'=>$hostingId,'amount'=>$amount,'demo_balance'=>(int)$wallet['balance']-$amount,'msg'=>'Đã cấp Hosting mô phỏng. Không tạo máy chủ thật và không trừ số dư tài khoản.'];
+            $response = ['status'=>'success','terminal'=>true,'demo'=>true,'hosting_id'=>$hostingId,'invoice_id'=>$invoiceId,'amount'=>$amount,'demo_balance'=>(int)$wallet['balance']-$amount,'account_wallet'=>!empty($wallet['account_wallet']),'msg'=>!empty($wallet['account_wallet'])?'Mua Hosting thành công. Đã thanh toán bằng số dư ví.':'Đã cấp Hosting mô phỏng. Không tạo máy chủ thật và không trừ số dư tài khoản.'];
             if (!$db->insert_safe('hosting_demo_orders',['operation_key'=>$key,'user_id'=>(int)$actor['id'],'payload_hash'=>$payloadHash,'hosting_id'=>$hostingId,'amount'=>$amount,
                 'response_json'=>json_encode($response,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),'created_at'=>date('Y-m-d H:i:s')])) throw new RuntimeException('Cannot record demo receipt');
             return $response;
         });
-        if(($response['status'] ?? '')==='success')vynx_customer_receipt_enqueue($db,(int)$actor['id'],'hosting',(int)$response['hosting_id'],(int)$response['amount'],true);
+        if(($response['status'] ?? '')==='success')vynx_customer_receipt_enqueue($db,(int)$actor['id'],'hosting',(int)$response['hosting_id'],(int)$response['amount'],true,isset($response['invoice_id'])?(int)$response['invoice_id']:null);
         return $response;
     } catch (Throwable $error) {
         // VYNX-FEATURE: HOSTING_DEMO | Lỗi form trả terminal=true để giao diện biết lượt này đã bị từ chối.
@@ -135,7 +154,7 @@ function vynx_hosting_demo_manage($db, array $actor, array $request, bool $admin
     /* QUẢN LÝ HOSTING MÔ PHỎNG - CẤU HÌNH NÀO ĐƯỢC LƯU Ở ĐÂU?
      * Đọc/quản lý theo purchased_hosting và hosting_demo_services của dịch vụ đã kiểm quyền.
      * Addon domain, subdomain, cron và chặn IP được lưu trong settings_json, không cấu hình hệ điều hành thật.
-     * Gia hạn/nâng cấp dùng kế hoạch chung nhưng chỉ trừ ví demo và đổi dữ liệu mô phỏng.
+     * Gia hạn/nâng cấp dùng kế hoạch chung, trừ cùng loại ví đã chọn theo môi trường và đổi dữ liệu nội bộ.
      * Mỗi thay đổi ghi biên nhận cùng transaction để tải lại trang/gửi lại không áp dụng hai lần.
      */
     vynx_hosting_demo_storage($db);
@@ -183,7 +202,10 @@ function vynx_hosting_demo_manage($db, array $actor, array $request, bool $admin
             }
             $settings[$action==='unblock'?'block':$action]=$entries;
         }
-        vynx_hosting_demo_debit($db,(int)$current['user_id'],$plan['amount'],$wallet);
+        vynx_hosting_demo_debit($db,(int)$current['user_id'],$plan['amount'],$wallet,'Thao tác Hosting '.$action.' #'.$id);
+        if(!empty($wallet['account_wallet'])&&$plan['amount']>0){
+            if(!$db->insert_safe('tbl_invoices',['user_id'=>(int)$current['user_id'],'amount'=>$plan['amount'],'description'=>'Hosting '.$action.' #'.$id,'status'=>'paid','created_at'=>date('Y-m-d H:i:s')]))throw new RuntimeException('Cannot record Hosting operation invoice');
+        }
         // VYNX-FEATURE: HOSTING_DEMO | Áp kế hoạch vào các bảng demo: xóa hoặc cập nhật cấu hình; không tác động Hosting live.
         if ($plan['delete']) {
             if (!$db->query_safe('DELETE FROM hosting_demo_services WHERE hosting_id=?',[$id]) || !$db->query_safe("DELETE FROM purchased_hosting WHERE id=? AND provider='demo'",[$id])) throw new RuntimeException('Cannot remove demo service');
@@ -194,7 +216,7 @@ function vynx_hosting_demo_manage($db, array $actor, array $request, bool $admin
             if ($json!==$map['settings_json'] && !$db->update_safe('hosting_demo_services',['settings_json'=>$json],'hosting_id=?',[$id])) throw new RuntimeException('Cannot save demo configuration');
         }
         // VYNX-FEATURE: HOSTING_DEMO | Lưu operation succeeded cùng transaction thay đổi demo để retry trả biên nhận thay vì áp lần hai.
-        $response=['status'=>'success','terminal'=>true,'demo'=>true,'msg'=>'Đã hoàn tất thao tác mô phỏng. Không thay đổi dịch vụ hoặc số dư thật.'];
+        $response=['status'=>'success','terminal'=>true,'demo'=>true,'msg'=>!empty($wallet['account_wallet'])?'Đã hoàn tất thao tác Hosting và cập nhật số dư ví.':'Đã hoàn tất thao tác mô phỏng. Không thay đổi dịch vụ hoặc số dư thật.'];
         if (!$db->insert_safe('hosting_operations',['operation_key'=>$key,'actor_id'=>(int)$actor['id'],'user_id'=>(int)$current['user_id'],'hosting_id'=>$id,
             'action'=>'demo_'.$action,'payload_hash'=>$hash,'amount'=>$plan['amount'],'status'=>'succeeded','response_json'=>json_encode($response,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),
             'created_at'=>date('Y-m-d H:i:s'),'updated_at'=>date('Y-m-d H:i:s')])) throw new RuntimeException('Cannot record demo operation');

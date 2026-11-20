@@ -1484,7 +1484,7 @@ if ($isConsoleAuthenticated) {
 </head>
   <body data-pc-preset="preset-1" data-pc-sidebar-theme="dark" data-pc-sidebar-caption="true" data-pc-direction="ltr" data-pc-theme="dark">
   <div id="fui-toast"></div>  
-  <?php if ($isConsoleAuthenticated && count($consolePolicyDocuments) === 2) : ?>
+  <?php if ($isConsoleAuthenticated && $consolePolicyRequiresPersistence && count($consolePolicyDocuments) === 2) : ?>
   <div
       class="vynx-console-policy-gate"
       data-console-policy-gate

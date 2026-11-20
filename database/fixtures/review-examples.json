@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "illustrative": true,
+  "reviews": [
+    {"username":"minhan","rating":5,"body":"Mình thích chỗ thông tin gói được ghi rõ, nhìn là biết cần chọn mức nào. Phần quản lý cũng gọn, không phải mở quá nhiều mục."},
+    {"username":"anhthu","rating":4,"body":"Giao diện dễ nhìn, nhất là phần theo dõi thời hạn dịch vụ. Nếu có thêm vài hướng dẫn ngắn cho người mới thì tiện hơn nữa."},
+    {"username":"quanghuy","rating":4,"body":"Có lịch sử thanh toán với biến động số dư riêng nên mình theo dõi dễ hơn. Ban đầu hơi nhiều mục, dùng quen rồi thì ổn."},
+    {"username":"ngoclinh","rating":5,"body":"Mình không rành VPS lắm nên thích phần hỏi tư vấn trước khi chọn gói. Có chỗ để xem lại thông tin dịch vụ cũng đỡ phải ghi nhớ nhiều."},
+    {"username":"hoangnam","rating":4,"body":"Phần chọn cấu hình khá rõ ràng. Mình chỉ muốn chỗ giải thích CPU với RAM dễ hiểu hơn một chút để người mới đỡ phân vân."},
+    {"username":"thanhha","rating":3,"body":"Xem trên điện thoại vẫn đọc được thông tin, nhưng một vài bảng có nhiều cột nên phải kéo ngang. Mong phần này gọn hơn ở bản sau."},
+    {"username":"tuananh","rating":5,"body":"Mình thích cách gom dịch vụ vào một chỗ, xem ngày hết hạn và lịch sử không phải tìm lâu. Tổng thể nhìn gọn và dễ theo dõi."},
+    {"username":"phuongmai","rating":4,"body":"Có cả ticket và chat nên lúc cần hỏi thì biết vào đâu. Phần hướng dẫn Hosting nếu có thêm ảnh từng bước sẽ dễ làm theo hơn."},
+    {"username":"ducthinh","rating":4,"body":"Các gói có mức cấu hình khác nhau nên dễ so sánh trước khi chọn. Mình muốn có thêm bộ lọc theo ngân sách để tìm nhanh hơn."},
+    {"username":"baongoc","rating":5,"body":"Màu giao diện nhìn dễ chịu, bật nền sáng hay tối đều ổn. Mình hay xem lịch sử dịch vụ nên thích chỗ đó được tách riêng."},
+    {"username":"giahan","rating":4,"body":"Phần tài khoản chia thông tin và bảo mật riêng nên dễ tìm hơn. Có thông báo rõ trước những bước cần xác nhận thì mình yên tâm thao tác hơn."},
+    {"username":"khanhduy","rating":3,"body":"Thông tin cơ bản khá đầy đủ. Mình vẫn muốn có mục hướng dẫn xử lý lỗi thường gặp ngay cạnh trang quản lý, đỡ phải tìm sang chỗ khác."}
+  ]
+}

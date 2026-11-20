@@ -4,6 +4,7 @@
  * Không xếp lịch sử khách cũ thành mail chào mừng hoặc biên nhận mới khi phát hành.
  */
 require_once __DIR__ . '/account_email.php';
+require_once __DIR__ . '/customer_reviews.php';
 
 function vynx_customer_mail_ready($db): bool
 {
@@ -33,9 +34,10 @@ function vynx_customer_welcome_enqueue($db, int $userId): bool
     return vynx_customer_mail_enqueue($db,'welcome:'.$userId,$userId,'welcome');
 }
 
-function vynx_customer_receipt_enqueue($db, int $userId, string $kind, int $serviceId, int $amount, bool $demo=false): bool
+function vynx_customer_receipt_enqueue($db, int $userId, string $kind, int $serviceId, int $amount, bool $demo=false,?int $invoiceId=null): bool
 {
     if(!in_array($kind,['hosting','cronjob'],true)||$serviceId<=0||$amount<0)return false;
+    if(!$demo||(function_exists('vynx_is_public_project_environment')&&vynx_is_public_project_environment()))vynx_review_invite_purchase($db,$userId,$kind,$serviceId,$invoiceId);
     return vynx_customer_mail_enqueue($db,'receipt:'.$kind.':'.$serviceId,$userId,'receipt',
         ['kind'=>$kind,'service_id'=>$serviceId,'amount'=>$amount,'demo'=>$demo]);
 }
@@ -82,7 +84,8 @@ function vynx_customer_mail_render($db, array $event): ?array
         $kind=(string)($payload['kind'] ?? '');$id=(int)($payload['service_id'] ?? 0);$service=vynx_customer_service($db,$kind,$id);
         if(!$service||(int)$service['user_id']!==(int)$user['id'])return null;
         $labels=['vps'=>'Cloud VPS','hosting'=>'Hosting','cronjob'=>'Cronjob'];$label=$labels[$kind];
-        $demo=($service['provider'] ?? '')==='demo'||!empty($payload['demo']);
+        $simulatedService=($service['provider']??'')==='demo'||!empty($payload['demo']);
+        $demo=$simulatedService&&!(function_exists('vynx_is_public_project_environment')&&vynx_is_public_project_environment());
         if($event['event_type']==='expiry'){
             if(strtolower((string)$service['status'])!=='active'||(int)$service['end_date']!==(int)$payload['end_date']||(int)$service['end_date']<=time())return null;
             $heading=$label.' sắp hết hạn';
@@ -93,7 +96,7 @@ function vynx_customer_mail_render($db, array $event): ?array
             $heading=$demo?'Đơn Hosting mô phỏng đã hoàn tất':'Thanh toán '.$label.' thành công';
             $body='<p>Đã ghi nhận đơn <strong>'.$escape($label.' #'.$id).'</strong>.</p><p>'.($demo?'Điểm ví mô phỏng đã sử dụng: ':'Số tiền đã thanh toán từ ví Vynx: ').'<strong>'.number_format($amount,0,',','.').($demo?' điểm':' đ').'</strong>.</p>';
         }
-        if($demo)$body.='<p><strong>Dịch vụ mô phỏng của đồ án, không phải máy chủ thật; không phát sinh thanh toán ngân hàng từ email này.</strong></p>';
+        if($simulatedService)$body.='<p><strong>Dịch vụ mô phỏng của đồ án, không phải máy chủ thật; không phát sinh thanh toán ngân hàng từ email này.</strong></p>';
         $body.='<p><a href="'.$base.'/customer/history/'.$kind.'/dashboard/'.$id.'">Xem dịch vụ và thông tin gia hạn</a></p>';
     }elseif($event['event_type']==='promotion'){
         if(!function_exists('vynx_marketing_mail_render'))return null;

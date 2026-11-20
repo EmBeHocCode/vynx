@@ -1,8 +1,9 @@
 <?php
-$title = "Tiền vào qua ngân hàng";
+$title = "Lịch sử tiền vào";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
 require_once(realpath($_SERVER['DOCUMENT_ROOT']) . '/backend/services/admin_bank_history.php');
+require_once(realpath($_SERVER['DOCUMENT_ROOT']) . '/backend/services/recharge_history.php');
 $history = admin_bank_history_load($db, $_GET);
 $invoices = $history['rows'];
 $total = $totalTransactions = $history['total'];
@@ -60,14 +61,14 @@ $createdate = $history['filters']['createdate'];
         <!-- Đường dẫn điều hướng và tiêu đề -->
         <div class="d-md-flex d-block align-items-center justify-content-between my-4 page-header-breadcrumb">
             <div>
-                <h4 class="page-title fw-semibold fs-18 mb-1"><i class="bx bx-bank me-1"></i> Tiền vào qua ngân hàng</h4>
-                <p class="text-muted mb-0 small">Theo dõi tiền chuyển vào ví của toàn bộ người dùng, tách riêng với doanh số dịch vụ.</p>
+                <h4 class="page-title fw-semibold fs-18 mb-1"><i class="bx bx-bank me-1"></i> Lịch sử tiền vào</h4>
+                <p class="text-muted mb-0 small">Ngân hàng và quản trị bổ sung của toàn bộ người dùng, tách riêng với doanh số dịch vụ.</p>
             </div>
             <div class="ms-md-1 ms-0">
                 <nav>
                     <ol class="breadcrumb mb-0">
                         <li class="breadcrumb-item"><a href="/cpanel">Thanh toán</a></li>
-                        <li class="breadcrumb-item active" aria-current="page">Ngân hàng</li>
+                        <li class="breadcrumb-item active" aria-current="page">Tiền vào</li>
                     </ol>
                 </nav>
             </div>
@@ -251,7 +252,7 @@ $createdate = $history['filters']['createdate'];
                                     <input class="form-control" value="<?= htmlspecialchars($description, ENT_QUOTES, 'UTF-8') ?>" name="content" placeholder="Nội dung chuyển khoản...">
                                 </div>
                                 <div class="col-lg col-md-4 col-6">
-                                    <label class="form-label small fw-semibold text-muted mb-1">Ngân hàng</label>
+                                    <label class="form-label small fw-semibold text-muted mb-1">Nguồn ghi nhận</label>
                                     <input class="form-control" value="<?= htmlspecialchars($method, ENT_QUOTES, 'UTF-8') ?>" name="method" placeholder="VD: MBBank, Momo">
                                 </div>
                                 <div class="col-lg col-md-4 col-6">
@@ -332,7 +333,7 @@ $createdate = $history['filters']['createdate'];
                                                     <span class="badge badge-soft-primary fs-12">+<?= format_cash($row['amount']) ?>đ</span>
                                                 </td>
                                                 <td>
-                                                    <span class="badge bg-light text-dark border fw-bold"><i class="bx bx-credit-card me-1"></i><?= htmlspecialchars((string)$row['payment_method'], ENT_QUOTES, 'UTF-8') ?></span>
+                                                    <span class="badge bg-light text-dark border fw-bold"><i class="bx bx-credit-card me-1"></i><?= htmlspecialchars(recharge_history_method_label($row['payment_method']), ENT_QUOTES, 'UTF-8') ?></span>
                                                 </td>
                                                 <td>
                                                     <code class="font-monospace fw-semibold text-muted"><?= htmlspecialchars((string)$row['trans_id'], ENT_QUOTES, 'UTF-8') ?></code>

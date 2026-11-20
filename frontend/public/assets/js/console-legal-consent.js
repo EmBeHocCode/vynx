@@ -3,7 +3,7 @@
 
     var STORAGE_KEY = 'vynx-console-policy-ack';
     var ACK_LIFETIME_MS = 24 * 60 * 60 * 1000;
-    var WAIT_SECONDS = 5;
+    var WAIT_SECONDS = 0;
 
     function readAcknowledgement() {
         try {
@@ -70,7 +70,11 @@
 
         renderCountdown();
 
-        var timer = window.setInterval(function () {
+        function allowConfirmation(){
+            checkbox.disabled=false;waitBox.hidden=true;submitLabel.textContent='Xác nhận và vào Console';
+        }
+        if(remaining===0)allowConfirmation();
+        var timer = remaining>0 ? window.setInterval(function () {
             remaining -= 1;
             renderCountdown();
 
@@ -82,7 +86,7 @@
                 waitBox.querySelector('[data-policy-wait-text]').textContent = 'Bạn có thể xác nhận sau khi đã xem các chính sách.';
                 checkbox.focus();
             }
-        }, 1000);
+        }, 1000) : null;
 
         checkbox.addEventListener('change', function () {
             submit.disabled = !checkbox.checked || checkbox.disabled;

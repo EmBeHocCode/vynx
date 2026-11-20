@@ -9,6 +9,12 @@ function recharge_history_input(array $input, string $key): string
     return isset($input[$key]) && is_scalar($input[$key]) ? trim((string)$input[$key]) : '';
 }
 
+function recharge_history_method_label($value):string
+{
+    $value=is_scalar($value)?(string)$value:'';
+    return ['admin_credit'=>'Quản trị bổ sung','admin_advance'=>'Quản trị tạm ứng'][$value]??$value;
+}
+
 function recharge_history_dates(string $range): array
 {
     // VYNX-FEATURE: WALLET_HISTORY | Một ngày hoặc khoảng Y-m-d to Y-m-d; xác minh ngày thật và thứ tự, không tự sửa ngày sai thành ngày khác.

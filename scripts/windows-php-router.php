@@ -147,6 +147,7 @@ $rules = [
     '#^customer/history/cronjob/dashboard/([0-9]+)$#' => 'frontend/pages/cronjob/dashboard.php?id=$1',
     '#^model/register$#' => 'backend/controllers/client/register.php',
     '#^model/legal/accept$#' => 'backend/controllers/client/legal_acceptance.php',
+    '#^model/review-invitation$#' => 'backend/controllers/client/review_invitation.php',
     '#^model/login$#' => 'backend/controllers/client/login.php',
     '#^model/forgotpassword$#' => 'backend/controllers/client/forgotpasword.php',
     '#^model/update/info$#' => 'backend/controllers/client/updateinfo.php',

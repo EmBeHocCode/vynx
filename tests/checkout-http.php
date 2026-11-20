@@ -11,7 +11,8 @@ $created = false;
 $checks = [];
 $clients = [];
 $demo = in_array('--demo', $argv, true);
-$hostingDemo = in_array('--hosting-demo', $argv, true);
+$workflowOnly=in_array('--workflow-only',$argv,true);
+$hostingDemo = in_array('--hosting-demo', $argv, true)||$workflowOnly;
 $salesOnly = in_array('--sales-only', $argv, true);
 $healthOnly = in_array('--vps-health-only', $argv, true);
 $serverMetrics = in_array('--server-metrics-only', $argv, true) || $salesOnly || $healthOnly;
@@ -22,7 +23,7 @@ $customerMailBrowser = in_array('--customer-mail-browser-only', $argv, true);
 $accountSettingsOnly=in_array('--account-settings-only',$argv,true);
 $accountSettingsBrowser=in_array('--account-settings-browser-only',$argv,true);
 $customerMailOrders = in_array('--customer-mail-orders-only', $argv, true);
-$reviewsOnly = in_array('--reviews-only', $argv, true);
+$reviewsOnly = in_array('--reviews-only', $argv, true)||$workflowOnly;
 $profileOnly = in_array('--profile-only', $argv, true) || $customerMailBrowser || $accountSettingsOnly || $accountSettingsBrowser || $reviewsOnly;
 
 function fixture_copy_tree(string $from, string $to): void
@@ -76,7 +77,7 @@ try {
     $created = true;
     $admin->select_db($name);
     fixture_sql($admin, $source . '/database/schema.sql');
-    if ($reviewsOnly) fixture_sql($admin, $source.'/backend/migrations/20261121_customer_reviews.sql');
+    if ($reviewsOnly||$customerMailOrders){fixture_sql($admin, $source.'/backend/migrations/20261121_customer_reviews.sql');fixture_sql($admin, $source.'/backend/migrations/20261121_review_showcase.sql');fixture_sql($admin,$source.'/backend/migrations/20261121_checkout_review_workflow.sql');}
     fixture_sql($admin, $source . '/backend/migrations/20261007_auth_security_sessions.sql');
     fixture_sql($admin, $source . '/backend/migrations/20261007_vps_checkout.sql');
     fixture_sql($admin, $source . '/backend/migrations/20261007_vps_demo.sql');
@@ -153,7 +154,7 @@ try {
     mkdir($root . '/vendor', 0700);
     copy($source . '/tests/fixtures/checkout/autoload.php', $root . '/vendor/autoload.php');
     mkdir($root . '/backend/controllers/client', 0700, true);
-    foreach (['login', 'register', 'buyvps', 'renewvps', 'upgradevps', 'actionvps', 'notifications', 'legal_acceptance'] as $controller) copy($source . '/backend/controllers/client/' . $controller . '.php', $root . '/backend/controllers/client/' . $controller . '.php');
+    foreach (['login', 'register', 'buyvps', 'renewvps', 'upgradevps', 'actionvps', 'notifications', 'legal_acceptance','review_invitation'] as $controller) copy($source . '/backend/controllers/client/' . $controller . '.php', $root . '/backend/controllers/client/' . $controller . '.php');
     copy($source.'/backend/controllers/client/card.php',$root.'/backend/controllers/client/card.php');
     mkdir($root.'/backend/controllers/callbacks',0700,true);copy($source.'/backend/controllers/callbacks/card.php',$root.'/backend/controllers/callbacks/card.php');
     mkdir($root.'/frontend/pages/billing',0700,true);copy($source.'/frontend/pages/billing/card.php',$root.'/frontend/pages/billing/card.php');
@@ -236,12 +237,26 @@ try {
             if (!copy($candidate, $root . '/' . $relative)) throw new RuntimeException('Cannot copy runtime overlay');
         }
     }
+    // Kiểm thử gói phát hành đã ghép production: chỉ thay module ứng dụng, không chép config, bootstrap hoặc transport giả.
+    $releaseOverlay=(string)getenv('VYNX_TEST_RELEASE_OVERLAY');
+    if($releaseOverlay!==''){
+        $releaseOverlay=realpath($releaseOverlay);if(!$releaseOverlay)throw new RuntimeException('Release overlay not found');
+        foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($releaseOverlay,FilesystemIterator::SKIP_DOTS)) as $item){
+            $relative=str_replace('\\','/',substr($item->getPathname(),strlen($releaseOverlay)+1));
+            if(!$item->isFile()||!str_ends_with($relative,'.php'))continue;
+            if($item->isLink()||!preg_match('~^(?:frontend/(?:pages|components|layouts)/[a-zA-Z0-9_/-]+|backend/(?:services/[a-z_]+|controllers/client/[a-z_]+))[.]php$~D',$relative))continue;
+            if(in_array($relative,['backend/services/vps_api.php','backend/services/agency_api.php','backend/services/auth_email.php'],true))throw new RuntimeException('Release must not replace test transports');
+            if(!is_dir(dirname($root.'/'.$relative)))mkdir(dirname($root.'/'.$relative),0700,true);
+            if(!copy($item->getPathname(),$root.'/'.$relative))throw new RuntimeException('Cannot copy release module');
+        }
+    }
     if (!$demo) copy($source . '/tests/fixtures/checkout/provider.php', $root . '/backend/services/vps_api.php');
     $socket = stream_socket_server('tcp://127.0.0.1:0', $errno, $error);
     if (!$socket) throw new RuntimeException('No available loopback port');
     $address = stream_socket_get_name($socket, false); fclose($socket);
     $url = 'http://' . $address;
     $env = getenv(); $env['VYNX_HTTP_TEST_DATABASE'] = $name; $env['VYNX_HTTP_TEST_ROOT'] = $root; $env['VYNX_HTTP_TEST_SOURCE'] = $source;
+    if($workflowOnly)$env['VYNX_HTTP_TEST_PUBLIC_PROJECT']='1';
     if ($meowOnly) {
         $env['VYNX_AI_FINANCE_PROOF_KEY'] = str_repeat('a',64);
         $socket = stream_socket_server('tcp://127.0.0.1:0', $errno, $error);
@@ -265,7 +280,8 @@ try {
     }
     curl_close($health);
     if ($profileOnly) {
-        if($reviewsOnly)require $source.'/tests/fixtures/checkout/review-checks.php';
+        if($workflowOnly)require $source.'/tests/fixtures/checkout/workflow-checks.php';
+        elseif($reviewsOnly)require $source.'/tests/fixtures/checkout/review-checks.php';
         elseif($accountSettingsOnly)require $source.'/tests/fixtures/checkout/account-settings-checks.php';
         elseif($accountSettingsBrowser){
             $module=getenv('VYNX_PLAYWRIGHT_MODULE') ?: 'playwright';

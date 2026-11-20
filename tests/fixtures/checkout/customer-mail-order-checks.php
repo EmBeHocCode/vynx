@@ -17,10 +17,12 @@ $cron=['csrf_token'=>$csrf,'url'=>'https://cron-target.example.invalid/job','cro
 $result=fixture_json($clients[9],$url.'/model/order/cronjob',$cron);
 $events=$admin->query("SELECT * FROM customer_mail_events WHERE event_type='receipt' ORDER BY id DESC")->fetch_all(MYSQLI_ASSOC);$cronPayload=json_decode($events[0]['payload_json'] ?? '{}',true);
 fixture_check('Cronjob success queues the actual amount and newly created owner service',$result['status']==='success'&&count($events)===2&&($cronPayload['kind'] ?? '')==='cronjob'&&($cronPayload['amount'] ?? 0)===30000&&(int)fixture_row($admin,'SELECT user_id FROM tbl_cronjobs WHERE id='.(int)($cronPayload['service_id'] ?? 0))['user_id']===9);
+fixture_check('Hosting and Cronjob success both create owned product review invitations',(int)fixture_row($admin,"SELECT COUNT(*) n FROM customer_review_requests WHERE user_id=9 AND status='pending' AND product_kind IN ('hosting','cronjob')")['n']===2&&(int)fixture_row($admin,"SELECT service_id FROM customer_review_requests WHERE product_kind='cronjob'")['service_id']===(int)$cronPayload['service_id']);
 $admin->query("UPDATE options SET value='rejected' WHERE `key`='fixture_scenario'");
 $before=(int)fixture_row($admin,'SELECT money FROM users WHERE id=9')['money'];
 $result=fixture_json($clients[9],$url.'/model/order/cronjob',$cron);
 fixture_check('Provider rejection cannot queue a payment-success email',$result['status']==='error'&&(int)fixture_row($admin,"SELECT COUNT(*) n FROM customer_mail_events WHERE event_type='receipt'")['n']===2&&(int)fixture_row($admin,'SELECT money FROM users WHERE id=9')['money']===$before);
+fixture_check('Rejected purchase cannot create another product review invitation',(int)fixture_row($admin,'SELECT COUNT(*) n FROM customer_review_requests')['n']===2);
 fixture_check('Checkout receipt producers never open SMTP inline',(int)fixture_row($admin,'SELECT COUNT(*) n FROM test_mailbox')['n']===0);
 $admin->query("INSERT INTO hosting_packages (id,whm_id,package_name,name,disk_quota,bandwidth_limit,max_subdomains,max_parked_domains,max_addon_domains,status,price) VALUES (9003,9001,'vynx_demo_plus','Showcase Only',20000,100000,20,10,10,1,60000)");
 $calls=(int)fixture_row($admin,'SELECT COUNT(*) n FROM test_provider_calls')['n'];$walletBeforeShowcase=(int)fixture_row($admin,'SELECT money FROM users WHERE id=9')['money'];

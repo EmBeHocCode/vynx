@@ -1,8 +1,9 @@
 <?php
-/* VYNX-FEATURE: CUSTOMER_REVIEWS | Mỗi khách một đánh giá Vynx. Đơn đã thanh toán chỉ xác nhận điều kiện gửi,
+/* VYNX-FEATURE: CUSTOMER_REVIEWS | Một đánh giá chung và một đánh giá riêng cho mỗi đơn của khách. Điều kiện gửi là lịch sử nạp từ 100k hoặc đã mua,
  * không tự tạo lời khen, không chứng nhận giao dịch ngân hàng hoặc công khai thông tin của hóa đơn.
  */
 require_once __DIR__.'/admin_permissions.php';
+require_once __DIR__.'/review_workflow.php';
 
 function vynx_reviews_ready($db): bool
 {
@@ -48,19 +49,21 @@ function vynx_reviews_paid_invoice($db, int $userId): ?array
     return $db->get_row_safe("SELECT id FROM tbl_invoices WHERE user_id=? AND status='paid' ORDER BY id DESC LIMIT 1",[$userId]) ?: null;
 }
 
-function vynx_reviews_own($db, array $actor): array
+function vynx_reviews_own($db, array $actor,int $purchaseId=0): array
 {
     if (!vynx_reviews_customer($actor)) return ['available'=>false,'eligible'=>false,'review'=>null];
     if (!vynx_reviews_ready($db)) return ['available'=>false,'eligible'=>false,'review'=>null];
     vynx_reviews_setup_connection($db);
-    return ['available'=>true,'eligible'=>vynx_reviews_paid_invoice($db,(int)$actor['id'])!==null,
-        'review'=>$db->get_row_safe('SELECT id,display_name,rating,body,status,revision,moderation_note,updated_at FROM customer_reviews WHERE user_id=?',[(int)$actor['id']]) ?: null];
+    $purchase=$purchaseId?vynx_review_purchase_request($db,$actor,$purchaseId):null;
+    return ['available'=>true,'eligible'=>$purchaseId?$purchase!==null:vynx_reviews_eligible($db,(int)$actor['id']),'purchase'=>$purchase,
+        'review'=>$db->get_row_safe('SELECT id,display_name,rating,body,status,revision,moderation_note,updated_at FROM customer_reviews WHERE user_id=? AND review_scope=?',[(int)$actor['id'],$purchaseId?'purchase:'.$purchaseId:'general']) ?: null];
 }
 
-function vynx_reviews_event($db, int $id, int $actor, ?string $from, string $to, int $revision, string $reason=''): void
+function vynx_reviews_event($db, int $id, int $actor, ?string $from, string $to, int $revision, string $reason='',?array $before=null,?array $after=null): void
 {
     if (!$db->insert_safe('customer_review_events',['review_id'=>$id,'actor_id'=>$actor,'from_status'=>$from,
-        'to_status'=>$to,'revision'=>$revision,'reason'=>$reason,'created_at'=>date('Y-m-d H:i:s')]))
+        'to_status'=>$to,'revision'=>$revision,'reason'=>$reason,'created_at'=>date('Y-m-d H:i:s'),
+        'before_json'=>$before?json_encode($before,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR):null,'after_json'=>$after?json_encode($after,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR):null]))
         throw new RuntimeException('Review audit unavailable');
 }
 
@@ -74,21 +77,26 @@ function vynx_reviews_submit($db, array $actor, array $input): int
     $body=vynx_reviews_text($input['body']??null,20,600,'Nội dung đánh giá');
     if (($input['public_consent']??null)!=='1') throw new DomainException('Cần đồng ý công khai tên hiển thị, số sao và nội dung.',400);
     if (vynx_reviews_private_text($name."\n".$body)) throw new DomainException('Không đưa thông tin liên hệ, địa chỉ IP, đường link hoặc khóa bí mật vào đánh giá công khai.',400);
+    $profileConsent=($input['profile_consent']??null)==='1'?1:0;
+    $purchaseId=vynx_reviews_number($input['purchase_id']??0,0,2147483647);
     vynx_reviews_setup_connection($db);
-    return $db->transaction(static function($db)use($actor,$rating,$version,$name,$body):int{
+    return $db->transaction(static function($db)use($actor,$rating,$version,$name,$body,$profileConsent,$purchaseId):int{
         // Khóa đúng người đang đăng nhập; user_id/role/invoice_id do trình duyệt gửi không được tin dùng.
         $owner=$db->get_row_safe('SELECT * FROM users WHERE id=? FOR UPDATE',[(int)$actor['id']]);
         if (!$owner||!vynx_reviews_customer($owner)) throw new DomainException('Tài khoản không còn quyền gửi đánh giá.',403);
-        $invoice=vynx_reviews_paid_invoice($db,(int)$owner['id']);
-        if (!$invoice) throw new DomainException('Bạn cần có đơn dịch vụ đã thanh toán để gửi đánh giá.',403);
-        $old=$db->get_row_safe('SELECT * FROM customer_reviews WHERE user_id=? FOR UPDATE',[(int)$owner['id']]);
+        $purchase=$purchaseId?vynx_review_purchase_request($db,$owner,$purchaseId,true):null;
+        if(($purchaseId&&!$purchase)||(!$purchaseId&&!vynx_reviews_eligible($db,(int)$owner['id'])))throw new DomainException('Bạn cần từng nạp từ 100.000đ hoặc có đơn dịch vụ đã thanh toán để đánh giá.',403);
+        $scope=$purchaseId?'purchase:'.$purchaseId:'general';
+        $old=$db->get_row_safe('SELECT * FROM customer_reviews WHERE user_id=? AND review_scope=? FOR UPDATE',[(int)$owner['id'],$scope]);
         // Gửi lại chính request đã thành công không được tạo thêm đánh giá hoặc thêm lịch sử duyệt.
         if ($old&&$old['status']==='pending'&&$old['display_name']===$name&&$old['body']===$body&&(int)$old['rating']===$rating
+            &&(int)$old['profile_consent']===$profileConsent
             &&in_array($version,[(int)$old['revision'],(int)$old['revision']-1],true)) return (int)$old['id'];
         if (($old?(int)$old['revision']:0)!==$version) throw new DomainException('Đánh giá đã thay đổi. Hãy tải lại trang trước khi gửi.',409);
         if ($old&&strtotime($old['updated_at'])>time()-60) throw new DomainException('Bạn vừa cập nhật đánh giá. Vui lòng đợi 60 giây.',429);
         $now=date('Y-m-d H:i:s');$next=$version+1;
-        $values=['invoice_id'=>(int)$invoice['id'],'display_name'=>$name,'rating'=>$rating,'body'=>$body,'status'=>'pending',
+        $values=['invoice_id'=>$purchase['invoice_id']??null,'review_scope'=>$scope,'product_kind'=>$purchase['product_kind']??null,'product_label'=>$purchase['product_label']??null,'display_name'=>$name,'rating'=>$rating,'body'=>$body,'status'=>'pending','edited_by_admin'=>0,
+            'profile_consent'=>$profileConsent,
             'revision'=>$next,'consent_at'=>$now,'updated_at'=>$now,'published_at'=>null,'moderated_by'=>null,'moderation_note'=>null];
         if ($old) {
             if (!$db->update_safe('customer_reviews',$values,'id=? AND user_id=? AND revision=?',[(int)$old['id'],(int)$owner['id'],$version])) throw new RuntimeException('Review update failed');
@@ -97,20 +105,21 @@ function vynx_reviews_submit($db, array $actor, array $input): int
             if (!$db->insert_safe('customer_reviews',$values+['user_id'=>(int)$owner['id'],'created_at'=>$now])) throw new RuntimeException('Review insert failed');
             $id=(int)$db->get_id_insert();
         }
-        vynx_reviews_event($db,$id,(int)$owner['id'],$old['status']??null,'pending',$next);
+        vynx_reviews_event($db,$id,(int)$owner['id'],$old['status']??null,'pending',$next,'',$old?:null,$values);
+        if($purchaseId)$db->query_safe("UPDATE customer_review_requests SET status='submitted',resolved_at=NOW() WHERE id=? AND user_id=?",[$purchaseId,(int)$owner['id']]);
         return $id;
     });
 }
 
-function vynx_reviews_withdraw($db, array $actor, $revision): void
+function vynx_reviews_withdraw($db, array $actor, $revision,int $purchaseId=0): void
 {
     if (!vynx_reviews_customer($actor)) throw new DomainException('Bạn không có quyền thu hồi đánh giá.',403);
     if (!vynx_reviews_ready($db)) throw new DomainException('Tính năng đánh giá chưa sẵn sàng.',503);
     $version=vynx_reviews_number($revision,1,2147483647);
-    $db->transaction(static function($db)use($actor,$version):void{
+    $db->transaction(static function($db)use($actor,$version,$purchaseId):void{
         $owner=$db->get_row_safe('SELECT * FROM users WHERE id=? FOR UPDATE',[(int)$actor['id']]);
         if (!$owner||!vynx_reviews_customer($owner)) throw new DomainException('Bạn không còn quyền thu hồi đánh giá.',403);
-        $row=$db->get_row_safe('SELECT * FROM customer_reviews WHERE user_id=? FOR UPDATE',[(int)$owner['id']]);
+        $row=$db->get_row_safe('SELECT * FROM customer_reviews WHERE user_id=? AND review_scope=? FOR UPDATE',[(int)$owner['id'],$purchaseId?'purchase:'.$purchaseId:'general']);
         if (!$row||(int)$row['revision']!==$version) throw new DomainException('Đánh giá đã thay đổi. Hãy tải lại trang.',409);
         if ($row['status']==='withdrawn') return;
         if (!$db->update_safe('customer_reviews',['status'=>'withdrawn','revision'=>$version+1,'updated_at'=>date('Y-m-d H:i:s'),'published_at'=>null],
@@ -124,24 +133,27 @@ function vynx_reviews_moderate($db, array $actor, array $input): void
     if (!vynx_admin_can($actor,'content.write')) throw new DomainException('Bạn không có quyền duyệt đánh giá.',403);
     if (!vynx_reviews_ready($db)) throw new DomainException('Tính năng đánh giá chưa sẵn sàng.',503);
     $id=vynx_reviews_number($input['id']??null,1,2147483647);$version=vynx_reviews_number($input['revision']??null,1,2147483647);
-    $action=$input['action']??null;if(!is_string($action)||!in_array($action,['approve','reject','hide'],true))throw new DomainException('Thao tác duyệt không hợp lệ.',400);
+    $action=$input['action']??null;if(!is_string($action)||!in_array($action,['approve','reject','hide','edit','delete'],true))throw new DomainException('Thao tác duyệt không hợp lệ.',400);
     $reason=$action==='approve'?'':vynx_reviews_text($input['reason']??null,5,300,'Lý do');
+    $newBody=$action==='edit'?vynx_reviews_text($input['body']??null,20,600,'Nội dung chỉnh sửa'):null;
+    if($newBody!==null&&vynx_reviews_private_text($newBody))throw new DomainException('Không công khai thông tin liên hệ hoặc dữ liệu nhạy cảm.',400);
     vynx_reviews_setup_connection($db);
-    $db->transaction(static function($db)use($actor,$id,$version,$action,$reason):void{
+    $db->transaction(static function($db)use($actor,$id,$version,$action,$reason,$newBody):void{
         $moderator=$db->get_row_safe('SELECT * FROM users WHERE id=? FOR UPDATE',[(int)$actor['id']]);
         if (!$moderator||!vynx_admin_can($moderator,'content.write')) throw new DomainException('Quyền duyệt đã thay đổi.',403);
         $review=$db->get_row_safe('SELECT * FROM customer_reviews WHERE id=? FOR UPDATE',[$id]);
         if (!$review||(int)$review['revision']!==$version) throw new DomainException('Bản đánh giá đã thay đổi. Hãy đọc bản mới trước khi duyệt.',409);
-        if (($action==='hide'&&$review['status']!=='approved')||($action!=='hide'&&$review['status']!=='pending')) throw new DomainException('Trạng thái hiện tại không cho phép thao tác này.',409);
+        if($review['status']==='deleted'||($action==='hide'&&$review['status']!=='approved')||(in_array($action,['approve','reject'],true)&&$review['status']!=='pending'))throw new DomainException('Trạng thái hiện tại không cho phép thao tác này.',409);
         if ($action==='approve') {
             $owner=$db->get_row_safe('SELECT * FROM users WHERE id=?',[(int)$review['user_id']]);
-            $invoice=$db->get_row_safe("SELECT id FROM tbl_invoices WHERE id=? AND user_id=? AND status='paid'",[(int)$review['invoice_id'],(int)$review['user_id']]);
-            if (!$owner||!vynx_reviews_customer($owner)||!$invoice) throw new DomainException('Tài khoản hoặc đơn dịch vụ không còn đủ điều kiện công khai.',409);
+            $eligible=$review['review_scope']==='general'?vynx_reviews_eligible($db,(int)$review['user_id']):vynx_review_purchase_request($db,$owner?:[],(int)substr($review['review_scope'],9))!==null;
+            if (!$owner||!vynx_reviews_customer($owner)||!$eligible) throw new DomainException('Tài khoản hoặc đơn dịch vụ không còn đủ điều kiện công khai.',409);
         }
-        $to=['approve'=>'approved','reject'=>'rejected','hide'=>'hidden'][$action];$now=date('Y-m-d H:i:s');
-        if (!$db->update_safe('customer_reviews',['status'=>$to,'revision'=>$version+1,'moderated_by'=>(int)$moderator['id'],
-            'moderation_note'=>$reason?:null,'updated_at'=>$now,'published_at'=>$to==='approved'?$now:null], 'id=? AND revision=?',[$id,$version])) throw new RuntimeException('Review moderation failed');
-        vynx_reviews_event($db,$id,(int)$moderator['id'],$review['status'],$to,$version+1,$reason);
+        $to=['approve'=>'approved','reject'=>'rejected','hide'=>'hidden','delete'=>'deleted','edit'=>$review['status']][$action];$now=date('Y-m-d H:i:s');
+        $changes=['status'=>$to,'revision'=>$version+1,'moderated_by'=>(int)$moderator['id'],'moderation_note'=>$reason?:null,'updated_at'=>$now,'published_at'=>$to==='approved'?($action==='edit'?$review['published_at']:$now):null];
+        if($action==='edit'){$changes['body']=$newBody;$changes['edited_by_admin']=1;}
+        if(!$db->update_safe('customer_reviews',$changes,'id=? AND revision=?',[$id,$version]))throw new RuntimeException('Review moderation failed');
+        vynx_reviews_event($db,$id,(int)$moderator['id'],$review['status'],$to,$version+1,$reason,$review,array_replace($review,$changes));
     });
 }
 
@@ -150,18 +162,43 @@ function vynx_reviews_public($db, int $page=1, int $limit=12): array
     if (!vynx_reviews_ready($db)) return ['available'=>false,'rows'=>[],'total'=>0,'average'=>null,'page'=>1,'offset'=>0,'limit'=>$limit];
     vynx_reviews_setup_connection($db);$limit=max(1,min(12,$limit));
     // Chỉ lấy trường được phép công khai. Đơn đổi chủ/hủy hoặc tài khoản bị khóa sẽ không còn được hiển thị.
-    $from=" FROM customer_reviews r JOIN users u ON u.id=r.user_id JOIN tbl_invoices i ON i.id=r.invoice_id AND i.user_id=r.user_id
-        WHERE r.status='approved' AND r.published_at IS NOT NULL AND i.status='paid' AND u.banned=0 AND LOWER(TRIM(COALESCE(u.level,'user'))) NOT IN ('admin','sp_admin','staff','ai_bot')";
+    $from=" FROM customer_reviews r JOIN users u ON u.id=r.user_id LEFT JOIN tbl_invoices i ON i.id=r.invoice_id AND i.user_id=r.user_id
+        WHERE r.status='approved' AND r.published_at IS NOT NULL AND u.banned=0 AND LOWER(TRIM(COALESCE(u.level,'user'))) NOT IN ('admin','sp_admin','staff','ai_bot')
+        AND ((r.review_scope='general' AND (EXISTS(SELECT 1 FROM tbl_invoices p WHERE p.user_id=r.user_id AND p.status='paid') OR EXISTS(SELECT 1 FROM customer_review_requests p WHERE p.user_id=r.user_id AND (p.invoice_id IS NULL OR EXISTS(SELECT 1 FROM tbl_invoices j WHERE j.id=p.invoice_id AND j.user_id=p.user_id AND j.status='paid'))) OR COALESCE((SELECT SUM(d.amount) FROM invoices d WHERE d.user_id=r.user_id AND d.amount>0),0)>=100000))
+        OR (r.review_scope LIKE 'purchase:%' AND (r.invoice_id IS NULL OR i.status='paid') AND EXISTS(SELECT 1 FROM customer_review_requests q WHERE CONCAT('purchase:',q.id)=r.review_scope AND q.user_id=r.user_id AND q.status='submitted')))";
     $summary=$db->get_row_safe('SELECT COUNT(*) total,AVG(r.rating) average'.$from,[]);
     $total=(int)$summary['total'];$page=max(1,min(max(1,(int)ceil($total/$limit)),$page));$offset=($page-1)*$limit;
-    $rows=$db->get_list_safe('SELECT r.id,r.display_name,r.rating,r.body,r.published_at'.$from.' ORDER BY r.published_at DESC,r.id DESC LIMIT ?,?',[$offset,$limit]);
+    $rows=$db->get_list_safe('SELECT r.id,r.display_name,r.rating,r.body,r.published_at,r.product_kind,r.product_label,r.edited_by_admin,r.profile_consent,u.id profile_user_id,u.avatar'.$from.' ORDER BY r.published_at DESC,r.id DESC LIMIT ?,?',[$offset,$limit]);
+    $rows=array_map('vynx_reviews_public_identity',$rows);
     return ['available'=>true,'rows'=>$rows,'total'=>$total,'average'=>$total?round((float)$summary['average'],1):null,'page'=>$page,'offset'=>$offset,'limit'=>$limit];
+}
+
+function vynx_reviews_public_identity(array $row): array
+{
+    // Chỉ xuất avatar/link khi khách đã đồng ý. Bản cũ giữ alias, không tự mở thêm thông tin tài khoản.
+    $consent=!empty($row['profile_consent']);
+    $row['profile_path']=$consent?'/user/'.(int)$row['profile_user_id']:null;
+    $row['avatar_path']=$consent?user_avatar_url(['avatar'=>$row['avatar']??'']):'/assets/images/avt.png';
+    unset($row['profile_user_id'],$row['avatar'],$row['profile_consent']);
+    return $row;
+}
+
+function vynx_reviews_examples($db): array
+{
+    // Minh họa không tham gia COUNT/AVG của đánh giá thật và không giả làm đánh giá khách đã thanh toán.
+    if(!$db->get_row_safe("SHOW TABLES LIKE 'customer_review_examples'"))return ['rows'=>[],'total'=>0];
+    vynx_reviews_setup_connection($db);
+    $rows=$db->get_list_safe("SELECT e.id,e.display_name,e.rating,e.body,e.created_at published_at,u.id profile_user_id,u.avatar
+        FROM customer_review_examples e JOIN users u ON u.id=e.user_id
+        WHERE u.banned=0 AND LOWER(TRIM(COALESCE(u.level,'user'))) NOT IN ('admin','sp_admin','staff','ai_bot') ORDER BY e.id LIMIT 12",[]);
+    $rows=array_map(static function(array $row):array{$row['profile_consent']=1;$row=vynx_reviews_public_identity($row);$row['is_example']=true;return $row;},$rows);
+    return ['rows'=>$rows,'total'=>count($rows)];
 }
 
 function vynx_reviews_admin($db, array $actor, string $status='pending', int $page=1): array
 {
     if (!vynx_admin_can($actor,'content.write')) throw new DomainException('Bạn không có quyền xem hàng chờ đánh giá.',403);
-    if (!in_array($status,['pending','approved','rejected','hidden','withdrawn'],true)) throw new DomainException('Bộ lọc đánh giá không hợp lệ.',400);
+    if (!in_array($status,['pending','approved','rejected','hidden','withdrawn','deleted'],true)) throw new DomainException('Bộ lọc đánh giá không hợp lệ.',400);
     if (!vynx_reviews_ready($db)) return ['available'=>false,'rows'=>[],'total'=>0,'offset'=>0,'status'=>$status];
     vynx_reviews_setup_connection($db);
     $total=(int)$db->get_row_safe('SELECT COUNT(*) n FROM customer_reviews WHERE status=?',[$status])['n'];
@@ -172,5 +209,5 @@ function vynx_reviews_admin($db, array $actor, string $status='pending', int $pa
 
 function vynx_reviews_status(string $status): string
 {
-    return ['pending'=>'Chờ duyệt','approved'=>'Đang công khai','rejected'=>'Chưa được duyệt','hidden'=>'Đã ẩn','withdrawn'=>'Đã thu hồi'][$status]??'Chưa xác định';
+    return ['pending'=>'Chờ duyệt','approved'=>'Đang công khai','rejected'=>'Chưa được duyệt','hidden'=>'Đã ẩn','withdrawn'=>'Đã thu hồi','deleted'=>'Đã xóa'][$status]??'Chưa xác định';
 }

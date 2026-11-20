@@ -13,6 +13,7 @@ try{
     for($i=1;$i<=5;$i++)$admin->query("INSERT INTO hosting_packages (whm_id,package_name,name,disk_quota,bandwidth_limit,max_subdomains,max_parked_domains,max_addon_domains,status,price) VALUES (1,'demo_h$i','Hosting $i','1000','10000','10','10','10',1,10000)");
     // Giống bản server: có 5 gói trước khi migration Hosting chạy, tránh tự thêm 3 gói mặc định vào fixture.
     $sql=file_get_contents($root.'/backend/migrations/20261101_hosting_demo.sql');$admin->multi_query($sql);do{if($r=$admin->store_result())$r->free();}while($admin->more_results()&&$admin->next_result());
+    foreach(['20261121_customer_reviews.sql','20261121_review_showcase.sql','20261121_checkout_review_workflow.sql'] as $migration){$sql=file_get_contents($root.'/backend/migrations/'.$migration);$admin->multi_query($sql);do{if($r=$admin->store_result())$r->free();}while($admin->more_results()&&$admin->next_result());}
     define('VYNX_PRESENTATION_MODE',true);define('username',$testUser);define('password',$testPassword);define('database',$name);define('AES_KEY','test-only-key-not-production-0000');define('AES_IV','test-only-iv0000');
     require $root.'/vendor/autoload.php';require $root.'/backend/services/db.php';require $root.'/backend/services/functions.php';require $root.'/backend/services/presentation_catalog.php';require $root.'/backend/services/presentation_dataset.php';require $root.'/backend/services/provider_tls.php';require $root.'/backend/services/account_email.php';require $root.'/backend/services/auth_security.php';
     require $root.'/backend/services/presentation_report.php';
@@ -56,6 +57,17 @@ try{
     $checks['admin renamed without changing permission']=$db->get_row_safe("SELECT level FROM users WHERE username='vynxadmin'")['level']==='admin';
     $checks['invoice and ticket descriptions are changed in database']=(int)$db->get_row_safe("SELECT COUNT(*) n FROM tbl_invoices WHERE description LIKE '[DEMO]%'")['n']===0&&(int)$db->get_row_safe("SELECT COUNT(*) n FROM tbl_tickets WHERE subject LIKE '[DEMO]%'")['n']===0;
     $checks['storefront display options are loaded from database']=vynx_presentation_storefront_enabled($db)&&vynx_presentation_label($db,'dashboard_title','fallback')==='Tổng quan kinh doanh';
+    require $root.'/backend/services/review_examples.php';
+    $examples=json_decode(file_get_contents($root.'/database/fixtures/review-examples.json'),true,512,JSON_THROW_ON_ERROR);
+    $checks['review example dry run does not create testimonials']=!vynx_review_examples_seed($db,$examples)['created']&&(int)$db->get_row_safe('SELECT COUNT(*) n FROM customer_review_examples')['n']===0;
+    try{vynx_review_examples_seed($db,$examples,true,static function(){throw new RuntimeException('Fixture backup failure');});$checks['review example backup failure prevents insertion']=false;}catch(RuntimeException $error){$checks['review example backup failure prevents insertion']=(int)$db->get_row_safe('SELECT COUNT(*) n FROM customer_review_examples')['n']===0;}
+    $beforeExampleUsers=$db->get_list_safe('SELECT * FROM users ORDER BY id',[]);$seeded=vynx_review_examples_seed($db,$examples,true,static function(array $snapshot){if(count($snapshot['planned_user_ids'])!==12)throw new RuntimeException('Incomplete example snapshot');});
+    $publicExamples=vynx_reviews_examples($db);$realReviews=vynx_reviews_public($db);
+    $checks['twelve labeled examples use persisted fictional profiles without changing users']=$seeded['created']&&$publicExamples['total']===12&&count(array_filter($publicExamples['rows'],static fn($row)=>!empty($row['is_example'])&&str_starts_with($row['profile_path'],'/user/')))===12&&$beforeExampleUsers===$db->get_list_safe('SELECT * FROM users ORDER BY id',[]);
+    $checks['illustrative ratings never count as real customer reviews']=$realReviews['total']===0&&$realReviews['average']===null&&(int)$db->get_row_safe('SELECT COUNT(*) n FROM customer_review_events')['n']===0;
+    $checks['review example seed is idempotent']=vynx_review_examples_seed($db,$examples,true,static function(){throw new RuntimeException('Must not backup again');})['already_seeded']&&(int)$db->get_row_safe('SELECT COUNT(*) n FROM customer_review_examples')['n']===12;
+    $invalidExamples=$examples;$invalidExamples['reviews'][0]['username']='vynxadmin';
+    try{vynx_review_examples_seed($db,$invalidExamples);$checks['example seed rejects admin or unverified identities']=false;}catch(DomainException $error){$checks['example seed rejects admin or unverified identities']=true;}
     $repeat=vynx_presentation_profiles_update($db,$profiles,true,static function(){throw new RuntimeException('Must not backup again');});$checks['repeating a profile update cannot duplicate or overwrite accounts']=$repeat['already_applied']&&(int)$db->get_row_safe('SELECT COUNT(*) n FROM users')['n']===26;
     $checks['title option is not duplicated without a unique key']=(int)$db->get_row_safe("SELECT COUNT(*) n FROM options WHERE `key`='title'")['n']===1;
     $checks['profile restyling cannot enable real mail or external providers']=vynx_account_email_prepare($db,[])===null;

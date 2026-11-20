@@ -7,6 +7,7 @@ $title = "Chỉnh sửa thành viên";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
 require_once(realpath($_SERVER['DOCUMENT_ROOT']) . '/backend/services/admin_user_security.php');
+require_once(realpath($_SERVER['DOCUMENT_ROOT']) . '/backend/services/account_wallet.php');
 
 if (!vynx_admin_can($data_user, 'users.view')) {
     new Redirect('/cpanel/home');
@@ -43,30 +44,11 @@ if ((isset($_POST['btnCongTien']) || isset($_POST['btnTruTien'])) && !$canFinanc
     vynx_admin_feedback_redirect('Bạn không có quyền điều chỉnh số dư trực tiếp.', 'error');
 }
 
-if (isset($_POST['btnCongTien']) && $canFinanceWrite) {
-    $value = Anti_xss($_POST['amount']);
-    $ghichu = Anti_xss($_POST['reason']);
-    $wallet = Anti_xss($_POST['wallet']);
-    if ($value <= 0) {
-        vynx_admin_feedback_redirect('Số tiền nhập không hợp lệ!', 'error');
-    }
-    if($wallet == 2){
-        $db->cong("users", "wallet", $value, " `username` = '" . $user['username'] . "' ");
-        PlusCredits($user['id'],$value,$ghichu);
-    }else{
-        PlusCredits($user['id'],$value,$ghichu);
-    }
-    vynx_admin_feedback_redirect('Cộng tiền thành công!', 'success');
-}
-
-if (isset($_POST['btnTruTien']) && $canFinanceWrite) {
-    $value = Anti_xss($_POST['amount']);
-    $ghichu = Anti_xss($_POST['reason']);
-    if ($value <= 0) {
-        vynx_admin_feedback_redirect('Số tiền nhập không hợp lệ!', 'error');
-    }
-    RemoveCredits($user['id'],$value,$ghichu);
-    vynx_admin_feedback_redirect('Trừ tiền thành công!', 'success');
+if ((isset($_POST['btnCongTien'])||isset($_POST['btnTruTien'])) && $canFinanceWrite) {
+    try{
+        $credit=isset($_POST['btnCongTien']);$result=vynx_admin_wallet_adjust($db,$data_user,(int)$user['id'],$credit?'credit':'debit',$_POST);
+        vynx_admin_feedback_redirect($result['duplicate']?'Thao tác này đã được ghi nhận, không cập nhật số dư lần hai.':($credit?'Đã cộng số dư và ghi nhận tiền vào.':'Đã trừ số dư và lưu biến động.'),'success');
+    }catch(Throwable $error){vynx_admin_feedback_redirect($error instanceof DomainException?$error->getMessage():'Chưa thể cập nhật số dư. Giao dịch chưa được hoàn tất.','error');}
 }
 
 if (isset($_POST['btnSaveUser'])) {
@@ -404,6 +386,7 @@ if (isset($_POST['btnSaveUser'])) {
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form action="" method="POST">
+                <input type="hidden" name="wallet_operation_key" value="<?= bin2hex(random_bytes(16)) ?>">
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
                 <div class="modal-header">
                     <h6 class="modal-title"><i class="bx bx-plus-circle text-success me-1"></i> CỘNG SỐ DƯ THÀNH VIÊN</h6>
@@ -462,6 +445,7 @@ if (isset($_POST['btnSaveUser'])) {
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form action="" method="POST">
+                <input type="hidden" name="wallet_operation_key" value="<?= bin2hex(random_bytes(16)) ?>">
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
                 <div class="modal-header">
                     <h6 class="modal-title"><i class="bx bx-minus-circle text-danger me-1"></i> TRỪ SỐ DƯ THÀNH VIÊN</h6>

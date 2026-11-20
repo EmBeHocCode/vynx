@@ -20,6 +20,7 @@ function vynx_hosting_is_demo(array $service): bool
 
 function vynx_hosting_demo_balance($db, int $userId): int
 {
+    if(function_exists('vynx_is_public_project_environment')&&vynx_is_public_project_environment())return (int)($db->get_row_safe('SELECT money FROM users WHERE id=?',[$userId])['money']??0);
     // VYNX-FEATURE: HOSTING_DEMO | Đọc ví demo để hiển thị; fallback 1.000.000 không tự INSERT hoặc cộng vào money của user thật.
     $row = $db->get_row_safe('SELECT balance FROM hosting_demo_wallets WHERE user_id=?', [$userId]);
     // [Số hiển thị ví demo] Chưa có hàng ví thì hiện mức khởi tạo, không INSERT hoặc cộng tiền vào users.money ở hàm đọc này.

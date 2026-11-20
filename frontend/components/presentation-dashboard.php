@@ -26,7 +26,7 @@ $displayText = static fn($key,$fallback) => $demoEsc(vynx_presentation_label($db
     </dl>
 
     <section class="presentation-recent" aria-labelledby="presentation-payments-title">
-        <header class="presentation-heading"><div><h2 id="presentation-payments-title">Tiền vào và số dư ví</h2><p>Tổng hợp chuyển tiền của toàn bộ người dùng, tách riêng với doanh số dịch vụ</p></div><a href="<?= $demoEsc(vynx_url('/cpanel/recharge')) ?>" class="btn btn-outline-secondary btn-sm"><i class="ri-bank-line me-1" aria-hidden="true"></i>Giao dịch ngân hàng</a></header>
+        <header class="presentation-heading"><div><h2 id="presentation-payments-title">Tiền vào và số dư ví</h2><p>Tổng hợp tiền vào từ ngân hàng và quản trị của toàn bộ người dùng, tách riêng với doanh số dịch vụ</p></div><a href="<?= $demoEsc(vynx_url('/cpanel/recharge')) ?>" class="btn btn-outline-secondary btn-sm"><i class="ri-bank-line me-1" aria-hidden="true"></i>Lịch sử tiền vào</a></header>
         <dl class="presentation-kpis">
             <div><dt>Tổng tiền vào</dt><dd class="presentation-money" data-demo-metric="bank-total"><?= $demoMoney($demoReport['deposits']['all']['amount']) ?></dd><small><?= $demoReport['deposits']['all']['count'] ?> giao dịch</small></div>
             <div><dt>Tiền vào · <?= $demoEsc($demoReport['period']['label']) ?></dt><dd class="presentation-money" data-demo-metric="bank-month"><?= $demoMoney($demoReport['deposits']['month']['amount']) ?></dd><small><?= $demoReport['deposits']['month']['count'] ?> giao dịch trong kỳ</small></div>

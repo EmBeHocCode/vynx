@@ -80,7 +80,9 @@ if (isset($_GET['registered']) && $_GET['registered'] === '1' && !empty($_SESSIO
 
     <?php if ($captchaEnabled): ?>
     <!-- Cấu hình xác minh reCAPTCHA -->
-    <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+    <link rel="stylesheet" href="<?= vynx_url('/assets/css/auth-captcha.css') ?>?v=<?= filemtime($__vynxRoot.'/frontend/public/assets/css/auth-captcha.css') ?>">
+    <script src="<?= vynx_url('/assets/js/auth-captcha.js') ?>?v=<?= filemtime($__vynxRoot.'/frontend/public/assets/js/auth-captcha.js') ?>"></script>
+    <script src="https://www.google.com/recaptcha/api.js?onload=vynxAuthCaptchaReady&amp;render=explicit&amp;hl=vi" async defer></script>
     <?php endif; ?>
 
     <!-- Nạp thư viện jQuery -->
@@ -217,13 +219,7 @@ function showMessage(message, type = 'info') {
                 </div>
 
                 <?php if ($captchaEnabled): ?>
-                <div class="mb-4 text-center">
-                    <div style="display:inline-block">
-                        <div class="g-recaptcha" 
-                             data-sitekey="<?= $db->site('site_key') ?>"
-                             data-expired-callback="onCaptchaExpired"></div>
-                    </div>
-                </div>
+                <?php require $__vynxRoot.'/frontend/components/auth-captcha.php'; ?>
                 <?php endif; ?>
 
                 <button type="submit" id="btnLoginPage" class="btn-login">
@@ -255,12 +251,12 @@ const captchaEnabled = <?= $captchaEnabled ? 'true' : 'false' ?>;
 const hasPendingLogin = <?= $hasPendingLogin ? 'true' : 'false' ?>;
 
 function getCaptchaResponse() {
-    return captchaEnabled && typeof grecaptcha !== 'undefined' ? grecaptcha.getResponse() : '';
+    return captchaEnabled && window.VynxAuthCaptcha ? window.VynxAuthCaptcha.getResponse() : '';
 }
 
 function resetCaptcha() {
     if (captchaEnabled && typeof grecaptcha !== 'undefined') {
-        grecaptcha.reset();
+        window.VynxAuthCaptcha?.reset();
     }
 }
 

@@ -43,6 +43,7 @@
     <script src="/assets/js/script.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/js/script.js') ?>"></script>
     <script src="/assets/js/notifications.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/js/notifications.js') ?>"></script>
 <?php require $_SERVER['DOCUMENT_ROOT'].'/frontend/components/presentation-banner.php'; ?>
+<?php require $_SERVER['DOCUMENT_ROOT'].'/frontend/components/review-invitation.php'; ?>
 </body>
 </html>
 

@@ -6,7 +6,7 @@ function review_rejects(callable $action,int $status):bool{try{$action();return 
 try{
     $user=getenv('VYNX_TEST_DB_USER')?:'root';$pass=getenv('VYNX_TEST_DB_PASSWORD')?:'';
     $sql=new mysqli('localhost',$user,$pass);$sql->query("CREATE DATABASE `$name` CHARACTER SET utf8mb4");$created=true;$sql->select_db($name);$sql->set_charset('utf8mb4');
-    foreach(['database/schema.sql','backend/migrations/20261121_customer_reviews.sql'] as $file){$sql->multi_query(file_get_contents($root.'/'.$file));do{if($r=$sql->store_result())$r->free();}while($sql->more_results()&&$sql->next_result());}
+    foreach(['database/schema.sql','backend/migrations/20261121_customer_reviews.sql','backend/migrations/20261121_review_showcase.sql','backend/migrations/20261121_checkout_review_workflow.sql'] as $file){$sql->multi_query(file_get_contents($root.'/'.$file));do{if($r=$sql->store_result())$r->free();}while($sql->more_results()&&$sql->next_result());}
     define('username',$user);define('password',$pass);define('database',$name);
     require $root.'/backend/services/db.php';require $root.'/backend/services/customer_reviews.php';require $root.'/backend/services/functions.php';
     $sql->query("INSERT INTO users(id,username,email,password,level,banned,money) VALUES (1,'review-customer','private-review@example.invalid','protected-test-hash','user',0,123456),(2,'unpaid-customer','','untouched','user',0,765432),(3,'review-admin','','admin-test-hash','admin',0,0),(4,'review-bot','','bot-test-hash','ai_bot',0,0),(5,'second-customer','','untouched','user',0,0)");
@@ -22,14 +22,15 @@ try{
     foreach(['Email private@example.invalid để biết thêm chi tiết.','Liên hệ 0901234567 để tôi gửi thông tin dịch vụ.','Thông tin máy chủ 192.0.2.5 không nên đăng công khai.','Xem thêm https://example.invalid để biết chi tiết.'] as $text)review_check('private/contact text rejected: '.count($checks),review_rejects(fn()=>vynx_reviews_submit($db,$customer,array_replace($input,['body'=>$text])),400));
     $id=vynx_reviews_submit($db,$customer,$input+['user_id'=>2,'status'=>'approved','invoice_id'=>2]);
     $row=$sql->query("SELECT * FROM customer_reviews WHERE id=$id")->fetch_assoc();
-    review_check('submission is owned by authenticated account and starts pending',(int)$row['user_id']===1&&(int)$row['invoice_id']===1&&$row['status']==='pending');
+    review_check('general submission is owned by authenticated account and has no fabricated product',(int)$row['user_id']===1&&$row['invoice_id']===null&&$row['product_label']===null&&$row['status']==='pending');
     review_check('pending content is never public',vynx_reviews_public($db)['total']===0);
     $again=vynx_reviews_submit($db,$customer,$input);review_check('same request cannot duplicate a rating or audit event',$again===$id&&(int)$sql->query('SELECT COUNT(*) n FROM customer_reviews')->fetch_assoc()['n']===1&&(int)$sql->query('SELECT COUNT(*) n FROM customer_review_events')->fetch_assoc()['n']===1);
     review_check('customers cannot moderate',review_rejects(fn()=>vynx_reviews_moderate($db,$customer,['id'=>$id,'revision'=>1,'action'=>'approve']),403));
     review_check('stale moderator revision cannot publish',review_rejects(fn()=>vynx_reviews_moderate($db,$admin,['id'=>$id,'revision'=>0,'action'=>'approve']),400));
     vynx_reviews_moderate($db,$admin,['id'=>$id,'revision'=>1,'action'=>'approve']);$public=vynx_reviews_public($db);
     review_check('approval publishes exact submitted text and rating',$public['total']===1&&$public['average']===5.0&&$public['rows'][0]['body']===$input['body']);
-    review_check('public DTO contains no account invoice email or moderation fields',array_keys($public['rows'][0])===['id','display_name','rating','body','published_at']);
+    review_check('public DTO contains no invoice email or moderation fields',array_keys($public['rows'][0])===['id','display_name','rating','body','published_at','product_kind','product_label','edited_by_admin','profile_path','avatar_path']);
+    review_check('old consent does not silently publish a profile link',$public['rows'][0]['profile_path']===null);
     review_check('duplicate stale approval rejected',review_rejects(fn()=>vynx_reviews_moderate($db,$admin,['id'=>$id,'revision'=>1,'action'=>'approve']),409));
     review_check('hide/reject needs an explanation',review_rejects(fn()=>vynx_reviews_moderate($db,$admin,['id'=>$id,'revision'=>2,'action'=>'hide','reason'=>'']),400));
     $low=array_replace($input,['rating'=>'1','display_name'=>'Góp ý trải nghiệm','body'=>'Tôi cần phần hướng dẫn chi tiết hơn vì thao tác hiện tại còn khó tìm.']);
