@@ -59,7 +59,7 @@ $recent_deposits = $isPresentationDashboard ? [] : $db->get_list("SELECT * FROM 
             <a class="vynx-admin-metric" href="/cpanel/users/list">
                 <span class="vynx-admin-metric-icon is-primary"><i class="ri-group-line" aria-hidden="true"></i></span>
                 <span class="vynx-admin-metric-content">
-                    <span class="vynx-admin-metric-label">Tổng thành viên</span>
+                    <span class="vynx-admin-metric-label">Tổng tài khoản</span>
                     <strong><?= number_format(usersTotal()) ?></strong>
                     <span class="vynx-admin-metric-note">Toàn thời gian</span>
                 </span>
@@ -69,7 +69,7 @@ $recent_deposits = $isPresentationDashboard ? [] : $db->get_list("SELECT * FROM 
             <article class="vynx-admin-metric">
                 <span class="vynx-admin-metric-icon is-positive"><i class="ri-wallet-3-line" aria-hidden="true"></i></span>
                 <span class="vynx-admin-metric-content">
-                    <span class="vynx-admin-metric-label">Tổng tiền khách nạp</span>
+                    <span class="vynx-admin-metric-label">Tổng tiền vào</span>
                     <strong><?= revenueTotal() ?>đ</strong>
                     <span class="vynx-admin-metric-note">Toàn thời gian</span>
                 </span>
@@ -78,7 +78,7 @@ $recent_deposits = $isPresentationDashboard ? [] : $db->get_list("SELECT * FROM 
             <a class="vynx-admin-metric" href="/cpanel/users/list">
                 <span class="vynx-admin-metric-icon is-neutral"><i class="ri-user-add-line" aria-hidden="true"></i></span>
                 <span class="vynx-admin-metric-content">
-                    <span class="vynx-admin-metric-label">Thành viên mới</span>
+                    <span class="vynx-admin-metric-label">Tài khoản mới</span>
                     <strong><?= number_format(usersMonthTotal()) ?></strong>
                     <span class="vynx-admin-metric-note">Tháng <?= date('m') ?></span>
                 </span>
@@ -88,7 +88,7 @@ $recent_deposits = $isPresentationDashboard ? [] : $db->get_list("SELECT * FROM 
             <article class="vynx-admin-metric">
                 <span class="vynx-admin-metric-icon is-positive"><i class="ri-line-chart-line" aria-hidden="true"></i></span>
                 <span class="vynx-admin-metric-content">
-                    <span class="vynx-admin-metric-label">Tiền nạp hôm nay</span>
+                    <span class="vynx-admin-metric-label">Tiền vào hôm nay</span>
                     <strong><?= revenueDayTotal() ?>đ</strong>
                     <span class="vynx-admin-metric-note">Trong ngày</span>
                 </span>
@@ -106,7 +106,7 @@ $recent_deposits = $isPresentationDashboard ? [] : $db->get_list("SELECT * FROM 
             <section class="vynx-admin-panel" aria-labelledby="recent-deposits-title">
                 <header class="vynx-admin-panel-header">
                     <div>
-                        <h2 id="recent-deposits-title">Nạp tiền gần đây</h2>
+                        <h2 id="recent-deposits-title">Giao dịch tiền vào gần đây</h2>
                         <p>10 giao dịch mới nhất trong hệ thống</p>
                     </div>
                     <a class="vynx-admin-panel-link" href="/cpanel/transactions">Xem lịch sử <i class="ri-arrow-right-line" aria-hidden="true"></i></a>
@@ -117,7 +117,7 @@ $recent_deposits = $isPresentationDashboard ? [] : $db->get_list("SELECT * FROM 
                         <div class="vynx-admin-empty-state">
                             <span><i class="ri-inbox-2-line" aria-hidden="true"></i></span>
                             <strong>Chưa có giao dịch</strong>
-                            <p>Giao dịch nạp tiền mới sẽ xuất hiện tại đây.</p>
+                            <p>Giao dịch chuyển tiền vào ví mới sẽ xuất hiện tại đây.</p>
                         </div>
                     <?php else: ?>
                         <?php foreach ($recent_deposits as $balance): ?>
@@ -126,7 +126,7 @@ $recent_deposits = $isPresentationDashboard ? [] : $db->get_list("SELECT * FROM 
                                 <div class="vynx-admin-activity-main">
                                     <div>
                                         <a href="/cpanel/user/edit/<?= (int) $balance['user_id'] ?>"><?= htmlspecialchars(getRowUser($balance['user_id'], 'username'), ENT_QUOTES, 'UTF-8') ?></a>
-                                        <span>đã nạp</span>
+                                        <span>đã chuyển vào ví</span>
                                         <strong><?= format_cash($balance['amount']) ?>đ</strong>
                                     </div>
                                     <span class="vynx-admin-method"><?= htmlspecialchars($balance['payment_method'], ENT_QUOTES, 'UTF-8') ?></span>
@@ -159,7 +159,7 @@ $recent_deposits = $isPresentationDashboard ? [] : $db->get_list("SELECT * FROM 
                         </a>
                         <a href="/cpanel/users/list">
                             <span class="is-neutral"><i class="ri-user-settings-line" aria-hidden="true"></i></span>
-                            <span><strong>Thành viên</strong><small>Tài khoản và số dư</small></span>
+                            <span><strong>Tài khoản</strong><small>Thông tin người dùng và số dư ví</small></span>
                             <i class="ri-arrow-right-s-line" aria-hidden="true"></i>
                         </a>
                         <a href="/cpanel/settings">

@@ -332,7 +332,7 @@ function check_active($path) {
                                         </li>
                                         <li class="nav-item">
                                             <a class="nav-link <?= check_active('/customer/deposit') ?>" href="/customer/deposit">
-                                                <i class="ri-bank-line"></i> Lịch sử nạp ngân hàng
+                                                <i class="ri-bank-line"></i> Lịch sử chuyển tiền
                                             </a>
                                         </li>
                                         <li class="nav-item">

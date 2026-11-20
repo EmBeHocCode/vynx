@@ -34,7 +34,7 @@ catch (InvalidArgumentException $error) { $salesFormMonth = $salesDefaultMonth; 
     <?php else: ?>
         <div class="vynx-sales-kpis">
             <div><span>Đơn thành công · <?= $salesEsc($sales['period']['label']) ?></span><strong><?= number_format($sales['count']) ?></strong><small>Gồm mua mới, gia hạn, nâng cấp</small></div>
-            <div><span>Doanh số đã xác minh</span><strong><?= $salesEsc($salesMoney($sales['amount'])) ?></strong><small>Không bao gồm tiền nạp ví hoặc lợi nhuận</small></div>
+            <div><span>Doanh số đã xác minh</span><strong><?= $salesEsc($salesMoney($sales['amount'])) ?></strong><small>Không bao gồm tiền chuyển vào ví hoặc lợi nhuận</small></div>
             <div><span>VPS mua mới</span><strong><?= number_format($sales['types']['buy']['count']) ?></strong><small><?= $salesEsc($salesMoney($sales['types']['buy']['amount'])) ?></small></div>
         </div>
         <?php if (!$sales['complete']): ?>

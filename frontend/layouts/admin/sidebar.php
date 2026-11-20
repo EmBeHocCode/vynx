@@ -40,7 +40,7 @@ $canMarketingWrite = vynx_admin_can($data_user ?? [], 'marketing.write');
                 <li class="nav-main-item">
                     <a class="nav-main-link" href="/cpanel/home">
                         <i class="nav-main-link-icon bx bx-grid-alt fs-18"></i>
-                        <span class="nav-main-link-name">Dashboard</span>
+                        <span class="nav-main-link-name">Tổng quan</span>
                     </a>
                 </li>
 
@@ -156,7 +156,7 @@ $canMarketingWrite = vynx_admin_can($data_user ?? [], 'marketing.write');
                 <li class="nav-main-item">
                     <a class="nav-main-link" href="/cpanel/ticket" data-notification-menu="ticket">
                         <i class="nav-main-link-icon bx bx-headset fs-18"></i>
-                        <span class="nav-main-link-name">Hỗ trợ (Ticket)</span>
+                        <span class="nav-main-link-name">Yêu cầu hỗ trợ</span>
                         <span class="vynx-notification-menu-dot" data-notification-menu-dot hidden aria-hidden="true"></span>
                     </a>
                 </li>
@@ -166,7 +166,7 @@ $canMarketingWrite = vynx_admin_can($data_user ?? [], 'marketing.write');
                 <li class="nav-main-item">
                     <a class="nav-main-link" href="/cpanel/users/list">
                         <i class="nav-main-link-icon bx bx-group fs-18"></i>
-                        <span class="nav-main-link-name">Thành viên</span>
+                        <span class="nav-main-link-name">Tài khoản</span>
                     </a>
                 </li>
                 <?php endif; ?>

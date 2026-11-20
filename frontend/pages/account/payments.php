@@ -11,17 +11,17 @@ $escape=static fn($value)=>htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTI
 <div class="col-lg-8 col-md-8">
     <h1 class="settings-heading">Thanh toán</h1>
     <section class="settings-section" aria-labelledby="payment-wallet-title">
-        <h2 id="payment-wallet-title" class="h5">Ví Vynx</h2>
-        <div class="settings-row"><div><span class="text-muted">Số dư khả dụng</span><div class="settings-amount"><?= format_cash($data_user['money']) ?> đ</div></div><a class="btn btn-primary" href="<?= $escape(vynx_url('/deposit')) ?>"><i class="ri-bank-line me-1" aria-hidden="true"></i>Nạp ngân hàng</a></div>
-        <div class="settings-row"><div><strong>Tổng tiền đã nạp</strong></div><span><?= format_cash($data_user['total_money']) ?> đ</span></div>
+        <h2 id="payment-wallet-title" class="h5">Ví của bạn</h2>
+        <div class="settings-row"><div><span class="text-muted">Số dư khả dụng</span><div class="settings-amount"><?= format_cash($data_user['money']) ?> đ</div></div><a class="btn btn-primary" href="<?= $escape(vynx_url('/deposit')) ?>"><i class="ri-bank-line me-1" aria-hidden="true"></i>Chuyển tiền vào ví</a></div>
+        <div class="settings-row"><div><strong>Tổng tiền được ghi nhận</strong></div><span><?= format_cash($data_user['total_money']) ?> đ</span></div>
     </section>
     <section class="settings-section" aria-labelledby="payment-method-title">
-        <h2 id="payment-method-title" class="h5">Phương thức thanh toán</h2>
-        <div class="settings-row"><div><strong><i class="ri-bank-line me-2" aria-hidden="true"></i>Chuyển khoản ngân hàng</strong><p>QR và nội dung chuyển khoản được tạo từ cấu hình ngân hàng của Vynx.</p></div><a class="btn btn-outline-primary" href="<?= $escape(vynx_url('/deposit')) ?>">Mở thanh toán <i class="ri-arrow-right-line ms-1" aria-hidden="true"></i></a></div>
+        <h2 id="payment-method-title" class="h5">Chuyển tiền vào ví</h2>
+        <div class="settings-row"><div><strong><i class="ri-bank-line me-2" aria-hidden="true"></i>Chuyển khoản ngân hàng</strong><p>Chuyển khoản vào ngân hàng của Vynx để bổ sung số dư cho tài khoản đang đăng nhập.</p></div><a class="btn btn-outline-primary" href="<?= $escape(vynx_url('/deposit')) ?>">Chuyển khoản <i class="ri-arrow-right-line ms-1" aria-hidden="true"></i></a></div>
     </section>
     <section class="settings-section" aria-labelledby="payment-history-title">
         <h2 id="payment-history-title" class="h5">Lịch sử và hóa đơn</h2>
-        <?php foreach([['/customer/deposit','ri-bank-line','Lịch sử nạp ngân hàng'],['/customer/invoice','ri-file-list-3-line','Hóa đơn dịch vụ'],['/customer/balance','ri-exchange-funds-line','Biến động số dư']] as [$path,$icon,$label]): ?>
+        <?php foreach([['/customer/deposit','ri-bank-line','Lịch sử chuyển tiền'],['/customer/invoice','ri-file-list-3-line','Hóa đơn dịch vụ'],['/customer/balance','ri-exchange-funds-line','Biến động số dư']] as [$path,$icon,$label]): ?>
         <div class="settings-row"><strong><i class="<?= $icon ?> me-2" aria-hidden="true"></i><?= $label ?></strong><a class="btn btn-outline-secondary" href="<?= $escape(vynx_url($path)) ?>" aria-label="Xem <?= $label ?>" title="Xem <?= $label ?>"><i class="ri-arrow-right-line" aria-hidden="true"></i></a></div>
         <?php endforeach; ?>
     </section>

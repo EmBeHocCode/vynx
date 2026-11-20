@@ -81,7 +81,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
             <div class="home-section-heading">
                 <div>
                     <span class="home-section-kicker">DỊCH VỤ VYNX</span>
-                    <h2 id="service-packages-title">Chọn cấu hình phù hợp với workload</h2>
+                    <h2 id="service-packages-title">Chọn cấu hình phù hợp với nhu cầu</h2>
                     <p>Thông số rõ ràng, chi phí minh bạch và có thể nâng cấp khi cần.</p>
                 </div>
                 <div class="service-switch-wrap" role="tablist" aria-label="Loại dịch vụ">

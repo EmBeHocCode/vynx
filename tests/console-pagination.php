@@ -23,10 +23,17 @@ $checks['empty and single-page lists omit pagination'] = pagination_client('/x',
 $checks['invalid page size cannot divide by zero'] = str_contains(pagination_client('/x', -1, 10, 0), 'aria-current="page"');
 $checks['large lists remain bounded'] = substr_count(pagination_client('/x', 50000, 100000, 10), '<li ') <= 11;
 $checks['markup safely escapes query separators'] = str_contains($html, '&amp;') && !str_contains($html, '&page=');
+$legacy=pagination('/cpanel/transactions?content=A%26B&limit=10&',20,134,10);
+$checks['admin legacy pagination uses the same active accessible renderer']=str_contains($legacy,'data-vynx-pagination')&&str_contains($legacy,'aria-current="page">3</span>')&&!str_contains($legacy,'Previous')&&!str_contains($legacy,'Next');
+$checks['legacy filter values are encoded rather than concatenated into page URLs']=str_contains($legacy,'content=A%26B&amp;limit=10&amp;page=');
+$checks['legacy empty and invalid-size lists cannot divide by zero']=pagination('/cpanel/x?',0,0,0)===''&&str_contains(pagination('/cpanel/x?',0,4,0),'aria-current="page"');
+$escaped=pagination('/cpanel/hosting/server?q=A%26B&amp;limit=10&amp;shortByDate=3',0,35,10);
+$checks['HTML-escaped legacy URLs retain filters without double-escaping']=str_contains($escaped,'q=A%26B&amp;limit=10&amp;shortByDate=3&amp;page=')&&!str_contains($escaped,'amp%3B')&&!str_contains($escaped,'&amp;amp;');
 $root = dirname(__DIR__);
-foreach (['account/log.php', 'account/balance.php', 'account/invoice.php', 'support/index.php', 'hosting/history.php', 'vps/history.php', 'cronjob/history.php', 'forum/index.php', 'billing/index.php', 'billing/card.php', 'account/recharge-history.php'] as $page) {
+foreach (['account/log.php', 'account/balance.php', 'account/invoice.php', 'support/index.php', 'hosting/history.php', 'vps/history.php', 'cronjob/history.php', 'forum/index.php', 'billing/index.php', 'account/recharge-history.php'] as $page) {
     $source = file_get_contents($root . '/frontend/pages/' . $page);
     $checks['shared pagination: ' . $page] = str_contains($source, 'pagination_client(') && !preg_match('/\bpagination\(/', $source);
 }
+$checks['retired card route stays retired rather than regaining a paginated PIN history']=str_contains(file_get_contents($root.'/frontend/pages/billing/card.php'),'vynx_card_topup_retired(false)');
 foreach ($checks as $name => $passed) echo ($passed ? 'PASS: ' : 'FAIL: ') . $name . PHP_EOL;
 exit(in_array(false, $checks, true) ? 1 : 0);

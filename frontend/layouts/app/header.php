@@ -86,10 +86,10 @@ if ($isConsoleAuthenticated) {
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.css">
     
     <!-- CSS nền của mẫu giao diện -->
-    <link rel="stylesheet" href="/assets/css/style.css?v=<?= time() ?>" id="main-style-link" />
+    <link rel="stylesheet" href="/assets/css/style.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/css/style.css') ?>" id="main-style-link" />
     <link rel="stylesheet" href="/assets/css/style-preset.css" />
-    <link rel="stylesheet" href="/assets/css/custom.css?v=<?= time() ?>" />
-    <link rel="stylesheet" href="/assets/css/custom-cursor.css?v=<?= time() ?>" />
+    <link rel="stylesheet" href="/assets/css/custom.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/css/custom.css') ?>" />
+    <link rel="stylesheet" href="/assets/css/custom-cursor.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/css/custom-cursor.css') ?>" />
     <?php if (!$isBotConsole): ?>
     <link rel="stylesheet" href="<?= htmlspecialchars(vynx_url('/assets/css/landing-support-chat.css'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/css/landing-support-chat.css') ?>">
     <script src="<?= htmlspecialchars(vynx_url('/assets/js/landing-support-chat.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/js/landing-support-chat.js') ?>" defer></script>
@@ -1458,15 +1458,15 @@ if ($isConsoleAuthenticated) {
 </style>
 
 <!-- Áp dụng chế độ màu đã lưu trước khi CSS vẽ trang để tránh chớp màu sai giao diện. -->
-<script src="/assets/js/theme.js?v=<?= time() ?>"></script>
-<script src="/assets/js/custom-cursor.js?v=<?= time() ?>" defer></script>
+<script src="/assets/js/theme.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/js/theme.js') ?>"></script>
+<script src="/assets/js/custom-cursor.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/js/custom-cursor.js') ?>" defer></script>
 
 <!-- Nền thiết kế Vynx tương thích shadcn (bộ thiết lập b7948NP8ue) -->
-<link rel="stylesheet" href="/assets/css/vynx-shadcn.css?v=<?= time() ?>">
-<link rel="stylesheet" href="/assets/css/admin-content.css?v=<?= time() ?>">
-<link rel="stylesheet" href="/assets/css/notifications.css?v=<?= time() ?>">
-<link rel="stylesheet" href="/assets/css/console-legal-consent.css?v=<?= time() ?>">
-<script src="/assets/js/console-legal-consent.js?v=<?= time() ?>" defer></script>
+<link rel="stylesheet" href="/assets/css/vynx-shadcn.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/css/vynx-shadcn.css') ?>">
+<link rel="stylesheet" href="/assets/css/admin-content.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/css/admin-content.css') ?>">
+<link rel="stylesheet" href="/assets/css/notifications.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/css/notifications.css') ?>">
+<link rel="stylesheet" href="/assets/css/console-legal-consent.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/css/console-legal-consent.css') ?>">
+<script src="/assets/js/console-legal-consent.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/js/console-legal-consent.js') ?>" defer></script>
 
 <?php if (!empty($pageStyles) && is_array($pageStyles)) : ?>
     <?php foreach ($pageStyles as $pageStyle) : ?>
@@ -1480,7 +1480,8 @@ if ($isConsoleAuthenticated) {
 <script src="https://cdn.jsdelivr.net/gh/khangapi/fui-toast-js@refs/heads/master/fuiToast.min.js"></script>
 
     <link rel="stylesheet" href="/assets/css/text-selection.css?v=<?= filemtime(dirname(__DIR__, 2) . '/public/assets/css/text-selection.css') ?>">
-  </head>
+<?php require_once $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/list-navigation.php'; ?>
+</head>
   <body data-pc-preset="preset-1" data-pc-sidebar-theme="dark" data-pc-sidebar-caption="true" data-pc-direction="ltr" data-pc-theme="dark">
   <div id="fui-toast"></div>  
   <?php if ($isConsoleAuthenticated && count($consolePolicyDocuments) === 2) : ?>
@@ -1742,10 +1743,10 @@ if ($isConsoleAuthenticated) {
                         <li class="pc-item"><a class="pc-link" href="/customer/balance">Biến động số dư</a></li>
                         <li class="pc-item"><a class="pc-link" href="/customer/log">Nhật ký hoạt động</a></li>
                         <?php if (!$isBotConsole): ?>
-                        <li class="pc-item"><a class="pc-link" href="/customer/security">Thiết lập bảo mật</a></li>
+                        <li class="pc-item"><a class="pc-link" href="/customer/security">Bảo mật và đăng nhập</a></li>
                         <?php endif; ?>
                         <?php if (($data_user['level'] ?? '') === 'admin') : ?>
-                        <li class="pc-item"><a class="pc-link" href="/cpanel/home" target="_blank">Admin Panel</a></li>
+                        <li class="pc-item"><a class="pc-link" href="/cpanel/home" target="_blank">Trang quản trị</a></li>
                         <?php endif; ?>
                     </ul>
                 </li>
@@ -1761,7 +1762,7 @@ if ($isConsoleAuthenticated) {
                 <li class="pc-item">
                     <a href="/customer/ticket" class="pc-link" data-notification-menu="ticket">
                         <span class="pc-micon"><i class="ri-questionnaire-line"></i></span>
-                        <span class="pc-mtext">Ticket hỗ trợ</span>
+                        <span class="pc-mtext">Yêu cầu hỗ trợ</span>
                         <span class="vynx-notification-menu-dot" data-notification-menu-dot hidden aria-hidden="true"></span>
                     </a>
                 </li>
@@ -1814,7 +1815,7 @@ if ($isConsoleAuthenticated) {
             <!-- Thông tin ví và trạng thái nạp tiền -->
             <div class="header-wallet-pill">
                 <i class="ri-wallet-3-line wallet-icon" aria-hidden="true"></i>
-                <span class="wallet-label">Số dư:</span>
+                <span class="wallet-label">Ví của bạn:</span>
                 <span class="wallet-amount" data-vynx-balance><?= format_cash($data_user['money']) ?> đ</span>
                 <?php if (!$isBotConsole): ?>
                 <a href="/customer/payments" class="deposit-btn">
@@ -1888,7 +1889,7 @@ if ($isConsoleAuthenticated) {
                             </div>
                             <?php if (!$isBotConsole): ?>
                             <a href="/deposit" class="btn btn-primary btn-sm py-1 px-2.5 d-flex align-items-center gap-1" style="font-size: 0.76rem; border-radius: 8px !important;">
-                                <i class="ri-add-line" aria-hidden="true"></i> Nạp
+                                <i class="ri-add-line" aria-hidden="true"></i> Chuyển tiền
                             </a>
                             <?php endif; ?>
                         </div>
@@ -1910,7 +1911,7 @@ if ($isConsoleAuthenticated) {
                             <?php if (($data_user['level'] ?? '') === 'admin') : ?>
                             <a class="dropdown-item account-menu-action account-menu-action--admin d-flex align-items-center rounded-3" href="/cpanel/home" target="_blank">
                                 <i class="ri-settings-3-line account-menu-action-glyph" aria-hidden="true"></i>
-                                <span class="account-menu-action-label">Admin Panel</span>
+                                <span class="account-menu-action-label">Trang quản trị</span>
                             </a>
                             <?php endif; ?>
                             

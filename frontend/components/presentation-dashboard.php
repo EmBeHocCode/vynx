@@ -21,21 +21,21 @@ $displayText = static fn($key,$fallback) => $demoEsc(vynx_presentation_label($db
     <dl class="presentation-kpis">
         <div><dt><?= $displayText('customers','Khách hàng demo') ?></dt><dd data-demo-metric="customers"><?= number_format($demoReport['customers']) ?></dd><small>Không gồm quản trị viên</small></div>
         <div><dt>Đơn đã thanh toán</dt><dd data-demo-metric="paid"><?= number_format($demoReport['totals']['paid']) ?></dd><small>Trên <?= number_format($demoReport['totals']['orders']) ?> <?= $displayText('order_count_suffix','đơn mô phỏng') ?></small></div>
-        <div><dt><?= $displayText('sales','Doanh số mô phỏng') ?></dt><dd class="presentation-money" data-demo-metric="amount"><?= $demoMoney($demoReport['totals']['amount']) ?></dd><small>Chỉ đơn paid · Không phải lợi nhuận</small></div>
+        <div><dt><?= $displayText('sales','Doanh số mô phỏng') ?></dt><dd class="presentation-money" data-demo-metric="amount"><?= $demoMoney($demoReport['totals']['amount']) ?></dd><small>Chỉ đơn đã thanh toán · Không phải lợi nhuận</small></div>
         <div><dt>Ticket đang mở</dt><dd data-demo-metric="tickets"><?= number_format($demoReport['tickets']) ?></dd><small><a href="<?= $demoEsc(vynx_url('/cpanel/ticket')) ?>">Xem yêu cầu hỗ trợ <i class="ri-arrow-right-line" aria-hidden="true"></i></a></small></div>
     </dl>
 
     <section class="presentation-recent" aria-labelledby="presentation-payments-title">
-        <header class="presentation-heading"><div><h2 id="presentation-payments-title">Thanh toán và số dư</h2><p>Tiền nạp ví tách riêng với doanh số dịch vụ</p></div><a href="<?= $demoEsc(vynx_url('/cpanel/recharge')) ?>" class="btn btn-outline-secondary btn-sm"><i class="ri-bank-line me-1" aria-hidden="true"></i>Lịch sử ngân hàng</a></header>
+        <header class="presentation-heading"><div><h2 id="presentation-payments-title">Tiền vào và số dư ví</h2><p>Tổng hợp chuyển tiền của toàn bộ người dùng, tách riêng với doanh số dịch vụ</p></div><a href="<?= $demoEsc(vynx_url('/cpanel/recharge')) ?>" class="btn btn-outline-secondary btn-sm"><i class="ri-bank-line me-1" aria-hidden="true"></i>Giao dịch ngân hàng</a></header>
         <dl class="presentation-kpis">
-            <div><dt>Tổng tiền nạp ví</dt><dd class="presentation-money" data-demo-metric="bank-total"><?= $demoMoney($demoReport['deposits']['all']['amount']) ?></dd><small><?= $demoReport['deposits']['all']['count'] ?> giao dịch</small></div>
-            <div><dt>Tiền nạp · <?= $demoEsc($demoReport['period']['label']) ?></dt><dd class="presentation-money" data-demo-metric="bank-month"><?= $demoMoney($demoReport['deposits']['month']['amount']) ?></dd><small><?= $demoReport['deposits']['month']['count'] ?> giao dịch trong kỳ</small></div>
-            <div><dt>Tiền nạp hôm nay</dt><dd class="presentation-money" data-demo-metric="bank-today"><?= $demoMoney($demoReport['deposits']['today']['amount']) ?></dd><small><?= $demoReport['deposits']['today']['count'] ?> giao dịch</small></div>
+            <div><dt>Tổng tiền vào</dt><dd class="presentation-money" data-demo-metric="bank-total"><?= $demoMoney($demoReport['deposits']['all']['amount']) ?></dd><small><?= $demoReport['deposits']['all']['count'] ?> giao dịch</small></div>
+            <div><dt>Tiền vào · <?= $demoEsc($demoReport['period']['label']) ?></dt><dd class="presentation-money" data-demo-metric="bank-month"><?= $demoMoney($demoReport['deposits']['month']['amount']) ?></dd><small><?= $demoReport['deposits']['month']['count'] ?> giao dịch trong kỳ</small></div>
+            <div><dt>Tiền vào hôm nay</dt><dd class="presentation-money" data-demo-metric="bank-today"><?= $demoMoney($demoReport['deposits']['today']['amount']) ?></dd><small><?= $demoReport['deposits']['today']['count'] ?> giao dịch</small></div>
             <div><dt>Số dư ví khách hàng</dt><dd class="presentation-money" data-demo-metric="wallet-total"><?= $demoMoney($demoReport['deposits']['wallet_total']) ?></dd><small>Số dư hiện tại · Không phải doanh thu</small></div>
         </dl>
-        <details class="vynx-sales-daily"><summary>Giao dịch nạp gần đây</summary>
+        <details class="vynx-sales-daily"><summary>Giao dịch tiền vào gần đây</summary>
             <div class="presentation-table-scroll"><table class="table align-middle mb-0"><thead><tr><th>Khách hàng</th><th>Mã giao dịch</th><th>Số tiền</th><th>Thời gian</th></tr></thead><tbody>
-            <?php if(!$demoReport['deposits']['recent']): ?><tr><td colspan="4">Chưa có giao dịch nạp ví.</td></tr><?php endif; ?>
+            <?php if(!$demoReport['deposits']['recent']): ?><tr><td colspan="4">Chưa có giao dịch chuyển tiền vào ví.</td></tr><?php endif; ?>
             <?php foreach($demoReport['deposits']['recent'] as $receipt): ?><tr><td><a href="<?= $demoEsc(vynx_url('/cpanel/user/edit/'.(int)$receipt['user_id'])) ?>"><?= $demoEsc($receipt['name'] ?: $receipt['username']) ?></a></td><td><?= $demoEsc($receipt['trans_id']) ?></td><td><?= $demoMoney($receipt['amount']) ?></td><td><?= date('d/m/Y H:i',(int)$receipt['create_time']) ?></td></tr><?php endforeach; ?>
             </tbody></table></div>
         </details>
@@ -59,15 +59,15 @@ $displayText = static fn($key,$fallback) => $demoEsc(vynx_presentation_label($db
                 <div class="vynx-sales-bars" role="img" aria-label="<?= $displayText('daily_label','Doanh số mô phỏng từng ngày') ?> tháng <?= $demoEsc($demoReport['period']['label']) ?>; có bảng số liệu bên dưới.">
                     <?php foreach ($demoReport['daily'] as $day=>$values): ?><div title="<?= $demoEsc(substr($day,8).': '.$demoMoney($values['amount'])) ?>"><span style="height:<?= $values['amount']>0 ? max(2,round($values['amount']/$demoMax*100,2)) : 0 ?>%"></span><small><?= (int)substr($day,8) ?></small></div><?php endforeach; ?>
                 </div>
-                <details class="vynx-sales-daily"><summary>Số liệu từng ngày</summary><table><caption class="visually-hidden"><?= $displayText('daily_caption','Số liệu đơn đã thanh toán trong database demo') ?></caption><thead><tr><th scope="col">Ngày</th><th scope="col">Đơn paid</th><th scope="col">Doanh số</th></tr></thead><tbody><?php foreach ($demoReport['daily'] as $day=>$values): ?><tr><th scope="row"><?= $demoEsc(substr($day,8).'/'.substr($day,5,2)) ?></th><td><?= $values['count'] ?></td><td><?= $demoMoney($values['amount']) ?></td></tr><?php endforeach; ?></tbody></table></details>
+                <details class="vynx-sales-daily"><summary>Số liệu từng ngày</summary><table><caption class="visually-hidden"><?= $displayText('daily_caption','Số liệu đơn đã thanh toán trong database demo') ?></caption><thead><tr><th scope="col">Ngày</th><th scope="col">Đơn đã thanh toán</th><th scope="col">Doanh số</th></tr></thead><tbody><?php foreach ($demoReport['daily'] as $day=>$values): ?><tr><th scope="row"><?= $demoEsc(substr($day,8).'/'.substr($day,5,2)) ?></th><td><?= $values['count'] ?></td><td><?= $demoMoney($values['amount']) ?></td></tr><?php endforeach; ?></tbody></table></details>
             </div>
             <div class="vynx-sales-breakdown"><h3>Các tháng gần đây</h3>
-                <div class="presentation-table-scroll"><table><thead><tr><th scope="col">Tháng</th><th scope="col">Số đơn</th><th scope="col">Paid</th><th scope="col">Doanh số</th></tr></thead><tbody>
+                <div class="presentation-table-scroll"><table><thead><tr><th scope="col">Tháng</th><th scope="col">Số đơn</th><th scope="col">Đã thanh toán</th><th scope="col">Doanh số</th></tr></thead><tbody>
                 <?php foreach ($demoReport['months'] as $row): ?><tr><th scope="row" class="text-nowrap"><a href="<?= $demoEsc(vynx_url('/cpanel/home').'?sales_month='.$row['month']) ?>"><?= $demoEsc(substr($row['month'],5).'/'.substr($row['month'],0,4)) ?></a></th><td><?= $row['orders'] ?></td><td><?= $row['paid'] ?></td><td><?= $demoMoney($row['amount']) ?></td></tr><?php endforeach; ?>
                 </tbody></table></div>
             </div>
         </div>
-        <p class="vynx-sales-scope">Tháng này có <?= $demoReport['selected']['cancelled'] ?> đơn đã hủy. Không cộng đơn chờ/hủy vào doanh số; không tính tiền nạp ví hoặc lợi nhuận.</p>
+        <p class="vynx-sales-scope">Tháng này có <?= $demoReport['selected']['cancelled'] ?> đơn đã hủy. Không cộng đơn chờ thanh toán hoặc đã hủy vào doanh số; không tính tiền chuyển vào ví hoặc lợi nhuận.</p>
     </section>
 
     <div class="presentation-service-grid">

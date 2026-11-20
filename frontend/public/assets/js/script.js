@@ -22,12 +22,10 @@ document.addEventListener('DOMContentLoaded', function () {
   // Kết thúc khởi tạo biểu tượng Feather
 
   // Bắt đầu gỡ màn hình chờ tải
-  setTimeout(function () {
-    var loaderBg = document.querySelector('.loader-bg');
-    if (loaderBg) {
-      loaderBg.remove();
-    }
-  }, 400);
+  var loaderBg = document.querySelector('.loader-bg');
+  if (loaderBg) {
+    loaderBg.remove();
+  }
 
   // Kết thúc gỡ màn hình chờ tải
   if (document.body.hasAttribute('data-pc-layout') && document.body.getAttribute('data-pc-layout') === 'horizontal') {

@@ -119,7 +119,7 @@ if (isset($_GET["shortByDate"])) {
 
 $listDatatable = $db->get_list(" SELECT * FROM `hosting_packages` WHERE " . $where . " ORDER BY `id` DESC LIMIT " . $from . "," . $limit . " ");
 $totalDatatable = $db->num_rows(" SELECT * FROM `hosting_packages` WHERE " . $where . " ORDER BY id DESC ");
-$urlDatatable = pagination(("whm-list&limit=" . $limit . "&shortByDate=" . $shortByDate . "&ip=" . $ip . "&username=" . $username . "&create_gettime=" . $create_gettime . "&"), $from, $totalDatatable, $limit);
+$urlDatatable = pagination('/cpanel/hosting/package?' . http_build_query(['limit'=>$limit,'shortByDate'=>$shortByDate,'ip'=>$ip,'username'=>$username,'create_gettime'=>$create_gettime]), $from, $totalDatatable, $limit);
 ?>
 <div class="main-content app-content">
     <div class="container-fluid">

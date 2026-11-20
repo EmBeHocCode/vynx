@@ -34,10 +34,10 @@ foreach ([0 => '0', 530000 => '530.000', 530999 => '530.999', 123456789 => '123.
     $updateRevenue->execute();
     $html = fixture_request($clients[8], $url . '/cpanel/home');
     $expectedMoney = preg_quote($expectedRevenue . 'đ', '~');
-    fixture_check('Tiền nạp ' . $revenueAmount . ' đồng hiển thị đúng tại cả ba vị trí',
-        preg_match('~Tổng tiền khách nạp</span>\s*<strong>' . $expectedMoney . '</strong>~u', $html) === 1
-        && preg_match('~Tiền nạp hôm nay</span>\s*<strong>' . $expectedMoney . '</strong>~u', $html) === 1
-        && preg_match('~Nạp hôm nay:</span>\s*<span[^>]*>' . $expectedMoney . '</span>~u', $html) === 1);
+    fixture_check('Tiền vào ' . $revenueAmount . ' đồng hiển thị đúng tại cả ba vị trí',
+        preg_match('~Tổng tiền vào</span>\s*<strong>' . $expectedMoney . '</strong>~u', $html) === 1
+        && preg_match('~Tiền vào hôm nay</span>\s*<strong>' . $expectedMoney . '</strong>~u', $html) === 1
+        && preg_match('~Tiền vào hôm nay:</span>\s*<span[^>]*>' . $expectedMoney . '</span>~u', $html) === 1);
 }
 $revenueAmount = 530000;
 $updateRevenue->execute();
@@ -50,19 +50,23 @@ foreach ([['completed', 20000, 0], ['completed', 40000, 86400], ['pending', 1000
     $cardFixture->execute();
 }
 $html = fixture_request($clients[8], $url . '/cpanel/home');
-fixture_check('Cộng ngân hàng và thẻ thành công theo tiền thực nhận, bỏ qua thẻ chờ/lỗi',
-    preg_match('~Tổng tiền khách nạp</span>\s*<strong>590\.000đ</strong>~u', $html) === 1);
-fixture_check('Tiền nạp hôm nay tính thời điểm thẻ được xác nhận, không phải lúc gửi thẻ',
-    preg_match('~Tiền nạp hôm nay</span>\s*<strong>550\.000đ</strong>~u', $html) === 1
-    && preg_match('~Nạp hôm nay:</span>\s*<span[^>]*>550\.000đ</span>~u', $html) === 1);
+fixture_check('Tổng tiền vào giữ cả lịch sử ngân hàng và thẻ đã hoàn tất, không cộng thẻ chờ/lỗi',
+    preg_match('~Tổng tiền vào</span>\s*<strong>590\.000đ</strong>~u', $html) === 1);
+fixture_check('Tiền vào hôm nay của thẻ lịch sử dùng ngày xác nhận, không dùng ngày gửi thẻ',
+    preg_match('~Tiền vào hôm nay</span>\s*<strong>550\.000đ</strong>~u', $html) === 1
+    && preg_match('~Tiền vào hôm nay:</span>\s*<span[^>]*>550\.000đ</span>~u', $html) === 1);
 $walletBefore = (int)fixture_row($admin, 'SELECT money FROM users WHERE id=8')['money'];
 $admin->query('UPDATE users SET money = money - 10000 WHERE id=8');
 $html = fixture_request($clients[8], $url . '/cpanel/home');
-fixture_check('Khách chi tiêu không làm giảm tổng tiền đã nạp',
-    preg_match('~Tổng tiền khách nạp</span>\s*<strong>590\.000đ</strong>~u', $html) === 1);
+fixture_check('Chi tiêu từ ví không làm giảm tổng tiền vào',
+    preg_match('~Tổng tiền vào</span>\s*<strong>590\.000đ</strong>~u', $html) === 1);
 $restoreWallet = $admin->prepare('UPDATE users SET money = ? WHERE id=8');
 $restoreWallet->bind_param('i', $walletBefore);
 $restoreWallet->execute();
+$otherCustomerDeposit=$admin->prepare('INSERT INTO invoices (user_id,trans_id,amount,create_time) VALUES (9,?,17000,?)');
+$otherReference=$revenueTransaction.'-customer';$otherTime=time();$otherCustomerDeposit->bind_param('si',$otherReference,$otherTime);$otherCustomerDeposit->execute();
+$html=fixture_request($clients[8],$url.'/cpanel/home');
+fixture_check('Admin thấy tiền vào của toàn bộ người dùng, không phải chỉ tài khoản đang đăng nhập',preg_match('~Tổng tiền vào</span>\s*<strong>607\.000đ</strong>~u',$html)===1&&preg_match('~Tiền vào hôm nay:</span>\s*<span[^>]*>567\.000đ</span>~u',$html)===1);
 $html = fixture_request($clients[8], $url . '/cpanel/home');
 if (preg_match('~<(?:b|strong)>(?:Warning|Fatal error)</(?:b|strong)>.*?(?:<br\s*/?>|$)~s', $html, $warning)) throw new RuntimeException('Dashboard fixture: ' . strip_tags($warning[0]));
 fixture_check('Dashboard vẫn render đúng khi DOCUMENT_ROOT là thư mục cha như Apache subfolder', str_contains($html, 'id="server-metrics"') && str_contains($html, 'data-endpoint="/model/admin/server-metrics"') && !str_contains($html, 'Fatal error'));

@@ -14,7 +14,7 @@ if (!@$user) {
     exit;
 }
 
-$title = "Hóa đơn thanh toán";
+$title = "Hóa đơn dịch vụ";
 require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.php');
 
 $limit = isset($_GET['limit']) && in_array((int)$_GET['limit'], [10, 20, 50]) ? (int)$_GET['limit'] : 10;
@@ -48,7 +48,7 @@ $total = $db->num_rows("SELECT id FROM `tbl_invoices` WHERE $where");
                                         <i class="bx bx-dollar-circle"></i>
                                     </div>
                                     <div class="ms-3">
-                                        <h6 class="text-muted mb-1" style="font-size: 0.75rem; font-weight: 600; letter-spacing: 0.5px;">TỔNG TÍCH LŨY</h6>
+                                        <h6 class="text-muted mb-1" style="font-size: 0.75rem; font-weight: 600; letter-spacing: 0.5px;">TỔNG ĐÃ THANH TOÁN</h6>
                                         <h4 class="fw-bold mb-0 text-dark"><?= format_cash($total_spent) ?>đ</h4>
                                     </div>
                                 </div>
@@ -80,7 +80,7 @@ $total = $db->num_rows("SELECT id FROM `tbl_invoices` WHERE $where");
                                         <i class="bx bx-time-five"></i>
                                     </div>
                                     <div class="ms-3">
-                                        <h6 class="text-muted mb-1" style="font-size: 0.75rem; font-weight: 600; letter-spacing: 0.5px;">CHƯA THANH TOÁN</h6>
+                                        <h6 class="text-muted mb-1" style="font-size: 0.75rem; font-weight: 600; letter-spacing: 0.5px;">CHỜ THANH TOÁN</h6>
                                         <h4 class="fw-bold mb-0 text-dark"><?= $unpaid_count ?> HĐ</h4>
                                     </div>
                                 </div>
@@ -91,14 +91,14 @@ $total = $db->num_rows("SELECT id FROM `tbl_invoices` WHERE $where");
                     <!-- Thẻ danh sách hóa đơn -->
                     <div class="card shadow-sm border-0 dashboard-card" style="border-radius: 16px;">
                         <div class="card-header bg-white p-4" style="border-bottom: 1px solid #f1f5f9;">
-                            <h5 class="fw-bold mb-0 text-dark">Lịch sử Hóa đơn</h5>
+                            <h5 class="fw-bold mb-0 text-dark">Hóa đơn dịch vụ</h5>
                         </div>
                         <div class="card-body p-0">
                             <div class="table-responsive">
                                 <table class="table align-middle table-premium mb-0">
                                     <thead>
                                         <tr>
-                                            <th>Mã HĐ</th>
+                                            <th>Mã hóa đơn</th>
                                             <th>Nội dung</th>
                                             <th>Số tiền</th>
                                             <th>Trạng thái</th>
@@ -110,7 +110,7 @@ $total = $db->num_rows("SELECT id FROM `tbl_invoices` WHERE $where");
                                         <tr>
                                             <td colspan="5" class="text-center py-5 text-muted">
                                                 <i class="bx bx-receipt fs-1 opacity-25 mb-2 d-block"></i>
-                                                Bạn chưa có hóa đơn thanh toán nào.
+                                                Bạn chưa có hóa đơn dịch vụ nào.
                                             </td>
                                         </tr>
                                     <?php else: ?>
@@ -123,7 +123,7 @@ $total = $db->num_rows("SELECT id FROM `tbl_invoices` WHERE $where");
                                                     <?php if ($inv['status'] == 'paid'): ?>
                                                         <span class="badge badge-soft-success px-2.5 py-1.5 rounded">Đã thanh toán</span>
                                                     <?php elseif ($inv['status'] == 'unpaid'): ?>
-                                                        <span class="badge badge-soft-warning px-2.5 py-1.5 rounded">Chưa thanh toán</span>
+                                                        <span class="badge badge-soft-warning px-2.5 py-1.5 rounded">Chờ thanh toán</span>
                                                     <?php else: ?>
                                                         <span class="badge badge-soft-secondary px-2.5 py-1.5 rounded">Đã hủy</span>
                                                     <?php endif; ?>

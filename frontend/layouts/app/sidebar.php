@@ -82,9 +82,9 @@
                         <li class="pc-item"><a class="pc-link" href="/customer/profile">Thông tin cá nhân</a></li>
                         <li class="pc-item"><a class="pc-link" href="/customer/balance">Biến động số dư</a></li>
                         <li class="pc-item"><a class="pc-link" href="/customer/log">Nhật ký hoạt động</a></li>
-                        <li class="pc-item"><a class="pc-link" href="/customer/security">Thiết lập bảo mật</a></li>
+                        <li class="pc-item"><a class="pc-link" href="/customer/security">Bảo mật và đăng nhập</a></li>
                         <?php if ($data_user['level'] === 'admin') : ?>
-                        <li class="pc-item"><a class="pc-link" href="/cpanel/home" target="_blank">Admin Panel</a></li>
+                        <li class="pc-item"><a class="pc-link" href="/cpanel/home" target="_blank">Trang quản trị</a></li>
                         <?php endif; ?>
                     </ul>
                 </li>
@@ -101,7 +101,7 @@
                 <li class="pc-item">
                     <a href="/customer/ticket" class="pc-link" data-notification-menu="ticket">
                         <span class="pc-micon"><i class="ri-questionnaire-line"></i></span>
-                        <span class="pc-mtext">Ticket hỗ trợ</span>
+                        <span class="pc-mtext">Yêu cầu hỗ trợ</span>
                         <span class="vynx-notification-menu-dot" data-notification-menu-dot hidden aria-hidden="true"></span>
                     </a>
                 </li>

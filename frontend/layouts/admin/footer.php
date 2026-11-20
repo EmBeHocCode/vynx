@@ -34,8 +34,8 @@ if (!@$user || !vynx_admin_can($data_user, 'admin.access')) {
 
 <script src="/assets/back-end/js/simple-notify.min.js"></script>
 <script src="/assets/back-end/js/chart.js/chart.min.js"></script>
-<script src="/assets/js/custom-cursor.js?v=<?= time() ?>"></script>
-<script src="/assets/js/notifications.js?v=<?= time() ?>"></script>
+<script src="/assets/js/custom-cursor.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/js/custom-cursor.js') ?>"></script>
+<script src="/assets/js/notifications.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/js/notifications.js') ?>"></script>
 <script>
     const adminHelpers = window.flatpickr ? ['js-flatpickr'] : [];
     if (window.jQuery) {

@@ -14,7 +14,7 @@ if (!@$user) {
     exit;
 }
 
-$title = "Nạp Ngân Hàng Tự Động - " . $db->site('title');
+$title = "Chuyển tiền vào ví - " . $db->site('title');
 require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.php');
 
 require_once $__vynxRoot . '/backend/services/recharge_history.php';
@@ -43,11 +43,11 @@ $bankFormConfig = vynx_bank_form_config($db);
         <div class="mb-4">
             <div class="d-flex justify-content-between align-items-center">
                 <div>
-                    <h3 class="fw-bold mb-1 text-dark">Nạp ngân hàng</h3>
+                    <h3 class="fw-bold mb-1 text-dark">Chuyển tiền vào ví</h3>
                     <ul class="breadcrumb mb-0" style="background: transparent; padding: 0;">
                         <li class="breadcrumb-item"><a href="/" class="text-muted text-decoration-none">Trang Chủ</a></li>
                         <li class="breadcrumb-item"><a href="/customer/payments">Thanh toán</a></li>
-                        <li class="breadcrumb-item text-primary" aria-current="page">Nạp ngân hàng</li>
+                        <li class="breadcrumb-item text-primary" aria-current="page">Chuyển tiền vào ví</li>
                     </ul>
                 </div>
                 <a href="/customer/payments" class="btn btn-outline-primary btn-wave d-inline-flex align-items-center gap-2">
@@ -67,13 +67,13 @@ $bankFormConfig = vynx_bank_form_config($db);
                             <div class="avatar-circle-sm text-bg-primary-light d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
                             <i class="ri-wallet-3-line text-primary fs-18"></i>
                             </div>
-                            <h5 class="card-title mb-0 fw-bold">Phương thức thanh toán</h5>
+                            <h5 class="card-title mb-0 fw-bold">Ngân hàng nhận tiền</h5>
                         </div>
                         <div class="card-body p-4">
                             <div class="mb-4">
                                 <label class="form-label fw-bold text-secondary">Chọn ngân hàng</label>
                                 <select class="form-select border shadow-none" id="bankSelect" data-vynx-native-select <?= !$bankFormConfig['enabled'] ? 'disabled' : '' ?> style="height: 48px; border-radius: 12px; font-weight: 500;">
-                                    <option value="">-- Chọn ngân hàng thanh toán --</option>
+                                    <option value="">-- Chọn ngân hàng nhận tiền --</option>
                                     <?php foreach ($db->get_list("SELECT * FROM `bank` WHERE `status` = 1") as $bank) : ?>
                                         <option
                                             value="<?= $bank['id'] ?>"
@@ -87,7 +87,7 @@ $bankFormConfig = vynx_bank_form_config($db);
                                     <?php endforeach; ?>
                                 </select>
                                 <?php if (!$bankFormConfig['enabled']): ?>
-                                <p class="text-warning mt-2 mb-0" role="status">Nạp ngân hàng tạm ngưng hoạt động.</p>
+                                <p class="text-warning mt-2 mb-0" role="status">Chuyển tiền vào ví qua ngân hàng đang tạm ngưng.</p>
                                 <?php endif; ?>
                             </div>
 
@@ -97,13 +97,13 @@ $bankFormConfig = vynx_bank_form_config($db);
                                     <i class="ri-information-line fs-32"></i>
                                 </div>
                                 <h6 class="fw-bold text-dark mb-1">Chưa chọn ngân hàng</h6>
-                                <p class="text-muted small mb-0">Vui lòng chọn ngân hàng phía trên để lấy thông tin thanh toán tự động.</p>
+                                <p class="text-muted small mb-0">Chọn ngân hàng để xem thông tin chuyển khoản vào ví của bạn.</p>
                             </div>
 
                             <!-- Biểu mẫu và thông tin thanh toán -->
                             <div id="bankForm" class="d-none" data-deposit-endpoint="<?= htmlspecialchars(vynx_url('/api/deposit/status'), ENT_QUOTES, 'UTF-8') ?>">
                                 <div class="mb-4">
-                                    <label class="form-label fw-bold text-secondary">Số tiền muốn nạp (VNĐ)</label>
+                                    <label class="form-label fw-bold text-secondary">Số tiền chuyển vào ví (VNĐ)</label>
                                     <div class="input-group">
                                         <input type="number" id="amountInput" class="form-control border shadow-none" placeholder="Nhập số tiền tối thiểu <?= format_cash($bankFormConfig['min']) ?>đ" min="<?= $bankFormConfig['min'] ?>" <?= $bankFormConfig['max'] > 0 ? 'max="' . $bankFormConfig['max'] . '"' : '' ?> style="height: 48px; border-radius: 12px 0 0 12px;">
                                         <span class="input-group-text bg-light text-muted fw-bold border-start-0" style="border-radius: 0 12px 12px 0; border: 1px solid rgba(226, 232, 240, 1);">VNĐ</span>
@@ -111,25 +111,25 @@ $bankFormConfig = vynx_bank_form_config($db);
                                 </div>
 
                                 <button class="btn btn-primary w-100 py-3 mb-4 shadow-primary" id="generateQrBtn" style="border-radius: 12px; font-weight: 700; height: 48px;">
-                                <i class="ri-qr-code-line me-2"></i> Tạo mã QR thanh toán
+                                <i class="ri-qr-code-line me-2"></i> Tạo mã QR chuyển khoản
                                 </button>
 
                                 <div id="paymentSuccess" class="d-none alert alert-success" role="status" aria-live="polite">
                                     <div class="d-flex align-items-start gap-2">
                                         <i class="ri-checkbox-circle-line fs-24" aria-hidden="true"></i>
                                         <div class="flex-grow-1">
-                                            <h6 class="fw-bold mb-2">Thanh toán thành công</h6>
+                                            <h6 class="fw-bold mb-2">Đã ghi nhận chuyển khoản</h6>
                                             <p id="paymentSuccessMessage" class="mb-2"></p>
                                             <p class="small mb-2">Ghi nhận lúc: <strong id="paymentSuccessTime"></strong> (giờ Việt Nam)</p>
                                             <p class="mb-3">Số dư hiện tại: <strong id="paymentSuccessBalance"></strong></p>
-                                            <button type="button" id="depositAgainBtn" class="btn btn-outline-success btn-sm">Nạp tiếp</button>
+                                            <button type="button" id="depositAgainBtn" class="btn btn-outline-success btn-sm">Chuyển thêm tiền</button>
                                         </div>
                                     </div>
                                 </div>
 
                                 <div id="paymentInfo" class="d-none">
                                     <hr class="my-4 opacity-50">
-                                    <h6 class="fw-bold text-dark text-center mb-3">Quét mã QR để thanh toán nhanh</h6>
+                                    <h6 class="fw-bold text-dark text-center mb-3">Quét mã QR để chuyển tiền vào ví</h6>
                                     
                                     <!-- Vùng chứa mã QR kèm hiệu ứng quét -->
                                     <p id="qrStatus" class="small text-center text-muted" role="status" aria-live="polite"></p>
@@ -146,7 +146,7 @@ $bankFormConfig = vynx_bank_form_config($db);
                                         </div>
                                     </div>
 
-                                    <p id="paymentWaiting" class="text-muted small text-center" role="status" aria-live="polite">Đang chờ thanh toán…</p>
+                                    <p id="paymentWaiting" class="text-muted small text-center" role="status" aria-live="polite">Đang chờ ghi nhận chuyển khoản…</p>
 
                                     <!-- Thông tin chi tiết hóa đơn -->
                                     <div class="payment-details-card bg-light rounded-4 p-3 mb-4 border" style="border-radius: 16px;">
@@ -204,7 +204,7 @@ $bankFormConfig = vynx_bank_form_config($db);
                             <div class="avatar-circle-sm text-bg-primary-light d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%;">
                             <i class="ri-history-line text-primary fs-18"></i>
                             </div>
-                            <h5 class="card-title mb-0 fw-bold">Lịch sử nạp tiền</h5>
+                            <h5 class="card-title mb-0 fw-bold">Lịch sử chuyển tiền</h5>
                         </div>
                         <div class="card-body p-4">
                             <!-- Các bộ lọc -->
@@ -216,7 +216,7 @@ $bankFormConfig = vynx_bank_form_config($db);
                                     </div>
                                 </div>
                                 <div class="col-md-4 col-12">
-                                    <input class="form-control shadow-none" name="payment_method" value="<?= $historyEscape($history['filters']['payment_method']) ?>" type="text" aria-label="Phương thức nạp" placeholder="Phương thức nạp..." style="border-radius: 10px; height: 42px;">
+                                    <input class="form-control shadow-none" name="payment_method" value="<?= $historyEscape($history['filters']['payment_method']) ?>" type="text" aria-label="Phương thức chuyển tiền" placeholder="Phương thức chuyển tiền..." style="border-radius: 10px; height: 42px;">
                                 </div>
                                 <div class="col-md-3 col-12 d-flex gap-2">
                                     <button type="submit" class="btn btn-primary px-3 w-100" style="border-radius: 10px; height: 42px;">
@@ -246,7 +246,7 @@ $bankFormConfig = vynx_bank_form_config($db);
                                                 <td colspan="5" class="text-center text-muted py-5">
                                                     <div class="empty-state py-4">
                                     <i class="ri-inbox-archive-line fs-48 text-muted opacity-30 mb-2"></i>
-                                                        <p class="mb-0">Không tìm thấy lịch sử nạp tiền nào.</p>
+                                                        <p class="mb-0">Không tìm thấy giao dịch chuyển tiền nào.</p>
                                                     </div>
                                                 </td>
                                             </tr>

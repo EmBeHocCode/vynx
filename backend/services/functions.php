@@ -146,7 +146,8 @@ function pagination_client($url, $start, $total, $kmess)
     // Ví dụ mỗi trang 10 hàng và start=20 thì đang ở trang floor(20/10)+1 = 3.
     // max/min giữ số trang trong khoảng 1..pages để nút trước/sau không trỏ ra ngoài danh sách.
     $current = min($pages, max(1, (int)floor(max(0, (int)$start) / $kmess) + 1));
-    $parts = parse_url($url);
+    // Một số trang cũ truyền URL đã escape cho HTML; giải mã trước khi tách query để không tạo khóa "amp;...".
+    $parts = parse_url(html_entity_decode((string)$url, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     $path = $parts['path'] ?? '/';
     parse_str($parts['query'] ?? '', $query);
     $query['limit'] = $kmess;
@@ -167,7 +168,7 @@ function pagination_client($url, $start, $total, $kmess)
         return '<li class="' . $class . '"><a class="page-link" href="' . $escape($href)
             . '" aria-label="' . $escape($label) . '">' . $content . '</a></li>';
     };
-    $out = ['<nav aria-label="Phân trang"><ul class="pagination vynx-pagination">'];
+    $out = ['<nav aria-label="Phân trang" data-vynx-pagination><ul class="pagination vynx-pagination">'];
     $out[] = $link($current - 1, 'Trang trước', '<i class="ri-arrow-left-s-line" aria-hidden="true"></i>', $current === 1);
     // Luôn hiện trang đầu/cuối và hai trang mỗi bên trang hiện tại.
     // array_unique bỏ số trùng, ví dụ đang ở trang 1 thì không hiện hai nút cùng mang số 1.
@@ -187,33 +188,10 @@ function pagination_client($url, $start, $total, $kmess)
 }
 function pagination($url, $start, $total, $kmess)
 {
-    // VYNX-FEATURE: SEARCH_FILTERS | Renderer legacy nối page vào URL có sẵn; caller phải chuẩn bị URL và kmess dương, khác pagination_client mới.
-    $out[] = ' <div class="paging_simple_numbers"><ul class="pagination">';
-    $neighbors = 2;
-    if ($start >= $total) $start = max(0, $total - (($total % $kmess) == 0 ? $kmess : ($total % $kmess)));
-    else $start = max(0, (int)$start - ((int)$start % (int)$kmess));
-    $base_link = '<li class="paginate_button page-item previous "><a class="page-link" href="' . strtr($url, array('%' => '%%')) . 'page=%d' . '">%s</a></li>';
-    $out[] = $start == 0 ? '' : sprintf($base_link, $start / $kmess, 'Previous');
-    if ($start > $kmess * $neighbors) $out[] = sprintf($base_link, 1, '1');
-    if ($start > $kmess * ($neighbors + 1)) $out[] = '<li class="paginate_button page-item previous disabled"><a class="page-link">...</a></li>';
-    for ($nCont = $neighbors; $nCont >= 1; $nCont--) if ($start >= $kmess * $nCont) {
-        $tmpStart = $start - $kmess * $nCont;
-        $out[] = sprintf($base_link, $tmpStart / $kmess + 1, $tmpStart / $kmess + 1);
-    }
-    $out[] = '<li class="paginate_button page-item previous active"><a class="page-link">' . ($start / $kmess + 1) . '</a></li>';
-    $tmpMaxPages = (int)(($total - 1) / $kmess) * $kmess;
-    for ($nCont = 1; $nCont <= $neighbors; $nCont++) if ($start + $kmess * $nCont <= $tmpMaxPages) {
-        $tmpStart = $start + $kmess * $nCont;
-        $out[] = sprintf($base_link, $tmpStart / $kmess + 1, $tmpStart / $kmess + 1);
-    }
-    if ($start + $kmess * ($neighbors + 1) < $tmpMaxPages) $out[] = '<li class="paginate_button page-item previous disabled"><a class="page-link">...</a></li>';
-    if ($start + $kmess * $neighbors < $tmpMaxPages) $out[] = sprintf($base_link, $tmpMaxPages / $kmess + 1, $tmpMaxPages / $kmess + 1);
-    if ($start + $kmess < $total) {
-        $display_page = ($start + $kmess) > $total ? $total : ($start / $kmess + 2);
-        $out[] = sprintf($base_link, $display_page, 'Next');
-    }
-    $out[] = '</ul></div>';
-    return implode('', $out);
+    // VYNX-FEATURE: LIST_NAVIGATION | Trang cũ và mới dùng cùng renderer để có màu trang đang chọn,
+    // aria-current, URL giữ bộ lọc và cơ chế đổi bảng tại chỗ; không thay cách truy vấn dữ liệu.
+    $html = pagination_client($url, $start, $total, $kmess);
+    return $html === '' ? '' : '<div class="paging_simple_numbers">' . $html . '</div>';
 }
 function myip()
 {

@@ -14,7 +14,7 @@ if (empty($user)) {
 $isCardHistory = ($_GET['kind'] ?? '') === 'card';
 if($isCardHistory)vynx_card_topup_retired(false);
 $historyPath = $isCardHistory ? '/customer/card' : '/customer/deposit';
-$title = $isCardHistory ? 'Lịch sử nạp thẻ cào' : 'Lịch sử nạp ngân hàng';
+$title = $isCardHistory ? 'Lịch sử nạp thẻ cào' : 'Lịch sử chuyển tiền';
 $history = recharge_history_load($db, (int)$data_user['id'], $isCardHistory ? 'card' : 'bank', $_GET);
 $escape = static fn($value) => htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8');
 $searchFields = $isCardHistory ? ['serial' => 'Số serial', 'pin' => 'Mã thẻ (PIN)'] : ['tid' => 'Mã giao dịch', 'content' => 'Nội dung chuyển khoản'];

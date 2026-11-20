@@ -84,9 +84,9 @@ $total = $db->num_rows("SELECT id FROM `log_balance` WHERE $where");
                                     <thead class="table-light">
                                         <tr>
                                             <th>STT</th>
-                                            <th>Số dư ban đầu</th>
+                                            <th>Số dư trước</th>
                                             <th>Thay đổi</th>
-                                            <th>Số dư hiện tại</th>
+                                            <th>Số dư sau</th>
                                             <th>Hành động</th>
                                             <th>Vào lúc</th>
                                         </tr>

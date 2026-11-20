@@ -2,7 +2,7 @@
 /*
  * VYNX-FEATURE: ADMIN_HISTORY | Lịch sử giao dịch và hoạt động quản trị
  */
-$title = "Dashboard";
+$title = "Biến động số dư ví";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
 
@@ -78,10 +78,10 @@ $listLogs = $db->get_list("SELECT * FROM `log_balance` WHERE $where $order_by LI
                         <form action="" class="align-items-center mb-3" name="formSearch" method="GET">
                             <div class="row row-cols-lg-auto g-3 mb-3">
                                 <div class="col-lg col-md-4 col-6">
-                                    <input class="form-control form-control-sm" value="<?= $userid ?>" name="user_id" placeholder="ID User">
+                                    <input class="form-control form-control-sm" value="<?= $userid ?>" name="user_id" placeholder="ID tài khoản">
                                 </div>
                                 <div class="col-lg col-md-4 col-6">
-                                    <input class="form-control form-control-sm" value="<?= $username ?>" name="username" placeholder="Username">
+                                    <input class="form-control form-control-sm" value="<?= $username ?>" name="username" placeholder="Tên đăng nhập">
                                 </div>
                                 <div class="col-lg col-md-4 col-6">
                                     <input class="form-control form-control-sm" value="<?= $content ?>" name="content" placeholder="Lý do">
@@ -91,13 +91,13 @@ $listLogs = $db->get_list("SELECT * FROM `log_balance` WHERE $where $order_by LI
                                     <input type="text" name="createdate" class="form-control form-control-sm" id="daterange" value="<?= $createdate ?>" placeholder="Chọn thời gian">
                                 </div>
                                 <div class="col-12">
-                                    <button class="btn btn-sm btn-primary btn-wave me-1"><i class="ri-search-2-line align-middle me-1"></i> Search</button>
+                                    <button class="btn btn-sm btn-primary btn-wave me-1"><i class="ri-search-2-line align-middle me-1"></i> Tìm kiếm</button>
                                     <a class="btn btn-sm btn-outline-secondary btn-wave vynx-filter-reset" href="/cpanel/transactions"><i class="ri-filter-off-line align-middle me-1"></i> Xóa lọc</a>
                                 </div>
                             </div>
                             <div class="top-filter">
                                 <div class="filter-show">
-                                    <label class="filter-label">Show :</label>
+                                    <label class="filter-label">Số dòng:</label>
                                     <select name="limit" onchange="this.form.submit()" class="form-select filter-select">
                                         <option value="5">5</option>
                                         <option selected value="10">10</option>
@@ -111,7 +111,7 @@ $listLogs = $db->get_list("SELECT * FROM `log_balance` WHERE $where $order_by LI
                                     </select>
                                 </div>
                                 <div class="filter-short">
-                                    <label class="filter-label">Short by Date:</label>
+                                    <label class="filter-label">Khoảng thời gian:</label>
                                     <select name="shortByDate" onchange="this.form.submit()" class="form-select filter-select">
                                         <option value="">Tất cả</option>
                                         <option value="1">Hôm nay </option>
@@ -126,10 +126,10 @@ $listLogs = $db->get_list("SELECT * FROM `log_balance` WHERE $where $order_by LI
                             <table class="table text-nowrap table-striped table-hover table-bordered">
                                 <thead>
                                     <tr>
-                                        <th>Username</th>
+                                        <th>Tên đăng nhập</th>
                                         <th>Số dư trước</th>
-                                        <th>Số dư thay đổi</th>
-                                        <th>Số dư hiện tại</th>
+                                        <th>Thay đổi số dư</th>
+                                        <th>Số dư sau</th>
                                         <th>Thời gian</th>
                                         <th>Lý do</th>
                                     </tr>

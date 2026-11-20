@@ -1,5 +1,5 @@
 <?php
-$title = "Lịch sử nạp tiền Ngân hàng";
+$title = "Tiền vào qua ngân hàng";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
 require_once(realpath($_SERVER['DOCUMENT_ROOT']) . '/backend/services/admin_bank_history.php');
@@ -60,13 +60,13 @@ $createdate = $history['filters']['createdate'];
         <!-- Đường dẫn điều hướng và tiêu đề -->
         <div class="d-md-flex d-block align-items-center justify-content-between my-4 page-header-breadcrumb">
             <div>
-                <h4 class="page-title fw-semibold fs-18 mb-1"><i class="bx bx-bank me-1"></i> Quản lý Nạp tiền Ngân hàng</h4>
-                <p class="text-muted mb-0 small">Theo dõi lịch sử hóa đơn nạp tự động, thống kê doanh thu và cấu hình cổng API thanh toán.</p>
+                <h4 class="page-title fw-semibold fs-18 mb-1"><i class="bx bx-bank me-1"></i> Tiền vào qua ngân hàng</h4>
+                <p class="text-muted mb-0 small">Theo dõi tiền chuyển vào ví của toàn bộ người dùng, tách riêng với doanh số dịch vụ.</p>
             </div>
             <div class="ms-md-1 ms-0">
                 <nav>
                     <ol class="breadcrumb mb-0">
-                        <li class="breadcrumb-item"><a href="/cpanel">Nạp tiền</a></li>
+                        <li class="breadcrumb-item"><a href="/cpanel">Thanh toán</a></li>
                         <li class="breadcrumb-item active" aria-current="page">Ngân hàng</li>
                     </ol>
                 </nav>
@@ -90,7 +90,7 @@ $createdate = $history['filters']['createdate'];
                             <div class="card-body p-4">
                                 <div class="d-flex align-items-center justify-content-between">
                                     <div>
-                                        <p class="text-muted small fw-semibold text-uppercase mb-1">Toàn thời gian</p>
+                                        <p class="text-muted small fw-semibold text-uppercase mb-1">Tổng tiền vào</p>
                                         <h5 class="fw-bold mb-0 text-dark"><?= format_cash($db->get_row("SELECT SUM(`amount`) FROM `invoices` ")['SUM(`amount`)'] ?? 0); ?>đ</h5>
                                     </div>
                                     <span class="avatar text-bg-danger rounded-circle fs-20"><i class='bx bx-wallet'></i></span>
@@ -104,7 +104,7 @@ $createdate = $history['filters']['createdate'];
                             <div class="card-body p-4">
                                 <div class="d-flex align-items-center justify-content-between">
                                     <div>
-                                        <p class="text-muted small fw-semibold text-uppercase mb-1">Tháng <?= date('m') ?></p>
+                                        <p class="text-muted small fw-semibold text-uppercase mb-1">Tiền vào tháng <?= date('m') ?></p>
                                         <h5 class="fw-bold mb-0 text-dark"><?= rechargeBankMonth(); ?>đ</h5>
                                     </div>
                                     <span class="avatar text-bg-info rounded-circle fs-20"><i class='bx bx-calendar-event'></i></span>
@@ -118,7 +118,7 @@ $createdate = $history['filters']['createdate'];
                             <div class="card-body p-4">
                                 <div class="d-flex align-items-center justify-content-between">
                                     <div>
-                                        <p class="text-muted small fw-semibold text-uppercase mb-1">Trong tuần</p>
+                                        <p class="text-muted small fw-semibold text-uppercase mb-1">Tiền vào trong tuần</p>
                                         <h5 class="fw-bold mb-0 text-dark"><?= rechargeBankWeekday() ?>đ</h5>
                                     </div>
                                     <span class="avatar text-bg-warning rounded-circle fs-20"><i class='bx bx-calendar'></i></span>
@@ -132,7 +132,7 @@ $createdate = $history['filters']['createdate'];
                             <div class="card-body p-4">
                                 <div class="d-flex align-items-center justify-content-between">
                                     <div>
-                                        <p class="text-muted small fw-semibold text-uppercase mb-1">Hôm nay</p>
+                                        <p class="text-muted small fw-semibold text-uppercase mb-1">Tiền vào hôm nay</p>
                                         <h5 class="fw-bold mb-0 text-dark"><?= rechargeBankDay() ?>đ</h5>
                                     </div>
                                     <span class="avatar text-bg-primary rounded-circle fs-20"><i class='bx bx-coin-stack'></i></span>
@@ -147,7 +147,7 @@ $createdate = $history['filters']['createdate'];
             <div class="col-xl-7 col-12">
                 <div class="card custom-card">
                     <div class="card-header">
-                        <div class="card-title text-uppercase"><i class="bx bx-bar-chart-alt-2 me-1"></i>Thống kê nạp tiền tháng <?= date('m') ?></div>
+                        <div class="card-title text-uppercase"><i class="bx bx-bar-chart-alt-2 me-1"></i>Thống kê tiền vào tháng <?= date('m') ?></div>
                     </div>
                     <div class="card-body">
                         <canvas id="chartjs-line" class="chartjs-chart" style="max-height: 215px;"></canvas>
@@ -169,7 +169,7 @@ $createdate = $history['filters']['createdate'];
                                 const data = {
                                     labels: labels,
                                     datasets: [{
-                                        label: 'Doanh thu nạp tiền tự động (VND)',
+                                        label: 'Tiền vào qua ngân hàng (VND)',
                                         backgroundColor: 'rgba(132, 90, 223, 0.85)',
                                         borderColor: 'rgb(132, 90, 223)',
                                         borderWidth: 1.5,
@@ -228,7 +228,7 @@ $createdate = $history['filters']['createdate'];
             <div class="col-xl-12">
                 <div class="card custom-card">
                     <div class="card-header">
-                        <div class="card-title text-uppercase"><i class="bx bx-history me-1"></i>Lịch sử nạp tiền tự động</div>
+                        <div class="card-title text-uppercase"><i class="bx bx-history me-1"></i>Giao dịch tiền vào</div>
                     </div>
                     <div class="card-body">
                         <!-- Các bộ lọc -->
@@ -248,7 +248,7 @@ $createdate = $history['filters']['createdate'];
                                 </div>
                                 <div class="col-lg col-md-4 col-6">
                                     <label class="form-label small fw-semibold text-muted mb-1">Nội dung CK</label>
-                                    <input class="form-control" value="<?= htmlspecialchars($description, ENT_QUOTES, 'UTF-8') ?>" name="content" placeholder="Nội dung nạp...">
+                                    <input class="form-control" value="<?= htmlspecialchars($description, ENT_QUOTES, 'UTF-8') ?>" name="content" placeholder="Nội dung chuyển khoản...">
                                 </div>
                                 <div class="col-lg col-md-4 col-6">
                                     <label class="form-label small fw-semibold text-muted mb-1">Ngân hàng</label>
@@ -276,7 +276,7 @@ $createdate = $history['filters']['createdate'];
                                         <span class="small fw-semibold text-muted">Lọc theo ngày:</span>
                                         <select name="shortByDate" onchange="this.form.elements.createdate.value = ''; this.form.submit()" class="form-select w-auto">
                                             <option value="" <?= $history['filters']['shortByDate'] === '' ? 'selected' : '' ?>>Tất cả</option>
-                                            <option value="1" <?= $history['filters']['shortByDate'] === '1' ? 'selected' : '' ?>>Hôm nay</option>
+                                            <option value="1" <?= $history['filters']['shortByDate'] === '1' ? 'selected' : '' ?>>Tiền vào hôm nay</option>
                                             <option value="2" <?= $history['filters']['shortByDate'] === '2' ? 'selected' : '' ?>>Tuần này</option>
                                             <option value="3" <?= $history['filters']['shortByDate'] === '3' ? 'selected' : '' ?>>Tháng này</option>
                                         </select>
@@ -298,7 +298,7 @@ $createdate = $history['filters']['createdate'];
                                         <th>Thời gian nhận</th>
                                         <th>Số tiền gửi</th>
                                         <th>Thực nhận</th>
-                                        <th>Cổng nạp</th>
+                                        <th>Phương thức</th>
                                         <th>Mã giao dịch</th>
                                         <th>Nội dung chuyển khoản</th>
                                     </tr>
@@ -306,7 +306,7 @@ $createdate = $history['filters']['createdate'];
                                 <tbody>
                                     <?php if (empty($invoices)): ?>
                                         <tr>
-                                            <td colspan="7" class="text-center py-4 text-muted">Không tìm thấy lịch sử nạp tiền nào phù hợp.</td>
+                                            <td colspan="7" class="text-center py-4 text-muted">Không tìm thấy giao dịch tiền vào phù hợp.</td>
                                         </tr>
                                     <?php else: ?>
                                         <?php foreach ($invoices as $row) : ?>

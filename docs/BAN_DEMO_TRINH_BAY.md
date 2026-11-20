@@ -151,3 +151,17 @@ Browser web chính đã đạt hai lượt kiểm tra cuối: lịch sử nạp/
 Phần chào mừng/biên nhận/nhắc hạn/ưu đãi và khôi phục tài khoản của các lượt 19–20/11 đã có trên server, không phát hành lại mù. Lượt này giữ cấu hình đó và kiểm tra hồi quy các phần liên quan, không gửi thêm email hay gọi model để xác nhận chất lượng AI. Những kết quả trước đó ghi “chưa commit” là trạng thái theo từng mốc lịch sử, không phải kết luận phát hành hiện tại.
 
 Tailscale nhận thêm `report-account-classification-20261121`: đồng bộ cách đếm tài khoản member/legacy trong dashboard với bản công khai, không thay database. Thông tin đăng nhập được giữ riêng, không đưa vào tài liệu hoặc Git. Đợt phát hành này được phép commit/deploy, chưa được phép push GitHub.
+
+### Thuật ngữ và phân trang dashboard/Console
+
+Đợt `terminology-navigation-20261121` chuẩn hóa nhãn tiền vào, số dư ví, doanh số, hóa đơn dịch vụ và trạng thái đã/chờ thanh toán. Dashboard ghi rõ tiền vào tổng hợp toàn bộ người dùng; Console ghi rõ ví của người đang đăng nhập. Các cột lịch sử dùng “Số dư trước / Thay đổi số dư / Số dư sau”, không gọi số dư sau một giao dịch cũ là số dư hiện tại. Chuyển tiền vào ví không bị gọi nhầm là thanh toán đơn dịch vụ. Không thay công thức tính, dữ liệu, mã trạng thái hoặc nội dung giao dịch đã lưu.
+
+Hai helper `pagination()` và `pagination_client()` dùng cùng HTML phân trang có `aria-current`, màu hồng cho trang được chọn và nút ở biên vô hiệu đúng cách. URL giữ bộ lọc và xử lý cả URL cũ đã escape HTML. Các đường dẫn phân trang máy chủ/gói Hosting dùng route chuẩn thay vì đường dẫn tương đối `whm-list&...`.
+
+`frontend/public/assets/js/list-navigation.js` tăng cường phân trang cho bảng chỉ đọc: chỉ thay `tbody` và thanh phân trang, giữ vị trí cuộn, bộ lọc đang nhập và token của form hiện tại. Hỗ trợ Back/Forward, hủy kết quả cũ khi bấm nhanh, đọc trước tối đa một trang khi rê chuột có chủ đích. Dữ liệu chỉ giữ ngắn hạn trong bộ nhớ trang, không lưu HTML vào localStorage/service worker. Response lỗi/redirect, bảng có script/control/hành động riêng hoặc trình duyệt không hỗ trợ sẽ quay về điều hướng thông thường; không chạy lại script lấy từ trang tải nền.
+
+Chuyển giữa các mục PHP vẫn giữ vòng đời trang và kiểm quyền backend, không ép toàn website thành SPA. Trình duyệt hỗ trợ View Transitions giữ khung hình cũ tới khi trang mới sẵn sàng, không thêm fade/slide. Gỡ chờ loader nhân tạo 400ms; 19 URL tài nguyên tĩnh dùng thời điểm sửa file thay vì đổi cache key mỗi giây. Không cam kết mọi trang mở trong 0ms, vì vẫn cần mạng và truy vấn dữ liệu mới.
+
+Kiểm thử: nhãn giao diện, helper phân trang mới/cũ, bộ lọc và URL thư mục con; browser bảng quản trị/khách ở 320/390/768/1440px, sáng/tối, trạng thái chọn khi hover, giữ cuộn cả trang cuối ít dòng, Back/Forward, bấm nhanh, mạng lỗi và fallback khi tắt JavaScript. Hồi quy hồ sơ/email/quyền 85/85, dashboard/metrics 16/16; kiểm tra tương tác profile/2FA trong fixture riêng đạt. Các kiểm thử này không sửa database công khai hoặc gọi model/provider/SMTP thật.
+
+Khi phát hành, ghép theo bản đang chạy để giữ tìm kiếm và prepared query của production, không chép đè các trang danh sách cũ từ source. Manifest, hash và backup phát hành được lưu ngoài web root; không đổi config, schema, dữ liệu nghiệp vụ hoặc trạng thái 2FA của tài khoản.

@@ -46,13 +46,13 @@ vynx_admin_feedback_begin();
     <link rel="stylesheet" href="/assets/back-end/js/plugins/select2/css/select2.min.css">
     <link rel="stylesheet" href="/assets/back-end/js/plugins/flatpickr/flatpickr.min.css">
     <link rel="stylesheet" id="css-main" href="/assets/back-end//css/dashmix.min-5.9.css">
-    <script src="/assets/js/theme.js?v=<?= time() ?>"></script>
-    <link rel="stylesheet" href="/assets/css/vynx-shadcn.css?v=<?= time() ?>">
-    <link rel="stylesheet" href="/assets/css/admin-console.css?v=<?= time() ?>">
+    <script src="/assets/js/theme.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/js/theme.js') ?>"></script>
+    <link rel="stylesheet" href="/assets/css/vynx-shadcn.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/css/vynx-shadcn.css') ?>">
+    <link rel="stylesheet" href="/assets/css/admin-console.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/css/admin-console.css') ?>">
     <link rel="stylesheet" href="/assets/css/admin-feedback.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/css/admin-feedback.css') ?>">
     <script src="/assets/js/admin-feedback.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/js/admin-feedback.js') ?>" defer></script>
-    <link rel="stylesheet" href="/assets/css/notifications.css?v=<?= time() ?>">
-    <link rel="stylesheet" href="/assets/css/custom-cursor.css?v=<?= time() ?>">
+    <link rel="stylesheet" href="/assets/css/notifications.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/css/notifications.css') ?>">
+    <link rel="stylesheet" href="/assets/css/custom-cursor.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/css/custom-cursor.css') ?>">
     <?php if (!empty($pageStyles) && is_array($pageStyles)) : ?>
         <?php foreach ($pageStyles as $pageStyle) : ?>
             <link rel="stylesheet" href="<?= htmlspecialchars($pageStyle, ENT_QUOTES, 'UTF-8') ?>">
@@ -78,6 +78,7 @@ vynx_admin_feedback_begin();
         var csrf_token = "<?= generate_csrf_token() ?>"
     </script>
     <link rel="stylesheet" href="/assets/css/text-selection.css?v=<?= filemtime(dirname(__DIR__, 2) . '/public/assets/css/text-selection.css') ?>">
+<?php require_once $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/list-navigation.php'; ?>
 </head>
 <script>
     function showMessage(message, type) {
@@ -648,19 +649,19 @@ vynx_admin_feedback_begin();
                 <div class="vynx-admin-header-stats d-none d-xl-flex flex-grow-1 justify-content-center align-items-center gap-2 mx-3">
                     <div class="vynx-admin-header-members d-flex align-items-center bg-body-light rounded-pill px-3 py-1 border shadow-sm" style="min-width: 150px;">
                         <i class="fa fa-users text-primary me-2"></i>
-                        <span class="fs-sm fw-semibold text-muted me-2">Thành viên:</span>
+                        <span class="fs-sm fw-semibold text-muted me-2">Tài khoản:</span>
                         <span class="fs-sm fw-bold text-dark ms-auto"><?= number_format(usersTotal()) ?></span>
                     </div>
                     <div class="d-flex align-items-center bg-body-light rounded-pill px-3 py-1 border shadow-sm" style="min-width: 220px;">
                         <i class="fa fa-wallet text-success me-2"></i>
-                        <span class="fs-sm fw-semibold text-muted me-2">Nạp hôm nay:</span>
+                        <span class="fs-sm fw-semibold text-muted me-2">Tiền vào hôm nay:</span>
                         <span class="fs-sm fw-bold text-success ms-auto"><?= revenueDayTotal() ?>đ</span>
                     </div>
                 </div>
 
                 <div class="vynx-admin-header-actions d-flex align-items-center">
-                    <a href="/cpanel/hosting/history" class="btn btn-alt-secondary vynx-admin-header-link d-none d-sm-inline-flex" aria-label="Đơn hàng" title="Đơn hàng">
-                        <i class="fa fa-shopping-cart" aria-hidden="true"></i> <span class="vynx-admin-header-link-label">Đơn hàng</span>
+                    <a href="/cpanel/hosting/history" class="btn btn-alt-secondary vynx-admin-header-link d-none d-sm-inline-flex" aria-label="Đơn hàng Hosting" title="Đơn hàng Hosting">
+                        <i class="fa fa-shopping-cart" aria-hidden="true"></i> <span class="vynx-admin-header-link-label">Đơn Hosting</span>
                     </a>
                     <a href="/" class="btn btn-alt-secondary vynx-admin-header-link d-none d-sm-inline-flex" target="_blank" rel="noopener" aria-label="Trang chủ" title="Trang chủ">
                         <i class="fa fa-globe" aria-hidden="true"></i> <span class="vynx-admin-header-link-label">Trang chủ</span>

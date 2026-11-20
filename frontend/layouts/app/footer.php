@@ -40,8 +40,8 @@
     <script src="/assets/js/plugins/bootstrap.min.js"></script>
     <script src="/assets/js/icon/custom-font.js"></script>
     <script src="/assets/js/plugins/feather.min.js"></script>
-    <script src="/assets/js/script.js?v=<?= time() ?>"></script>
-    <script src="/assets/js/notifications.js?v=<?= time() ?>"></script>
+    <script src="/assets/js/script.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/js/script.js') ?>"></script>
+    <script src="/assets/js/notifications.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/js/notifications.js') ?>"></script>
 <?php require $_SERVER['DOCUMENT_ROOT'].'/frontend/components/presentation-banner.php'; ?>
 </body>
 </html>

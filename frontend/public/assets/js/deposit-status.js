@@ -53,7 +53,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 qrImage.removeAttribute('src');
                 qrState.phase = 'error';
                 byId('qrLoadProgress').classList.add('d-none');
-                qrStatus.textContent = 'QR tải quá lâu. Vui lòng bấm Tạo mã QR thanh toán để thử lại.';
+                qrStatus.textContent = 'QR tải quá lâu. Vui lòng bấm Tạo mã QR chuyển khoản để thử lại.';
                 return;
             }
             byId('qrLoadElapsed').textContent = elapsed;
@@ -154,14 +154,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 successPanel.classList.remove('d-none');
                 updateHistory(data.payment);
                 showBillingPopup({
-                    icon: 'success', title: 'Thanh toán thành công',
+                    icon: 'success', title: 'Đã ghi nhận chuyển khoản',
                     text: 'Giao dịch đã được ghi nhận. Số dư hiện tại: ' + data.balance_formatted + '.',
                     confirmButtonText: 'Đã hiểu'
                 });
                 return;
             }
             waiting.textContent = qrState && qrState.phase === 'expired' ?
-                'Nếu đã chuyển khoản, giao dịch vẫn đang được kiểm tra.' : 'Đang chờ thanh toán…';
+                'Nếu đã chuyển khoản, giao dịch vẫn đang được kiểm tra.' : 'Đang chờ ghi nhận chuyển khoản…';
         } catch (error) {
             if (active.version !== version) return;
             if (error.message === 'login') {
@@ -169,7 +169,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 waiting.textContent = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để kiểm tra.';
                 return;
             }
-            waiting.textContent = 'Đang kết nối lại để kiểm tra thanh toán…';
+            waiting.textContent = 'Đang kết nối lại để kiểm tra chuyển khoản…';
         } finally {
             busy = false;
             if (watch) timer = setTimeout(checkPayment, 5000);
@@ -214,7 +214,7 @@ document.addEventListener('DOMContentLoaded', function () {
         byId('infoAmount').textContent = formatMoney(amount);
         byId('infoAmountRaw').textContent = amount;
         byId('infoTransfer').textContent = opt.dataset.transfer;
-        waiting.textContent = 'Đang chuẩn bị thông tin thanh toán…';
+        waiting.textContent = 'Đang chuẩn bị thông tin chuyển khoản…';
         paymentInfo.classList.remove('d-none');
         tickQr();
         try {
@@ -243,11 +243,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 qrState.phase = 'error';
                 clearTimeout(clockTimer);
                 byId('qrLoadProgress').classList.add('d-none');
-                qrStatus.textContent = 'Không tải được QR. Vui lòng bấm Tạo mã QR thanh toán để thử lại.';
+                qrStatus.textContent = 'Không tải được QR. Vui lòng bấm Tạo mã QR chuyển khoản để thử lại.';
             };
             qrState.loadingAt = performance.now();
             qrImage.src = qr.toString();
-            waiting.textContent = 'Đang chờ thanh toán…';
+            waiting.textContent = 'Đang chờ ghi nhận chuyển khoản…';
             paymentInfo.classList.remove('d-none');
             watch = {bank, cursor: baseline.cursor, version: currentVersion};
             timer = setTimeout(checkPayment, 5000);
