@@ -165,3 +165,21 @@ Chuyển giữa các mục PHP vẫn giữ vòng đời trang và kiểm quyền
 Kiểm thử: nhãn giao diện, helper phân trang mới/cũ, bộ lọc và URL thư mục con; browser bảng quản trị/khách ở 320/390/768/1440px, sáng/tối, trạng thái chọn khi hover, giữ cuộn cả trang cuối ít dòng, Back/Forward, bấm nhanh, mạng lỗi và fallback khi tắt JavaScript. Hồi quy hồ sơ/email/quyền 85/85, dashboard/metrics 16/16; kiểm tra tương tác profile/2FA trong fixture riêng đạt. Các kiểm thử này không sửa database công khai hoặc gọi model/provider/SMTP thật.
 
 Khi phát hành, ghép theo bản đang chạy để giữ tìm kiếm và prepared query của production, không chép đè các trang danh sách cũ từ source. Manifest, hash và backup phát hành được lưu ngoài web root; không đổi config, schema, dữ liệu nghiệp vụ hoặc trạng thái 2FA của tài khoản.
+
+### Đánh giá khách hàng và danh sách đơn hàng gọn
+
+Ở mốc nghiệm thu local ngày 21/11/2026, phần bổ sung đã kiểm thử đạt và chưa chạy migration trên database chính. Chủ nhiệm đã xác nhận commit/deploy, cho phép thêm đúng hai bảng đánh giá; không tạo đánh giá mẫu hoặc push GitHub. Kết quả phát hành cần đối chiếu biên bản riêng trên server.
+
+Khách hàng đăng nhập có ít nhất một hóa đơn dịch vụ `tbl_invoices.status='paid'` mới được gửi đánh giá Vynx từ 1–5 sao tại `/customer/reviews`. Biên nhận chuyển tiền vào ví trong bảng `invoices` không thay thế điều kiện này. Mỗi tài khoản có một đánh giá; backend tự lấy người gửi và hóa đơn đủ điều kiện, không tin `user_id`, `invoice_id` hoặc trạng thái do trình duyệt gửi. Tên hiển thị do khách chọn, không tự công khai tên hồ sơ, email, điện thoại hoặc hóa đơn. Khách cần đồng ý công khai trước mỗi lần gửi.
+
+Đánh giá mới hoặc sửa đều về chờ duyệt. Tại `/cpanel/reviews`, người có quyền `content.write` chỉ duyệt, từ chối hoặc ẩn, không được sửa lời nhận xét hay số sao thay khách. Từ chối/ẩn bắt buộc lý do; mọi chuyển trạng thái lưu cùng transaction vào lịch sử. Revision chống duyệt nhầm nội dung đã bị sửa, gửi lặp không tạo thêm điểm số. Khách có thể thu hồi. Tài khoản bị khóa hoặc hóa đơn không còn thanh toán sẽ bị loại khỏi kết quả công khai.
+
+Landing hiển thị tối đa 6 đánh giá đã duyệt trước CTA cuối; `/reviews` hiển thị 12 đánh giá/trang. Điểm trung bình tính từ toàn bộ đánh giá đủ điều kiện, không chỉ chọn đánh giá cao. Chưa có đánh giá thì hiển thị trạng thái trống, không dựng nhận xét hoặc điểm mẫu. Kiểm duyệt vẫn cần người đọc kiểm tra: bộ lọc email/điện thoại/IP/URL chỉ hỗ trợ, không bảo đảm nhận diện mọi dữ liệu nhạy cảm hoặc nội dung không phù hợp.
+
+Tra cứu source bằng `CUSTOMER_REVIEWS`, `REVIEW_MODERATION`, `PUBLIC_REVIEWS`. Logic trong `backend/services/customer_reviews.php`; form khách ở `frontend/pages/account/reviews.php`; duyệt ở `frontend/pages/admin/reviews.php`; trang công khai ở `frontend/pages/reviews.php`; hai bảng mới được khai báo riêng tại `backend/migrations/20261121_customer_reviews.sql`. Không tự tạo bảng khi người xem mở trang, không tự gửi email và không gọi AI/provider.
+
+Khung “Đơn hàng gần đây” giữ giới hạn 10 hóa đơn như cũ, thêm đóng/mở bằng `<details>` và cuộn bên trong tối đa 400px. Dữ liệu mới không làm danh sách kéo dài toàn trang. Mã nằm tại `frontend/components/presentation-dashboard.php` và `frontend/public/assets/css/presentation-dashboard.css`.
+
+Lệnh kiểm thử riêng: `php tests/customer-reviews.php`; `php tests/checkout-http.php --demo --reviews-only --browser` với `VYNX_PLAYWRIGHT_MODULE` trỏ tới Playwright sẵn có. Chỉ dùng database ngẫu nhiên tạm, tài khoản/hóa đơn giả lập, cleanup sau chạy; không chèn đánh giá thử vào database đang trình bày. Trước phát hành cần xác nhận commit/deploy và bổ sung hai bảng, sao lưu rồi ghép phần runtime với production để giữ các bản tìm kiếm hiện hành.
+
+Kết quả local: 36 kiểm tra service đánh giá đạt; HTTP/trình duyệt đánh giá 18/18; hồi quy hồ sơ/email 85/85 và dashboard/metrics 16/16. Trình duyệt kiểm tra chọn sao bằng bàn phím, consent, chờ duyệt không công khai, duyệt, thu hồi, sáng/tối và 320/390/768/1440px không tràn ngang hoặc lỗi JavaScript trong lượt thử. Bộ presentation-dataset với `--browser` đạt, gồm component đơn hàng render từ DB tạm, đóng/mở, cuộn bằng bàn phím và giới hạn 400px cả khi tăng thêm dòng. Syntax PHP/JS và `git diff --check` đạt. Các kết quả này không thay thế nghiệm thu trên production sau khi được phép phát hành.

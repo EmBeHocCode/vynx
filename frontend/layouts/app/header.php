@@ -1742,6 +1742,7 @@ if ($isConsoleAuthenticated) {
                         <li class="pc-item"><a class="pc-link" href="/customer/profile">Thông tin cá nhân</a></li>
                         <li class="pc-item"><a class="pc-link" href="/customer/balance">Biến động số dư</a></li>
                         <li class="pc-item"><a class="pc-link" href="/customer/log">Nhật ký hoạt động</a></li>
+                        <?php if(!empty($data_user['id'])&&vynx_admin_role($data_user)==='member'): ?><li class="pc-item"><a class="pc-link" href="/customer/reviews">Đánh giá Vynx</a></li><?php endif; ?>
                         <?php if (!$isBotConsole): ?>
                         <li class="pc-item"><a class="pc-link" href="/customer/security">Bảo mật và đăng nhập</a></li>
                         <?php endif; ?>

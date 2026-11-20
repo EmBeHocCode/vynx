@@ -87,6 +87,9 @@ if (preg_match('~^/upload/avatars/avatar-[0-9]+(?:-layer-a[1-9][0-9]{0,2})?-[a-f
     http_response_code(404); exit;
 }
 $routes = [
+    '/reviews' => '/frontend/pages/reviews.php',
+    '/customer/reviews' => '/frontend/pages/account/reviews.php',
+    '/cpanel/reviews' => '/frontend/pages/admin/reviews.php',
     '/cpanel/users/list' => '/frontend/pages/admin/users/index.php',
     '/cpanel/home' => '/frontend/pages/admin/index.php',
     '/cpanel/meow-ai' => '/frontend/pages/admin/meow-ai.php',
@@ -154,6 +157,9 @@ if ($path === '/home') {
 }
 if ($path === '/') {
     require $root . '/backend/bootstrap/init.php';
+    if(($_SERVER['HTTP_X_VYNX_TEST_CONTROL']??'')==='fixture'&&is_file($root.'/frontend/pages/landing/index.php')){
+        require $root.'/frontend/pages/landing/index.php';exit;
+    }
     if (vynx_is_ai_account($data_user ?? []) && is_file($root . '/frontend/pages/landing/index.php')) {
         require $root . '/frontend/pages/landing/index.php'; exit;
     }

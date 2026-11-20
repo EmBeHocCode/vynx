@@ -22,7 +22,8 @@ $customerMailBrowser = in_array('--customer-mail-browser-only', $argv, true);
 $accountSettingsOnly=in_array('--account-settings-only',$argv,true);
 $accountSettingsBrowser=in_array('--account-settings-browser-only',$argv,true);
 $customerMailOrders = in_array('--customer-mail-orders-only', $argv, true);
-$profileOnly = in_array('--profile-only', $argv, true) || $customerMailBrowser || $accountSettingsOnly || $accountSettingsBrowser;
+$reviewsOnly = in_array('--reviews-only', $argv, true);
+$profileOnly = in_array('--profile-only', $argv, true) || $customerMailBrowser || $accountSettingsOnly || $accountSettingsBrowser || $reviewsOnly;
 
 function fixture_copy_tree(string $from, string $to): void
 {
@@ -75,6 +76,7 @@ try {
     $created = true;
     $admin->select_db($name);
     fixture_sql($admin, $source . '/database/schema.sql');
+    if ($reviewsOnly) fixture_sql($admin, $source.'/backend/migrations/20261121_customer_reviews.sql');
     fixture_sql($admin, $source . '/backend/migrations/20261007_auth_security_sessions.sql');
     fixture_sql($admin, $source . '/backend/migrations/20261007_vps_checkout.sql');
     fixture_sql($admin, $source . '/backend/migrations/20261007_vps_demo.sql');
@@ -141,6 +143,13 @@ try {
         }
     }
     foreach (['backend/bootstrap', 'backend/services', 'frontend/layouts', 'frontend/components', 'frontend/pages/auth', 'frontend/pages/vps', 'frontend/pages/legal', 'frontend/public/assets/js'] as $directory) fixture_copy_tree($source . '/' . $directory, $root . '/' . $directory);
+    if ($reviewsOnly) {
+        fixture_copy_tree($source.'/frontend/pages/landing',$root.'/frontend/pages/landing');
+        if(!is_dir($root.'/frontend/pages/admin'))mkdir($root.'/frontend/pages/admin',0700,true);
+        copy($source.'/frontend/pages/admin/reviews.php',$root.'/frontend/pages/admin/reviews.php');
+        copy($source.'/frontend/pages/reviews.php',$root.'/frontend/pages/reviews.php');
+        $admin->query("INSERT INTO tbl_invoices(user_id,amount,description,status,created_at) VALUES(9,200000,'Isolated review eligibility','paid',NOW())");
+    }
     mkdir($root . '/vendor', 0700);
     copy($source . '/tests/fixtures/checkout/autoload.php', $root . '/vendor/autoload.php');
     mkdir($root . '/backend/controllers/client', 0700, true);
@@ -256,7 +265,8 @@ try {
     }
     curl_close($health);
     if ($profileOnly) {
-        if($accountSettingsOnly)require $source.'/tests/fixtures/checkout/account-settings-checks.php';
+        if($reviewsOnly)require $source.'/tests/fixtures/checkout/review-checks.php';
+        elseif($accountSettingsOnly)require $source.'/tests/fixtures/checkout/account-settings-checks.php';
         elseif($accountSettingsBrowser){
             $module=getenv('VYNX_PLAYWRIGHT_MODULE') ?: 'playwright';
             $process=proc_open(['node',$source.'/tests/account-settings-browser.cjs','--url='.$url,'--module='.$module,'--php='.PHP_BINARY],[0=>['pipe','r'],1=>STDOUT,2=>STDERR],$browserPipes,$source);

@@ -70,7 +70,7 @@
 </head>
 <body class="vynx-landing-page<?= !empty($landingV2) ? ' landing-v2' : '' ?>">
     <?php if (!empty($landingV2)) require __DIR__ . '/atmosphere.php'; ?>
-    <?php if (!empty($landingV2)) : ?>
+    <?php if (!empty($landingV2) && empty($landingDisableEntrance)) : ?>
     <div class="v2-entrance" data-vynx-entrance hidden aria-hidden="true">
         <div class="v2-entrance-glow" data-intro-glow></div>
         <svg class="v2-entrance-particles" viewBox="0 0 1440 1000" preserveAspectRatio="xMidYMid slice" fill="currentColor">
@@ -141,6 +141,7 @@
                     <a href="<?= htmlspecialchars($landingUrl(($landingMarketingAnchorPrefix ?? '') . '#san-pham'), ENT_QUOTES, 'UTF-8') ?>">Sản phẩm</a>
                     <a href="<?= htmlspecialchars($landingUrl(($landingMarketingAnchorPrefix ?? '') . '#use-case'), ENT_QUOTES, 'UTF-8') ?>">Ứng dụng</a>
                     <a href="<?= htmlspecialchars($landingUrl(($landingMarketingAnchorPrefix ?? '') . '#faq'), ENT_QUOTES, 'UTF-8') ?>">FAQ</a>
+                    <a href="<?= htmlspecialchars($landingUrl('/reviews'), ENT_QUOTES, 'UTF-8') ?>">Đánh giá</a>
                     <?php if (!vynx_is_ai_account($data_user ?? [])): ?>
                     <button class="landing-support-nav-trigger" type="button" data-support-chat-open aria-haspopup="dialog" aria-controls="landing-support-chat">
                         <i class="ri-customer-service-2-line" aria-hidden="true"></i>

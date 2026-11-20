@@ -80,8 +80,9 @@ $displayText = static fn($key,$fallback) => $demoEsc(vynx_presentation_label($db
     <?php endforeach; ?>
     </div>
 
-    <section class="presentation-recent" aria-labelledby="presentation-orders-title">
-        <header><h2 id="presentation-orders-title">Đơn hàng gần đây</h2><p><?= $displayText('recent_orders','10 hóa đơn mới nhất từ database demo') ?></p></header>
+    <details class="presentation-recent presentation-orders" open>
+        <summary class="presentation-orders-summary"><span><strong id="presentation-orders-title" role="heading" aria-level="2">Đơn hàng gần đây</strong><small><?= $displayText('recent_orders','10 hóa đơn mới nhất từ database demo') ?></small></span><i class="ri-arrow-down-s-line" aria-hidden="true"></i></summary>
+        <div class="presentation-orders-scroll" role="region" aria-labelledby="presentation-orders-title" tabindex="0">
         <?php if (!$demoReport['recent']): ?><p class="text-muted"><?= $displayText('empty_orders','Chưa có đơn mô phỏng.') ?></p><?php endif; ?>
         <ol class="list-unstyled mb-0"><?php foreach ($demoReport['recent'] as $invoice): ?>
             <li class="presentation-order">
@@ -89,7 +90,8 @@ $displayText = static fn($key,$fallback) => $demoEsc(vynx_presentation_label($db
                 <strong><?= $demoMoney($invoice['amount']) ?></strong><span class="presentation-order-status is-<?= $demoEsc($invoice['status']) ?>"><?= $demoEsc($demoStatusLabels[$invoice['status']] ?? 'Chưa phân loại') ?></span><time><?= $demoEsc($invoice['created_at']) ?></time>
             </li>
         <?php endforeach; ?></ol>
-    </section>
+        </div>
+    </details>
     <p class="small text-muted mt-3">Cập nhật <?= date('H:i d/m/Y',$demoReport['at']) ?><?php if(!vynx_presentation_storefront_enabled($db)): ?> · Không gọi nhà cung cấp, gửi mail hoặc chạy model thật từ bản demo.<?php endif; ?></p>
     <?php endif; ?>
 </section>

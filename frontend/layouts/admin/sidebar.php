@@ -226,6 +226,7 @@ $canMarketingWrite = vynx_admin_can($data_user ?? [], 'marketing.write');
                 <?php endif; ?>
 
                 <?php if ($canContentWrite): ?>
+                <li class="nav-main-item"><a class="nav-main-link" href="/cpanel/reviews"><i class="nav-main-link-icon ri-star-line" aria-hidden="true"></i><span class="nav-main-link-name">Đánh giá khách hàng</span></a></li>
                 <li class="nav-main-item">
                     <a class="nav-main-link nav-main-link-submenu" data-toggle="submenu" aria-haspopup="true" aria-expanded="false" href="#">
                         <i class="nav-main-link-icon bx bx-news fs-18"></i>

@@ -22,6 +22,14 @@
 .presentation-service>p{font-size:12px;line-height:1.6;margin:18px 0 0}
 .presentation-recent{border-bottom:1px solid var(--border);padding:10px 0 24px}
 .presentation-recent header{margin-bottom:18px}
+.presentation-orders-summary{display:flex;align-items:center;justify-content:space-between;gap:16px;cursor:pointer;list-style:none;padding:12px 0 18px}
+.presentation-orders-summary::-webkit-details-marker{display:none}
+.presentation-orders-summary strong{display:block;font-size:18px;line-height:1.5}
+.presentation-orders-summary small{display:block;margin-top:6px;font-size:13px;color:var(--muted-foreground)}
+.presentation-orders-summary>i{font-size:22px;flex:none}
+.presentation-orders[open]>.presentation-orders-summary>i{transform:rotate(180deg)}
+.presentation-orders-summary:focus-visible,.presentation-orders-scroll:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+.presentation-orders-scroll{max-height:400px;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-gutter:stable}
 .presentation-order{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(110px,.6fr) minmax(110px,.6fr) minmax(135px,.7fr);gap:16px;align-items:center;padding:16px 0;border-top:1px solid var(--border);font-size:13px}
 .presentation-order>*{min-width:0;overflow-wrap:anywhere}
 .presentation-order p{margin:5px 0 0;font-size:12px;color:var(--muted-foreground)}

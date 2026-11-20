@@ -72,6 +72,23 @@ try{
     $checks['payment seed is idempotent']=vynx_presentation_payments_seed($db,true,static function(){throw new RuntimeException('Must not run');})['already_seeded']&&(int)$db->get_row_safe('SELECT COUNT(*) n FROM log_balance')['n']===117;
     vynx_presentation_refresh_dates($db);$checks['date refresh keeps payments and wallets reconciled']=$wallets===$db->get_list_safe('SELECT id,money,total_money FROM users ORDER BY id',[])&&(int)$db->get_row_safe('SELECT COUNT(*) n FROM log_balance')['n']===117;
     $report=vynx_presentation_dashboard_report($db,$actor,date('Y-m'));$checks['payment report reads bank history independently of service sales']=$report['available']&&$report['deposits']['all']['amount']===125000000&&$report['deposits']['today']['amount']>0&&$report['totals']['amount']===(int)$db->get_row_safe("SELECT SUM(amount) n FROM tbl_invoices WHERE status='paid'")['n'];
+    if(in_array('--browser',$argv,true)){
+        // Render component thật từ DB thử; file tạm không chứa thông tin production hay tài khoản thật.
+        // Fixture layout chạy ở gốc, chỉ cần adapter URL; không nạp bootstrap có cấu hình/phiên của ứng dụng thật.
+        if(!function_exists('vynx_url')){function vynx_url(?string $path):string{return $path??'/';}}
+        $data_user=$actor;$_SESSION['csrf_token']='isolated-layout-token';
+        ob_start();require $root.'/frontend/components/presentation-dashboard.php';$component=ob_get_clean();
+        $layout=sys_get_temp_dir().'/vynx-orders-layout-'.bin2hex(random_bytes(8)).'.html';
+        $asset='file:///'.str_replace('\\','/',$root).'/frontend/public/assets';
+        $html='<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="'.$asset.'/css/presentation-dashboard.css"><style>:root{--foreground:#202024;--muted-foreground:#62626b;--border:#ddd;--primary:#f70052}body{font:15px/1.6 Arial;margin:24px}*{box-sizing:border-box}a{color:inherit}ol{padding:0;list-style:none}</style><script src="'.$asset.'/js/jquery.min.js"></script><body>'.$component.'</body></html>';
+        try{
+            file_put_contents($layout,$html);
+            $module=getenv('VYNX_PLAYWRIGHT_MODULE')?:'playwright';
+            $process=proc_open(['node',$root.'/tests/recent-orders-browser.cjs','--file='.$layout,'--module='.$module],[0=>['pipe','r'],1=>STDOUT,2=>STDERR],$pipes,$root);
+            if(!is_resource($process))throw new RuntimeException('Cannot launch orders browser');
+            fclose($pipes[0]);$checks['recent orders bounded scrolling keyboard and responsive layout']=proc_close($process)===0;
+        }finally{if(is_file($layout))unlink($layout);}
+    }
     $beforeDates=$db->get_list_safe('SELECT id,created_at FROM tbl_invoices ORDER BY id',[]);$one=$db->get_row_safe('SELECT id FROM log_balance LIMIT 1');$db->update_safe('log_balance',['money_change'=>1],'id=?',[$one['id']]);
     try{vynx_presentation_refresh_dates($db);$checks['tampered ledger refuses date refresh and rolls back invoice edits']=false;}catch(DomainException $error){$checks['tampered ledger refuses date refresh and rolls back invoice edits']=$beforeDates===$db->get_list_safe('SELECT id,created_at FROM tbl_invoices ORDER BY id',[]);}
     require $root.'/backend/services/presentation_import.php';

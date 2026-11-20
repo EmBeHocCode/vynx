@@ -50,6 +50,7 @@ foreach ($landingPlans as $planIndex => &$plan) {
 }
 unset($plan);
 $landingHasDemo = count(array_filter($landingPlans, static fn($plan) => $plan['demo'])) > 0;
+$landingExtraStylesheets[]=['href'=>$landingUrl('/assets/css/reviews.css'),'version'=>filemtime($projectRoot.'/frontend/public/assets/css/reviews.css')];
 require $projectRoot . '/frontend/layouts/landing/header.php';
 $landingHomeNotice = vynx_home_notice((string)$db->site('notice_home'));
 ?>
