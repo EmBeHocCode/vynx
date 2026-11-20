@@ -7,6 +7,7 @@
 // VYNX-FEATURE: HOSTING_DEMO | Mode hệ thống quyết định có nhận mua demo/chặn gọi live, không tự đổi provider các đơn đã tồn tại.
 function vynx_hosting_demo_enabled($db): bool
 {
+    if(defined('VYNX_PRESENTATION_MODE')&&VYNX_PRESENTATION_MODE===true)return true;
     return (string)$db->site('hosting_provider_mode') === 'demo';
 }
 

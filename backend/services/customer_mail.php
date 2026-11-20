@@ -77,7 +77,7 @@ function vynx_customer_mail_render($db, array $event): ?array
         $heading='Chào mừng bạn đến với VynxCloud';
         $body='<p>Xin chào <strong>'.$escape($user['username']).'</strong>,</p><p>Tài khoản Vynx của bạn đã được tạo thành công.</p>'
             .'<p>Bạn có thể đăng nhập để xem dịch vụ, hoàn thiện hồ sơ và thiết lập xác thực hai bước.</p>'
-            .'<p><a href="'.$base.'/login">Đăng nhập Vynx</a></p><p>Để nhận ưu đãi và mã giảm giá, bạn có thể bật và xác nhận email tại <a href="'.$base.'/customer/profile#email-preferences">Ưu đãi qua email</a>. Đây là lựa chọn không bắt buộc.</p>';
+            .'<p><a href="'.$base.'/login">Đăng nhập Vynx</a></p><p>Để nhận ưu đãi và mã giảm giá, bạn có thể bật và xác nhận email tại <a href="'.$base.'/customer/notifications#email-preferences">Ưu đãi qua email</a>. Đây là lựa chọn không bắt buộc.</p>';
     }elseif(in_array($event['event_type'],['receipt','expiry'],true)){
         $kind=(string)($payload['kind'] ?? '');$id=(int)($payload['service_id'] ?? 0);$service=vynx_customer_service($db,$kind,$id);
         if(!$service||(int)$service['user_id']!==(int)$user['id'])return null;

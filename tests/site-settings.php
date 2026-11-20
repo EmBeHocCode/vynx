@@ -128,7 +128,8 @@ $db->options['google_analytics_id'] = '"><script>bad</script>';
 $checks['malformed analytics ID cannot inject script'] = trim($renderAnalytics($db)) === '';
 foreach (['header', 'sidebar', 'footer'] as $layout) {
     $source = file_get_contents(dirname(__DIR__) . '/frontend/layouts/app/' . $layout . '.php');
-    $checks['console support follows admin Telegram: ' . $layout] = str_contains($source, "$" . "db->site('telegram')") && !str_contains($source, 'href="https://t.me/"');
+    // Header/sidebar mở hỗ trợ nhanh; footer vẫn đọc địa chỉ Telegram đã cấu hình.
+    $checks['console support remains connected: ' . $layout] = ($layout==='footer'?str_contains($source,"$"."db->site('telegram')"):str_contains($source,'data-support-chat-open'))&&!str_contains($source,'href="https://t.me/"');
 }
 foreach ($checks as $name => $passed) echo ($passed ? 'PASS: ' : 'FAIL: ') . $name . PHP_EOL;
 exit(in_array(false, $checks, true) ? 1 : 0);

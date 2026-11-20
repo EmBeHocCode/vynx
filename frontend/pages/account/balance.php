@@ -73,7 +73,7 @@ $total = $db->num_rows("SELECT id FROM `log_balance` WHERE $where");
                                     <button type="submit" class="btn btn-primary flex-fill d-flex align-items-center justify-content-center">
                                         <i class="bx bx-search me-2"></i> Tìm kiếm
                                     </button>
-                                    <a href="/balance" class="btn btn-outline-secondary flex-fill d-flex align-items-center justify-content-center">
+                                    <a href="<?= htmlspecialchars(vynx_url('/customer/balance'),ENT_QUOTES,'UTF-8') ?>" class="btn btn-outline-secondary flex-fill d-flex align-items-center justify-content-center">
                                         <i class="bx bx-trash me-2"></i> Bỏ lọc
                                     </a>
                                 </div>
@@ -157,9 +157,12 @@ $total = $db->num_rows("SELECT id FROM `log_balance` WHERE $where");
     </div>
 </div>
 
+<link rel="stylesheet" href="<?= htmlspecialchars(vynx_url('/assets/back-end/js/plugins/flatpickr/flatpickr.min.css'),ENT_QUOTES,'UTF-8') ?>">
+<script src="<?= htmlspecialchars(vynx_url('/assets/back-end/js/plugins/flatpickr/flatpickr.min.js'),ENT_QUOTES,'UTF-8') ?>" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    flatpickr("#purchase_date", {
+    if(typeof window.flatpickr!=='function')return;
+    window.flatpickr("#purchase_date", {
         mode: "range",
         dateFormat: "Y-m-d"
     });

@@ -16,6 +16,7 @@ class TdhostAPI {
         // VYNX-FEATURE: VPS_DEMO | Provider truyền rõ từ dịch vụ được ưu tiên; khi không truyền mới chọn theo cờ hệ thống.
         // Demo dùng adapter DB riêng, còn live đọc URL/token backend; không đồng nghĩa hệ thống có hypervisor nội bộ.
         $mode = $provider ?? ($db->site('vps_external_enabled') === '0' ? 'demo' : ($db->site('vps_provider_mode') ?: 'live'));
+        if(defined('VYNX_PRESENTATION_MODE')&&VYNX_PRESENTATION_MODE===true)$mode='demo';
         if (!in_array($mode, ['live', 'demo'], true)) throw new RuntimeException('Chế độ VPS không hợp lệ.');
         // [Chọn cách cấp VPS] Có object demo thì hàm công khai trả về xử lý DB mô phỏng trước khi gọi request live.
         // Adapter chỉ nối nghiệp vụ với nguồn cấp, không phải hypervisor hay dịch vụ tạo VM nội bộ.

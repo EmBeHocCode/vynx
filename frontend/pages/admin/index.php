@@ -7,16 +7,18 @@ $title = "Bảng điều khiển Quản trị";
 $pageStyles = ['/assets/css/admin-monthly-sales.css?v=' . filemtime($root . '/frontend/public/assets/css/admin-monthly-sales.css'),
     '/assets/css/admin-vps-health.css?v=' . filemtime($root . '/frontend/public/assets/css/admin-vps-health.css'),
     '/assets/css/server-metrics.css?v=' . filemtime($root . '/frontend/public/assets/css/server-metrics.css'),
-    '/assets/css/support-duty.css?v=' . filemtime($root . '/frontend/public/assets/css/support-duty.css')];
+    '/assets/css/support-duty.css?v=' . filemtime($root . '/frontend/public/assets/css/support-duty.css'),
+    '/assets/css/presentation-dashboard.css?v=' . filemtime($root . '/frontend/public/assets/css/presentation-dashboard.css')];
 require_once $root . '/frontend/layouts/admin/header.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/backend/services/site_settings.php';
 $databaseAdminUrl = vynx_database_admin_url((string)$db->site('database_admin_url'));
+$isPresentationDashboard = vynx_is_presentation_environment();
 
-$recent_deposits = $db->get_list("SELECT * FROM `invoices` ORDER BY `id` DESC LIMIT 10");
+$recent_deposits = $isPresentationDashboard ? [] : $db->get_list("SELECT * FROM `invoices` ORDER BY `id` DESC LIMIT 10");
 ?>
 <script src="/assets/js/database-export.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/js/database-export.js') ?>" defer></script>
 <script src="/assets/js/server-metrics.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/js/server-metrics.js') ?>" defer></script>
-<script src="/assets/js/support-duty.js?v=<?= filemtime($root . '/frontend/public/assets/js/support-duty.js') ?>" defer></script>
+<?php if (!$isPresentationDashboard): ?><script src="/assets/js/support-duty.js?v=<?= filemtime($root . '/frontend/public/assets/js/support-duty.js') ?>" defer></script><?php endif; ?>
 
 <main id="main-container">
     <div class="content vynx-admin-dashboard">
@@ -48,6 +50,9 @@ $recent_deposits = $db->get_list("SELECT * FROM `invoices` ORDER BY `id` DESC LI
             </div>
         </section>
 
+        <?php if ($isPresentationDashboard): ?>
+            <?php require $root.'/frontend/components/presentation-dashboard.php'; ?>
+        <?php else: ?>
         <?php require $root . '/frontend/components/admin-support-duty.php'; ?>
 
         <section class="vynx-admin-metrics" aria-label="Chỉ số quản trị">
@@ -92,9 +97,11 @@ $recent_deposits = $db->get_list("SELECT * FROM `invoices` ORDER BY `id` DESC LI
 
         <?php require $root . '/frontend/components/admin-vps-health.php'; ?>
         <?php require $root . '/frontend/components/admin-monthly-sales.php'; ?>
+        <?php endif; ?>
 
         <?php require $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/admin-server-metrics.php'; ?>
 
+        <?php if (!$isPresentationDashboard): ?>
         <div class="vynx-admin-dashboard-grid">
             <section class="vynx-admin-panel" aria-labelledby="recent-deposits-title">
                 <header class="vynx-admin-panel-header">
@@ -172,6 +179,7 @@ $recent_deposits = $db->get_list("SELECT * FROM `invoices` ORDER BY `id` DESC LI
                 </section>
             </aside>
         </div>
+        <?php endif; ?>
     </div>
 </main>
 

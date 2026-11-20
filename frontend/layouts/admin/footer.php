@@ -45,6 +45,7 @@ if (!@$user || !vynx_admin_can($data_user, 'admin.access')) {
     }
     Dashmix.helpersOnLoad(adminHelpers);
 </script>
+<?php require $_SERVER['DOCUMENT_ROOT'].'/frontend/components/presentation-banner.php'; ?>
 </body>
 
 </html>

@@ -148,6 +148,8 @@ if (PHP_SAPI !== 'cli' && VYNX_BASE_PATH !== '' && empty($GLOBALS['vynx_url_rewr
 
 // VYNX-FEATURE: APP_BOOTSTRAP | Nạp phụ thuộc lõi; bí mật lấy từ config phía server, không xuất sang JavaScript.
 require_once $projectRoot . '/config.php';
+require_once $projectRoot . '/backend/services/presentation_environment.php';
+vynx_presentation_request_guard();
 require_once $projectRoot . '/backend/services/db.php'; // Nạp lớp làm việc với cơ sở dữ liệu
 require_once $projectRoot . '/backend/services/session.php'; // Nạp phần quản lý phiên đăng nhập
 require_once $projectRoot . '/backend/services/classdb.php'; // Nạp phần quản lý phiên đăng nhập
@@ -157,6 +159,7 @@ require_once $projectRoot . '/backend/services/auth_security.php';
 require_once $projectRoot . '/backend/services/ai_account.php';
 require_once $projectRoot . '/backend/services/admin_permissions.php';
 require_once $projectRoot . '/backend/services/card_topup.php';
+require_once $projectRoot . '/backend/services/presentation_catalog.php';
 require_once $projectRoot . '/backend/services/notifications.php';
 require_once $projectRoot . '/backend/services/security_alerts.php';
 require_once $projectRoot . '/backend/services/email_codes.php';
@@ -393,8 +396,8 @@ $session->start();
 // Kiểm tra session
 // Kiểm tra trạng thái phiên đăng nhập
 $user = (string)$session->get();
-if ($user === '' && isset($_COOKIE['remember_me'])) {
-    $rememberedUser = vynx_redeem_remember_token($db, (string)$_COOKIE['remember_me']);
+if ($user === '' && isset($_COOKIE[vynx_remember_cookie_name()])) {
+    $rememberedUser = vynx_redeem_remember_token($db, (string)$_COOKIE[vynx_remember_cookie_name()]);
     if ($rememberedUser) {
         $user = (string)$rememberedUser['username'];
     }

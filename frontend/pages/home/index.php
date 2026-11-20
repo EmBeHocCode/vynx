@@ -25,7 +25,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
         <?php if(!empty($user)&&!vynx_is_ai_account($data_user)&&vynx_marketing_ready($db)&&!vynx_marketing_eligible($data_user,vynx_marketing_preferences($db,(int)$data_user['id']))): ?>
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-3 mb-3 border-bottom">
             <span><i class="ri-mail-star-line me-2" aria-hidden="true"></i>Nhận mã giảm giá và ưu đãi mới từ Vynx.</span>
-            <a class="btn btn-sm btn-outline-primary" href="<?= htmlspecialchars(vynx_url('/customer/profile#email-preferences'),ENT_QUOTES,'UTF-8') ?>">Bật nhận ưu đãi <i class="ri-arrow-right-line ms-1" aria-hidden="true"></i></a>
+            <a class="btn btn-sm btn-outline-primary" href="<?= htmlspecialchars(vynx_url('/customer/notifications#email-preferences'),ENT_QUOTES,'UTF-8') ?>">Bật nhận ưu đãi <i class="ri-arrow-right-line ms-1" aria-hidden="true"></i></a>
         </div>
         <?php endif; ?>
 
@@ -100,6 +100,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                 <?php
                 $whm = $db->get_row("SELECT * FROM `whm_info` WHERE `status` = 1");
                 foreach ($db->get_list("SELECT * FROM `hosting_packages` WHERE `status` = 1 AND `whm_id` = '" . ($whm['id'] ?? 0) . "' ORDER BY `id` ASC") as $host) :
+                    $showcasePackage=vynx_hosting_package_is_showcase($host);
                     $ck = @$user ? $data_user['chietkhau'] : 0;
                     $price_final = $host['price'] - ($host['price'] * $ck / 100);
                 ?>
@@ -112,6 +113,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                 </div>
                                 <div class="plan-info">
                                     <div class="plan-name"><?= htmlspecialchars(strtoupper($host['name'])) ?></div>
+                                    <?php if($showcasePackage): ?><span class="badge bg-light text-muted"><?= htmlspecialchars(vynx_presentation_label($db,'package_badge','Gói mô phỏng'),ENT_QUOTES,'UTF-8') ?></span><?php endif; ?>
                                     <div class="hosting-price"><?= format_cash($price_final) ?> <span>VNĐ/tháng</span></div>
                                 </div>
                             </div>
@@ -122,19 +124,19 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                     <i class="ri-check-line spec-check"></i>
                                 </li>
                                 <li>
-                                    <div class="spec-left"><i class="ri-speed-up-line"></i> Băng thông: Không giới hạn</div>
+                                    <div class="spec-left"><i class="ri-speed-up-line"></i> Băng thông: <?= $showcasePackage?format_cash($host['bandwidth_limit']).' MB':'Không giới hạn' ?></div>
                                     <i class="ri-check-line spec-check"></i>
                                 </li>
                                 <li>
-                                    <div class="spec-left"><i class="ri-lock-2-line"></i> SSL: Miễn phí</div>
+                                    <div class="spec-left"><i class="ri-lock-2-line"></i> SSL: <?= $showcasePackage?'Chưa cấu hình':'Miễn phí' ?></div>
                                     <i class="ri-check-line spec-check"></i>
                                 </li>
                                 <li>
-                                    <div class="spec-left"><i class="ri-global-line"></i> Miền con: Không giới hạn</div>
+                                    <div class="spec-left"><i class="ri-global-line"></i> Miền con: <?= $showcasePackage?(int)$host['max_subdomains']:'Không giới hạn' ?></div>
                                     <i class="ri-check-line spec-check"></i>
                                 </li>
                                 <li>
-                                    <div class="spec-left"><i class="ri-map-pin-2-line"></i> Máy chủ: Việt Nam</div>
+                                    <div class="spec-left"><i class="ri-map-pin-2-line"></i> Máy chủ: <?= $showcasePackage?htmlspecialchars(vynx_presentation_label($db,'server_location','Mô phỏng'),ENT_QUOTES,'UTF-8'):'Việt Nam' ?></div>
                                     <i class="ri-check-line spec-check"></i>
                                 </li>
                                 <li>
@@ -145,7 +147,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                             </ul>
                             <?php if (!vynx_is_ai_account($data_user ?? [])): ?>
                             <a href="/hosting/<?= $host['id'] ?>" class="btn btn-primary w-100 mt-auto">
-                                <i class="ri-shopping-bag-3-line" aria-hidden="true"></i> Mua ngay
+                                <i class="<?= $showcasePackage?'ri-eye-line':'ri-shopping-bag-3-line' ?>" aria-hidden="true"></i> <?= $showcasePackage?'Xem cấu hình':'Mua ngay' ?>
                             </a>
                             <?php endif; ?>
                         </div>
@@ -176,6 +178,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                 </div>
                                 <div class="plan-info">
                                     <div class="vps-name"><?= htmlspecialchars(strtoupper($vps['name'])) ?></div>
+                                    <?php if(($vps['provider'] ?? '')==='demo'): ?><span class="badge bg-light text-muted"><?= htmlspecialchars(vynx_presentation_label($db,'internal_service','VPS mô phỏng'),ENT_QUOTES,'UTF-8') ?></span><?php endif; ?>
                                     <div class="vps-price"><?= format_cash($price_sell) ?> <span class="vps-price-period">VNĐ/tháng</span></div>
                                 </div>
                             </div>

@@ -175,14 +175,9 @@ $canMarketingWrite = vynx_admin_can($data_user ?? [], 'marketing.write');
                 <li class="nav-main-item">
                     <a class="nav-main-link nav-main-link-submenu" data-toggle="submenu" aria-haspopup="true" aria-expanded="false" href="#">
                         <i class="nav-main-link-icon bx bx-wallet fs-18"></i>
-                        <span class="nav-main-link-name">Nạp tiền</span>
+                        <span class="nav-main-link-name">Thanh toán</span>
                     </a>
                     <ul class="nav-main-submenu">
-                        <li class="nav-main-item">
-                            <a class="nav-main-link" href="/cpanel/recharge/card">
-                                <span class="nav-main-link-name">Thẻ cào</span>
-                            </a>
-                        </li>
                         <li class="nav-main-item">
                             <a class="nav-main-link" href="/cpanel/recharge">
                                 <span class="nav-main-link-name">Ngân hàng</span>

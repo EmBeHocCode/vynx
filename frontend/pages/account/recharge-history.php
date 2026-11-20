@@ -12,6 +12,7 @@ if (empty($user)) {
 }
 
 $isCardHistory = ($_GET['kind'] ?? '') === 'card';
+if($isCardHistory)vynx_card_topup_retired(false);
 $historyPath = $isCardHistory ? '/customer/card' : '/customer/deposit';
 $title = $isCardHistory ? 'Lịch sử nạp thẻ cào' : 'Lịch sử nạp ngân hàng';
 $history = recharge_history_load($db, (int)$data_user['id'], $isCardHistory ? 'card' : 'bank', $_GET);
@@ -30,9 +31,6 @@ require_once $__vynxRoot . '/frontend/layouts/app/header.php';
                     <div class="card">
                         <div class="card-header"><h5 class="card-title mb-0"><?= $escape($title) ?></h5></div>
                         <div class="card-body">
-                            <?php if ($isCardHistory && !VYNX_CARD_TOPUP_ENABLED): ?>
-                                <div class="alert alert-warning" role="status"><?= $escape(VYNX_CARD_TOPUP_PAUSED_MESSAGE) ?></div>
-                            <?php endif; ?>
                             <form method="get" action="<?= $escape(vynx_url($historyPath)) ?>" class="row g-3 mb-4">
                                 <?php foreach ($searchFields as $key => $label): ?>
                                     <div class="col-sm-6">

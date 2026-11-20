@@ -215,8 +215,14 @@ $activeWhmId = (int)($activeWhm['id'] ?? 0);
                             <?php else: ?>
                                 <?php
                                 foreach ($listOrder as $row) :
-                                    $server_whm = json_decode(($row['server_whm']), true);
-                                    $info_package = json_decode($row['info_package'], true);
+                                    $server_whm = json_decode((string)$row['server_whm'], true);
+                                    $server_whm = is_array($server_whm) ? $server_whm : [];
+                                    $info_package = json_decode((string)$row['info_package'], true);
+                                    $info_package = is_array($info_package) ? $info_package : [];
+                                    // Đọc tên gói hiện tại từ catalog DB; JSON đơn cũ có thể chỉ giữ mã kỹ thuật của gói.
+                                    $hostingPackageName = getRowRealtime('hosting_packages', (int)$row['package_id'], 'name') ?: ($info_package['name'] ?? $info_package['package_name'] ?? 'Hosting');
+                                    $hostingIp = (string)($server_whm['ip'] ?? $row['ip'] ?? '');
+                                    $hostingCustomerName = getRowRealtime('users', $row['user_id'], 'name') ?: getRowRealtime('users', $row['user_id'], 'username');
                                 ?>
                                     <tr>
                                         <td>
@@ -225,10 +231,10 @@ $activeWhmId = (int)($activeWhm['id'] ?? 0);
                                                     <i class="fa fa-user"></i>
                                                 </div>
                                                 <div>
-                                                    <span class="fw-bold text-dark"><?= htmlspecialchars(getRowRealtime('users', $row['user_id'], 'username')) ?></span>
+                                                    <span class="fw-bold text-dark"><?= htmlspecialchars($hostingCustomerName, ENT_QUOTES, 'UTF-8') ?></span>
                                                     <div class="text-muted fs-xs">ID Khách: #<?= $row['user_id'] ?></div>
-                                                    <div class="mt-1"><span class="badge bg-primary-light text-primary fw-bold"><?= htmlspecialchars($info_package['package_name']) ?></span></div>
-                                                    <?php if (vynx_hosting_is_demo($row)): ?><span class="badge bg-info text-dark mt-1">Mô phỏng · ví demo</span><?php endif; ?>
+                                                    <div class="mt-1"><span class="badge bg-primary-light text-primary fw-bold"><?= htmlspecialchars($hostingPackageName, ENT_QUOTES, 'UTF-8') ?></span></div>
+                                                    <?php if (vynx_hosting_is_demo($row)): ?><span class="badge bg-info text-dark mt-1"><?= htmlspecialchars(vynx_presentation_label($db,'internal_service','Mô phỏng · ví demo'),ENT_QUOTES,'UTF-8') ?></span><?php endif; ?>
                                                 </div>
                                             </div>
                                         </td>
@@ -238,7 +244,10 @@ $activeWhmId = (int)($activeWhm['id'] ?? 0);
                                                 <div class="fs-xs text-muted"><i class="fa fa-envelope me-1"></i>Email: <?= htmlspecialchars($row['email']) ?></div>
                                                 <div class="fs-xs mt-1">
                                                     <span class="badge bg-light text-dark border">
-                                                        <i class="fa fa-server text-info me-1"></i>IP: <a target="_blank" href="http://<?= $server_whm['ip'] ?>:2082" class="fw-semibold text-primary"><?= $server_whm['ip'] ?></a>
+                                                        <i class="fa fa-server text-info me-1"></i>IP:
+                                                        <?php if (!vynx_hosting_is_demo($row) && filter_var($hostingIp, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)): ?>
+                                                        <a target="_blank" rel="noopener noreferrer" href="http://<?= htmlspecialchars($hostingIp, ENT_QUOTES, 'UTF-8') ?>:2082" class="fw-semibold text-primary"><?= htmlspecialchars($hostingIp, ENT_QUOTES, 'UTF-8') ?></a>
+                                                        <?php else: ?><?= htmlspecialchars($hostingIp ?: 'Chưa cấp', ENT_QUOTES, 'UTF-8') ?><?php endif; ?>
                                                     </span>
                                                 </div>
                                             </div>

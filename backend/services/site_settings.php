@@ -18,7 +18,6 @@ function vynx_settings_groups(): array
         'connections' => ['database_admin_url', 'smtp_status', 'smtp_host', 'smtp_encryption', 'smtp_port', 'email_smtp', 'pass_email_smtp', 'telegram_status', 'telegram_token', 'telegram_chat_id', 'google_analytics_status', 'google_analytics_id', 'google_app_id', 'google_app_secret', 'status_captcha', 'site_key', 'secret_key'],
         'templates' => ['noti_recharge', 'noti_action', 'noti_affiliate_withdraw'],
         'bank' => ['bank_status', 'prefix_autobank', 'sepay_webhook_api_key', 'bank_min', 'bank_max', 'bank_notice'],
-        'card' => ['card_status', 'card_partner_id', 'card_partner_key', 'card_ck', 'card_url_api', 'card_notice'],
     ];
 }
 

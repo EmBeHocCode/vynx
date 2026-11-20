@@ -86,7 +86,7 @@ if (isset($_GET['id'])) {
                             <span class="fw-semibold text-dark">Thông tin Hosting</span>
                         </div>
                         <div class="p-3">
-                            <h5 class="fw-bold mb-2"><?= htmlspecialchars($info_package['name'] ?? $info_package['package_name'] ?? 'Hosting') ?></h5>
+                            <h5 class="fw-bold mb-2"><?= htmlspecialchars(getRowRealtime('hosting_packages', (int)$row['package_id'], 'name') ?: ($info_package['name'] ?? $info_package['package_name'] ?? 'Hosting'),ENT_QUOTES,'UTF-8') ?></h5>
                             <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
                                 <?= status_hosting($row['status']) ?>
                                 <span class="text-primary small">
@@ -119,7 +119,7 @@ if (isset($_GET['id'])) {
                                 <div class="d-flex justify-content-between mb-2 small">
                                     <span><?= $isDemoHosting ? 'Môi trường:' : 'Link cPanel:' ?></span>
                                     <div>
-                                        <?php if ($isDemoHosting): ?><strong>Mô phỏng nội bộ</strong><?php else: ?>
+                                        <?php if ($isDemoHosting): ?><strong><?= htmlspecialchars(vynx_presentation_label($db,'internal_service','Mô phỏng nội bộ'),ENT_QUOTES,'UTF-8') ?></strong><?php else: ?>
                                         <strong>https://<?= htmlspecialchars($whm['ip']) ?>:2083</strong>
                                         <i class="bx bx-copy ms-1 text-primary cursor-pointer" onclick="copyToClipboard('https://<?= htmlspecialchars($whm['ip']) ?>:2083')"></i>
                                         <?php endif; ?>
@@ -398,10 +398,10 @@ function openHostingPanel() {
             const fields = { addon: 'Tên miền bổ sung', subdomain: 'Tên miền con', cron: 'Cron', block: 'IP bị chặn' };
             const lines = Object.entries(response.settings || {}).map(([kind, entries]) =>
                 (fields[kind] || kind) + ': ' + entries.map(entry => { try { return JSON.parse(entry).join(' · '); } catch (_) { return entry; } }).join('; '));
-            Swal.fire({ title: 'Bảng điều khiển mô phỏng', text: response.status === 'success'
+            Swal.fire({ title: <?= json_encode(vynx_presentation_label($db,'hosting_panel','Bảng điều khiển mô phỏng'),JSON_HEX_TAG|JSON_HEX_AMP) ?>, text: response.status === 'success'
                 ? (lines.join('\n') || 'Chưa có cấu hình bổ sung. Không có phiên cPanel hoặc website thật.') : response.msg, icon: 'info' });
         },
-        error: () => Swal.fire('Chưa tải được', 'Không đọc được dữ liệu mô phỏng.', 'warning')
+        error: () => Swal.fire('Chưa tải được', <?= json_encode(vynx_presentation_label($db,'hosting_panel_error','Không đọc được dữ liệu mô phỏng.'),JSON_HEX_TAG|JSON_HEX_AMP) ?>, 'warning')
     });
     return;
     <?php endif; ?>

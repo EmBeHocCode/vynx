@@ -1,0 +1,36 @@
+/* VYNX-FEATURE: PRESENTATION_REPORT | Chỉ áp dụng dashboard demo, không đổi dashboard live. */
+.presentation-dashboard{color:var(--foreground);min-width:0}
+.presentation-heading{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:22px 0}
+.presentation-dashboard h2{font-size:18px;line-height:1.5;margin:0}
+.presentation-dashboard header p{font-size:13px;color:var(--muted-foreground);line-height:1.6;margin:6px 0 0}
+.presentation-dashboard dl{margin:0}
+.presentation-kpis,.presentation-month-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;padding:16px 0 28px}
+.presentation-kpis>div,.presentation-month-kpis>div{min-width:0;padding-left:14px;border-left:2px solid var(--border)}
+.presentation-kpis>div:nth-child(3){border-color:var(--primary)}
+.presentation-dashboard dt{font-size:13px;font-weight:500;color:var(--muted-foreground);line-height:1.6}
+.presentation-kpis dd{font-size:30px;line-height:1.4;font-weight:650;margin:8px 0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.presentation-kpis .presentation-money{font-size:24px}
+.presentation-kpis small{display:block;font-size:12px;color:var(--muted-foreground);line-height:1.6}
+.presentation-month-kpis{padding:0 0 28px;gap:20px}
+.presentation-month-kpis dd{font-size:21px;font-weight:600;margin:8px 0 0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.presentation-table-scroll{overflow-x:auto;scrollbar-width:thin}
+.presentation-service-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px;margin-bottom:32px}
+.presentation-service{min-width:0;padding:0 0 20px;border-bottom:1px solid var(--border)}
+.presentation-service header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
+.presentation-service dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.presentation-service dd{font-size:26px;font-weight:600;margin:6px 0 0;font-variant-numeric:tabular-nums}
+.presentation-service>p{font-size:12px;line-height:1.6;margin:18px 0 0}
+.presentation-recent{border-bottom:1px solid var(--border);padding:10px 0 24px}
+.presentation-recent header{margin-bottom:18px}
+.presentation-order{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(110px,.6fr) minmax(110px,.6fr) minmax(135px,.7fr);gap:16px;align-items:center;padding:16px 0;border-top:1px solid var(--border);font-size:13px}
+.presentation-order>*{min-width:0;overflow-wrap:anywhere}
+.presentation-order p{margin:5px 0 0;font-size:12px;color:var(--muted-foreground)}
+.presentation-order time{font-size:12px;color:var(--muted-foreground)}
+.presentation-order-status{font-size:12px;font-weight:600}
+.presentation-order-status.is-paid{color:var(--success,#198754)}
+.presentation-order-status.is-unpaid{color:var(--warning,#9a6700)}
+.presentation-order-status.is-cancelled{color:var(--muted-foreground)}
+html[data-theme="dark"] .presentation-order-status.is-paid{color:#73d6aa}
+html[data-theme="dark"] .presentation-order-status.is-unpaid{color:#e5c374}
+@media(max-width:1100px){.presentation-kpis,.presentation-month-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.presentation-order{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.presentation-order>strong,.presentation-order>time{text-align:right}}
+@media(max-width:600px){.presentation-service-grid{grid-template-columns:minmax(0,1fr);gap:24px}.presentation-kpis,.presentation-month-kpis{gap:24px 12px}.presentation-kpis dd{font-size:26px}.presentation-kpis .presentation-money,.presentation-month-kpis dd{font-size:20px}.presentation-heading>.btn{max-width:100%;white-space:normal}}

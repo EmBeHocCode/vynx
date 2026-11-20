@@ -134,10 +134,15 @@ function vynx_prepare_session_cookie(): void
     session_set_cookie_params($options);
 }
 
+function vynx_remember_cookie_name(): string
+{
+    return defined('VYNX_PRESENTATION_MODE')&&VYNX_PRESENTATION_MODE===true&&!(defined('VYNX_PUBLIC_PROJECT_MODE')&&VYNX_PUBLIC_PROJECT_MODE===true)?'vynx_demo_remember':'remember_me';
+}
+
 function vynx_clear_remember_cookie(): void
 {
-    setcookie('remember_me', '', vynx_cookie_options(time() - 3600));
-    unset($_COOKIE['remember_me']);
+    setcookie(vynx_remember_cookie_name(), '', vynx_cookie_options(time() - 3600));
+    unset($_COOKIE[vynx_remember_cookie_name()]);
 }
 
 // VYNX-FEATURE: ACCOUNT_SECURITY | IP dùng ghi lịch sử: mặc định REMOTE_ADDR, chỉ dùng forwarded hợp lệ từ proxy tin cậy.
@@ -232,8 +237,8 @@ function vynx_issue_remember_token($db, int $userId): string
         throw new RuntimeException('Không thể tạo phiên ghi nhớ đăng nhập.');
     }
     $cookie = $selector . '.' . $secret;
-    setcookie('remember_me', $cookie, vynx_cookie_options($now + VYNX_REMEMBER_TTL));
-    $_COOKIE['remember_me'] = $cookie;
+    setcookie(vynx_remember_cookie_name(), $cookie, vynx_cookie_options($now + VYNX_REMEMBER_TTL));
+    $_COOKIE[vynx_remember_cookie_name()] = $cookie;
     return $cookie;
 }
 
@@ -307,7 +312,7 @@ function vynx_claim_remember_token($db, int $tokenId): bool
 // VYNX-FEATURE: AUTH_LOGOUT | Thu hồi token từ selector hoặc xóa token legacy rồi xóa cookie ở trình duyệt.
 function vynx_revoke_remember_cookie($db): void
 {
-    $cookie = (string)($_COOKIE['remember_me'] ?? '');
+    $cookie = (string)($_COOKIE[vynx_remember_cookie_name()] ?? '');
     if ($cookie !== '') {
         $parts = explode('.', $cookie, 2);
         if (count($parts) === 2 && preg_match('/^[a-f0-9]{18}$/', $parts[0])) {

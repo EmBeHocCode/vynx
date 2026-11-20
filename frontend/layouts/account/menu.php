@@ -255,6 +255,8 @@ function check_active($path) {
     }
 </style>
 
+                    <link rel="stylesheet" href="<?= htmlspecialchars(vynx_url('/assets/css/account-settings.css'),ENT_QUOTES,'UTF-8') ?>?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'].'/frontend/public/assets/css/account-settings.css') ?>">
+                    <script src="<?= htmlspecialchars(vynx_url('/assets/js/account-settings.js'),ENT_QUOTES,'UTF-8') ?>?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'].'/frontend/public/assets/js/account-settings.js') ?>" defer></script>
                     <div class="col-lg-4 col-md-4 account-sidebar-column">
                         <div class="card shadow-sm border-0 dashboard-card account-sidebar">
                             <div class="card-body">
@@ -293,9 +295,11 @@ function check_active($path) {
                                         <?php if (!vynx_is_ai_account($data_user)): ?>
                                         <li class="nav-item">
                                             <a class="nav-link <?= check_active('/customer/security') ?>" href="/customer/security">
-                                                <i class="ri-shield-check-line"></i> Thiết lập bảo mật
+                                                <i class="ri-shield-check-line"></i> Bảo mật và đăng nhập
                                             </a>
                                         </li>
+                                        <li class="nav-item"><a class="nav-link <?= check_active('/customer/payments') ?>" href="/customer/payments"><i class="ri-wallet-3-line"></i> Thanh toán</a></li>
+                                        <li class="nav-item"><a class="nav-link <?= check_active('/customer/notifications') ?>" href="/customer/notifications"><i class="ri-notification-3-line"></i> Thông báo</a></li>
                                         <?php endif; ?>
                                     </ul>
                                 </div>
@@ -324,11 +328,6 @@ function check_active($path) {
                                         <li class="nav-item">
                                             <a class="nav-link <?= check_active('/customer/invoice') ?>" href="/customer/invoice">
                                                 <i class="ri-file-list-3-line"></i> Hóa đơn dịch vụ
-                                            </a>
-                                        </li>
-                                        <li class="nav-item">
-                                            <a class="nav-link <?= check_active('/customer/card') ?>" href="/customer/card">
-                                                <i class="ri-bank-card-line"></i> Lịch sử nạp thẻ cào
                                             </a>
                                         </li>
                                         <li class="nav-item">

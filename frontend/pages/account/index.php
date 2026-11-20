@@ -497,8 +497,8 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                         <?php endif; ?>
                         <div class="profile-card mb-4">
                             <div class="profile-header">
-                                <h4 class="text-white fw-bold mb-1">Hồ sơ cá nhân</h4>
-                                <p class="text-white-50 mb-0">Quản lý thông tin tài khoản và bảo mật</p>
+                                <h4 class="text-white fw-bold mb-1">Thông tin tài khoản</h4>
+                                <p class="text-white-50 mb-0">Hồ sơ cá nhân và thông tin liên hệ</p>
                             </div>
                             <div class="card-body px-4 pb-4 pt-0">
                                 <form id="formAvatar" data-current-frame="<?= htmlspecialchars($currentAvatarFrameId, ENT_QUOTES, 'UTF-8') ?>" enctype="multipart/form-data" novalidate>
@@ -532,28 +532,13 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                     </div>
                                 </form>
 
-                                <div class="row g-4 mb-5">
-                                    <div class="col-md-6">
-                                        <div class="stat-box">
-                                            <div class="text-muted small fw-semibold mb-1">Số dư hiện tại</div>
-                                            <div class="fs-4 fw-bold text-primary"><?= format_cash($data_user['money']) ?>đ</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div class="stat-box success">
-                                            <div class="text-muted small fw-semibold mb-1">Tổng tiền đã nạp</div>
-                                            <div class="fs-4 fw-bold text-success"><?= format_cash($data_user['total_money']) ?>đ</div>
-                                        </div>
-                                    </div>
-                                </div>
-
                                 <div class="row g-5">
                                     <!-- Cột 1: thông tin cá nhân và email -->
-                                    <div class="col-lg-6">
+                                    <div class="col-12">
                                         <h6 class="fw-bold mb-3 d-flex align-items-center">
                                             <i class="bx bx-info-circle text-primary me-2 fs-5"></i> Thông tin cơ bản
                                         </h6>
-                                        <div class="bg-light rounded-3 p-3 mb-4 border" style="border-color: #f1f5f9 !important;">
+                                        <div class="settings-section mb-4">
                                             <div class="info-list-item">
                                                 <span class="text-muted">ID Tài khoản</span>
                                                 <span class="fw-bold">#<?= $data_user['id'] ?></span>
@@ -585,13 +570,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                             </div>
                                             <div class="info-list-item profile-visibility-item">
                                                 <span class="text-muted">Hồ sơ công khai</span>
-                                                <span class="profile-visibility-control">
-                                                    <select id="input_profile_visibility" name="profile_visibility" class="form-select modern-input" aria-label="Chọn chế độ hồ sơ công khai">
-                                                        <option value="public"<?= (($data_user['profile_visibility'] ?? 'public') !== 'private') ? ' selected' : '' ?>>Công khai</option>
-                                                        <option value="private"<?= (($data_user['profile_visibility'] ?? 'public') === 'private') ? ' selected' : '' ?>>Riêng tư</option>
-                                                    </select>
-                                                    <small class="profile-visibility-help">Người khác chỉ thấy hồ sơ công khai tối giản. Email, SĐT, CCCD, địa chỉ, số dư và đơn hàng luôn được ẩn.</small>
-                                                </span>
+                                                <span class="fw-semibold"><?= ($data_user['profile_visibility'] ?? 'public') === 'private' ? 'Riêng tư' : 'Công khai' ?></span>
                                             </div>
                                             <?php endif; ?>
                                             <div class="info-list-item">
@@ -600,10 +579,11 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                             </div>
                                         </div>
 
-                                        <h6 class="fw-bold mb-3 d-flex align-items-center mt-4">
-                                            <i class="bx bx-user-check text-primary me-2 fs-5"></i> Cập nhật thông tin
-                                        </h6>
-                                        <form method="POST" id="formChangeMail">
+                                        <?php // Form chỉ mở khi chọn Chỉnh sửa; backend vẫn xác nhận mã email cho đúng nội dung thay đổi. ?>
+                                        <details class="settings-disclosure" id="profile-editor">
+                                            <summary><i class="ri-edit-line settings-disclosure-icon" aria-hidden="true"></i><span class="settings-disclosure-label"><strong>Chỉnh sửa thông tin</strong><span>Cập nhật hồ sơ và thông tin liên hệ</span></span><i class="ri-arrow-down-s-line settings-disclosure-chevron" aria-hidden="true"></i></summary>
+                                            <div class="settings-disclosure-body">
+                                        <form method="POST" id="formChangeMail" class="settings-form">
                                             <div class="mb-3">
                                                 <label class="form-label text-muted small fw-semibold"><?= $isBotProfile ? 'Tên hiển thị' : 'Tên thật' ?></label>
                                                 <input type="text" id="input_real_name" name="name" class="form-control modern-input" value="<?= htmlspecialchars($data_user['name'] ?? '') ?>" required placeholder="Nhập họ và tên...">
@@ -630,6 +610,14 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                                 <input type="text" id="input_permanent_address" name="permanent_address" class="form-control modern-input" value="<?= htmlspecialchars($data_user['permanent_address'] ?? '') ?>" required placeholder="Nơi thường trú theo giấy tờ" maxlength="255">
                                             </div>
                                             <div class="mb-3">
+                                                <label for="input_profile_visibility" class="form-label">Hồ sơ công khai</label>
+                                                <select id="input_profile_visibility" name="profile_visibility" class="form-select modern-input">
+                                                    <option value="public"<?= (($data_user['profile_visibility'] ?? 'public') !== 'private') ? ' selected' : '' ?>>Công khai</option>
+                                                    <option value="private"<?= (($data_user['profile_visibility'] ?? 'public') === 'private') ? ' selected' : '' ?>>Riêng tư</option>
+                                                </select>
+                                                <p class="small text-muted mt-2">Email, số điện thoại, CCCD, địa chỉ, số dư và đơn hàng luôn được ẩn khỏi hồ sơ công khai.</p>
+                                            </div>
+                                            <div class="mb-3">
                                                 <label for="profileEmailCode" class="form-label text-muted small fw-semibold">Mã xác nhận qua email</label>
                                                 <div class="d-flex flex-wrap gap-2">
                                                     <input type="text" id="profileEmailCode" class="form-control modern-input" style="flex:1 1 140px;min-width:0" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 chữ số">
@@ -638,47 +626,14 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                                 <p class="small text-muted mt-2 mb-0" id="profileCodeStatus" role="status">Mã gửi tới email đang liên kết trước khi thay đổi, có hiệu lực 10 phút.</p>
                                             </div>
                                             <?php endif; ?>
-                                            <button type="submit" id="btnChangeMail" class="btn btn-primary premium-btn w-100">
-                                                <i class="bx bx-save me-1"></i> Lưu thay đổi
-                                            </button>
+                                            <div class="settings-form-actions">
+                                                <button type="submit" id="btnChangeMail" class="btn btn-primary"><i class="ri-save-line me-1" aria-hidden="true"></i>Lưu thay đổi</button>
+                                                <button type="button" id="cancelProfileEdit" class="btn btn-outline-secondary">Hủy chỉnh sửa</button>
+                                            </div>
                                         </form>
-                                        <?php if(!$isBotProfile&&vynx_marketing_ready($db))require $_SERVER['DOCUMENT_ROOT'].'/frontend/components/marketing-preferences.php'; ?>
-                                    </div>
-
-                                    <!-- Cột 2: mật khẩu -->
-                                    <div class="col-lg-6">
-                                        <h6 class="fw-bold mb-3 d-flex align-items-center">
-                                            <i class="bx bx-lock-alt text-primary me-2 fs-5"></i> Thay đổi mật khẩu
-                                        </h6>
-                                        <div class="bg-light rounded-3 p-4 border" style="border-color: #f1f5f9 !important;">
-                                            <form method="POST" id="formChangePassword">
-                                                <div class="mb-3">
-                                                    <label class="form-label text-muted small fw-semibold">Mật khẩu hiện tại</label>
-                                                    <div class="input-group">
-                                                        <span class="input-group-text bg-white border-end-0 text-muted"><i class="bx bx-key"></i></span>
-                                                        <input type="password" id="input_old_password" name="input_old_password" class="form-control modern-input border-start-0 ps-0" required placeholder="••••••••">
-                                                    </div>
-                                                </div>
-                                                <div class="mb-3">
-                                                    <label class="form-label text-muted small fw-semibold">Mật khẩu mới</label>
-                                                    <div class="input-group mb-1">
-                                                        <span class="input-group-text bg-white border-end-0 text-muted"><i class="bx bx-lock"></i></span>
-                                                        <input type="password" id="input_new_password" name="input_new_password" class="form-control modern-input border-start-0 ps-0" required placeholder="••••••••">
-                                                    </div>
-                                                    <small class="text-primary"><i class="bx bx-check-shield"></i> <?= $isBotProfile ? 'Mật khẩu bot: 20–128 byte; nên dùng mật khẩu ngẫu nhiên.' : 'Tối thiểu 8 ký tự, gồm chữ hoa, thường và số' ?></small>
-                                                </div>
-                                                <div class="mb-4">
-                                                    <label class="form-label text-muted small fw-semibold">Xác nhận mật khẩu mới</label>
-                                                    <div class="input-group">
-                                                        <span class="input-group-text bg-white border-end-0 text-muted"><i class="bx bx-lock-alt"></i></span>
-                                                        <input type="password" id="input_confirm_password" name="input_confirm_password" class="form-control modern-input border-start-0 ps-0" required placeholder="••••••••">
-                                                    </div>
-                                                </div>
-                                                <button type="submit" id="btnChangePassword" class="btn btn-primary premium-btn w-100">
-                                                    <i class="bx bx-shield-quarter me-1"></i> Cập nhật bảo mật
-                                                </button>
-                                            </form>
-                                        </div>
+                                            </div>
+                                        </details>
+                                        <?php if($isBotProfile)require $_SERVER['DOCUMENT_ROOT'].'/frontend/components/account-password.php'; ?>
                                     </div>
                                 </div>
                                 
@@ -1217,47 +1172,16 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 
-<script type="text/javascript">
-$("#formChangePassword").on("submit", function(e) {
-    e.preventDefault();
-    $('#btnChangePassword')
-        .html('<i class="bx bx-loader-circle bx-spin"></i> Đang xử lý...')
-        .prop('disabled', true);
-
-    $.ajax({
-        url: "/model/update/password",
-        method: "POST",
-        dataType: "JSON",
-        data: {
-            csrf_token: csrf_token,
-            current_password: $("#input_old_password").val(),
-            new_password: $("#input_new_password").val(),
-            confirm_password: $("#input_confirm_password").val(),
-        },
-        success: function(result) {
-            if (result.status == 'success') {
-                showMessage('Đổi mật khẩu thành công', 'success');
-                setTimeout(() => {
-                    const path = result.redirect || '/login';
-                    location.href = window.vynxUrl ? window.vynxUrl(path) : path;
-                }, 1200);
-            } else {
-                showMessage(result.msg || 'Đổi mật khẩu thất bại. Vui lòng kiểm tra lại.', 'error');
-            }
-            $('#btnChangePassword').html('<i class="bx bx-shield-quarter me-1"></i> Cập nhật bảo mật').prop('disabled', false);
-        },
-        error: function() {
-            showMessage('Không thể xử lý', 'error');
-            $('#btnChangePassword').html('<i class="bx bx-shield-quarter me-1"></i> Cập nhật bảo mật').prop('disabled', false);
-        }
-    });
-});
+<script>
+// Liên kết trong thư cũ vẫn mở đúng tùy chọn sau khi chuyển sang trang Thông báo.
+if(location.hash==='#email-preferences')location.replace(<?= json_encode(vynx_url('/customer/notifications#email-preferences'),JSON_HEX_TAG|JSON_HEX_AMP) ?>);
 </script>
 
 <script type="text/javascript">
 $(document).ready(function() {
     let profileChallenge = '';
     let codeCooldown = 0;
+    let profileSending = false;
     function profileFields() {
         const fields = {csrf_token:csrf_token,action:'changeInfo',name:$('#input_real_name').val().trim()};
         <?php if (!$isBotProfile): ?>
@@ -1270,10 +1194,17 @@ $(document).ready(function() {
         $('#profileCodeStatus').text('Thông tin đã đổi. Vui lòng gửi mã mới cho nội dung hiện tại.');
     }
     $('#formChangeMail').on('input change','input:not(#profileEmailCode),select',invalidateProfileCode);
-    $('#input_profile_visibility').on('change',invalidateProfileCode);
+    $('#cancelProfileEdit').on('click',function(){
+        if($('#btnChangeMail').prop('disabled')||profileSending)return;
+        document.getElementById('formChangeMail').reset();
+        profileChallenge='';$('#profileEmailCode').val('');
+        $('#profileCodeStatus').text('Mã gửi tới email đang liên kết trước khi thay đổi, có hiệu lực 10 phút.');
+        const editor=document.getElementById('profile-editor');editor.open=false;editor.querySelector('summary').focus();
+    });
     $('#btnProfileEmailCode').on('click',function(){
         if (!document.getElementById('formChangeMail').reportValidity() || Date.now()<codeCooldown) return;
         const button=$(this);button.prop('disabled',true);
+        profileSending=true;
         const fields=profileFields();fields.action='requestInfoCode';
         const requested=JSON.stringify(profileFields());
         $.ajax({url:'/model/update/info',method:'POST',dataType:'json',data:fields,
@@ -1285,6 +1216,7 @@ $(document).ready(function() {
                 $('#profileCodeStatus').text(result.msg+' Mã có hiệu lực 10 phút.');$('#profileEmailCode').trigger('focus');
             },error:function(){showMessage('Chưa gửi được mã. Vui lòng thử lại.','error');},
             complete:function(){
+                profileSending=false;
                 function tick(){const left=Math.ceil((codeCooldown-Date.now())/1000);button.prop('disabled',left>0).text(left>0?'Gửi lại sau '+left+' giây':'Gửi mã xác nhận');if(left>0)setTimeout(tick,1000);}
                 tick();
             }

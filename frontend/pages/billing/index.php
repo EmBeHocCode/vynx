@@ -46,12 +46,13 @@ $bankFormConfig = vynx_bank_form_config($db);
                     <h3 class="fw-bold mb-1 text-dark">Nạp ngân hàng</h3>
                     <ul class="breadcrumb mb-0" style="background: transparent; padding: 0;">
                         <li class="breadcrumb-item"><a href="/" class="text-muted text-decoration-none">Trang Chủ</a></li>
+                        <li class="breadcrumb-item"><a href="/customer/payments">Thanh toán</a></li>
                         <li class="breadcrumb-item text-primary" aria-current="page">Nạp ngân hàng</li>
                     </ul>
                 </div>
-                <a href="/card" class="btn btn-outline-primary btn-wave d-inline-flex align-items-center gap-2" <?= !VYNX_CARD_TOPUP_ENABLED ? 'data-card-topup-paused' : '' ?>>
-                    <i class="ri-bank-card-line fs-18"></i>
-                    <span><?= card_topup_label() ?></span>
+                <a href="/customer/payments" class="btn btn-outline-primary btn-wave d-inline-flex align-items-center gap-2">
+                    <i class="ri-wallet-3-line fs-18"></i>
+                    <span>Thanh toán</span>
                 </a>
             </div>
         </div>

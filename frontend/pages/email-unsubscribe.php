@@ -18,5 +18,5 @@ $escape=static fn($value)=>htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTI
 <p>Bạn muốn ngừng nhận ưu đãi và mã giảm giá qua email? Mail bảo mật, thanh toán và nhắc hết hạn dịch vụ không bị tắt.</p>
 <form method="post"><button type="submit">Hủy nhận email ưu đãi</button></form>
 <?php endif; ?>
-<p><a href="https://vynxcloud.me/customer/profile#email-preferences">Quản lý tùy chọn trong tài khoản</a></p>
+<p><a href="https://vynxcloud.me/customer/notifications#email-preferences">Quản lý tùy chọn trong tài khoản</a></p>
 </main></body></html>

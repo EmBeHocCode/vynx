@@ -12,7 +12,7 @@ header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-store, private, max-age=0');
 header('X-Content-Type-Options: nosniff');
 // VYNX-FEATURE: WEB_SERVER_METRICS | Chỉ admin tối cao dùng GET, trả JSON no-store; đây là host webshop, không phải từng VPS khách.
-$access = vynx_server_metrics_access((string)($_SERVER['REQUEST_METHOD'] ?? ''), $data_user ?? []);
+$access = vynx_server_metrics_access((string)($_SERVER['REQUEST_METHOD'] ?? ''), is_array($data_user ?? null) ? $data_user : []);
 // [Không để dashboard giữ phiên] Collector có thể chờ OS vài giây; đóng khóa session để các tab cùng admin vẫn thao tác được.
 // Đã chụp kết quả access ở trên nhưng chưa chạy collector nếu không được phép; nhánh từ chối nằm ngay sau đây.
 if (session_status() === PHP_SESSION_ACTIVE) session_write_close();

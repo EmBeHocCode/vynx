@@ -9,6 +9,7 @@
 | Cần làm | Tài liệu |
 | --- | --- |
 | Viết báo cáo, chuẩn bị PPT và demo | [Báo cáo và PPT](BAO_CAO_VA_PPT.md) |
+| Mở bản demo Azure qua Tailscale, hiểu bộ dữ liệu giả và giới hạn | [Bản demo trình bày ngày 20/11](BAN_DEMO_TRINH_BAY.md) |
 | Giải thích source, database, quyền và nghiệp vụ | [Kiến trúc và nghiệp vụ](KIEN_TRUC_VA_NGHIEP_VU.md) |
 | Trình bày khả năng và giới hạn của bot | [Meow-AI](MEOW_AI.md) |
 | Trích kết quả kiểm thử, lỗi còn mở, hạn chế | [Kiểm thử và hạn chế](KIEM_THU_VA_HAN_CHE.md) |

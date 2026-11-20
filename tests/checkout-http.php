@@ -19,8 +19,10 @@ $privateRoomsOnly = in_array('--private-rooms-only', $argv, true);
 $meowUiOnly = in_array('--meow-ui-only', $argv, true);
 $meowOnly = in_array('--meow-only', $argv, true) || $privateRoomsOnly || $meowUiOnly;
 $customerMailBrowser = in_array('--customer-mail-browser-only', $argv, true);
+$accountSettingsOnly=in_array('--account-settings-only',$argv,true);
+$accountSettingsBrowser=in_array('--account-settings-browser-only',$argv,true);
 $customerMailOrders = in_array('--customer-mail-orders-only', $argv, true);
-$profileOnly = in_array('--profile-only', $argv, true) || $customerMailBrowser;
+$profileOnly = in_array('--profile-only', $argv, true) || $customerMailBrowser || $accountSettingsOnly || $accountSettingsBrowser;
 
 function fixture_copy_tree(string $from, string $to): void
 {
@@ -130,11 +132,22 @@ try {
     }
     $admin->query("UPDATE users SET name='Fixture User',phone='0900000000',cccd=LPAD(id,12,'0'),address='Fixture contact address',permanent_address='Fixture permanent address'");
     if ($profileOnly) $admin->query("UPDATE users SET secretkey='JBSWY3DPEHPK3PXP'");
+    if ($accountSettingsBrowser) {
+        // Chỉ fixture tạm: danh sách dài để thử cuộn, không seed sự kiện/phiên giả vào tài khoản demo trên server.
+        for ($i=1;$i<=24;$i++) {
+            $digest=hash('sha256','settings-browser-fixture-'.$i);
+            $admin->query("INSERT INTO account_security_events (user_id,event_type,event_key,device_name,ip,email_status,next_attempt_at,created_at) VALUES (9,'new_browser','$digest','Thiết bị thử $i','192.0.2.$i','disabled',NOW(),NOW())");
+            $admin->query("INSERT INTO auth_sessions (user_id,session_digest,device_name,created_at,last_activity_at,idle_expires_at,expires_at) VALUES (9,'$digest','Phiên thử $i',NOW(),NOW(),DATE_ADD(NOW(),INTERVAL 1 DAY),DATE_ADD(NOW(),INTERVAL 2 DAY))");
+        }
+    }
     foreach (['backend/bootstrap', 'backend/services', 'frontend/layouts', 'frontend/components', 'frontend/pages/auth', 'frontend/pages/vps', 'frontend/pages/legal', 'frontend/public/assets/js'] as $directory) fixture_copy_tree($source . '/' . $directory, $root . '/' . $directory);
     mkdir($root . '/vendor', 0700);
     copy($source . '/tests/fixtures/checkout/autoload.php', $root . '/vendor/autoload.php');
     mkdir($root . '/backend/controllers/client', 0700, true);
     foreach (['login', 'register', 'buyvps', 'renewvps', 'upgradevps', 'actionvps', 'notifications', 'legal_acceptance'] as $controller) copy($source . '/backend/controllers/client/' . $controller . '.php', $root . '/backend/controllers/client/' . $controller . '.php');
+    copy($source.'/backend/controllers/client/card.php',$root.'/backend/controllers/client/card.php');
+    mkdir($root.'/backend/controllers/callbacks',0700,true);copy($source.'/backend/controllers/callbacks/card.php',$root.'/backend/controllers/callbacks/card.php');
+    mkdir($root.'/frontend/pages/billing',0700,true);copy($source.'/frontend/pages/billing/card.php',$root.'/frontend/pages/billing/card.php');
     if ($meowOnly || $profileOnly) {
         foreach (['frontend/pages/account','frontend/pages/home'] as $directory) fixture_copy_tree($source . '/' . $directory, $root . '/' . $directory);
         if ($profileOnly) {
@@ -243,7 +256,14 @@ try {
     }
     curl_close($health);
     if ($profileOnly) {
-        if($customerMailBrowser){
+        if($accountSettingsOnly)require $source.'/tests/fixtures/checkout/account-settings-checks.php';
+        elseif($accountSettingsBrowser){
+            $module=getenv('VYNX_PLAYWRIGHT_MODULE') ?: 'playwright';
+            $process=proc_open(['node',$source.'/tests/account-settings-browser.cjs','--url='.$url,'--module='.$module,'--php='.PHP_BINARY],[0=>['pipe','r'],1=>STDOUT,2=>STDERR],$browserPipes,$source);
+            if(!is_resource($process))throw new RuntimeException('Cannot launch account settings browser');
+            fclose($browserPipes[0]);fixture_check('Account disclosures, profile editor and existing security actions',proc_close($process)===0);
+        }
+        elseif($customerMailBrowser){
             $module=getenv('VYNX_PLAYWRIGHT_MODULE') ?: 'playwright';
             $process=proc_open(['node',$source.'/tests/customer-mail-browser.cjs','--url='.$url,'--module='.$module],[0=>['pipe','r'],1=>STDOUT,2=>STDERR],$browserPipes,$source);
             if(!is_resource($process))throw new RuntimeException('Cannot launch customer mail browser');

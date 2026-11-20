@@ -1,6 +1,7 @@
 <?php
 // Tài khoản, mã và hộp thư đều thuộc database fixture; không gửi SMTP thật.
-$html=fixture_request($clients[9],$url.'/customer/profile');preg_match('/var csrf_token = "([^"]+)"/',$html,$token);
+$html=fixture_request($clients[9],$url.'/customer/notifications');preg_match('/var csrf_token = "([^"]+)"/',$html,$token);
+if(empty($token[1]))throw new RuntimeException('Notification settings response '.curl_getinfo($clients[9],CURLINFO_HTTP_CODE).' path='.(parse_url((string)curl_getinfo($clients[9],CURLINFO_REDIRECT_URL),PHP_URL_PATH) ?: 'none').' bytes='.strlen($html));
 $customerCsrf=$token[1];
 fixture_check('Customers can discover email offers in account settings',str_contains($html,'id="email-preferences"')&&str_contains($html,'id="marketingOptIn"'));
 curl_setopt($clients[9],CURLOPT_HTTPHEADER,['X-Vynx-Test-Control: fixture']);$home=fixture_request($clients[9],$url.'/home');curl_setopt($clients[9],CURLOPT_HTTPHEADER,[]);

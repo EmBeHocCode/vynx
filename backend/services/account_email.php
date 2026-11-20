@@ -50,6 +50,12 @@ function vynx_render_email_code(string $siteTitle, string $code, string $purpose
 
 function vynx_account_email_prepare($db, array $message): ?\PHPMailer\PHPMailer\PHPMailer
 {
+    if(defined('VYNX_PRESENTATION_MODE')&&VYNX_PRESENTATION_MODE===true){
+        if(!defined('VYNX_PUBLIC_PROJECT_MODE')||VYNX_PUBLIC_PROJECT_MODE!==true)return null;
+        // Hồ sơ hư cấu không được gửi thư ra ngoài; bản public vẫn giữ SMTP cho tài khoản dùng email thật.
+        $recipient=(string)($message['recipient'] ?? '');$domain=strtolower((string)substr(strrchr($recipient,'@') ?: '',1));
+        if($domain===''||in_array($domain,['example.com','example.net','example.org'],true)||str_ends_with($domain,'.invalid')||str_ends_with($domain,'.example'))return null;
+    }
     $config = vynx_smtp_config($db);
     if (!$config['enabled'] || $config['username'] === '' || $config['password'] === '') return null;
     $mail = new \PHPMailer\PHPMailer\PHPMailer(true);

@@ -1,0 +1,61 @@
+/* VYNX-FEATURE: ACCOUNT_SETTINGS | Chung bố cục cài đặt; không thay kiểu các trang dịch vụ/cpanel. */
+.account-page {--settings-text:var(--foreground,#18181b);--settings-muted:var(--muted-foreground,#71717a)}
+.account-page .container-fluid{max-width:1240px;margin-inline:auto}
+.account-page .account-sidebar-column{flex:0 0 260px;max-width:260px}
+.account-page .account-sidebar-column+div[class*="col-"]{flex:1;max-width:calc(100% - 260px);min-width:0}
+.account-page .profile-card,.account-page .account-sidebar{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;transform:none!important}
+.account-page .profile-header{background:none!important;color:var(--settings-text)!important;border-radius:0!important;padding:16px 0 24px!important;text-align:left}
+.account-page .profile-header::after{display:none}
+.account-page .profile-header .text-white,.account-page .profile-header h4{color:var(--settings-text)!important;font-size:24px!important}
+.account-page .profile-header .text-white-50{color:var(--settings-muted)!important}
+.account-page .avatar-container{margin:0 auto 16px}
+.account-page .profile-card>.card-body{padding-inline:0!important}
+.account-page .account-sidebar .card-body{padding:16px 20px 16px 0}
+.account-page .account-sidebar .account-menu .nav-link{border-radius:6px!important;overflow-wrap:anywhere}
+.account-page .settings-section{padding:24px 0;border-top:1px solid var(--border,#e4e4e7);scroll-margin-top:100px}
+.account-page .settings-section:first-child{border-top:0}
+.account-page .settings-form{max-width:640px}
+.account-page .settings-row{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px 0;border-bottom:1px solid var(--border,#e4e4e7)}
+.account-page .settings-row>div{min-width:0}
+.account-page .settings-row p{margin:6px 0 0;color:var(--settings-muted);font-size:14px;line-height:1.6}
+.account-page .settings-row .btn{flex-shrink:0}
+.account-page .settings-heading{font-size:24px;line-height:1.4;margin:16px 0 24px}
+.account-page .settings-amount{font-size:24px;font-weight:700;overflow-wrap:anywhere}
+.account-page .modern-input,.account-page .form-select{border-radius:6px!important;min-width:0;max-width:100%}
+.account-page #email-preferences{scroll-margin-top:100px}
+.account-page .btn-2fa-activate{background:var(--primary,#f70052)!important;border-radius:6px!important;box-shadow:none!important}
+.account-page .settings-disclosure{border-top:1px solid var(--border,#e4e4e7);scroll-margin-top:100px}
+.account-page .settings-disclosure:last-child{border-bottom:1px solid var(--border,#e4e4e7)}
+.account-page .settings-disclosure>summary{display:flex;align-items:center;gap:14px;min-height:88px;padding:20px 4px;list-style:none;cursor:pointer;color:var(--settings-text);border-radius:4px}
+.account-page .settings-disclosure>summary::-webkit-details-marker{display:none}
+.account-page .settings-disclosure>summary::marker{content:""}
+.account-page .settings-disclosure>summary:hover{background:color-mix(in srgb,var(--settings-text) 3%,transparent)}
+.account-page .settings-disclosure>summary:focus-visible,.account-page .settings-scroll-list:focus-visible{outline:2px solid var(--primary,#f70052);outline-offset:3px}
+.account-page .settings-disclosure-icon{flex:0 0 24px;font-size:22px;color:var(--primary,#f70052);text-align:center}
+.account-page .settings-disclosure-label{display:grid;gap:5px;flex:1;min-width:0;overflow-wrap:anywhere}
+.account-page .settings-disclosure-label strong{font-size:16px;font-weight:600;line-height:1.5}
+.account-page .settings-disclosure-label>span{font-size:13px;line-height:1.5;color:var(--settings-muted)}
+.account-page .settings-disclosure-chevron{flex:0 0 24px;font-size:22px;color:var(--settings-muted);transition:transform 160ms ease}
+.account-page .settings-disclosure[open]>summary .settings-disclosure-chevron{transform:rotate(180deg)}
+.account-page .settings-disclosure-body{padding:4px 4px 24px;min-width:0}
+.account-page .settings-scroll-list{max-height:26rem;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-inline:4px;scrollbar-gutter:stable}
+.account-page .settings-session{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0;border-top:1px solid var(--border,#e4e4e7);overflow-wrap:anywhere}
+.account-page .settings-session>div{min-width:0}
+.account-page .settings-session form{flex-shrink:0}
+.account-page .settings-form-actions{display:flex;align-items:center;flex-wrap:wrap;gap:16px;margin-top:20px}
+.account-page .settings-text-link{color:var(--primary,#f70052);text-decoration:underline;text-underline-offset:3px}
+.account-page .settings-mfa-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.account-page .settings-mfa-grid>div{min-width:0}
+.account-page .settings-mfa-qr{display:inline-block;padding:16px;background:#fff;border:1px solid var(--border,#e4e4e7);border-radius:6px;margin-bottom:16px}
+.account-page .settings-mfa-qr svg{display:block;width:156px;max-width:100%;height:auto}
+.account-page .settings-secret{display:flex;align-items:center;gap:8px;margin-top:8px;min-width:0}
+.account-page .settings-secret code{flex:1;min-width:0;overflow-wrap:anywhere;color:var(--settings-text);user-select:all}
+.account-page .settings-secret button{flex:0 0 40px;width:40px;height:40px;padding:0}
+.account-page .info-list-item{gap:16px;align-items:baseline;overflow-wrap:anywhere}
+.account-page .info-list-item>span:first-child{flex:0 0 36%}
+.account-page .info-list-item>span:last-child{min-width:0;text-align:right;overflow-wrap:anywhere}
+.account-page #profile-editor .settings-form{max-width:none}
+@media(max-width:575px){.account-page .settings-mfa-grid{grid-template-columns:minmax(0,1fr)}.account-page .settings-session{align-items:flex-start;flex-wrap:wrap}.account-page .settings-disclosure>summary{gap:10px}.account-page .info-list-item{font-size:14px}}
+@media(max-width:991px){.account-page .account-sidebar-column{flex-basis:220px;max-width:220px}.account-page .account-sidebar-column+div[class*="col-"]{max-width:calc(100% - 220px)}}
+@media(max-width:767px){.account-page .account-sidebar-column,.account-page .account-sidebar-column+div[class*="col-"]{flex:0 0 100%;max-width:100%}.account-page .account-sidebar .card-body{padding:12px 0}.account-page .settings-row{flex-wrap:wrap;gap:12px}.account-page .settings-heading{font-size:22px}.account-page .profile-header{padding-top:0!important}.account-page .settings-row .btn{max-width:100%;white-space:normal}}
+@media(prefers-reduced-motion:reduce){.account-page *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}

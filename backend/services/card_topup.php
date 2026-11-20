@@ -1,17 +1,9 @@
 <?php
-/*
- * VYNX-FEATURE: CARD_TOPUP_PAUSED | Nạp thẻ cào đang tạm đóng trong source
- * Lưu ý: Tạm dừng nhận thẻ mới; giữ callback cho giao dịch tồn đọng.
- */
-
-// VYNX-FEATURE: CARD_TOPUP_PAUSED | Chỉ chặn nhận thẻ mới bằng hằng false, giữ callback xử lý pending nếu card_status hệ thống cho phép.
-const VYNX_CARD_TOPUP_ENABLED = false;
-const VYNX_CARD_TOPUP_PAUSED_MESSAGE = 'Tính năng nạp thẻ cào tạm ngưng hoạt động.';
-
-// VYNX-FEATURE: CARD_TOPUP_PAUSED | Nhãn giao diện phản ánh cờ nguồn; đổi nhãn không tự bật thanh toán hoặc xác thực callback.
-function card_topup_label(): string
+// VYNX-FEATURE: CARD_TOPUP_RETIRED | Kết thúc vĩnh viễn luồng thẻ, không nạp bootstrap/DB hay gọi nhà cung cấp.
+function vynx_card_topup_retired(bool $json=true): never
 {
-    // [Nhãn nạp thẻ] Cùng cờ chặn được dùng ở controller; đổi text hiển thị không tự mở lại endpoint nhận thẻ.
-    // Callback xử lý thẻ cũ còn phụ thuộc card_status, không chỉ phụ thuộc nhãn này.
-    return VYNX_CARD_TOPUP_ENABLED ? 'Nạp thẻ cào' : 'Nạp thẻ cào - Tạm đóng';
+    http_response_code(410);header('Cache-Control: no-store');
+    if($json){header('Content-Type: application/json; charset=UTF-8');exit(json_encode(['status'=>'error','code'=>'card_topup_retired','msg'=>'Vynx chỉ hỗ trợ nạp ngân hàng.'],JSON_UNESCAPED_UNICODE));}
+    header('Content-Type: text/html; charset=UTF-8');
+    exit('<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Phương thức không còn hỗ trợ - VynxCloud</title><main style="max-width:560px;margin:64px auto;padding:24px;font-family:Arial,sans-serif"><h1>Phương thức không còn hỗ trợ</h1><p>Vynx chỉ hỗ trợ nạp ngân hàng trong mục Thanh toán.</p></main></html>');
 }

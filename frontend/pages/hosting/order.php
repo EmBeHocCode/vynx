@@ -6,6 +6,7 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
 $demoHosting = vynx_hosting_demo_enabled($db);
+$showcaseOnly=false;
 
 if (isset($_GET["id"])) {
     $id = (int)$_GET['id'];
@@ -13,6 +14,7 @@ if (isset($_GET["id"])) {
         new Redirect('/');
         exit;
     }
+    $showcaseOnly=vynx_hosting_package_is_showcase($row)&&!$demoHosting;
     
     // Lấy mã máy chủ whm_id
     $whm = $demoHosting ? null : $db->get_row_safe('SELECT * FROM whm_info WHERE id=? AND status=1', [(int)$row['whm_id']]);
@@ -30,6 +32,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
 <div class="pc-container">
     <div class="pc-content vynx-page service-form-page hosting-order-page">
         <?php require $__vynxRoot . '/frontend/components/hosting-demo-notice.php'; ?>
+        <?php if($showcaseOnly): ?><div class="alert alert-info" role="status">Gói mô phỏng để trưng bày đồ án. Giá và cấu hình không đại diện tài nguyên thật; không thể thanh toán hoặc cấp phát trên môi trường này.</div><?php endif; ?>
 
         <!-- Đường dẫn điều hướng của trang -->
         <div class="mb-4">
@@ -111,13 +114,13 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                     <div class="spec-left">
                                         <i class="ri-speed-up-line"></i> Băng thông
                                     </div>
-                                    <span class="spec-right-value">Không giới hạn</span>
+                                    <span class="spec-right-value"><?= vynx_hosting_package_is_showcase($row)?format_cash($row['bandwidth_limit']).' MB':'Không giới hạn' ?></span>
                                 </li>
                                 <li>
                                     <div class="spec-left">
                                         <i class="ri-lock-2-line"></i> SSL Bảo mật
                                     </div>
-                                    <span class="spec-right-value">Miễn phí</span>
+                                    <span class="spec-right-value"><?= vynx_hosting_package_is_showcase($row)?'Chưa cấu hình':'Miễn phí' ?></span>
                                 </li>
                                 
                                 <?php 
@@ -210,8 +213,8 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                     <span>Tôi đồng ý với <a href="/policies/service" target="_blank" rel="noopener" class="fw-semibold">Chính sách dịch vụ</a> và <a href="/policies/payment-refund" target="_blank" rel="noopener" class="fw-semibold">Thanh toán & hoàn tiền</a>.</span>
                                 </label>
 
-                                <button onclick="confirmAction(<?= $id ?>)" class="btn btn-primary w-100 py-3 mb-3 shadow-primary" style="border-radius: 12px; font-weight: 700; height: 48px;">
-                                    <i class="ri-bank-card-line fs-18 me-2" aria-hidden="true"></i> <?= $demoHosting ? 'Tạo Hosting demo' : 'Xác nhận thanh toán' ?>
+                                <button onclick="confirmAction(<?= $id ?>)" <?= $showcaseOnly?'disabled':'' ?> class="btn btn-primary w-100 py-3 mb-3 shadow-primary" style="border-radius: 12px; font-weight: 700; height: 48px;">
+                                    <i class="ri-bank-card-line fs-18 me-2" aria-hidden="true"></i> <?= $demoHosting&&!vynx_presentation_storefront_enabled($db) ? 'Tạo Hosting demo' : 'Xác nhận thanh toán' ?>
                                 </button>
                                 <a href="/hosting" class="btn btn-outline-secondary w-100 py-2.5" style="border-radius: 12px; height: 44px;">
                                     ← Chọn gói khác
@@ -439,7 +442,7 @@ document.addEventListener('DOMContentLoaded', function () {
             currentPrice = pricePerMonth * selectedMonths;
             originalPrice = currentPrice;
             $('#coupon').val('');
-            $('#couponMsg').text(<?= json_encode($demoHosting ? 'Mã giảm giá không áp dụng cho ví mô phỏng.' : 'Mã giảm giá sẽ được tự động áp dụng trực tiếp vào tổng thanh toán.') ?>).removeClass('text-success text-danger');
+            $('#couponMsg').text(<?= json_encode($demoHosting ? vynx_presentation_label($db,'hosting_coupon','Mã giảm giá không áp dụng cho ví mô phỏng.') : 'Mã giảm giá sẽ được tự động áp dụng trực tiếp vào tổng thanh toán.',JSON_HEX_TAG|JSON_HEX_AMP) ?>).removeClass('text-success text-danger');
             updateSummary();
         });
     });
@@ -528,7 +531,7 @@ const hostingOrderIntent = VynxServiceIntents({
 });
 document.addEventListener('DOMContentLoaded', () => {
     $('#coupon').prop('disabled', true);
-    $('#couponMsg').text('Mã giảm giá không áp dụng cho ví mô phỏng.');
+    $('#couponMsg').text(<?= json_encode(vynx_presentation_label($db,'hosting_coupon','Mã giảm giá không áp dụng cho ví mô phỏng.'),JSON_HEX_TAG|JSON_HEX_AMP) ?>);
     hostingOrderIntent.recover();
 });
 <?php endif; ?>
@@ -553,7 +556,7 @@ function confirmAction(id) {
 
     Swal.fire({
         title: 'Xác Nhận!',
-        text: <?= json_encode($demoHosting ? 'Tạo Hosting bằng ví mô phỏng? Số dư tài khoản thật giữ nguyên.' : 'Bạn đồng ý thực hiện thanh toán hosting?') ?>,
+        text: <?= json_encode($demoHosting ? vynx_presentation_label($db,'hosting_confirmation','Tạo Hosting bằng ví mô phỏng? Số dư tài khoản thật giữ nguyên.') : 'Bạn đồng ý thực hiện thanh toán hosting?',JSON_HEX_TAG|JSON_HEX_AMP) ?>,
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#3085d6',

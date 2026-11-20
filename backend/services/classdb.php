@@ -408,18 +408,3 @@ function getPrice($quantity) {
     }
     return $price;
 }
-function napthe($telco, $amount, $serial, $pin, $trans_id)
-{
-    // VYNX-FEATURE: CARD_TOPUP_PAUSED | Adapter thẻ legacy gửi yêu cầu charging, không cộng số dư; tồn tại hàm không có nghĩa nạp thẻ đang bật.
-    // PIN/serial đưa vào query string nên không log/share URL; kết quả còn cần callback/đối soát theo luồng riêng.
-    global $db;
-    $partner_id = $db->site("card_partner_id");
-    $partner_key = $db->site("card_partner_key");
-    $url =  $db->site("card_url_api") . "?sign=" . md5($partner_key . $pin . $serial) . "&telco=" . $telco . "&code=" . $pin . "&serial=" . $serial . "&amount=" . $amount . "&request_id=" . $trans_id . "&partner_id=" . $partner_id . "&command=charging";
-    $ch = curl_init();
-    curl_setopt($ch, CURLOPT_URL, $url);
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    $data = curl_exec($ch);
-    curl_close($ch);
-    return json_decode($data, true);
-}

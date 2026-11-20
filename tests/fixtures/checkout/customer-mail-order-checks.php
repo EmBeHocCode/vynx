@@ -22,6 +22,10 @@ $before=(int)fixture_row($admin,'SELECT money FROM users WHERE id=9')['money'];
 $result=fixture_json($clients[9],$url.'/model/order/cronjob',$cron);
 fixture_check('Provider rejection cannot queue a payment-success email',$result['status']==='error'&&(int)fixture_row($admin,"SELECT COUNT(*) n FROM customer_mail_events WHERE event_type='receipt'")['n']===2&&(int)fixture_row($admin,'SELECT money FROM users WHERE id=9')['money']===$before);
 fixture_check('Checkout receipt producers never open SMTP inline',(int)fixture_row($admin,'SELECT COUNT(*) n FROM test_mailbox')['n']===0);
+$admin->query("INSERT INTO hosting_packages (id,whm_id,package_name,name,disk_quota,bandwidth_limit,max_subdomains,max_parked_domains,max_addon_domains,status,price) VALUES (9003,9001,'vynx_demo_plus','Showcase Only',20000,100000,20,10,10,1,60000)");
+$calls=(int)fixture_row($admin,'SELECT COUNT(*) n FROM test_provider_calls')['n'];$walletBeforeShowcase=(int)fixture_row($admin,'SELECT money FROM users WHERE id=9')['money'];
+$blocked=fixture_json($clients[9],$url.'/model/order/hosting',array_replace($hosting,['id'=>9003,'domain'=>'showcase.example.invalid','idempotency_key'=>'showcase-must-not-buy']));
+fixture_check('Showcase Hosting cannot debit wallet or call a live provider',$blocked['status']==='error'&&(int)fixture_row($admin,'SELECT COUNT(*) n FROM test_provider_calls')['n']===$calls&&(int)fixture_row($admin,'SELECT money FROM users WHERE id=9')['money']===$walletBeforeShowcase);
 $cli=static function(array $arguments=[])use($root,$env):array{
     $process=proc_open(array_merge([PHP_BINARY,$root.'/scripts/process-customer-mail.php'],$arguments),[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,$root,$env);
     if(!is_resource($process))throw new RuntimeException('Cannot launch isolated mail CLI');

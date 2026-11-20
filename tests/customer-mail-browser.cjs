@@ -32,7 +32,12 @@ fs.mkdirSync(output,{recursive:true});
                 await page.waitForTimeout(180);
                 const dimensions=await page.locator(selector).evaluate(el=>({viewport:innerWidth,right:el.getBoundingClientRect().right,width:el.clientWidth,scroll:el.scrollWidth,document:document.documentElement.scrollWidth}));
                 assert.ok(dimensions.scroll<=dimensions.width+1&&dimensions.right<=dimensions.viewport+1&&dimensions.document<=dimensions.viewport+1,name+': '+JSON.stringify(dimensions));
-                await page.locator(selector).screenshot({path:path.join(output,`${name}-${theme}-${width}.png`)});
+                if(name.startsWith('settings-')){
+                    await page.evaluate(()=>scrollTo(0,0));
+                    const placement=await page.evaluate(()=>({content:document.querySelector('.account-page').getBoundingClientRect().top,header:document.querySelector('.pc-header')?.getBoundingClientRect().bottom||0}));
+                    assert.ok(placement.content>=placement.header-1,name+': sticky header overlap '+JSON.stringify(placement));
+                    await page.screenshot({path:path.join(output,`${name}-${theme}-${width}.png`),fullPage:true});
+                }else await page.locator(selector).screenshot({path:path.join(output,`${name}-${theme}-${width}.png`)});
             }
         }
         console.log('PASS: '+name+' light/dark 1440/768/390/320px without overflow');
@@ -43,6 +48,10 @@ fs.mkdirSync(output,{recursive:true});
         assert.equal(await customer.locator('#marketing_requested').isChecked(),false);
         await layouts(customer,'#registerForm','registration');
         await login(customer,9);
+        for(const [path,name] of [['/customer/profile','settings-profile'],['/customer/security','settings-security'],['/customer/payments','settings-payments']]){
+            await customer.goto(base+path);
+            await layouts(customer,'.account-page .container-fluid',name);
+        }
         await customer.setExtraHTTPHeaders({'X-Vynx-Test-Control':'fixture'});
         await customer.goto(base+'/home');
         await customer.getByRole('link',{name:'Bật nhận ưu đãi'}).click();

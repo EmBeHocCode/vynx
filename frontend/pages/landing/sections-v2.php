@@ -51,8 +51,8 @@ $nodePositions = [[20, 40], [210, 40], [400, 40], [400, 205]];
         <div class="v2-console-label"><h2 id="console-title">VynxCloud Console</h2><a href="<?= $url('/home') ?>">Mở Console <i class="ri-arrow-right-up-line" aria-hidden="true"></i></a></div>
         <figure class="v2-console-frame">
             <div class="v2-browser-bar" aria-hidden="true"><span class="v2-browser-dots"><b></b><b></b><b></b></span><span>VynxCloud / Console / Dịch vụ</span><i class="ri-lock-line"></i></div>
-            <a href="<?= $url('/home') ?>" aria-label="Khám phá giao diện VynxCloud Console"><img src="<?= $asset('console-management-demo.webp') ?>" width="960" height="640" alt="Giao diện quản lý VPS từ website chính VynxCloud, hiển thị dữ liệu mô phỏng và không có kết nối SSH thật" fetchpriority="high" decoding="async"></a>
-            <figcaption>Giao diện quản lý VPS từ website chính · Dữ liệu trong ảnh là mô phỏng, không phải máy chủ đang vận hành. Xem danh mục để kiểm tra dịch vụ hiện có.</figcaption>
+            <a href="<?= $url('/home') ?>" aria-label="Khám phá giao diện VynxCloud Console"><img src="<?= $asset('console-management-demo.webp') ?>" width="960" height="640" alt="<?= $escape(vynx_presentation_label($db,'landing_preview_caption','Giao diện quản lý VPS từ website chính VynxCloud, hiển thị dữ liệu mô phỏng và không có kết nối SSH thật')) ?>" fetchpriority="high" decoding="async"></a>
+            <figcaption><?= $escape(vynx_presentation_label($db,'landing_preview_caption','Giao diện quản lý VPS từ website chính · Dữ liệu trong ảnh là mô phỏng, không phải máy chủ đang vận hành. Xem danh mục để kiểm tra dịch vụ hiện có.')) ?></figcaption>
         </figure>
     </section>
 </div>
@@ -110,7 +110,7 @@ if (window.VynxEntrance && window.VynxEntrance.start) window.VynxEntrance.start(
         <div class="landing-plan-grid">
             <?php foreach ($landingPlans as $plan) : ?>
             <article class="landing-plan-card<?= $plan['featured'] ? ' is-featured' : '' ?>" data-reveal="fade">
-                <div class="landing-plan-header"><span class="v2-mono"><?= !empty($plan['is_demo']) ? 'DEMO / MÔ PHỎNG' : 'CLOUD VPS' ?></span><h3><?= $escape($plan['name']) ?></h3></div>
+                <div class="landing-plan-header"><span class="v2-mono"><?= !empty($plan['is_demo']) ? $escape(vynx_presentation_label($db,'landing_plan_label','DEMO / MÔ PHỎNG')) : 'CLOUD VPS' ?></span><h3><?= $escape($plan['name']) ?></h3></div>
                 <div class="landing-plan-price"><?php if ($plan['price'] !== null) : ?><strong><?= format_cash($plan['price']) ?>đ</strong><span>/ tháng</span><?php else : ?><strong>Xem giá</strong><span>tại trang sản phẩm</span><?php endif; ?></div>
                 <ul class="landing-plan-specs"><?php foreach ($plan['specs'] as $spec) : ?><li><span><?= $escape($spec['label']) ?></span><strong><?= $escape($spec['value']) ?><?= $spec['unit'] !== '' ? ' ' . $escape($spec['unit']) : '' ?></strong></li><?php endforeach; ?></ul>
                 <p class="v2-plan-note"><?= !empty($plan['is_demo']) ? 'Gói DEMO · Kiểm tra giới hạn tại trang đăng ký.' : 'Xem hệ điều hành và tùy chọn tại bước đăng ký.' ?></p>
@@ -176,7 +176,7 @@ if (window.VynxEntrance && window.VynxEntrance.start) window.VynxEntrance.start(
         ['Giá hiển thị tính theo chu kỳ nào?', 'Bảng giá landing tính theo tháng từ danh mục hiện tại. Giá, chu kỳ và các tùy chọn được xác nhận tại trang đặt dịch vụ.'],
         ['Cloud VPS được triển khai trong bao lâu?', 'Sau khi đơn hàng và thanh toán được xác nhận, hệ thống tiếp nhận và xử lý dịch vụ. Kiểm tra trạng thái trong Console; thời gian xử lý phụ thuộc gói và nhà cung cấp.'],
         ['Tôi nên chọn bao nhiêu CPU và RAM?', 'Cấu hình phụ thuộc ứng dụng, lượng truy cập và dung lượng cần lưu trữ. Gửi thông tin dự án qua chat hoặc ticket để trao đổi trước khi chọn.'],
-        ['Thanh toán xong, tôi theo dõi ở đâu?', 'Mở Console và vào lịch sử Cloud VPS để xem trạng thái xử lý, thời hạn và thông tin dịch vụ. Với gói có nhãn DEMO, không dùng thông tin mô phỏng để kết nối máy chủ thật.'],
+        ['Thanh toán xong, tôi theo dõi ở đâu?', vynx_presentation_label($db,'landing_tracking','Mở Console và vào lịch sử Cloud VPS để xem trạng thái xử lý, thời hạn và thông tin dịch vụ. Với gói có nhãn DEMO, không dùng thông tin mô phỏng để kết nối máy chủ thật.')],
         ['Có những hệ điều hành nào?', 'Các lựa chọn tương thích được hiển thị tại trang đặt VPS, tùy theo gói và nhà cung cấp. Kiểm tra hệ điều hành cùng điều kiện của gói trước khi xác nhận.'],
         ['Có thể nâng cấp khi nhu cầu tăng không?', 'Các tùy chọn nâng cấp phụ thuộc gói và hạ tầng hiện tại. Kiểm tra thao tác khả dụng trong Console hoặc gửi ticket hỗ trợ.'],
         ['Vynx có hỗ trợ cài đặt phần mềm không?', 'Đội ngũ hỗ trợ hướng dẫn các vấn đề liên quan đến dịch vụ. Phạm vi cài đặt chuyên sâu được trao đổi theo yêu cầu cụ thể. Tiếp nhận yêu cầu 24/7 không đồng nghĩa xử lý ngay lập tức.'],

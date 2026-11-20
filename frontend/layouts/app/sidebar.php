@@ -54,17 +54,11 @@
                     </a>
                 </li>
 
-                <li class="pc-item pc-caption"><label>NẠP TIỀN</label></li>
+                <li class="pc-item pc-caption"><label>THANH TOÁN</label></li>
                 <li class="pc-item">
-                    <a href="/deposit" class="pc-link">
+                    <a href="/customer/payments" class="pc-link">
                         <span class="pc-micon"><i class="ri-wallet-3-line"></i></span>
-                        <span class="pc-mtext">Nạp ngân hàng</span>
-                    </a>
-                </li>
-                <li class="pc-item">
-                    <a href="/card" class="pc-link" <?= !VYNX_CARD_TOPUP_ENABLED ? 'data-card-topup-paused' : '' ?>>
-                        <span class="pc-micon"><i class="ri-bank-card-line"></i></span>
-                        <span class="pc-mtext" style="white-space: normal;"><?= card_topup_label() ?></span>
+                        <span class="pc-mtext">Thanh toán</span>
                     </a>
                 </li>
 

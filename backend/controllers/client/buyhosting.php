@@ -48,6 +48,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             if (!($product = $db->get_row_safe("SELECT * FROM `hosting_packages` WHERE `id` = ? AND `status` = 1", [Anti_xss($_POST["id"])]))) {
                 die(JsonMsg('error', 'Gói hosting không tồn tại'));
             }
+            // Gói trưng bày không được đi tới WHM hay thu ví thật, kể cả khi khách tự POST.
+            if(vynx_hosting_package_is_showcase($product))die(JsonMsg('error','Gói Hosting này chỉ dùng trưng bày mô phỏng, không cấp dịch vụ thật.'));
             // VYNX-FEATURE: HOSTING_ORDER | Gói lấy từ hosting_packages, còn whm_id trong gói chỉ tới máy chủ cấp Hosting.
             // Phải tìm thấy máy chủ đó trong whm_info và status=1 mới tiếp tục. Có gói trên web nhưng server
             // bị tắt/thiếu cấu hình vẫn chưa đủ để mua Hosting thật; nhánh mô phỏng đã kết thúc ở trên.
