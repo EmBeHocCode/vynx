@@ -16,48 +16,46 @@
     }
     document.querySelectorAll('[data-review-showcase]').forEach(function(showcase){
         const rail=showcase.querySelector('[data-review-rail]'),track=showcase.querySelector('[data-review-track]');
-        const controls=showcase.querySelector('[data-review-controls]'),motion=showcase.querySelector('[data-review-motion]');
-        if(!rail||!track||!motion)return;
+        if(!rail||!track)return;
         const reduced=matchMedia('(prefers-reduced-motion: reduce)');
         const originals=Array.from(track.children);
         // Một bản sao thị giác cho điểm nối liền mạch, không tạo thêm đánh giá trong DB hay điểm trung bình.
         // Bản sao bỏ ID và thứ tự Tab; người dùng bàn phím luôn thao tác trên nhóm thẻ gốc.
         const copies=originals.map(card=>{const copy=card.cloneNode(true);copy.removeAttribute('id');copy.dataset.reviewCopy='';copy.setAttribute('aria-hidden','true');copy.querySelectorAll('a,button,input,[tabindex]').forEach(el=>el.tabIndex=-1);track.append(copy);return copy;});
-        let paused=reduced.matches,hover=false,focus=false,visible=!('IntersectionObserver' in window),span=0,distance=0,duration=1,animation=null,manual=false;
+        let paused=false,hover=false,focus=false,touch=false,visible=!('IntersectionObserver' in window),distance=0,animation=null,overflowing=false;
         function measure(){
-            span=(originals[0]?.getBoundingClientRect().width||0)+(parseFloat(getComputedStyle(track).columnGap)||0);
-            distance=span*originals.length;duration=Math.max(1,distance/32*1000);controls.hidden=distance-20<=rail.clientWidth+2;
+            const gap=parseFloat(getComputedStyle(track).columnGap)||0;
+            distance=((originals[0]?.getBoundingClientRect().width||0)+gap)*originals.length;
+            const duration=Math.max(1,distance/32*1000);overflowing=distance-gap>rail.clientWidth+2;
             if(animation){animation.effect.setKeyframes([{transform:'translate3d(0,0,0)'},{transform:'translate3d(-'+distance+'px,0,0)'}]);animation.effect.updateTiming({duration});}
             else if(typeof track.animate==='function'){animation=track.animate([{transform:'translate3d(0,0,0)'},{transform:'translate3d(-'+distance+'px,0,0)'}],{duration,iterations:Infinity,easing:'linear'});}
             sync();
         }
-        function paint(){const title=paused||reduced.matches?'Phát chuyển động':'Tạm dừng chuyển động';motion.setAttribute('aria-label',title);motion.title=title;motion.setAttribute('aria-pressed',String(paused||reduced.matches));motion.querySelector('i').className=paused||reduced.matches?'ri-play-line':'ri-pause-line';motion.disabled=reduced.matches;}
         function sync(){
-            copies.forEach(copy=>copy.hidden=manual||reduced.matches||controls.hidden||!animation);
+            copies.forEach(copy=>copy.hidden=reduced.matches||!overflowing||!animation);
             if(!animation)return;
-            if(!paused&&!manual&&!reduced.matches&&!hover&&!focus&&visible&&!document.hidden&&!controls.hidden)animation.play();else animation.pause();
-        }
-        function useManual(){
-            if(manual)return;
-            const offset=animation?((Number(animation.currentTime)||0)%duration)/duration*distance:0;
-            paused=true;manual=true;if(animation){animation.pause();animation.currentTime=0;}
-            sync();rail.scrollLeft+=offset;paint();
+            if(reduced.matches||!overflowing)animation.currentTime=0;
+            if(!paused&&!reduced.matches&&!hover&&!focus&&!touch&&visible&&!document.hidden&&overflowing)animation.play();else animation.pause();
         }
         showcase.addEventListener('mouseenter',()=>{hover=true;sync();});showcase.addEventListener('mouseleave',()=>{hover=false;sync();});
-        showcase.addEventListener('focusin',event=>{focus=true;if(rail.contains(event.target)&&event.target.matches(':focus-visible'))useManual();sync();});showcase.addEventListener('focusout',()=>setTimeout(()=>{focus=showcase.contains(document.activeElement);sync();},0));
-        // Không ẩn/di chuyển thẻ giữa pointerdown và click vào hồ sơ; thao tác kéo khoảng trống mới chuyển sang cuộn tay.
-        rail.addEventListener('pointerdown',event=>{if(event.target.closest('a')){animation?.pause();}else useManual();},{passive:true});rail.addEventListener('wheel',useManual,{passive:true});rail.addEventListener('keydown',useManual);
-        motion.addEventListener('click',()=>{
-            if(manual){manual=false;paused=false;rail.scrollLeft=0;if(animation)animation.currentTime=0;}else paused=!paused;
-            paint();sync();
+        showcase.addEventListener('focusin',event=>{
+            focus=true;sync();
+            // Tab vào hồ sơ: đưa đúng thẻ gốc vào khung nhìn, không có scrollbar và không đổi vị trí giữa pointerdown/click.
+            if(rail.contains(event.target)&&event.target.matches(':focus-visible')){
+                if(animation)animation.currentTime=0;
+                event.target.scrollIntoView({block:'nearest',inline:'nearest'});
+            }
         });
-        showcase.querySelector('[data-review-prev]').addEventListener('click',()=>{useManual();rail.scrollBy({left:-span,behavior:reduced.matches?'instant':'smooth'});});
-        showcase.querySelector('[data-review-next]').addEventListener('click',()=>{useManual();rail.scrollBy({left:span,behavior:reduced.matches?'instant':'smooth'});});
+        showcase.addEventListener('focusout',()=>setTimeout(()=>{focus=showcase.contains(document.activeElement);if(!focus)rail.scrollLeft=0;sync();},0));
+        rail.addEventListener('pointerdown',()=>{touch=true;sync();},{passive:true});
+        function release(){touch=false;sync();}
+        window.addEventListener('pointerup',release,{passive:true});window.addEventListener('pointercancel',release,{passive:true});
+        rail.addEventListener('keydown',event=>{if(event.target===rail&&event.code==='Space'){event.preventDefault();paused=!paused;sync();}});
         document.addEventListener('visibilitychange',sync);
-        reduced.addEventListener('change',()=>{if(reduced.matches)useManual();paint();sync();});
+        reduced.addEventListener('change',measure);
         if('IntersectionObserver' in window)new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync();},{threshold:0.05}).observe(showcase);
         if('ResizeObserver' in window)new ResizeObserver(measure).observe(rail);else window.addEventListener('resize',measure);
-        paint();measure();
+        measure();
     });
     document.querySelectorAll('[data-review-form]').forEach(function(form){
         const radios=Array.from(form.querySelectorAll('[name="rating"]'));

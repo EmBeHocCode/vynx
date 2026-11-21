@@ -6,7 +6,7 @@ function review_rejects(callable $action,int $status):bool{try{$action();return 
 try{
     $user=getenv('VYNX_TEST_DB_USER')?:'root';$pass=getenv('VYNX_TEST_DB_PASSWORD')?:'';
     $sql=new mysqli('localhost',$user,$pass);$sql->query("CREATE DATABASE `$name` CHARACTER SET utf8mb4");$created=true;$sql->select_db($name);$sql->set_charset('utf8mb4');
-    foreach(['database/schema.sql','backend/migrations/20261121_customer_reviews.sql','backend/migrations/20261121_review_showcase.sql','backend/migrations/20261121_checkout_review_workflow.sql'] as $file){$sql->multi_query(file_get_contents($root.'/'.$file));do{if($r=$sql->store_result())$r->free();}while($sql->more_results()&&$sql->next_result());}
+    foreach(['database/schema.sql','backend/migrations/20261121_customer_reviews.sql','backend/migrations/20261121_review_showcase.sql','backend/migrations/20261121_checkout_review_workflow.sql','backend/migrations/20261121_review_product_links.sql'] as $file){$sql->multi_query(file_get_contents($root.'/'.$file));do{if($r=$sql->store_result())$r->free();}while($sql->more_results()&&$sql->next_result());}
     define('username',$user);define('password',$pass);define('database',$name);
     require $root.'/backend/services/db.php';require $root.'/backend/services/customer_reviews.php';require $root.'/backend/services/functions.php';
     $sql->query("INSERT INTO users(id,username,email,password,level,banned,money) VALUES (1,'review-customer','private-review@example.invalid','protected-test-hash','user',0,123456),(2,'unpaid-customer','','untouched','user',0,765432),(3,'review-admin','','admin-test-hash','admin',0,0),(4,'review-bot','','bot-test-hash','ai_bot',0,0),(5,'second-customer','','untouched','user',0,0)");
@@ -29,8 +29,29 @@ try{
     review_check('stale moderator revision cannot publish',review_rejects(fn()=>vynx_reviews_moderate($db,$admin,['id'=>$id,'revision'=>0,'action'=>'approve']),400));
     vynx_reviews_moderate($db,$admin,['id'=>$id,'revision'=>1,'action'=>'approve']);$public=vynx_reviews_public($db);
     review_check('approval publishes exact submitted text and rating',$public['total']===1&&$public['average']===5.0&&$public['rows'][0]['body']===$input['body']);
-    review_check('public DTO contains no invoice email or moderation fields',array_keys($public['rows'][0])===['id','display_name','rating','body','published_at','product_kind','product_label','edited_by_admin','profile_path','avatar_path']);
+    review_check('public DTO contains no invoice email or moderation fields',array_keys($public['rows'][0])===['id','display_name','rating','body','published_at','product_kind','product_label','edited_by_admin','profile_path','avatar_path','avatar_frame_path']);
     review_check('old consent does not silently publish a profile link',$public['rows'][0]['profile_path']===null);
+    $imageRoot=sys_get_temp_dir().'/vynx-review-identity-'.bin2hex(random_bytes(8));$previousDocumentRoot=$_SERVER['DOCUMENT_ROOT']??null;
+    mkdir($imageRoot.'/upload/avatars',0700,true);mkdir($imageRoot.'/frontend/public/assets/images/frame',0700,true);
+    $avatarOne='/upload/avatars/avatar-1-layer-a1-'.str_repeat('a',32).'.png';$avatarTwo='/upload/avatars/avatar-1-'.str_repeat('b',32).'.png';
+    $frame='/frontend/public/assets/images/frame/a1.png';
+    try{
+        foreach([$avatarOne,$avatarTwo,$frame] as $path)copy($root.'/frontend/public/assets/images/avt.png',$imageRoot.$path);
+        $_SERVER['DOCUMENT_ROOT']=$imageRoot;
+        $identity=['profile_user_id'=>1,'profile_consent'=>1,'avatar'=>$avatarOne];$firstIdentity=vynx_reviews_public_identity($identity);
+        review_check('review avatar and animated frame use the current account configuration',$firstIdentity['avatar_path']===$avatarOne&&$firstIdentity['avatar_frame_path']==='/assets/images/frame/a1.png');
+        $secondIdentity=vynx_reviews_public_identity(array_replace($identity,['avatar'=>$avatarTwo]));
+        review_check('changing the account avatar removes the old frame without cached review copies',$secondIdentity['avatar_path']===$avatarTwo&&$secondIdentity['avatar_frame_path']==='');
+        $privateIdentity=vynx_reviews_public_identity(array_replace($identity,['profile_consent'=>0]));
+        review_check('old public consent cannot expose a private avatar or frame',$privateIdentity['avatar_path']==='/assets/images/avt.png'&&$privateIdentity['avatar_frame_path']===''&&$privateIdentity['profile_path']===null);
+        $unsafeIdentity=vynx_reviews_public_identity(array_replace($identity,['avatar'=>'https://example.invalid/picture.png']));
+        review_check('untrusted external avatar references cannot bypass the account image pipeline',$unsafeIdentity['avatar_path']==='/assets/images/avt.png'&&$unsafeIdentity['avatar_frame_path']==='');
+    }finally{
+        $_SERVER['DOCUMENT_ROOT']=$previousDocumentRoot;
+        foreach([$avatarOne,$avatarTwo,$frame] as $path)if(is_file($imageRoot.$path))unlink($imageRoot.$path);
+        foreach(['/upload/avatars','/upload','/frontend/public/assets/images/frame','/frontend/public/assets/images','/frontend/public/assets','/frontend/public','/frontend'] as $directory)rmdir($imageRoot.$directory);
+        rmdir($imageRoot);
+    }
     review_check('duplicate stale approval rejected',review_rejects(fn()=>vynx_reviews_moderate($db,$admin,['id'=>$id,'revision'=>1,'action'=>'approve']),409));
     review_check('hide/reject needs an explanation',review_rejects(fn()=>vynx_reviews_moderate($db,$admin,['id'=>$id,'revision'=>2,'action'=>'hide','reason'=>'']),400));
     $low=array_replace($input,['rating'=>'1','display_name'=>'Góp ý trải nghiệm','body'=>'Tôi cần phần hướng dẫn chi tiết hơn vì thao tác hiện tại còn khó tìm.']);

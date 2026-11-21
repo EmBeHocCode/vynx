@@ -65,8 +65,15 @@ for($index=20;$index<32;$index++){
     $example=$fixtureExamples[$index-20];$exampleKey='fixture-example-'.$index;$displayName=$fixtureNames[$example['username']];$rating=$example['rating'];$body=$example['body'];
     $exampleInsert->bind_param('sisis',$exampleKey,$index,$displayName,$rating,$body);$exampleInsert->execute();
 }
-$html=fixture_request($guest,$url.'/');fixture_check('Twelve examples render eight landing cards with more link and clear labels',substr_count($html,'class="review-card"')===8&&str_contains($html,'data-review-more')&&substr_count($html,'Nội dung minh họa</span>')===8&&!str_contains($html,'review-summary'));
-$html=fixture_request($guest,$url.'/reviews');fixture_check('All twelve examples appear separately without fabricated average',substr_count($html,'class="review-card"')===12&&!str_contains($html,'review-summary'));
+// Avatar/khung chỉ trong thư mục upload của fixture; không chạm ảnh tài khoản thật.
+if(!is_dir($root.'/upload/avatars'))mkdir($root.'/upload/avatars',0700,true);
+$fixtureAvatar='/upload/avatars/avatar-20-layer-a1-'.str_repeat('a',32).'.png';
+copy($source.'/frontend/public/assets/images/avt.png',$root.$fixtureAvatar);
+if(!is_dir($root.'/frontend/public/assets/images/frame'))mkdir($root.'/frontend/public/assets/images/frame',0700,true);
+copy($source.'/frontend/public/assets/images/frame/a1.png',$root.'/frontend/public/assets/images/frame/a1.png');
+$avatarUpdate=$admin->prepare('UPDATE users SET avatar=? WHERE id=20');$avatarUpdate->bind_param('s',$fixtureAvatar);$avatarUpdate->execute();
+$html=fixture_request($guest,$url.'/');fixture_check('Unified feed renders eight cards with DB totals and no per-card source labels',substr_count($html,'class="review-card"')===8&&str_contains($html,'data-review-more')&&!str_contains($html,'Nội dung minh họa')&&str_contains($html,'12 bài đánh giá')&&str_contains($html,'Dữ liệu phục vụ đồ án')&&!str_contains($html,'data-review-controls'));
+$html=fixture_request($guest,$url.'/reviews');fixture_check('All twelve stored articles share one list and one computed summary',substr_count($html,'class="review-card"')===12&&str_contains($html,'review-summary')&&!str_contains($html,'review-examples-title')&&str_contains($html,$fixtureAvatar)&&str_contains($html,'review-avatar-frame'));
 if(in_array('--browser',$argv,true)){
     $process=proc_open(['node',$source.'/tests/review-showcase-browser.cjs','--url='.$url,'--module='.(getenv('VYNX_PLAYWRIGHT_MODULE')?:'playwright')],[0=>['pipe','r'],1=>STDOUT,2=>STDERR],$pipes,$source);
     if(!is_resource($process))throw new RuntimeException('Cannot launch showcase browser');fclose($pipes[0]);fixture_check('Animated review showcase and profile links',proc_close($process)===0);

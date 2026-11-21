@@ -157,15 +157,19 @@ function vynx_reviews_moderate($db, array $actor, array $input): void
     });
 }
 
-function vynx_reviews_public($db, int $page=1, int $limit=12): array
+function vynx_reviews_public_from():string
 {
-    if (!vynx_reviews_ready($db)) return ['available'=>false,'rows'=>[],'total'=>0,'average'=>null,'page'=>1,'offset'=>0,'limit'=>$limit];
-    vynx_reviews_setup_connection($db);$limit=max(1,min(12,$limit));
     // Chỉ lấy trường được phép công khai. Đơn đổi chủ/hủy hoặc tài khoản bị khóa sẽ không còn được hiển thị.
-    $from=" FROM customer_reviews r JOIN users u ON u.id=r.user_id LEFT JOIN tbl_invoices i ON i.id=r.invoice_id AND i.user_id=r.user_id
+    return " FROM customer_reviews r JOIN users u ON u.id=r.user_id LEFT JOIN tbl_invoices i ON i.id=r.invoice_id AND i.user_id=r.user_id
         WHERE r.status='approved' AND r.published_at IS NOT NULL AND u.banned=0 AND LOWER(TRIM(COALESCE(u.level,'user'))) NOT IN ('admin','sp_admin','staff','ai_bot')
         AND ((r.review_scope='general' AND (EXISTS(SELECT 1 FROM tbl_invoices p WHERE p.user_id=r.user_id AND p.status='paid') OR EXISTS(SELECT 1 FROM customer_review_requests p WHERE p.user_id=r.user_id AND (p.invoice_id IS NULL OR EXISTS(SELECT 1 FROM tbl_invoices j WHERE j.id=p.invoice_id AND j.user_id=p.user_id AND j.status='paid'))) OR COALESCE((SELECT SUM(d.amount) FROM invoices d WHERE d.user_id=r.user_id AND d.amount>0),0)>=100000))
         OR (r.review_scope LIKE 'purchase:%' AND (r.invoice_id IS NULL OR i.status='paid') AND EXISTS(SELECT 1 FROM customer_review_requests q WHERE CONCAT('purchase:',q.id)=r.review_scope AND q.user_id=r.user_id AND q.status='submitted')))";
+}
+
+function vynx_reviews_public($db, int $page=1, int $limit=12): array
+{
+    if (!vynx_reviews_ready($db)) return ['available'=>false,'rows'=>[],'total'=>0,'average'=>null,'page'=>1,'offset'=>0,'limit'=>$limit];
+    vynx_reviews_setup_connection($db);$limit=max(1,min(12,$limit));$from=vynx_reviews_public_from();
     $summary=$db->get_row_safe('SELECT COUNT(*) total,AVG(r.rating) average'.$from,[]);
     $total=(int)$summary['total'];$page=max(1,min(max(1,(int)ceil($total/$limit)),$page));$offset=($page-1)*$limit;
     $rows=$db->get_list_safe('SELECT r.id,r.display_name,r.rating,r.body,r.published_at,r.product_kind,r.product_label,r.edited_by_admin,r.profile_consent,u.id profile_user_id,u.avatar'.$from.' ORDER BY r.published_at DESC,r.id DESC LIMIT ?,?',[$offset,$limit]);
@@ -179,6 +183,7 @@ function vynx_reviews_public_identity(array $row): array
     $consent=!empty($row['profile_consent']);
     $row['profile_path']=$consent?'/user/'.(int)$row['profile_user_id']:null;
     $row['avatar_path']=$consent?user_avatar_url(['avatar'=>$row['avatar']??'']):'/assets/images/avt.png';
+    $row['avatar_frame_path']=$consent?user_avatar_frame_url(['avatar'=>$row['avatar']??'']):'';
     unset($row['profile_user_id'],$row['avatar'],$row['profile_consent']);
     return $row;
 }
@@ -188,11 +193,34 @@ function vynx_reviews_examples($db): array
     // Minh họa không tham gia COUNT/AVG của đánh giá thật và không giả làm đánh giá khách đã thanh toán.
     if(!$db->get_row_safe("SHOW TABLES LIKE 'customer_review_examples'"))return ['rows'=>[],'total'=>0];
     vynx_reviews_setup_connection($db);
-    $rows=$db->get_list_safe("SELECT e.id,e.display_name,e.rating,e.body,e.created_at published_at,u.id profile_user_id,u.avatar
+    $rows=$db->get_list_safe("SELECT e.id,e.display_name,e.rating,e.body,e.created_at published_at,
+        CASE WHEN i.id IS NOT NULL THEN e.product_kind END product_kind,CASE WHEN i.id IS NOT NULL THEN e.product_label END product_label,u.id profile_user_id,u.avatar
         FROM customer_review_examples e JOIN users u ON u.id=e.user_id
+        LEFT JOIN tbl_invoices i ON i.id=e.invoice_id AND i.user_id=e.user_id AND i.status='paid'
         WHERE u.banned=0 AND LOWER(TRIM(COALESCE(u.level,'user'))) NOT IN ('admin','sp_admin','staff','ai_bot') ORDER BY e.id LIMIT 12",[]);
     $rows=array_map(static function(array $row):array{$row['profile_consent']=1;$row=vynx_reviews_public_identity($row);$row['is_example']=true;return $row;},$rows);
     return ['rows'=>$rows,'total'=>count($rows)];
+}
+
+function vynx_reviews_feed($db,int $page=1,int $limit=12):array
+{
+    // Một danh sách công khai cho website đồ án; nguồn bài vẫn giữ riêng trong DB, không biến bài tạo sẵn thành khách tự gửi.
+    if(!vynx_reviews_ready($db))return ['available'=>false,'rows'=>[],'total'=>0,'average'=>null,'page'=>1,'offset'=>0,'limit'=>$limit,'has_project_data'=>false];
+    vynx_reviews_setup_connection($db);$limit=max(1,min(12,$limit));
+    $union='SELECT r.id,r.display_name,r.rating,r.body,r.published_at,r.product_kind,r.product_label,r.edited_by_admin,r.profile_consent,u.id profile_user_id,u.avatar,0 is_example'.vynx_reviews_public_from();
+    if($db->get_row_safe("SHOW TABLES LIKE 'customer_review_examples'")){
+        $union.=" UNION ALL SELECT e.id,e.display_name,e.rating,e.body,e.created_at published_at,
+            CASE WHEN i.id IS NOT NULL THEN e.product_kind END,CASE WHEN i.id IS NOT NULL THEN e.product_label END,
+            0 edited_by_admin,1 profile_consent,u.id profile_user_id,u.avatar,1 is_example
+            FROM customer_review_examples e JOIN users u ON u.id=e.user_id
+            LEFT JOIN tbl_invoices i ON i.id=e.invoice_id AND i.user_id=e.user_id AND i.status='paid'
+            WHERE u.banned=0 AND LOWER(TRIM(COALESCE(u.level,'user'))) NOT IN ('admin','sp_admin','staff','ai_bot')";
+    }
+    // COUNT/AVG và từng trang dùng đúng một nguồn truy vấn, không cộng sao mẫu cố định hoặc tải mọi bài lên PHP.
+    $summary=$db->get_row_safe('SELECT COUNT(*) total,AVG(rating) average,COALESCE(SUM(is_example),0) project_count FROM ('.$union.') feed',[]);
+    $total=(int)$summary['total'];$page=max(1,min(max(1,(int)ceil($total/$limit)),$page));$offset=($page-1)*$limit;
+    $rows=$db->get_list_safe('SELECT * FROM ('.$union.') feed ORDER BY published_at DESC,is_example DESC,id DESC LIMIT ?,?',[$offset,$limit]);
+    return ['available'=>true,'rows'=>array_map('vynx_reviews_public_identity',$rows),'total'=>$total,'average'=>$total?round((float)$summary['average'],1):null,'page'=>$page,'offset'=>$offset,'limit'=>$limit,'has_project_data'=>(int)$summary['project_count']>0];
 }
 
 function vynx_reviews_admin($db, array $actor, string $status='pending', int $page=1): array

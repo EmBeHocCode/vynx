@@ -14,6 +14,10 @@ try{
             try{if(fwrite($handle,$json)!==strlen($json)||!fflush($handle))throw new RuntimeException('Incomplete example backup');}finally{fclose($handle);}
         };
     }
-    $data=json_decode(file_get_contents($root.'/database/fixtures/review-examples.json'),true,512,JSON_THROW_ON_ERROR);
-    echo json_encode(vynx_review_examples_seed(new DB(),$data,$apply,$writer),JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR).PHP_EOL;
+    if(in_array('--link-purchases',$argv,true)){
+        echo json_encode(vynx_review_examples_link_purchases(new DB(),$apply,$writer),JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR).PHP_EOL;
+    }else{
+        $data=json_decode(file_get_contents($root.'/database/fixtures/review-examples.json'),true,512,JSON_THROW_ON_ERROR);
+        echo json_encode(vynx_review_examples_seed(new DB(),$data,$apply,$writer),JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR).PHP_EOL;
+    }
 }catch(Throwable $error){fwrite(STDERR,'Chưa bổ sung đánh giá minh họa: '.($error instanceof DomainException?$error->getMessage():get_class($error)).PHP_EOL);exit(1);}

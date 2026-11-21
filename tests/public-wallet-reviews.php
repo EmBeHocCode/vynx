@@ -6,7 +6,7 @@ function wallet_check(string $name,bool $ok):void{global $checks;$checks[$name]=
 function wallet_denied(callable $action):bool{try{$action();return false;}catch(DomainException $error){return true;}}
 try{
  $sql=new mysqli('localhost',getenv('VYNX_TEST_DB_USER')?:'root',getenv('VYNX_TEST_DB_PASSWORD')?:'');$sql->query("CREATE DATABASE `$name` CHARACTER SET utf8mb4");$created=true;$sql->select_db($name);$sql->set_charset('utf8mb4');
- foreach(['database/schema.sql','backend/migrations/20261031_service_management.sql','backend/migrations/20261101_hosting_demo.sql','backend/migrations/20261121_customer_reviews.sql','backend/migrations/20261121_review_showcase.sql','backend/migrations/20261121_checkout_review_workflow.sql'] as $file){$sql->multi_query(file_get_contents($root.'/'.$file));do{if($r=$sql->store_result())$r->free();}while($sql->more_results()&&$sql->next_result());}
+ foreach(['database/schema.sql','backend/migrations/20261031_service_management.sql','backend/migrations/20261101_hosting_demo.sql','backend/migrations/20261121_customer_reviews.sql','backend/migrations/20261121_review_showcase.sql','backend/migrations/20261121_checkout_review_workflow.sql','backend/migrations/20261121_review_product_links.sql'] as $file){$sql->multi_query(file_get_contents($root.'/'.$file));do{if($r=$sql->store_result())$r->free();}while($sql->more_results()&&$sql->next_result());}
  define('VYNX_PRESENTATION_MODE',true);define('VYNX_PUBLIC_PROJECT_MODE',true);
  require $root.'/backend/services/db.php';require $root.'/backend/services/functions.php';require $root.'/backend/services/presentation_environment.php';require $root.'/backend/services/account_wallet.php';require $root.'/backend/services/hosting.php';require $root.'/backend/services/hosting_management.php';
  $db=new DB();$property=new ReflectionProperty(DB::class,'connect');$property->setAccessible(true);$property->setValue($db,$sql);
@@ -29,6 +29,10 @@ try{
  wallet_check('Checkout replay cannot debit twice',vynx_hosting_demo_buy($db,$owner,$request)===$buy&&(int)$row('SELECT money FROM users WHERE id=1')['money']===600000-$amount);
  wallet_check('Separate demo wallet is never created as a public fallback',(int)$row('SELECT COUNT(*) n FROM hosting_demo_wallets')['n']===0);
  $invite=$row('SELECT * FROM customer_review_requests WHERE user_id=1');wallet_check('Successful order creates one invitation tied to owner product and invoice',(int)$invite['invoice_id']===(int)$buy['invoice_id']&&$invite['product_kind']==='hosting'&&(int)$row('SELECT COUNT(*) n FROM customer_review_requests')['n']===1);
+ $service=$row('SELECT * FROM purchased_hosting WHERE id='.(int)$buy['hosting_id']);$snapshotName=json_decode($service['info_package'],true)['name'];
+ $sql->query("UPDATE hosting_packages SET name='Renamed after purchase' WHERE id=".(int)$package['id']);
+ wallet_check('Hosting review retains the package snapshot rather than a later catalog rename',vynx_review_product_label($db,'hosting',$service)==='Hosting · '.$snapshotName);
+ wallet_check('Unknown VPS product cannot match a different package by local row ID',vynx_review_product_label($db,'vps',['package_id'=>1])==='Cloud VPS');
  wallet_check('Another user cannot skip an invitation',wallet_denied(fn()=>vynx_review_skip_invitation($db,$other,(int)$invite['id'])));
  vynx_review_skip_invitation($db,$owner,(int)$invite['id']);wallet_check('Skipping persists without creating a review',$row('SELECT status FROM customer_review_requests')['status']==='skipped'&&(int)$row('SELECT COUNT(*) n FROM customer_reviews')['n']===0);
  $review=['rating'=>'4','revision'=>'0','display_name'=>'Khách dùng thử','body'=>'Các bước chọn gói rõ ràng, mình mong có thêm hướng dẫn sử dụng sau khi mua.','public_consent'=>'1','profile_consent'=>'1'];
