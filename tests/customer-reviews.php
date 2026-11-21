@@ -43,7 +43,7 @@ try{
         $secondIdentity=vynx_reviews_public_identity(array_replace($identity,['avatar'=>$avatarTwo]));
         review_check('changing the account avatar removes the old frame without cached review copies',$secondIdentity['avatar_path']===$avatarTwo&&$secondIdentity['avatar_frame_path']==='');
         $privateIdentity=vynx_reviews_public_identity(array_replace($identity,['profile_consent'=>0]));
-        review_check('old public consent cannot expose a private avatar or frame',$privateIdentity['avatar_path']==='/assets/images/avt.png'&&$privateIdentity['avatar_frame_path']===''&&$privateIdentity['profile_path']===null);
+        review_check('legacy reviews show the current account avatar and frame without enabling a profile link',$privateIdentity['avatar_path']===$avatarOne&&$privateIdentity['avatar_frame_path']==='/assets/images/frame/a1.png'&&$privateIdentity['profile_path']===null);
         $unsafeIdentity=vynx_reviews_public_identity(array_replace($identity,['avatar'=>'https://example.invalid/picture.png']));
         review_check('untrusted external avatar references cannot bypass the account image pipeline',$unsafeIdentity['avatar_path']==='/assets/images/avt.png'&&$unsafeIdentity['avatar_frame_path']==='');
     }finally{

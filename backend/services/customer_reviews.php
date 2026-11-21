@@ -179,11 +179,12 @@ function vynx_reviews_public($db, int $page=1, int $limit=12): array
 
 function vynx_reviews_public_identity(array $row): array
 {
-    // Chỉ xuất avatar/link khi khách đã đồng ý. Bản cũ giữ alias, không tự mở thêm thông tin tài khoản.
+    // Avatar trên bài công khai theo cấu hình hiện tại của tác giả, kể cả bài cũ.
+    // Cờ chấp thuận hồ sơ chỉ điều khiển link mở profile; không tự đổi cờ này hoặc tên hiển thị đã lưu.
     $consent=!empty($row['profile_consent']);
     $row['profile_path']=$consent?'/user/'.(int)$row['profile_user_id']:null;
-    $row['avatar_path']=$consent?user_avatar_url(['avatar'=>$row['avatar']??'']):'/assets/images/avt.png';
-    $row['avatar_frame_path']=$consent?user_avatar_frame_url(['avatar'=>$row['avatar']??'']):'';
+    $row['avatar_path']=user_avatar_url(['avatar'=>$row['avatar']??'']);
+    $row['avatar_frame_path']=user_avatar_frame_url(['avatar'=>$row['avatar']??'']);
     unset($row['profile_user_id'],$row['avatar'],$row['profile_consent']);
     return $row;
 }
