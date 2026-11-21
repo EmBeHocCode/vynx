@@ -490,8 +490,9 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                             </label>
                             <?php endif; ?>
                              
+                            <?php $commerceKind='vps';$commerceProductId=$package_id;require $__vynxRoot.'/frontend/components/commerce-product.php'; ?>
                             <button onclick="confirmAction(<?= $package_id ?>)" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-xl shadow-md transition-all duration-200 flex items-center justify-center gap-2 border-0 cursor-pointer">
-                                <i class="bx bx-credit-card fs-5"></i> Thanh toán
+                                <i class="bx bx-credit-card fs-5"></i> <?= $db->site('commerce_phase1_enabled')==='1'?'Thanh toán bằng ví (mua trực tiếp)':'Thanh toán' ?>
                             </button>
                             
                             <div class="text-center mt-4">

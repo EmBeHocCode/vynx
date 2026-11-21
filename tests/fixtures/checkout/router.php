@@ -96,6 +96,10 @@ if (preg_match('~^/upload/avatars/avatar-[0-9]+(?:-layer-a[1-9][0-9]{0,2})?-[a-f
     http_response_code(404); exit;
 }
 $routes = [
+    '/model/commerce'=>'/backend/controllers/client/commerce.php',
+    '/customer/cart'=>'/frontend/pages/account/commerce.php',
+    '/customer/orders'=>'/frontend/pages/account/commerce.php',
+    '/cpanel/orders'=>'/frontend/pages/admin/commerce.php',
     '/reviews' => '/frontend/pages/reviews.php',
     '/customer/reviews' => '/frontend/pages/account/reviews.php',
     '/cpanel/reviews' => '/frontend/pages/admin/reviews.php',
@@ -195,6 +199,10 @@ if (preg_match('~^/(?:user|profile)/(\d+)$~D', $path, $match)) {
     exit;
 }
 if(preg_match('~^/cpanel/user/edit/(\d+)$~D',$path,$match)){$_GET['id']=$match[1];require $root.'/frontend/pages/admin/users/edit.php';exit;}
+if(preg_match('~^/(customer|cpanel)/orders/([a-f0-9]{32})$~D',$path,$match)){
+    $_GET['id']=$match[2];$_GET['view']='detail';require $root.($match[1]==='customer'?'/frontend/pages/account/commerce.php':'/frontend/pages/admin/commerce.php');exit;
+}
+if($path==='/customer/orders')$_GET['view']='orders';
 if (isset($routes[$path])) {
     // Khi ứng dụng nằm trong thư mục con, Apache báo DOCUMENT_ROOT là thư mục cha.
     if ($path === '/cpanel/home') $_SERVER['DOCUMENT_ROOT'] = dirname($root);

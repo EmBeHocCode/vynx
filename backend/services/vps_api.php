@@ -100,7 +100,8 @@ class TdhostAPI {
     /* VYNX-FEATURE: VPS_CATALOG
      * Lấy danh mục qua adapter đang dùng; nhánh live và demo không có cùng ý nghĩa cấp máy thật.
      */
-    public function getProducts($type = 'vps') {
+    // Commerce cần giá vừa kiểm tra; fresh=true không đọc cache cũ khi API lỗi. Luồng cũ giữ mặc định false.
+    public function getProducts($type = 'vps', bool $fresh = false) {
         if ($this->demo) return $this->demo->getProducts($type);
         $root_dir = realpath(($_SERVER['DOCUMENT_ROOT'] ?? '') ?: __DIR__ . '/../..');
         $cache_dir = $root_dir . '/upload';
@@ -111,7 +112,7 @@ class TdhostAPI {
         $cache_file = $cache_dir . '/cache_vps_plans.json';
         $cache_time = 300; // Lưu cache trong 5 phút
 
-        if (file_exists($cache_file) && (time() - filemtime($cache_file) < $cache_time)) {
+        if (!$fresh && file_exists($cache_file) && (time() - filemtime($cache_file) < $cache_time)) {
             $cached_data = json_decode(file_get_contents($cache_file), true);
             if ($cached_data) {
                 return ['error' => 0, 'data' => $cached_data];
@@ -134,7 +135,7 @@ class TdhostAPI {
         }
         
         // VYNX-FEATURE: VPS_CATALOG | API lỗi vẫn có thể trả cache cũ; không diễn giải giá cache là vừa được xác nhận từ provider.
-        if (file_exists($cache_file)) {
+        if (!$fresh && file_exists($cache_file)) {
             $cached_data = json_decode(file_get_contents($cache_file), true);
             if ($cached_data) {
                 return ['error' => 0, 'data' => $cached_data];
@@ -145,7 +146,7 @@ class TdhostAPI {
     }
 
     // VYNX-FEATURE: VPS_REINSTALL | OS cache theo server trong 1 giờ; fallback cache cũ khi API lỗi, không tự suy OS từ tên gói.
-    public function getOsList($server_id = 1) {
+    public function getOsList($server_id = 1, bool $fresh = false) {
         if ($this->demo) return $this->demo->getOsList($server_id);
         $root_dir = realpath(($_SERVER['DOCUMENT_ROOT'] ?? '') ?: __DIR__ . '/../..');
         $cache_dir = $root_dir . '/upload';
@@ -155,7 +156,7 @@ class TdhostAPI {
         $cache_file = $cache_dir . "/cache_os_list_{$server_id}.json";
         $cache_time = 3600; // Lưu cache trong 1 giờ
 
-        if (file_exists($cache_file) && (time() - filemtime($cache_file) < $cache_time)) {
+        if (!$fresh && file_exists($cache_file) && (time() - filemtime($cache_file) < $cache_time)) {
             $cached_data = json_decode(file_get_contents($cache_file), true);
             if ($cached_data) {
                 return ['error' => 0, 'data' => ['os-vps' => $cached_data]];
@@ -177,7 +178,7 @@ class TdhostAPI {
         }
         
         // Nếu gọi API lỗi, thử dùng lại cache cũ để có dữ liệu dự phòng
-        if (file_exists($cache_file)) {
+        if (!$fresh && file_exists($cache_file)) {
             $cached_data = json_decode(file_get_contents($cache_file), true);
             if ($cached_data) {
                 return ['error' => 0, 'data' => ['os-vps' => $cached_data]];

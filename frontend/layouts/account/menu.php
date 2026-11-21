@@ -300,6 +300,7 @@ function check_active($path) {
                                         </li>
                                         <li class="nav-item"><a class="nav-link <?= check_active('/customer/payments') ?>" href="/customer/payments"><i class="ri-wallet-3-line"></i> Thanh toán</a></li>
                                         <li class="nav-item"><a class="nav-link <?= check_active('/customer/notifications') ?>" href="/customer/notifications"><i class="ri-notification-3-line"></i> Thông báo</a></li>
+                                        <?php if($db->site('commerce_phase1_enabled')==='1'): ?><li class="nav-item"><a class="nav-link <?= check_active('/customer/cart') ?>" href="<?= htmlspecialchars(vynx_url('/customer/cart'),ENT_QUOTES,'UTF-8') ?>"><i class="ri-shopping-cart-line"></i> Giỏ hàng</a></li><li class="nav-item"><a class="nav-link <?= check_active('/customer/orders') ?>" href="<?= htmlspecialchars(vynx_url('/customer/orders'),ENT_QUOTES,'UTF-8') ?>"><i class="ri-file-list-3-line"></i> Đơn hàng</a></li><?php endif; ?>
                                         <?php if(vynx_admin_role($data_user)==='member'): ?><li class="nav-item"><a class="nav-link <?= check_active('/customer/reviews') ?>" href="/customer/reviews"><i class="ri-star-line"></i> Đánh giá Vynx</a></li><?php endif; ?>
                                         <?php endif; ?>
                                     </ul>

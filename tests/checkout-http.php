@@ -11,8 +11,9 @@ $created = false;
 $checks = [];
 $clients = [];
 $demo = in_array('--demo', $argv, true);
+$commerceOnly=in_array('--commerce-only',$argv,true);
 $workflowOnly=in_array('--workflow-only',$argv,true);
-$hostingDemo = in_array('--hosting-demo', $argv, true)||$workflowOnly;
+$hostingDemo = in_array('--hosting-demo', $argv, true)||$workflowOnly||$commerceOnly;
 $salesOnly = in_array('--sales-only', $argv, true);
 $healthOnly = in_array('--vps-health-only', $argv, true);
 $serverMetrics = in_array('--server-metrics-only', $argv, true) || $salesOnly || $healthOnly;
@@ -24,7 +25,7 @@ $accountSettingsOnly=in_array('--account-settings-only',$argv,true);
 $accountSettingsBrowser=in_array('--account-settings-browser-only',$argv,true);
 $customerMailOrders = in_array('--customer-mail-orders-only', $argv, true);
 $reviewsOnly = in_array('--reviews-only', $argv, true)||$workflowOnly;
-$profileOnly = in_array('--profile-only', $argv, true) || $customerMailBrowser || $accountSettingsOnly || $accountSettingsBrowser || $reviewsOnly;
+$profileOnly = in_array('--profile-only', $argv, true) || $customerMailBrowser || $accountSettingsOnly || $accountSettingsBrowser || $reviewsOnly || $commerceOnly;
 
 function fixture_copy_tree(string $from, string $to): void
 {
@@ -216,6 +217,18 @@ try {
         copy($source.'/scripts/process-customer-mail.php',$root.'/scripts/process-customer-mail.php');
     }
     copy($source . '/tests/fixtures/checkout/config.php', $root . '/config.php');
+    if($commerceOnly){
+        if(!$demo)throw new RuntimeException('Commerce fixture requires --demo');
+        fixture_sql($admin,$source.'/backend/migrations/20261121_commerce_phase1.sql');
+        fixture_sql($admin,$source.'/backend/migrations/20261121_commerce_phase1.sql');
+        // Các migration cũ có SET time_zone UTC; fixture nguồn cấp dùng cùng múi giờ ứng dụng.
+        $admin->query("SET time_zone='+07:00'");
+        copy($source.'/frontend/pages/account/commerce.php',$root.'/frontend/pages/account/commerce.php');
+        copy($source.'/frontend/pages/admin/commerce.php',$root.'/frontend/pages/admin/commerce.php');
+        copy($source.'/backend/controllers/client/commerce.php',$root.'/backend/controllers/client/commerce.php');
+        $admin->query("INSERT INTO options (`key`,value) VALUES('commerce_phase1_enabled','1') ON DUPLICATE KEY UPDATE value='1'");
+        $admin->query("INSERT INTO commerce_supply VALUES('vps',900001,'available',100,'Isolated fixture source',8,NOW(),DATE_ADD(NOW(),INTERVAL 5 MINUTE)),('hosting',9001,'available',100,'Isolated fixture source',8,NOW(),DATE_ADD(NOW(),INTERVAL 5 MINUTE))");
+    }
     // Kiểm thử đúng các file chuẩn bị deploy, nhưng chỉ chạy trong bản sao và database thử riêng.
     $overlay = (string)getenv('VYNX_TEST_RUNTIME_OVERLAY');
     if ($overlay !== '') {
@@ -279,7 +292,28 @@ try {
         usleep(100000);
     }
     curl_close($health);
-    if ($profileOnly) {
+    if($commerceOnly){
+        require $source.'/tests/fixtures/checkout/commerce-checks.php';
+        if(in_array('--commerce-browser',$argv,true)){
+            $module=getenv('VYNX_PLAYWRIGHT_MODULE')?:'playwright';
+            $process=proc_open(['node',$source.'/tests/commerce-browser.cjs','--url='.$url,'--module='.$module],[0=>['pipe','r'],1=>STDOUT,2=>STDERR],$browserPipes,$source);
+            if(!is_resource($process))throw new RuntimeException('Cannot launch commerce browser');
+            fclose($browserPipes[0]);fixture_check('Commerce browser desktop/mobile light/dark',proc_close($process)===0);
+            fixture_check('Browser: ví/SePay receipt và VPS/Hosting vẫn không đổi',$before===$untouched());
+        }
+        if(in_array('--commerce-preview',$argv,true)){
+            echo 'PREVIEW_URL='.$url.'/login'.PHP_EOL;
+            echo 'PREVIEW_ROOT='.$root.PHP_EOL;
+            echo 'Fixture accounts: checkout-demo-9 (customer), checkout-demo-8 (admin); password Test-only-login-123!'.PHP_EOL;
+            // Chỉ giữ server thử trên loopback. File stop nằm trong thư mục tạm của chính lần chạy.
+            while(!is_file($root.'/stop-preview.flag')){
+                // Nguồn cấp fixture có capacity cố định; chỉ làm mới bằng chứng thử trong DB tạm này.
+                // Không có worker Commerce hay adapter nhà cung cấp thật chạy ở đây.
+                $admin->query('UPDATE commerce_supply SET verified_at=NOW(),valid_until=DATE_ADD(NOW(),INTERVAL 5 MINUTE)');
+                for($i=0;$i<30&&!is_file($root.'/stop-preview.flag');$i++)sleep(1);
+            }
+        }
+    } elseif ($profileOnly) {
         if($workflowOnly)require $source.'/tests/fixtures/checkout/workflow-checks.php';
         elseif($reviewsOnly)require $source.'/tests/fixtures/checkout/review-checks.php';
         elseif($accountSettingsOnly)require $source.'/tests/fixtures/checkout/account-settings-checks.php';

@@ -87,6 +87,12 @@ if (str_starts_with($path, 'backend/') || (str_starts_with($path, 'frontend/') &
 }
 
 $rules = [
+    '#^model/commerce$#' => 'backend/controllers/client/commerce.php',
+    '#^customer/cart$#' => 'frontend/pages/account/commerce.php?view=cart',
+    '#^customer/orders$#' => 'frontend/pages/account/commerce.php?view=orders',
+    '#^customer/orders/([a-f0-9]{32})$#' => 'frontend/pages/account/commerce.php?view=detail&id=$1',
+    '#^cpanel/orders$#' => 'frontend/pages/admin/commerce.php',
+    '#^cpanel/orders/([a-f0-9]{32})$#' => 'frontend/pages/admin/commerce.php?id=$1',
     '#^reffer/([A-Za-z0-9-]+)$#' => 'frontend/pages/auth/reffer.php?ref=$1',
     '#^verify/([A-Za-z0-9-]+)$#' => 'frontend/pages/auth/verify.php?token=$1',
     '#^home$#' => 'frontend/pages/home/index.php',

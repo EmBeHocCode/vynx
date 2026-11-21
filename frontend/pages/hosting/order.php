@@ -213,6 +213,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                     <span>Tôi đồng ý với <a href="/policies/service" target="_blank" rel="noopener" class="fw-semibold">Chính sách dịch vụ</a> và <a href="/policies/payment-refund" target="_blank" rel="noopener" class="fw-semibold">Thanh toán & hoàn tiền</a>.</span>
                                 </label>
 
+                                <?php $commerceKind='hosting';$commerceProductId=$id;require $__vynxRoot.'/frontend/components/commerce-product.php'; ?>
                                 <button onclick="confirmAction(<?= $id ?>)" <?= $showcaseOnly?'disabled':'' ?> class="btn btn-primary w-100 py-3 mb-3 shadow-primary" style="border-radius: 12px; font-weight: 700; height: 48px;">
                                     <i class="ri-bank-card-line fs-18 me-2" aria-hidden="true"></i> <?= $demoHosting&&!vynx_presentation_storefront_enabled($db) ? 'Tạo Hosting demo' : 'Xác nhận thanh toán' ?>
                                 </button>

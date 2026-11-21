@@ -225,6 +225,7 @@ $canMarketingWrite = vynx_admin_can($data_user ?? [], 'marketing.write');
                 </li>
                 <?php endif; ?>
 
+                <?php if($db->site('commerce_phase1_enabled')==='1'&&vynx_admin_can($data_user,'orders.view')): ?><li class="nav-main-item"><a class="nav-main-link" href="<?= htmlspecialchars(vynx_url('/cpanel/orders'),ENT_QUOTES,'UTF-8') ?>"><i class="nav-main-link-icon ri-file-list-3-line" aria-hidden="true"></i><span class="nav-main-link-name">Đơn hàng dịch vụ</span></a></li><?php endif; ?>
                 <?php if ($canContentWrite): ?>
                 <li class="nav-main-item"><a class="nav-main-link" href="/cpanel/reviews"><i class="nav-main-link-icon ri-star-line" aria-hidden="true"></i><span class="nav-main-link-name">Đánh giá khách hàng</span></a></li>
                 <li class="nav-main-item">
