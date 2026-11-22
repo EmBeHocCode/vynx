@@ -72,6 +72,7 @@ if ($isConsoleAuthenticated) {
     <link rel="icon" href="<?= DOMAIN . $db->site('favicon') ?>" type="image/x-icon" />
 
     <!-- Mã CSRF để xác thực yêu cầu của phiên -->
+    <meta name="vynx-csrf-token" content="<?= htmlspecialchars(generate_csrf_token(),ENT_QUOTES,'UTF-8') ?>">
     <script>var csrf_token = "<?= generate_csrf_token() ?>";</script>
 
     <!-- Phông chữ và biểu tượng -->
@@ -1481,6 +1482,7 @@ if ($isConsoleAuthenticated) {
 
     <link rel="stylesheet" href="/assets/css/text-selection.css?v=<?= filemtime(dirname(__DIR__, 2) . '/public/assets/css/text-selection.css') ?>">
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/list-navigation.php'; ?>
+<script src="<?= htmlspecialchars(vynx_url('/assets/js/account-navigation.js'),ENT_QUOTES,'UTF-8') ?>?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'].'/frontend/public/assets/js/account-navigation.js') ?>"></script>
 </head>
   <body data-pc-preset="preset-1" data-pc-sidebar-theme="dark" data-pc-sidebar-caption="true" data-pc-direction="ltr" data-pc-theme="dark">
   <div id="fui-toast"></div>  

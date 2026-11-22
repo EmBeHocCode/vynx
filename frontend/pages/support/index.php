@@ -1,7 +1,4 @@
 <?php
-/* VYNX-FEATURE: SUPPORT_TICKETS
- * Danh sách và giao diện tạo ticket của khách; backend quản lý quyền sở hữu.
- */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);
@@ -16,12 +13,19 @@ if (!@$user) {
 $title = "Hỗ trợ Kỹ thuật";
 require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.php');
 
-$limit = 10;
-$page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
-$offset = ($page - 1) * $limit;
-
-$listTickets = $db->get_list("SELECT * FROM `tbl_tickets` WHERE `user_id` = '{$data_user['id']}' ORDER BY `updated_at` DESC LIMIT $offset, $limit");
-$total = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `user_id` = '{$data_user['id']}'");
+require_once $__vynxRoot . '/backend/services/search_filters.php';
+$q = vynx_search_input($_GET, 'q');
+$clauses = ['`user_id` = ?'];
+$params = [(int)$data_user['id']];
+vynx_search_text_filter($clauses, $params, ["CONCAT('#TKT-', `id`)", '`subject`', '`status`'], $q);
+$where = implode(' AND ', $clauses);
+$total = $db->num_rows_safe('SELECT id FROM `tbl_tickets` WHERE ' . $where, $params);
+$paging = vynx_search_paging($_GET, $total, [10], 10);
+$limit = $paging['limit'];
+$page = $paging['page'];
+$offset = $paging['offset'];
+$filterUrl = vynx_search_url('/customer/ticket', ['q' => $q, 'limit' => $limit]);
+$listTickets = $db->get_list_safe('SELECT * FROM `tbl_tickets` WHERE ' . $where . ' ORDER BY `updated_at` DESC LIMIT ?,?', array_merge($params, [$offset, $limit]));
 ?>
 
 <div class="pc-container">
@@ -31,7 +35,7 @@ $total = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `user_id` = '{$data_u
                 <?php require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/account/menu.php'); ?>
                 
                 <div class="col-lg-8 col-md-8">
-                    <!-- Các thẻ thống kê yêu cầu hỗ trợ -->
+                    <!-- Ticket Stat Cards -->
                     <div class="row g-3 mb-4">
                         <div class="col-md-4 col-sm-6">
                             <div class="card border-0 shadow-sm ticket-stat-card">
@@ -41,7 +45,7 @@ $total = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `user_id` = '{$data_u
                                     </div>
                                     <div class="ms-3">
                                         <h6 class="text-muted mb-1" style="font-size: 0.75rem; font-weight: 600; letter-spacing: 0.5px;">TỔNG TICKET</h6>
-                                        <h4 class="fw-bold mb-0 text-dark"><?= $total ?></h4>
+                                        <h4 class="fw-bold mb-0 text-dark"><?= $q === '' ? $total : $db->num_rows_safe('SELECT id FROM `tbl_tickets` WHERE `user_id` = ?', [(int)$data_user['id']]) ?></h4>
                                     </div>
                                 </div>
                             </div>
@@ -80,7 +84,7 @@ $total = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `user_id` = '{$data_u
                         </div>
                     </div>
 
-                    <!-- Bảng yêu cầu hỗ trợ -->
+                    <!-- Ticket Table -->
                     <div class="card shadow-sm border-0 dashboard-card" style="border-radius: 16px;">
                         <div class="card-header bg-white d-flex justify-content-between align-items-center p-4" style="border-bottom: 1px solid #f1f5f9;">
                             <h5 class="fw-bold mb-0 text-dark">Hỗ trợ Kỹ thuật</h5>
@@ -89,6 +93,15 @@ $total = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `user_id` = '{$data_u
                             </button>
                         </div>
                         <div class="card-body p-0">
+                            <form method="get" action="<?= htmlspecialchars(vynx_url('/customer/ticket'), ENT_QUOTES, 'UTF-8') ?>" class="d-flex flex-wrap gap-2 p-3 border-bottom" role="search">
+                                <input type="hidden" name="limit" value="<?= $limit ?>">
+                                <div class="flex-grow-1" style="min-width:0; flex-basis:180px;">
+                                    <label for="ticket-search" class="visually-hidden">Tìm ticket</label>
+                                    <input id="ticket-search" name="q" type="search" class="form-control" value="<?= htmlspecialchars($q, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" placeholder="Mã, chủ đề hoặc trạng thái ticket">
+                                </div>
+                                <button type="submit" class="btn btn-primary flex-shrink-0" title="Tìm kiếm" aria-label="Tìm kiếm"><i class="ri-search-line" aria-hidden="true"></i></button>
+                                <a href="<?= htmlspecialchars(vynx_url('/customer/ticket'), ENT_QUOTES, 'UTF-8') ?>" class="btn btn-outline-secondary flex-shrink-0" title="Xóa bộ lọc" aria-label="Xóa bộ lọc"><i class="ri-refresh-line" aria-hidden="true"></i></a>
+                            </form>
                             <div class="table-responsive">
                                 <table class="table align-middle table-premium mb-0">
                                     <thead>
@@ -105,7 +118,7 @@ $total = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `user_id` = '{$data_u
                                             <tr>
                                                 <td colspan="5" class="text-center py-5 text-muted">
                                                     <i class="ri-chat-3-line fs-1 opacity-25 mb-2 d-block"></i>
-                                                    Bạn chưa có yêu cầu hỗ trợ nào.
+                                                    <?= $q !== '' ? 'Không có ticket phù hợp.' : 'Bạn chưa có yêu cầu hỗ trợ nào.' ?>
                                                 </td>
                                             </tr>
                                         <?php else: ?>
@@ -136,7 +149,7 @@ $total = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `user_id` = '{$data_u
                             </div>
                             <?php if ($total > $limit): ?>
                                 <div class="p-4 d-flex justify-content-end" style="border-top: 1px solid #f1f5f9;">
-                                    <?= pagination_client("/customer/ticket?", $offset, $total, $limit); ?>
+                                    <?= pagination_client($filterUrl, $offset, $total, $limit); ?>
                                 </div>
                             <?php endif; ?>
                         </div>
@@ -172,8 +185,8 @@ $total = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `user_id` = '{$data_u
     </div>
 </div>
 
-<script>
-let ticketCreateInFlight = false;
+<script data-account-script>
+var ticketCreateInFlight = false;
 
 function setTicketCreateSending(isSending) {
     const button = document.getElementById('ticketCreateButton');

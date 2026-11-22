@@ -41,10 +41,10 @@ $total = $db->num_rows("SELECT id FROM `purchased_hosting` WHERE $where");
 
 <body data-pc-preset="preset-1" data-pc-sidebar-theme="dark" data-pc-sidebar-caption="true" data-pc-direction="ltr" data-pc-theme="dark">
 <div class="pc-container">
-    <div class="pc-content vynx-page service-history-page hosting-history-page">
-        <?php require $__vynxRoot . '/frontend/components/hosting-demo-notice.php'; ?>
+    <div class="pc-content vynx-page service-history-page hosting-history-page account-page"><div class="container-fluid"><div class="row g-4">
+        <?php require $__vynxRoot . '/frontend/layouts/account/menu.php'; ?>
 
-        <style>
+        <style data-account-view-style>
             .history-card {
                 border-radius: 16px;
                 border: 1px solid rgba(0, 0, 0, 0.05);
@@ -137,7 +137,8 @@ $total = $db->num_rows("SELECT id FROM `purchased_hosting` WHERE $where");
             }
         </style>
 
-        <main>
+        <main class="col-lg-8 col-md-8" style="min-width:0">
+            <?php require $__vynxRoot . '/frontend/components/hosting-demo-notice.php'; ?>
             <div class="history-card mb-4">
                 <div class="history-header d-flex justify-content-between align-items-center">
                     <div>
@@ -252,11 +253,11 @@ $total = $db->num_rows("SELECT id FROM `purchased_hosting` WHERE $where");
 
         </main>
 
-    </div>
+    </div></div></div>
 </div>
 
-<script>
-document.addEventListener("DOMContentLoaded", function () {
+<script data-account-script>
+window.VynxAccount.ready(function () {
     document.querySelectorAll(".copy-password").forEach(btn => {
         btn.addEventListener("click", function () {
             const text = this.getAttribute("data-clipboard-text");

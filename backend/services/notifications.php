@@ -67,6 +67,7 @@ function notification_url(array $notification, $isAdmin = false)
     $relatedType = (string)($notification['related_type'] ?? '');
     $relatedId = max(0, (int)($notification['related_id'] ?? 0));
     if ($relatedType === 'security') return '/customer/security';
+    if ($relatedType === 'commerce_order') return $isAdmin ? '/cpanel/orders' : '/customer/orders';
 
     if ($relatedType === 'invoice' && $relatedId > 0) {
         return $isAdmin ? '/cpanel/transactions' : '/deposit';

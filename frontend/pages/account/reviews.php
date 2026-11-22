@@ -65,5 +65,5 @@ require $root.'/frontend/layouts/app/header.php';
         <?php if($review&&!in_array($review['status'],['withdrawn','deleted'],true)): ?><form method="post" class="review-withdraw"><input type="hidden" name="csrf_token" value="<?= $escape(generate_csrf_token()) ?>"><input type="hidden" name="action" value="withdraw"><input type="hidden" name="purchase_id" value="<?= $purchaseId ?>"><input type="hidden" name="revision" value="<?= (int)$review['revision'] ?>"><button class="btn btn-outline-danger" type="submit"><i class="ri-eye-off-line me-1" aria-hidden="true"></i>Thu hồi đánh giá</button></form><?php endif; ?>
     <?php endif; ?>
 </main></div></div></div></div>
-<script src="<?= $escape(vynx_url('/assets/js/reviews.js')) ?>?v=<?= filemtime($root.'/frontend/public/assets/js/reviews.js') ?>" defer></script>
+<script data-account-script src="<?= $escape(vynx_url('/assets/js/reviews.js')) ?>?v=<?= filemtime($root.'/frontend/public/assets/js/reviews.js') ?>" defer></script>
 <?php require $root.'/frontend/layouts/app/footer.php'; ?>

@@ -2,6 +2,8 @@
 // VYNX-FEATURE: COMMERCE_API | Danh tính lấy từ session; không nhận user_id hoặc quyền từ request.
 $root=dirname(__DIR__,3);require_once $root.'/backend/bootstrap/init.php';
 require_once $root.'/backend/services/commerce_catalog.php';
+require_once $root.'/backend/services/commerce_payment.php';
+require_once $root.'/backend/services/commerce_fulfillment.php';
 header('Content-Type: application/json; charset=UTF-8');header('Cache-Control: no-store');
 try{
     if(empty($user))throw new VynxCommerceException('Vui lòng đăng nhập.',401);
@@ -17,8 +19,20 @@ try{
         'checkout'=>$service->checkout($data_user,$_POST),
         'manage'=>$service->manage($data_user,$_POST),
         'waitlist'=>$service->waitlist($data_user,$_POST),
+        'pay_wallet'=>(new VynxCommercePayment($db))->pay($data_user,$_POST,'wallet'),
+        'pay_qr'=>(new VynxCommercePayment($db))->pay($data_user,$_POST,'sepay'),
+        'payment_status'=>(new VynxCommercePayment($db))->status($data_user,is_string($_POST['public_id']??null)?$_POST['public_id']:''),
+        'fulfillment_prepare'=>(new VynxCommerceFulfillment($db))->prepare(is_string($_POST['public_id']??null)?$_POST['public_id']:'',vynx_commerce_int($data_user['id'],1,2147483647)),
+        'fulfillment_manage'=>(new VynxCommerceFulfillment($db))->manage($data_user,$_POST),
+        'refund_resolve'=>(new VynxCommerceFulfillment($db))->resolveRefund($data_user,$_POST),
+        'preorder_quote'=>(new VynxCommercePreorder($db))->quote($data_user,$_POST),
+        'preorder_create'=>(new VynxCommercePreorder($db))->create($data_user,$_POST),
+        'preorder_offer'=>(new VynxCommercePreorder($db))->offer($data_user,$_POST),
+        'preorder_available'=>(new VynxCommercePreorder($db))->available($data_user,$_POST),
+        'preorder_cancel'=>(new VynxCommercePreorder($db))->cancel($data_user,$_POST),
+        'preorder_refund'=>(new VynxCommercePreorder($db))->refund($data_user,$_POST),
         default=>throw new VynxCommerceException('Thao tác không hợp lệ.',400)
     };
     echo vynx_commerce_json(['status'=>'success','data'=>$result]);
 }catch(VynxCommerceException $e){http_response_code(in_array($e->getCode(),[400,401,403,404,405,409,429,503],true)?$e->getCode():400);echo vynx_commerce_json(['status'=>'error','msg'=>$e->getMessage()]);}
-catch(Throwable $e){http_response_code(503);error_log('Commerce unavailable: '.get_class($e));echo vynx_commerce_json(['status'=>'error','msg'=>'Chưa thể xử lý đơn hàng. Không trừ ví hoặc cấp dịch vụ.']);}
+catch(Throwable $e){http_response_code(503);error_log('Commerce unavailable: '.get_class($e));echo vynx_commerce_json(['status'=>'error','msg'=>'Chưa xác nhận được kết quả. Hãy kiểm tra trạng thái đơn trước khi thử lại.']);}

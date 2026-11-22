@@ -1,6 +1,7 @@
 <?php
 // Dùng phần khởi tạo/controller/view thật, dữ liệu MariaDB giả lập và nhà cung cấp chỉ dành cho kiểm thử.
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+date_default_timezone_set('Asia/Ho_Chi_Minh');
 $source = dirname(__DIR__);
 $name = 'vynx_test_http_' . bin2hex(random_bytes(8));
 $root = sys_get_temp_dir() . '/vynx-http-' . bin2hex(random_bytes(8));
@@ -11,7 +12,9 @@ $created = false;
 $checks = [];
 $clients = [];
 $demo = in_array('--demo', $argv, true);
-$commerceOnly=in_array('--commerce-only',$argv,true);
+$goliveOnly=in_array('--golive-only',$argv,true);
+$paymentsOnly=in_array('--payments-only',$argv,true)||$goliveOnly;
+$commerceOnly=in_array('--commerce-only',$argv,true)||$paymentsOnly;
 $workflowOnly=in_array('--workflow-only',$argv,true);
 $hostingDemo = in_array('--hosting-demo', $argv, true)||$workflowOnly||$commerceOnly;
 $salesOnly = in_array('--sales-only', $argv, true);
@@ -78,7 +81,7 @@ try {
     $created = true;
     $admin->select_db($name);
     fixture_sql($admin, $source . '/database/schema.sql');
-    if ($reviewsOnly||$customerMailOrders){fixture_sql($admin, $source.'/backend/migrations/20261121_customer_reviews.sql');fixture_sql($admin, $source.'/backend/migrations/20261121_review_showcase.sql');fixture_sql($admin,$source.'/backend/migrations/20261121_checkout_review_workflow.sql');fixture_sql($admin,$source.'/backend/migrations/20261121_review_product_links.sql');}
+    if ($reviewsOnly||$customerMailOrders||$goliveOnly){fixture_sql($admin, $source.'/backend/migrations/20261121_customer_reviews.sql');fixture_sql($admin, $source.'/backend/migrations/20261121_review_showcase.sql');fixture_sql($admin,$source.'/backend/migrations/20261121_checkout_review_workflow.sql');fixture_sql($admin,$source.'/backend/migrations/20261121_review_product_links.sql');}
     fixture_sql($admin, $source . '/backend/migrations/20261007_auth_security_sessions.sql');
     fixture_sql($admin, $source . '/backend/migrations/20261007_vps_checkout.sql');
     fixture_sql($admin, $source . '/backend/migrations/20261007_vps_demo.sql');
@@ -218,6 +221,7 @@ try {
     }
     copy($source . '/tests/fixtures/checkout/config.php', $root . '/config.php');
     if($commerceOnly){
+        fixture_copy_tree($source.'/frontend/pages/support',$root.'/frontend/pages/support');
         if(!$demo)throw new RuntimeException('Commerce fixture requires --demo');
         fixture_sql($admin,$source.'/backend/migrations/20261121_commerce_phase1.sql');
         fixture_sql($admin,$source.'/backend/migrations/20261121_commerce_phase1.sql');
@@ -228,6 +232,11 @@ try {
         copy($source.'/backend/controllers/client/commerce.php',$root.'/backend/controllers/client/commerce.php');
         $admin->query("INSERT INTO options (`key`,value) VALUES('commerce_phase1_enabled','1') ON DUPLICATE KEY UPDATE value='1'");
         $admin->query("INSERT INTO commerce_supply VALUES('vps',900001,'available',100,'Isolated fixture source',8,NOW(),DATE_ADD(NOW(),INTERVAL 5 MINUTE)),('hosting',9001,'available',100,'Isolated fixture source',8,NOW(),DATE_ADD(NOW(),INTERVAL 5 MINUTE))");
+        if($paymentsOnly){
+            fixture_sql($admin,$source.'/backend/migrations/20261122_commerce_phase2.sql');
+            copy($source.'/backend/controllers/callbacks/sepay.php',$root.'/backend/controllers/callbacks/sepay.php');
+            if($goliveOnly){fixture_sql($admin,$source.'/backend/migrations/20261122_commerce_golive.sql');fixture_sql($admin,$source.'/backend/migrations/20261122_commerce_preorders.sql');}
+        }
     }
     // Kiểm thử đúng các file chuẩn bị deploy, nhưng chỉ chạy trong bản sao và database thử riêng.
     $overlay = (string)getenv('VYNX_TEST_RUNTIME_OVERLAY');
@@ -269,6 +278,7 @@ try {
     $address = stream_socket_get_name($socket, false); fclose($socket);
     $url = 'http://' . $address;
     $env = getenv(); $env['VYNX_HTTP_TEST_DATABASE'] = $name; $env['VYNX_HTTP_TEST_ROOT'] = $root; $env['VYNX_HTTP_TEST_SOURCE'] = $source;
+    if($paymentsOnly){$env['SEPAY_WEBHOOK_SECRET']='Test-only-SePay-secret';$env['VYNX_PAYMENT_HTTP_FIXTURE']='1';}
     if($workflowOnly)$env['VYNX_HTTP_TEST_PUBLIC_PROJECT']='1';
     if ($meowOnly) {
         $env['VYNX_AI_FINANCE_PROOF_KEY'] = str_repeat('a',64);
@@ -294,22 +304,47 @@ try {
     curl_close($health);
     if($commerceOnly){
         require $source.'/tests/fixtures/checkout/commerce-checks.php';
+        if($paymentsOnly)require $source.'/tests/fixtures/checkout/payment-checks.php';
+        if($goliveOnly)require $source.'/tests/fixtures/checkout/golive-checks.php';
+        if($goliveOnly)require $source.'/tests/fixtures/checkout/preorder-checks.php';
+        if($goliveOnly&&in_array('--account-commerce-browser',$argv,true)){
+            $module=getenv('VYNX_PLAYWRIGHT_MODULE')?:'playwright';
+            $process=proc_open(['node',$source.'/tests/account-commerce-navigation.cjs','--url='.$url,'--module='.$module],[0=>['pipe','r'],1=>STDOUT,2=>STDERR],$accountBrowserPipes,$source);
+            if(!is_resource($process))throw new RuntimeException('Cannot launch account commerce browser');fclose($accountBrowserPipes[0]);fixture_check('Account navigation + preorder UI browser',proc_close($process)===0);
+        }
+        if($paymentsOnly&&in_array('--payment-browser',$argv,true)){
+            $module=getenv('VYNX_PLAYWRIGHT_MODULE')?:'playwright';
+            $process=proc_open(['node',$source.'/tests/commerce-payment-browser.cjs','--url='.$url,'--module='.$module],[0=>['pipe','r'],1=>STDOUT,2=>STDERR],$paymentBrowserPipes,$source);
+            if(!is_resource($process))throw new RuntimeException('Cannot launch payment browser');
+            fclose($paymentBrowserPipes[0]);fixture_check('Payment browser light/dark desktop/mobile',proc_close($process)===0);
+        }
         if(in_array('--commerce-browser',$argv,true)){
+            // Bộ hồi quy Phase 1 chỉ kiểm Cart/Order chưa thu tiền. Các UI thanh toán có bộ kiểm riêng.
+            if($paymentsOnly)$admin->query("UPDATE options SET value='0' WHERE `key`='commerce_phase2_enabled'");
+            $browserStateBefore=$untouched();
             $module=getenv('VYNX_PLAYWRIGHT_MODULE')?:'playwright';
             $process=proc_open(['node',$source.'/tests/commerce-browser.cjs','--url='.$url,'--module='.$module],[0=>['pipe','r'],1=>STDOUT,2=>STDERR],$browserPipes,$source);
             if(!is_resource($process))throw new RuntimeException('Cannot launch commerce browser');
             fclose($browserPipes[0]);fixture_check('Commerce browser desktop/mobile light/dark',proc_close($process)===0);
-            fixture_check('Browser: ví/SePay receipt và VPS/Hosting vẫn không đổi',$before===$untouched());
+            fixture_check('Browser: ví/SePay receipt và VPS/Hosting vẫn không đổi',$browserStateBefore===$untouched());
+            if($paymentsOnly)$admin->query("UPDATE options SET value='1' WHERE `key`='commerce_phase2_enabled'");
         }
         if(in_array('--commerce-preview',$argv,true)){
             echo 'PREVIEW_URL='.$url.'/login'.PHP_EOL;
             echo 'PREVIEW_ROOT='.$root.PHP_EOL;
+            echo 'PREVIEW_DATABASE='.$name.PHP_EOL;
             echo 'Fixture accounts: checkout-demo-9 (customer), checkout-demo-8 (admin); password Test-only-login-123!'.PHP_EOL;
             // Chỉ giữ server thử trên loopback. File stop nằm trong thư mục tạm của chính lần chạy.
             while(!is_file($root.'/stop-preview.flag')){
                 // Nguồn cấp fixture có capacity cố định; chỉ làm mới bằng chứng thử trong DB tạm này.
-                // Không có worker Commerce hay adapter nhà cung cấp thật chạy ở đây.
+                // Chỉ adapter demo được chạy khi có --golive-only, không lấy config production.
                 $admin->query('UPDATE commerce_supply SET verified_at=NOW(),valid_until=DATE_ADD(NOW(),INTERVAL 5 MINUTE)');
+                if($paymentsOnly){require_once $source.'/backend/services/db.php';require_once $source.'/backend/services/commerce_payment.php';
+                    if(!defined('database')){putenv('VYNX_HTTP_TEST_DATABASE='.$name);require $root.'/config.php';}
+                    $previewPayments=new DB();(new VynxCommercePayment($previewPayments))->tick();
+                    if($goliveOnly){require_once $source.'/backend/services/commerce_fulfillment.php';require_once $source.'/backend/services/commerce_monitor.php';$summary=(new VynxCommerceFulfillment($previewPayments))->tick();vynx_commerce_effect_tick($previewPayments,static fn()=>'skipped');vynx_commerce_heartbeat($previewPayments,$summary['errors']?'error':'ok',$summary);}
+                    $previewPayments->dis_connect();
+                }
                 for($i=0;$i<30&&!is_file($root.'/stop-preview.flag');$i++)sleep(1);
             }
         }

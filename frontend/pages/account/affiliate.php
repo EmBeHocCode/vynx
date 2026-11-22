@@ -23,7 +23,9 @@ $ref_link = DOMAIN . '/reffer/' . $data_user['id'];
 ?>
 
 <div class="pc-container">
-    <div class="pc-content vynx-page account-page affiliate-page">
+    <div class="pc-content vynx-page account-page affiliate-page"><div class="container-fluid"><div class="row g-4">
+        <?php require $__vynxRoot.'/frontend/layouts/account/menu.php'; ?>
+        <main class="col-lg-8 col-md-8" style="min-width:0">
         <div class="page-header">
             <div class="page-block">
                 <div class="row align-items-center">
@@ -195,10 +197,11 @@ $ref_link = DOMAIN . '/reffer/' . $data_user['id'];
                 </div>
             </div>
         </div>
-    </div>
+        </main>
+    </div></div></div>
 </div>
 
-<script>
+<script data-account-script>
 function copyRefLink() {
     var copyText = document.getElementById("refLinkInput");
     copyText.select();

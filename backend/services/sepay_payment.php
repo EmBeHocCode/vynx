@@ -9,7 +9,7 @@ class SePayPaymentBusy extends RuntimeException {}
  * Ghi nhận một giao dịch chuyển khoản và cập nhật ví người nhận.
  * Phần xác minh thông báo ngân hàng thuộc nơi gọi; biết mã giao dịch thôi chưa đủ quyền gọi hàm này từ bên ngoài.
  */
-function sepay_apply_payment($db, string $transactionId, int $userId, float $amount, string $method, string $description, callable $promotion): array
+function sepay_apply_payment($db, string $transactionId, int $userId, int|float $amount, string $method, string $description, callable $promotion, bool $exactVnd = false, ?callable $recordEffects = null): array
 {
     /* CHỨC NĂNG: CỘNG SỐ DƯ SAU CHUYỂN KHOẢN
      * $transactionId là mã phía thanh toán dùng để nhận diện lần chuyển tiền; $userId là người được nhận.
@@ -17,7 +17,7 @@ function sepay_apply_payment($db, string $transactionId, int $userId, float $amo
      * Cần phân biệt ba cột users: money = số dư mua dịch vụ; wallet = khoản nợ được xử lý ở đây;
      * total_money = số nạp lũy kế theo quy tắc code, không phải số dư còn dùng được hay doanh thu bán VPS.
      */
-    if ($userId < 1 || !is_finite($amount) || $amount <= 0) {
+    if ($userId < 1 || !is_finite($amount) || $amount <= 0 || ($exactVnd && (!is_int($amount) || $amount > 100000000000))) {
         throw new InvalidArgumentException('Invalid payment');
     }
     // VYNX-FEATURE: PAYMENT_SETTLEMENT | Hai thông báo cùng mã chuyển khoản có thể tới sát nhau.
@@ -29,7 +29,7 @@ function sepay_apply_payment($db, string $transactionId, int $userId, float $amo
         throw new SePayPaymentBusy('Payment already processing');
     }
     try {
-        return $db->transaction(function () use ($db, $transactionId, $userId, $amount, $method, $description, $promotion) {
+        return $db->transaction(function () use ($db, $transactionId, $userId, $amount, $method, $description, $promotion, $exactVnd, $recordEffects) {
             // VYNX-FEATURE: PAYMENT_SETTLEMENT | Các lệnh ghi bên dưới phải lưu được cùng nhau hoặc hủy cùng nhau.
             // Vì vậy kiểm cả ba bảng dùng InnoDB trước. Thiếu bảng hoặc sai engine thì ném lỗi, không bắt đầu cộng ví.
             $tables = ['users', 'invoices', 'log_balance'];
@@ -57,7 +57,10 @@ function sepay_apply_payment($db, string $transactionId, int $userId, float $amo
             // Phiếu nằm ở invoices; đừng nhầm với tbl_invoices là hóa đơn mua/gia hạn/nâng cấp dịch vụ.
             // Chưa cộng money tại đây: còn phải trừ khoản nợ bên dưới, nên số trên phiếu có thể khác số dư tăng thực tế.
             $invoiceAmount = $promotion($amount);
-            if (!is_numeric($invoiceAmount) || !is_finite((float)$invoiceAmount) || $invoiceAmount <= 0 || $invoiceAmount > 9999999999999.99) {
+            $validAmount = static fn($value): bool => $exactVnd
+                ? is_int($value) && $value > 0 && $value <= 100000000000
+                : is_numeric($value) && is_finite((float)$value) && $value > 0 && $value <= 9999999999999.99;
+            if (!$validAmount($invoiceAmount)) {
                 throw new RuntimeException('Invalid promoted payment amount');
             }
             if (!$db->insert_safe('invoices', [
@@ -71,7 +74,8 @@ function sepay_apply_payment($db, string $transactionId, int $userId, float $amo
             // max(0, wallet) không lấy nợ âm; min(amount, nợ) không trả quá khoản chuyển hoặc quá khoản đang nợ.
             // Ví dụ giả định chuyển 100.000đ, nợ 30.000đ: debtPaid=30.000; 70.000đ còn lại mới tính khuyến mại.
             // Nếu chuyển ít hơn hoặc bằng nợ, toàn bộ tiền dùng trả nợ và không vào nhánh cộng money phía dưới.
-            $debtPaid = min($amount, max(0, (float)($user['wallet'] ?? 0)));
+            // Nhánh Commerce dùng VND nguyên từ đầu tới cuối; caller legacy giữ cách tính cũ khi cờ này false.
+            $debtPaid = min($amount, max(0, $exactVnd ? (int)($user['wallet'] ?? 0) : (float)($user['wallet'] ?? 0)));
             if ($debtPaid > 0 && !$db->query_safe('UPDATE `users` SET `wallet` = `wallet` - ? WHERE `id` = ?', [$debtPaid, $userId])) {
                 throw new RuntimeException('Cannot settle wallet debt');
             }
@@ -83,9 +87,9 @@ function sepay_apply_payment($db, string $transactionId, int $userId, float $amo
                 // không nợ thì tăng theo received. Nếu chỉ đủ trả nợ, code không vào đây nên không tăng total_money.
                 // Đây là quy tắc hiện đang có trong code, không suy ra rằng total_money luôn bằng tổng tiền ngân hàng.
                 $totalReceived = $debtPaid > 0 ? $invoiceAmount : $received;
-                if (!is_numeric($received) || !is_finite((float)$received) || $received <= 0
-                    || (float)$user['money'] + round((float)$received) > 2147483647
-                    || (float)$user['total_money'] + round((float)$totalReceived) > 2147483647) {
+                $moneyAfter = $exactVnd ? (int)$user['money'] + $received : (float)$user['money'] + round((float)$received);
+                $totalAfter = $exactVnd ? (int)$user['total_money'] + $totalReceived : (float)$user['total_money'] + round((float)$totalReceived);
+                if (!$validAmount($received) || $moneyAfter > 2147483647 || $totalAfter > 2147483647) {
                     throw new RuntimeException('Payment would exceed balance limits');
                 }
                 // Qua được kiểm số/trần phía trên mới cộng received vào money. Câu SQL cộng trên số hiện có,
@@ -118,7 +122,9 @@ function sepay_apply_payment($db, string $transactionId, int $userId, float $amo
             // VYNX-FEATURE: PAYMENT_SETTLEMENT | Trả kết quả cho nơi gọi sau khi transaction lưu thành công.
             // notify chỉ bật nếu có cộng money; khoản chuyển dùng hết để trả nợ thì received=0 và notify=false.
             // user ở đây là bản đọc trước cập nhật, không phải ảnh chụp số dư mới; muốn số mới phải đọc lại DB.
-            return ['received' => $received, 'invoice_id' => $invoiceId, 'notify' => $received > 0, 'user' => $user, 'message' => $received > 0 ? 'Payment credited' : 'Wallet debt paid'];
+            $result = ['received' => $received, 'invoice_id' => $invoiceId, 'notify' => $received > 0, 'user' => $user, 'message' => $received > 0 ? 'Payment credited' : 'Wallet debt paid'];
+            if ($recordEffects) $recordEffects($db, $result);
+            return $result;
         });
     } finally {
         // VYNX-FEATURE: PAYMENT_SETTLEMENT | finally chạy cả khi thành công lẫn khi có lỗi.

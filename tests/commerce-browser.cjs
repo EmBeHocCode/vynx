@@ -61,14 +61,15 @@ const base=args['--url'],output=path.join(require('node:os').tmpdir(),'vynx-comm
   await page.screenshot({path:path.join(output,'order-desktop.png'),fullPage:true});
   await page.goto(base+'/customer/orders');assert.ok(await page.locator('.commerce-order-row').count()>=3);
   console.log('PASS: UI checkout creates order; history and immutable detail display');
-  await page.goto(base+'/hosting/9001');await page.locator('#domain').fill('browser-owned.example');await page.locator('[data-commerce-buy]').click();await page.waitForURL('**/customer/cart?cart=*');
+  await page.goto(base+'/hosting/9001');await page.locator('#domain').fill('browser-owned.example');await page.locator('[data-commerce-add]').click();await page.waitForURL('**/customer/cart?cart=*');
   await page.waitForFunction(()=>document.querySelector('[data-checkout]')&&!document.querySelector('[data-checkout]').disabled);
   assert.equal(await page.locator('[name=domain]').inputValue(),'browser-owned.example');
   const beforeRemoveNavigation=documentRequests;await page.locator('[data-remove]').click();await page.waitForSelector('.commerce-empty');assert.equal(await page.locator('[data-checkout]').isVisible(),false);assert.equal(documentRequests,beforeRemoveNavigation);
   console.log('PASS: Hosting Buy Now keeps customer domain; remove yields empty cart');
-  await page.goto(base+'/vps?package=900002');await page.locator('[data-commerce-buy]').click();await page.waitForURL('**/customer/cart?cart=*');await page.locator('[data-cart-status]').filter({hasText:'chưa sẵn sàng'}).waitFor();
+  await page.goto(base+'/vps?package=900002');await page.locator('[data-commerce-add]').click();await page.waitForURL('**/customer/cart?cart=*');await page.locator('[data-cart-status]').filter({hasText:'chưa sẵn sàng'}).waitFor();
   assert.equal(await page.locator('[data-checkout]').isDisabled(),true);await page.locator('[data-waitlist]').click();await page.locator('[data-line-feedback]').filter({hasText:'Đã ghi nhận'}).waitFor();
   console.log('PASS: unknown supply blocks checkout and offers separate Waitlist');
+  await page.locator('[data-remove]').click();await page.locator('[data-cart-empty]').waitFor({state:'visible'});
   const endpoint=base+'/model/commerce',token=await page.locator('[data-commerce]').getAttribute('data-token');
   const api=async(action,values={})=>{const response=await page.request.post(endpoint,{form:{csrf_token:token,action,...values}});const data=await response.json();assert.equal(data.status,'success');return data.data;};
   let many=await api('cart');
@@ -82,8 +83,12 @@ const base=args['--url'],output=path.join(require('node:os').tmpdir(),'vynx-comm
    await page.evaluate(t=>window.VynxTheme?.apply(t,false),theme);
    for(const width of [1440,768,390,320]){
     await page.setViewportSize({width,height:950});const dimensions=await page.evaluate(()=>({w:innerWidth,s:document.documentElement.scrollWidth}));assert.ok(dimensions.s<=dimensions.w+1,`many-item cart overflow ${width}`);
-    const list=await page.locator('.commerce-items').boundingBox(),summary=await page.locator('.commerce-summary').boundingBox();
+    // Khi khung ứng dụng đổi margin ở breakpoint, hai lần boundingBox riêng có thể thuộc hai khung hình khác nhau.
+    // Chờ transition của khung kết thúc rồi đo cả danh sách và tổng tiền trong cùng một lượt layout.
+    await page.waitForFunction(()=>!document.getAnimations().some(animation=>animation.playState==='running'&&animation.effect?.target?.matches?.('.pc-container')),{},{timeout:3000});
+    const {list,summary}=await page.evaluate(()=>{const rect=selector=>{const r=document.querySelector(selector).getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};};return {list:rect('.commerce-items'),summary:rect('.commerce-summary')};});
     if(width===1440)assert.ok(summary.x>list.x+list.width,'desktop summary must be beside list');
+    if(width<=768&&summary.y<list.y+list.height-1){console.log('CART_LAYOUT',JSON.stringify({width,list,summary,styles:await page.locator('.commerce-summary').evaluate(el=>({position:getComputedStyle(el).position,columns:getComputedStyle(el.parentElement).gridTemplateColumns,classes:el.closest('.pc-content').className}))}));await page.screenshot({path:path.join(output,'cart-layout-failure.png'),fullPage:true});}
     if(width<=768)assert.ok(summary.y>=list.y+list.height-1,'mobile summary must follow list without overlap');
     await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(output,`cart-many-${theme}-${width}.png`),fullPage:true});
    }

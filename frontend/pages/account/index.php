@@ -48,7 +48,7 @@ $isBotProfile = vynx_is_ai_account($data_user);
 require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.php');
 ?>
 
-<style>
+<style data-account-view-style>
     .profile-card {
         border-radius: 16px;
         border: 1px solid rgba(0, 0, 0, 0.05);
@@ -470,7 +470,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
     }
 </style>
 
-<style>
+<style data-account-view-style>
     .profile-completion-notice { margin-bottom: 20px; padding: 16px; border-left: 3px solid var(--primary, #f70052); background: var(--secondary, #f4f4f5); color: var(--foreground, #18181b); overflow-wrap: anywhere; }
     .profile-completion-notice h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.4; color: inherit; }
     .profile-completion-notice p { margin: 0 0 8px; line-height: 1.6; }
@@ -698,8 +698,8 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
     </div>
 </div>
 
-<script>
-document.addEventListener('DOMContentLoaded', function() {
+<script data-account-script>
+window.VynxAccount.ready(function() {
     const form = document.getElementById('formAvatar');
     const input = document.getElementById('avatarInput');
     const preview = document.getElementById('profileAvatar');
@@ -1172,12 +1172,12 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 
-<script>
+<script data-account-script>
 // Liên kết trong thư cũ vẫn mở đúng tùy chọn sau khi chuyển sang trang Thông báo.
 if(location.hash==='#email-preferences')location.replace(<?= json_encode(vynx_url('/customer/notifications#email-preferences'),JSON_HEX_TAG|JSON_HEX_AMP) ?>);
 </script>
 
-<script type="text/javascript">
+<script type="text/javascript" data-account-script>
 $(document).ready(function() {
     let profileChallenge = '';
     let codeCooldown = 0;
@@ -1265,8 +1265,8 @@ $(document).ready(function() {
 });
 </script>
 
-<script>
-document.addEventListener('DOMContentLoaded', function() {
+<script data-account-script>
+window.VynxAccount.ready(function() {
     const currentPath = window.location.pathname.replace(/\/$/, '');
     document.querySelectorAll('.account-menu .nav-link').forEach(link => {
         const linkPath = link.getAttribute('href').replace(/\/$/, '');

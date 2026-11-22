@@ -1,7 +1,4 @@
 <?php
-/*
- * VYNX-FEATURE: ACCOUNT_LOGS | Nhật ký tài khoản
- */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);
@@ -17,51 +14,28 @@ if (!@$user) {
 $title = "Nhật ký hoạt động - " . $db->site('title');
 require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.php');
 
-if (isset($_GET["limit"])) {
-    $limit = in_array((int)$_GET['limit'], [5, 10, 20, 50, 100], true) ? (int)$_GET['limit'] : 10;
-} else {
-    $limit = 10; 
-}
-if (isset($_GET["page"])) {
-    $page = max(1, (int)$_GET['page']);
-} else {
-    $page = 1;
-}
-$from = ($page - 1) * $limit;
-
-$where = ' `user_id` = ? ';
+require_once $__vynxRoot . '/backend/services/search_filters.php';
+$q = vynx_search_input($_GET, 'q');
+$clauses = ['`user_id` = ?'];
 $params = [(int)$data_user['id']];
-$action = "";
-$ip = "";
-$createdate = '';
-
-if (!empty($_GET["action"])) {
-    $action = Anti_xss($_GET["action"]);
-    $where .= ' AND `action` LIKE ? ';
-    $params[] = '%' . $action . '%';
-}
-if (!empty($_GET["ip"])) {
-    $ip = Anti_xss($_GET["ip"]);
-    $where .= ' AND `ip` LIKE ? ';
-    $params[] = '%' . $ip . '%';
-}
-if (!empty($_GET['purchase_date'])) {
-    $createdate = Anti_xss($_GET['purchase_date']);
-    $create_date_1 = explode(' to ', $createdate);
-    if (count($create_date_1) === 2 && $create_date_1[0] != $create_date_1[1]) {
-        $start_date = strtotime($create_date_1[0] . ' 00:00:00');
-        $end_date = strtotime($create_date_1[1] . ' 23:59:59');
-        $where .= ' AND `create_date` >= ? AND `create_date` <= ?';
-        $params[] = $start_date;
-        $params[] = $end_date;
-    }
-}
-
-$listDatatable = $db->get_list_safe('SELECT * FROM `logs` WHERE ' . $where . ' ORDER BY `id` DESC LIMIT ?,?', array_merge($params, [$from, $limit]));
+vynx_search_text_filter($clauses, $params, ['CAST(`id` AS CHAR)', '`action`', '`ip`', '`device`', 'CAST(`create_date` AS CHAR)'], $q);
+$action = vynx_search_input($_GET, 'action');
+$ip = vynx_search_input($_GET, 'ip');
+$createdate = vynx_search_input($_GET, 'purchase_date');
+vynx_search_text_filter($clauses, $params, ['`action`'], $action);
+vynx_search_text_filter($clauses, $params, ['`ip`'], $ip);
+vynx_search_date_filter($clauses, $params, '`create_date`', $createdate);
+$where = implode(' AND ', $clauses);
 $totalDatatable = $db->num_rows_safe('SELECT id FROM `logs` WHERE ' . $where, $params);
+$paging = vynx_search_paging($_GET, $totalDatatable, [5, 10, 20, 50, 100], 10);
+$limit = $paging['limit'];
+$page = $paging['page'];
+$from = $paging['offset'];
+$filterUrl = vynx_search_url('/customer/log', ['q' => $q, 'action' => $action, 'ip' => $ip, 'purchase_date' => $createdate, 'limit' => $limit]);
+$listDatatable = $db->get_list_safe('SELECT * FROM `logs` WHERE ' . $where . ' ORDER BY `id` DESC LIMIT ?,?', array_merge($params, [$from, $limit]));
 ?>
 
-<style>
+<style data-account-view-style>
     .profile-card {
         border-radius: 16px;
         border: 1px solid rgba(0, 0, 0, 0.05);
@@ -128,6 +102,11 @@ $totalDatatable = $db->num_rows_safe('SELECT id FROM `logs` WHERE ' . $where, $p
                             
                             <div class="card-body p-4">
                                 <form method="GET" class="row g-3 mb-4 align-items-center">
+                                    <div class="col-12">
+                                        <input type="search" name="q" class="form-control" value="<?= htmlspecialchars($q, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" placeholder="Nội dung, IP, thiết bị hoặc thời gian" aria-label="Tìm nhật ký">
+                                    </div>
+                                    <input type="hidden" name="limit" value="<?= $limit ?>">
+                                    <input type="hidden" name="purchase_date" value="<?= htmlspecialchars($createdate) ?>">
                                     <div class="col-md-4 col-sm-6">
                                         <div class="input-group">
                                             <span class="input-group-text bg-white border-end-0" style="border-radius: 10px 0 0 10px; border-color: #e2e8f0;"><i class="bx bx-run text-muted"></i></span>
@@ -191,7 +170,7 @@ $totalDatatable = $db->num_rows_safe('SELECT id FROM `logs` WHERE ' . $where, $p
                                 <div class="d-flex justify-content-end mt-4">
                                     <?php
                                     if ($totalDatatable > $limit) {
-                                        echo pagination_client("/customer/log?action=" . urlencode($action) . "&ip=" . urlencode($ip) . "&purchase_date=" . urlencode($createdate) . "&", $from, $totalDatatable, $limit);
+                                        echo pagination_client($filterUrl, $from, $totalDatatable, $limit);
                                     }
                                     ?>
                                 </div>
@@ -204,8 +183,8 @@ $totalDatatable = $db->num_rows_safe('SELECT id FROM `logs` WHERE ' . $where, $p
     </div>
 </div>
 
-<script>
-document.addEventListener('DOMContentLoaded', function() {
+<script data-account-script>
+window.VynxAccount.ready(function() {
     const currentPath = window.location.pathname.replace(/\/$/, '');
     document.querySelectorAll('.account-menu .nav-link').forEach(link => {
         const linkPath = link.getAttribute('href').replace(/\/$/, '');

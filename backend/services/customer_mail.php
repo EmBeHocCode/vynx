@@ -75,7 +75,24 @@ function vynx_customer_mail_render($db, array $event): ?array
     $payload=json_decode($event['payload_json'],true,512,JSON_THROW_ON_ERROR);
     $escape=static fn($value)=>htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
     $base=vynx_customer_mail_origin();$brand=vynx_account_email_brand();$extra=[];
-    if($event['event_type']==='welcome'){
+    if($event['event_type']==='commerce'){
+        require_once __DIR__.'/commerce_preorder.php';
+        $order=$db->get_row_safe('SELECT public_id,user_id,total,payment_status,fulfillment_status FROM commerce_orders WHERE public_id=? AND user_id=?',[(string)($payload['public_id']??''),(int)$user['id']]);
+        if(!$order||!in_array($payload['event']??'',['paid','completed','preorder_deposit','preorder_ready'],true))return null;
+        $preorderEvent=in_array($payload['event'],['preorder_deposit','preorder_ready'],true);
+        if(!$preorderEvent&&$order['payment_status']!=='paid')return null;
+        $heading=$payload['event']==='paid'?'Thanh toán đơn hàng thành công':'Dịch vụ đã sẵn sàng';
+        $body='<p>Xin chào <strong>'.$escape($user['username']).'</strong>,</p><p>Đơn <strong>#'.$escape(substr($order['public_id'],0,10)).'</strong> đã thanh toán '.number_format((int)$order['total'],0,',','.').'đ.</p>'
+            .'<p>'.($payload['event']==='paid'?'Hệ thống đang xử lý cấp dịch vụ. Bạn không cần thanh toán lại.':'Bạn có thể xem dịch vụ đã cấp trong Console.').'</p><p><a href="'.$base.'/customer/orders/'.$escape($order['public_id']).'">Xem chi tiết đơn hàng</a></p>';
+        if($preorderEvent){
+            $p=$db->get_row_safe('SELECT * FROM commerce_preorders p JOIN commerce_orders o ON o.id=p.order_id WHERE o.public_id=? AND p.user_id=?',[$order['public_id'],$user['id']]);
+            if(!$p||!$p['deposit_payment_id']||($payload['event']==='preorder_ready'&&$p['status']!=='ready'))return null;
+            $heading=$payload['event']==='preorder_ready'?'Đơn đặt trước đã có hàng':'Đã nhận tiền cọc 50%';
+            $body='<p>Xin chào <strong>'.$escape($user['username']).'</strong>,</p><p>Đơn #'.$escape(substr($order['public_id'],0,10)).' đã nhận cọc '.number_format((int)$p['deposit_amount'],0,',','.').'đ. Số còn lại: '.number_format((int)$p['balance_amount'],0,',','.').'đ.</p><p>'
+                .($payload['event']==='preorder_ready'?'Shop đã báo có hàng. Bạn có thể thanh toán phần còn lại trước '.$escape($p['balance_due_at']).'.':'Ngày dự kiến có hàng: '.$escape($p['eta']).'. Chưa cấp dịch vụ khi chưa thanh toán đủ.')
+                .'</p><p><a href="'.$base.'/customer/orders/'.$escape($order['public_id']).'">Xem đơn đặt trước</a></p>';
+        }
+    }elseif($event['event_type']==='welcome'){
         $heading='Chào mừng bạn đến với VynxCloud';
         $body='<p>Xin chào <strong>'.$escape($user['username']).'</strong>,</p><p>Tài khoản Vynx của bạn đã được tạo thành công.</p>'
             .'<p>Bạn có thể đăng nhập để xem dịch vụ, hoàn thiện hồ sơ và thiết lập xác thực hai bước.</p>'

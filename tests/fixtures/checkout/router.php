@@ -8,6 +8,16 @@ if (!$root || !$source || !preg_match('/^vynx-http-[a-f0-9]{16}$/D', basename($r
 $_SERVER['DOCUMENT_ROOT'] = $root;
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 if ($path === '/__health') { header('Content-Type: text/plain'); exit('checkout-fixture'); }
+if($path==='/__golive_tick'&&getenv('VYNX_PAYMENT_HTTP_FIXTURE')==='1'&&($_SERVER['HTTP_X_VYNX_TEST_CONTROL']??'')==='fixture'){
+    // Giữ worker là CLI thật, không mở ngoại lệ PHP_SAPI trong mã production để phục vụ test.
+    $process=proc_open([PHP_BINARY,$source.'/scripts/process-commerce.php','--database='.getenv('VYNX_HTTP_TEST_DATABASE'),'--fixture-root='.$root],[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,$root);
+    fclose($pipes[0]);$result=stream_get_contents($pipes[1]);fclose($pipes[1]);stream_get_contents($pipes[2]);fclose($pipes[2]);$code=proc_close($process);
+    header('Content-Type: application/json');http_response_code($code===0?200:503);echo $code===0?$result:json_encode(['error'=>'isolated worker failed']);exit;
+}
+if($path==='/__payment_tick'&&getenv('VYNX_PAYMENT_HTTP_FIXTURE')==='1'&&($_SERVER['HTTP_X_VYNX_TEST_CONTROL']??'')==='fixture'){
+    require $root.'/backend/bootstrap/init.php';require $root.'/backend/services/commerce_payment.php';
+    header('Content-Type: application/json');echo json_encode((new VynxCommercePayment($db))->tick());exit;
+}
 if($path==='/__workflow'&&($_SERVER['HTTP_X_VYNX_TEST_CONTROL']??'')==='fixture'&&getenv('VYNX_HTTP_TEST_PUBLIC_PROJECT')==='1'){
     require $root.'/backend/bootstrap/init.php';header('Content-Type: application/json');
     $action=$_POST['action']??'state';
@@ -96,6 +106,7 @@ if (preg_match('~^/upload/avatars/avatar-[0-9]+(?:-layer-a[1-9][0-9]{0,2})?-[a-f
     http_response_code(404); exit;
 }
 $routes = [
+    '/api/sepay/webhook'=>'/backend/controllers/callbacks/sepay.php',
     '/model/commerce'=>'/backend/controllers/client/commerce.php',
     '/customer/cart'=>'/frontend/pages/account/commerce.php',
     '/customer/orders'=>'/frontend/pages/account/commerce.php',
@@ -151,6 +162,9 @@ $routes = [
     '/customer/security' => '/frontend/pages/account/security.php',
     '/customer/log' => '/frontend/pages/account/log.php',
     '/customer/balance' => '/frontend/pages/account/balance.php',
+    '/customer/invoice' => '/frontend/pages/account/invoice.php',
+    '/customer/affiliate' => '/frontend/pages/account/affiliate.php',
+    '/customer/ticket' => '/frontend/pages/support/index.php',
     '/model/update/info' => '/backend/controllers/client/updateinfo.php',
     '/model/update/avatar' => '/backend/controllers/client/updateavatar.php',
     '/model/update/password' => '/backend/controllers/client/updatepassword.php',

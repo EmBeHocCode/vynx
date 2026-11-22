@@ -89,7 +89,7 @@ $qrCodeUrl = $is2faEnabled ? '' : (new \PragmaRX\Google2FAQRCode\Google2FA())->g
         </div>
     </div></div></section>
 </div></div>
-<script>
+<script data-account-script>
 function copySecurityKey(button) {
     const element=document.getElementById('secretKeyText');
     if(!element)return;

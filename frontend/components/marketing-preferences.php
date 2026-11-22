@@ -20,7 +20,7 @@ $marketingEnabled=vynx_marketing_eligible($data_user,$marketingPreferences);
         <button id="marketingPreferenceSubmit" type="submit" class="btn btn-outline-primary"><i class="ri-mail-check-line me-1" aria-hidden="true"></i><span>Lưu tùy chọn</span></button>
     </form>
 </section>
-<script>
+<script data-account-script>
 $(function(){
     let enabled=<?= $marketingEnabled?'true':'false' ?>;let challenge='';let busy=false;let resendAt=0;
     const refresh=function(){
@@ -51,6 +51,6 @@ $(function(){
             complete:function(){busy=false;refresh();}
         });
     });
-    refresh();setInterval(refresh,1000);
+    refresh();const timer=setInterval(refresh,1000);window.VynxAccount?.onLeave(()=>clearInterval(timer));
 });
 </script>

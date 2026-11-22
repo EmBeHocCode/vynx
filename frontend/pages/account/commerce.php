@@ -1,6 +1,7 @@
 <?php
 // VYNX-FEATURE: COMMERCE_CUSTOMER | Một trang cho giỏ, lịch sử và snapshot đơn thuộc người đang đăng nhập.
 $root=dirname(__DIR__,3);require_once $root.'/backend/bootstrap/init.php';require_once $root.'/backend/services/commerce_catalog.php';
+require_once $root.'/backend/services/commerce_payment.php';
 header('Cache-Control: no-store');
 if(empty($user)){header('Location: '.vynx_url('/login'));exit;}
 $e=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
@@ -14,9 +15,9 @@ try{
 catch(Throwable $ex){http_response_code(503);$error='Giỏ hàng chưa sẵn sàng. Chưa có giao dịch thanh toán nào được thực hiện.';}
 $title=$mode==='cart'?'Giỏ hàng':'Đơn hàng';$pageStyles=['/assets/css/commerce.css?v='.filemtime($root.'/frontend/public/assets/css/commerce.css')];require $root.'/frontend/layouts/app/header.php';
 ?>
-<div class="pc-container"><div class="pc-content vynx-page <?= $mode==='cart'?'commerce-cart-shell':'account-page commerce-account-page' ?>"><div class="container-fluid"><div class="row g-4">
-<?php if($mode!=='cart')require $root.'/frontend/layouts/account/menu.php'; ?>
-<main class="<?= $mode==='cart'?'col-12 commerce-cart-page':'col-lg-8 col-md-8' ?> commerce" data-commerce data-endpoint="<?= $e(vynx_url('/model/commerce')) ?>" data-token="<?= $e(generate_csrf_token()) ?>">
+<div class="pc-container"><div class="pc-content vynx-page account-page commerce-account-page <?= $mode==='cart'?'commerce-cart-shell':'' ?>"><div class="container-fluid"><div class="row g-4">
+<?php require $root.'/frontend/layouts/account/menu.php'; ?>
+<main class="col-lg-8 col-md-8 <?= $mode==='cart'?'commerce-cart-page':'' ?> commerce" data-commerce data-endpoint="<?= $e(vynx_url('/model/commerce')) ?>" data-token="<?= $e(generate_csrf_token()) ?>">
 <header class="commerce-heading"><h1><?= $e($title) ?></h1><nav aria-label="Mua hàng"><a href="<?= $e(vynx_url('/customer/cart')) ?>">Giỏ hàng</a><a href="<?= $e(vynx_url('/customer/orders')) ?>">Đơn hàng</a></nav></header>
 <p class="commerce-message" role="alert" tabindex="-1" <?= !$error?'hidden':'' ?>><?= $e($error) ?></p>
 <?php if($cart): ?>
@@ -51,14 +52,16 @@ $title=$mode==='cart'?'Giỏ hàng':'Đơn hàng';$pageStyles=['/assets/css/comm
 <aside class="commerce-summary" aria-label="Tổng đơn hàng"><p>Tổng đã chọn <strong data-total>Chưa báo giá</strong></p><p data-selection-count><?= count($cart['items']) ?> lựa chọn · <?= array_sum(array_column($cart['items'],'quantity')) ?> dịch vụ</p><p>Chưa thu tiền. Đơn hết hạn sau 30 phút và không giữ tài nguyên.</p>
 <p class="commerce-cart-status" data-cart-status role="status" aria-live="polite"></p>
 <label class="commerce-consent"><input type="checkbox" data-policies> Tôi đồng ý <a href="<?= $e(vynx_url('/policies/service')) ?>" target="_blank" rel="noopener">Chính sách dịch vụ</a> và <a href="<?= $e(vynx_url('/policies/payment-refund')) ?>" target="_blank" rel="noopener">Chính sách thanh toán</a>.</label>
-<div class="commerce-actions"><button class="btn btn-outline-primary" type="button" data-quote><i class="ri-refresh-line" aria-hidden="true"></i> Cập nhật báo giá</button><button class="btn btn-primary" type="button" data-checkout disabled><i class="ri-shopping-bag-line" aria-hidden="true"></i> Tạo đơn hàng</button></div></aside></div>
+<?php if(vynx_payment_enabled($db)): ?><fieldset class="commerce-checkout-methods"><legend>Phương thức thanh toán</legend><label><input type="radio" name="cart_payment" value="wallet" checked><i class="ri-wallet-3-line" aria-hidden="true"></i> Số dư ví</label><?php if(vynx_payment_sepay_enabled($db)): ?><label><input type="radio" name="cart_payment" value="sepay"><i class="ri-qr-code-line" aria-hidden="true"></i> Chuyển khoản QR</label><?php endif; ?></fieldset><?php endif; ?>
+<div class="commerce-actions"><button class="btn btn-outline-primary" type="button" data-quote><i class="ri-refresh-line" aria-hidden="true"></i> Cập nhật báo giá</button><button class="btn btn-primary" type="button" data-checkout disabled><i class="ri-shopping-bag-line" aria-hidden="true"></i> <?= vynx_payment_enabled($db)?'Thanh toán sản phẩm đã chọn':'Tạo đơn hàng' ?></button></div></aside></div>
 <?php endif; ?></section>
 <?php elseif($order):require $root.'/frontend/components/commerce-order.php'; ?>
 <?php elseif(!$error): ?>
 <?php if(!$listing['rows']): ?><p class="commerce-empty">Bạn chưa có đơn hàng.</p><?php endif; ?>
-<?php foreach($listing['rows'] as $row): ?><a class="commerce-order-row" href="<?= $e(vynx_url('/customer/orders/'.$row['public_id'])) ?>"><span><strong>#<?= $e(substr($row['public_id'],0,10)) ?></strong><small><?= $e($row['created_at']) ?></small></span><span><?= number_format((int)$row['total'],0,',','.') ?> đ<small><?= strtotime($row['expires_at'])<=time()&&!in_array($row['order_status'],['cancelled'],true)?'Hết hạn':($row['order_status']==='confirmed'?'Đã xác nhận':($row['order_status']==='cancelled'?'Đã hủy':'Chờ xác nhận')) ?> · Chưa thanh toán</small></span></a><?php endforeach; ?>
+<?php foreach($listing['rows'] as $row): ?><a class="commerce-order-row" href="<?= $e(vynx_url('/customer/orders/'.$row['public_id'])) ?>"><span><strong>#<?= $e(substr($row['public_id'],0,10)) ?></strong><small><?= $e($row['created_at']) ?></small></span><span><?= number_format((int)$row['total'],0,',','.') ?> đ<small><?= $e(vynx_payment_order_label($row)) ?> · <?= $e(vynx_payment_label($row['payment_status'])) ?></small></span></a><?php endforeach; ?>
 <?= pagination_client('/customer/orders',(vynx_commerce_int($_GET['page']??1,1,1000000)-1)*20,$listing['total'],20) ?>
 <?php endif; ?>
 </main></div></div></div></div>
-<script src="<?= $e(vynx_url('/assets/js/commerce.js')) ?>?v=<?= filemtime($root.'/frontend/public/assets/js/commerce.js') ?>" defer></script>
+<script data-account-script src="<?= $e(vynx_url('/assets/js/commerce.js')) ?>?v=<?= filemtime($root.'/frontend/public/assets/js/commerce.js') ?>" defer></script>
+<?php if($order&&vynx_payment_enabled($db)): ?><script data-account-script src="<?= $e(vynx_url('/assets/js/commerce-payment.js')) ?>?v=<?= filemtime($root.'/frontend/public/assets/js/commerce-payment.js') ?>" defer></script><?php endif; ?>
 <?php require $root.'/frontend/layouts/app/footer.php'; ?>

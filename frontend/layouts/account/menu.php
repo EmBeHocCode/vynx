@@ -18,10 +18,8 @@ $current_url = $_SERVER['REQUEST_URI'];
 function check_active($path) {
     global $current_url;
     $current_path = parse_url($current_url, PHP_URL_PATH);
-    if ($path === '/customer/profile') {
-        return ($current_path === '/customer/profile') ? 'active' : '';
-    }
-    return (strpos($current_path, $path) !== false) ? 'active' : '';
+    $expected=parse_url(vynx_url($path),PHP_URL_PATH);
+    return ($current_path===$expected||str_starts_with($current_path,$expected.'/'))?'active':'';
 }
 ?>
 <style>
@@ -257,7 +255,7 @@ function check_active($path) {
 
                     <link rel="stylesheet" href="<?= htmlspecialchars(vynx_url('/assets/css/account-settings.css'),ENT_QUOTES,'UTF-8') ?>?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'].'/frontend/public/assets/css/account-settings.css') ?>">
                     <script src="<?= htmlspecialchars(vynx_url('/assets/js/account-settings.js'),ENT_QUOTES,'UTF-8') ?>?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'].'/frontend/public/assets/js/account-settings.js') ?>" defer></script>
-                    <div class="col-lg-4 col-md-4 account-sidebar-column">
+                    <div class="col-lg-4 col-md-4 account-sidebar-column" data-account-owner="<?= (int)$data_user['id'] ?>" data-account-base="<?= htmlspecialchars(vynx_url('/'),ENT_QUOTES,'UTF-8') ?>">
                         <div class="card shadow-sm border-0 dashboard-card account-sidebar">
                             <div class="card-body">
                                 <div class="d-flex align-items-center mb-2">
@@ -282,26 +280,26 @@ function check_active($path) {
                                     <ul class="nav flex-column account-menu">
                                         <?php if ($data_user['level'] == 'admin'): ?>
                                             <li class="nav-item">
-                                                <a class="nav-link" href="/cpanel/home">
+                                                <a class="nav-link" href="<?= htmlspecialchars(vynx_url('/cpanel/home'),ENT_QUOTES,'UTF-8') ?>">
                                                     <i class="ri-settings-3-line"></i> Admin Panel
                                                 </a>
                                             </li>
                                         <?php endif; ?>
                                         <li class="nav-item">
-                                            <a class="nav-link <?= check_active('/customer/profile') ?>" href="/customer/profile">
+                                            <a class="nav-link <?= check_active('/customer/profile') ?>" href="<?= htmlspecialchars(vynx_url('/customer/profile'),ENT_QUOTES,'UTF-8') ?>">
                                                 <i class="ri-user-3-line"></i> Thông tin tài khoản
                                             </a>
                                         </li>
                                         <?php if (!vynx_is_ai_account($data_user)): ?>
                                         <li class="nav-item">
-                                            <a class="nav-link <?= check_active('/customer/security') ?>" href="/customer/security">
+                                            <a class="nav-link <?= check_active('/customer/security') ?>" href="<?= htmlspecialchars(vynx_url('/customer/security'),ENT_QUOTES,'UTF-8') ?>">
                                                 <i class="ri-shield-check-line"></i> Bảo mật và đăng nhập
                                             </a>
                                         </li>
-                                        <li class="nav-item"><a class="nav-link <?= check_active('/customer/payments') ?>" href="/customer/payments"><i class="ri-wallet-3-line"></i> Thanh toán</a></li>
-                                        <li class="nav-item"><a class="nav-link <?= check_active('/customer/notifications') ?>" href="/customer/notifications"><i class="ri-notification-3-line"></i> Thông báo</a></li>
+                                        <li class="nav-item"><a class="nav-link <?= check_active('/customer/payments') ?>" href="<?= htmlspecialchars(vynx_url('/customer/payments'),ENT_QUOTES,'UTF-8') ?>"><i class="ri-wallet-3-line"></i> Thanh toán</a></li>
+                                        <li class="nav-item"><a class="nav-link <?= check_active('/customer/notifications') ?>" href="<?= htmlspecialchars(vynx_url('/customer/notifications'),ENT_QUOTES,'UTF-8') ?>"><i class="ri-notification-3-line"></i> Thông báo</a></li>
                                         <?php if($db->site('commerce_phase1_enabled')==='1'): ?><li class="nav-item"><a class="nav-link <?= check_active('/customer/cart') ?>" href="<?= htmlspecialchars(vynx_url('/customer/cart'),ENT_QUOTES,'UTF-8') ?>"><i class="ri-shopping-cart-line"></i> Giỏ hàng</a></li><li class="nav-item"><a class="nav-link <?= check_active('/customer/orders') ?>" href="<?= htmlspecialchars(vynx_url('/customer/orders'),ENT_QUOTES,'UTF-8') ?>"><i class="ri-file-list-3-line"></i> Đơn hàng</a></li><?php endif; ?>
-                                        <?php if(vynx_admin_role($data_user)==='member'): ?><li class="nav-item"><a class="nav-link <?= check_active('/customer/reviews') ?>" href="/customer/reviews"><i class="ri-star-line"></i> Đánh giá Vynx</a></li><?php endif; ?>
+                                        <?php if(vynx_admin_role($data_user)==='member'): ?><li class="nav-item"><a class="nav-link <?= check_active('/customer/reviews') ?>" href="<?= htmlspecialchars(vynx_url('/customer/reviews'),ENT_QUOTES,'UTF-8') ?>"><i class="ri-star-line"></i> Đánh giá Vynx</a></li><?php endif; ?>
                                         <?php endif; ?>
                                     </ul>
                                 </div>
@@ -311,39 +309,39 @@ function check_active($path) {
                                     <ul class="nav flex-column account-menu">
                                         <?php if (!vynx_is_ai_account($data_user)): ?>
                                         <li class="nav-item">
-                                            <a class="nav-link <?= check_active('/customer/ticket') ?>" href="/customer/ticket">
+                                            <a class="nav-link <?= check_active('/customer/ticket') ?>" href="<?= htmlspecialchars(vynx_url('/customer/ticket'),ENT_QUOTES,'UTF-8') ?>">
                                                 <i class="ri-customer-service-2-line"></i> Hỗ trợ kỹ thuật
                                             </a>
                                         </li>
                                         <?php endif; ?>
                                         <li class="nav-item">
-                                            <a class="nav-link <?= check_active('/customer/log') ?>" href="/customer/log">
+                                            <a class="nav-link <?= check_active('/customer/log') ?>" href="<?= htmlspecialchars(vynx_url('/customer/log'),ENT_QUOTES,'UTF-8') ?>">
                                                 <i class="ri-history-line"></i> Nhật ký hoạt động
                                             </a>
                                         </li>
                                         <li class="nav-item">
-                                            <a class="nav-link <?= check_active('/customer/balance') ?>" href="/customer/balance">
+                                            <a class="nav-link <?= check_active('/customer/balance') ?>" href="<?= htmlspecialchars(vynx_url('/customer/balance'),ENT_QUOTES,'UTF-8') ?>">
                                                 <i class="ri-exchange-funds-line"></i> Biến động số dư
                                             </a>
                                         </li>
                                         <?php if (!vynx_is_ai_account($data_user)): ?>
                                         <li class="nav-item">
-                                            <a class="nav-link <?= check_active('/customer/invoice') ?>" href="/customer/invoice">
+                                            <a class="nav-link <?= check_active('/customer/invoice') ?>" href="<?= htmlspecialchars(vynx_url('/customer/invoice'),ENT_QUOTES,'UTF-8') ?>">
                                                 <i class="ri-file-list-3-line"></i> Hóa đơn dịch vụ
                                             </a>
                                         </li>
                                         <li class="nav-item">
-                                            <a class="nav-link <?= check_active('/customer/deposit') ?>" href="/customer/deposit">
+                                            <a class="nav-link <?= check_active('/customer/deposit') ?>" href="<?= htmlspecialchars(vynx_url('/customer/deposit'),ENT_QUOTES,'UTF-8') ?>">
                                                 <i class="ri-bank-line"></i> Lịch sử chuyển tiền
                                             </a>
                                         </li>
                                         <li class="nav-item">
-                                            <a class="nav-link <?= check_active('/customer/history/hosting') ?>" href="/customer/history/hosting">
+                                            <a class="nav-link <?= check_active('/customer/history/hosting') ?>" href="<?= htmlspecialchars(vynx_url('/customer/history/hosting'),ENT_QUOTES,'UTF-8') ?>">
                                                 <i class="ri-server-line"></i> Lịch sử mua hosting
                                             </a>
                                         </li>
                                         <li class="nav-item">
-                                            <a class="nav-link <?= check_active('/customer/affiliate') ?>" href="/customer/affiliate">
+                                            <a class="nav-link <?= check_active('/customer/affiliate') ?>" href="<?= htmlspecialchars(vynx_url('/customer/affiliate'),ENT_QUOTES,'UTF-8') ?>">
                                                 <i class="ri-share-line"></i> Tiếp thị liên kết
                                             </a>
                                         </li>
@@ -354,21 +352,21 @@ function check_active($path) {
                                 <div class="mb-4">
                                     <small class="menu-title">NGHIỆP VỤ MEOW-AI</small>
                                     <ul class="nav flex-column account-menu">
-                                        <li class="nav-item"><a class="nav-link" href="/cpanel/meow-finance"><i class="ri-bank-card-line"></i> Tài chính</a></li>
+                                        <li class="nav-item"><a class="nav-link" href="<?= htmlspecialchars(vynx_url('/cpanel/meow-finance'),ENT_QUOTES,'UTF-8') ?>"><i class="ri-bank-card-line"></i> Tài chính</a></li>
                                     </ul>
                                 </div>
                                 <?php endif; ?>
                                 <hr>
 
-                                <a href="/logout" class="logout-link mt-2 text-decoration-none">
+                                <a href="<?= htmlspecialchars(vynx_url('/logout'),ENT_QUOTES,'UTF-8') ?>" class="logout-link mt-2 text-decoration-none">
                                     <i class="ri-logout-box-r-line"></i> Đăng xuất an toàn
                                 </a>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <script>
-                    document.addEventListener('DOMContentLoaded', function () {
+                    <script data-account-script>
+                    window.VynxAccount.ready(function () {
                         const sidebar = document.querySelector('.account-sidebar');
                         const toggle = document.querySelector('[data-account-menu-toggle]');
                         const panels = document.querySelectorAll('[data-account-menu-panel]');
@@ -415,5 +413,6 @@ function check_active($path) {
                             mobileQuery.addListener(syncMenuMode);
                         }
                         syncMenuMode();
+                        window.VynxAccount.onLeave(function(){if(mobileQuery.removeEventListener)mobileQuery.removeEventListener('change',syncMenuMode);else mobileQuery.removeListener(syncMenuMode);});
                     });
                     </script>

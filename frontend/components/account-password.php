@@ -14,7 +14,7 @@ $isBotPassword=vynx_is_ai_account($data_user);
     </form>
     </div>
 </details>
-<script>
+<script data-account-script>
 $(function(){
     $('#formChangePassword').on('submit',function(event){
         event.preventDefault();const button=$('#btnChangePassword');if(button.prop('disabled'))return;

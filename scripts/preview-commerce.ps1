@@ -1,4 +1,4 @@
-param([switch]$Stop, [string]$RunDirectory, [string]$Php = 'C:/xampp/php/php.exe')
+param([switch]$Stop, [switch]$Payments, [switch]$GoLive, [string]$RunDirectory, [string]$Php = 'C:/xampp/php/php.exe')
 $ErrorActionPreference = 'Stop'
 $source = Split-Path -Parent $PSScriptRoot
 $temp = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\','/')
@@ -18,7 +18,8 @@ $run = Join-Path $temp ('vynx-commerce-preview-' + [guid]::NewGuid().ToString('N
 New-Item -ItemType Directory -Path $run | Out-Null
 $out = Join-Path $run 'stdout.log'
 $err = Join-Path $run 'stderr.log'
-$process = Start-Process -FilePath $Php -ArgumentList @('tests/checkout-http.php','--demo','--commerce-only','--commerce-preview') -WorkingDirectory $source -WindowStyle Hidden -RedirectStandardOutput $out -RedirectStandardError $err -PassThru
+$suite = if($GoLive){'--golive-only'}elseif($Payments){'--payments-only'}else{'--commerce-only'}
+$process = Start-Process -FilePath $Php -ArgumentList @('tests/checkout-http.php','--demo',$suite,'--commerce-preview') -WorkingDirectory $source -WindowStyle Hidden -RedirectStandardOutput $out -RedirectStandardError $err -PassThru
 for ($i=0; $i -lt 120; $i++) {
     Start-Sleep -Milliseconds 500
     $line = Get-Content -LiteralPath $out -ErrorAction SilentlyContinue | Where-Object { $_ -like 'PREVIEW_URL=*' } | Select-Object -Last 1

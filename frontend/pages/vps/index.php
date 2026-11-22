@@ -1,7 +1,4 @@
 <?php
-/* VYNX-FEATURE: VPS_CATALOG
- * Trang chọn gói/tài nguyên và gửi yêu cầu VPS; không tự cấp máy ở frontend.
- */
 $projectRoot = realpath(dirname(__DIR__, 3));
 if ($projectRoot !== false) {
     $_SERVER['DOCUMENT_ROOT'] = $projectRoot;
@@ -61,11 +58,11 @@ $title = "Đăng ký Cloud VPS - " . htmlspecialchars($current_product['name']) 
 require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.php');
 ?>
 
-<!-- Bộ CSS tiện ích tĩnh cho trang đặt hàng cũ; không tải Tailwind CDN để biên dịch lúc chạy. -->
+<!-- Bộ CSS tiện ích tĩnh cho trang đặt hàng; không biên dịch Tailwind bằng CDN lúc chạy. -->
 <link rel="stylesheet" href="/assets/css/vps-order-utilities.css?v=<?= time() ?>">
 
 <style>
-    /* Kiểu nền của thẻ để tránh bị trạng thái JavaScript làm sai hiển thị */
+    /* Giữ trạng thái thẻ ổn định khi JavaScript thay lựa chọn. */
     .item,
     .os {
         border: 2px solid #e2e8f0 !important;
@@ -96,7 +93,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
         animation: modal-progress 1.5s ease-in-out infinite;
     }
 
-    /* Kiểu trạng thái đang chọn cho nút chuyển bằng JavaScript */
+    /* Làm nổi bật cấu hình đang được chọn. */
     .item.active-select,
     .os.active-select {
         border-color: #2563eb !important;
@@ -127,7 +124,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
         transform: scale(1.12);
     }
 
-    /* Thanh cuộn riêng khi danh sách hệ điều hành quá dài */
+    /* Giới hạn chiều cao khi danh sách hệ điều hành dài. */
     .os-grid {
         max-height: 400px;
         overflow-y: auto;
@@ -154,16 +151,136 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
         border-top: 1px solid var(--border, #cbd5e1);
         opacity: 1;
     }
-    [data-pc-theme="dark"] .vps-order-page [class*="text-slate-"] {
+    html:is(:not([data-theme]), [data-theme="dark"], .dark) .vps-order-page [class*="text-slate-"] {
         color: #d8dce5 !important;
     }
-    [data-pc-theme="dark"] .vps-order-page .bg-slate-50,
-    [data-pc-theme="dark"] .vps-order-page .bg-slate-100 {
+    html:is(:not([data-theme]), [data-theme="dark"], .dark) .vps-order-page .bg-slate-50,
+    html:is(:not([data-theme]), [data-theme="dark"], .dark) .vps-order-page .bg-slate-100 {
         background-color: #202329 !important;
     }
-    [data-pc-theme="dark"] .vps-order-page .item.active-select,
-    [data-pc-theme="dark"] .vps-order-page .os.active-select {
+    html:is(:not([data-theme]), [data-theme="dark"], .dark) .vps-order-page .item.active-select,
+    html:is(:not([data-theme]), [data-theme="dark"], .dark) .vps-order-page .os.active-select {
         background-color: #252027 !important;
+    }
+    .vps-order-page .vps-addon-panel {
+        padding: 16px;
+        border: 1px solid var(--border, #e5e5e5);
+        border-radius: 8px;
+        background: var(--surface, #f7f7f8);
+        color: var(--foreground, #171717);
+    }
+    .vps-order-page .vps-addon-toggle {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        width: 100%;
+        padding: 0;
+        border: 0;
+        border-radius: 4px;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+    }
+    .vps-order-page .vps-addon-toggle:focus-visible {
+        outline: 2px solid var(--primary, #e11d48);
+        outline-offset: 6px;
+    }
+    .vps-addon-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        font-weight: 600;
+    }
+    .vps-addon-title .bx {
+        flex-shrink: 0;
+        font-size: 20px;
+        color: var(--primary, #e11d48);
+    }
+    .vps-addon-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        color: var(--foreground, #171717);
+        font-size: 12px;
+    }
+    .vps-addon-actions #toggleConfigIcon {
+        font-size: 20px;
+        transition: transform 150ms ease;
+    }
+    .vps-addon-toggle[aria-expanded="true"] #toggleConfigIcon {
+        transform: rotate(180deg);
+    }
+    .vps-addon-panel #configSummaryBadge {
+        padding: 4px 8px;
+        border-radius: 4px;
+        background: var(--accent, #fff1f2);
+        color: var(--accent-foreground, #9f1239);
+        overflow-wrap: anywhere;
+    }
+    .vps-order-page .vps-addon-stepper {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 48px) minmax(0, 1fr);
+        width: 138px;
+        max-width: 100%;
+        height: 42px;
+        margin: 0 auto;
+        border: 1px solid var(--input, #d4d4d4);
+        border-radius: 6px;
+        overflow: hidden;
+        background: var(--card, #fff);
+    }
+    .vps-order-page .vps-addon-stepper button,
+    .vps-order-page .vps-addon-stepper .input-touchspin {
+        width: 100%;
+        min-width: 0;
+        height: 40px;
+        margin: 0;
+        padding: 0;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        color: var(--foreground, #171717) !important;
+        font: inherit;
+        font-size: 14px;
+        box-shadow: none !important;
+    }
+    .vps-order-page .vps-addon-stepper button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+    .vps-order-page .vps-addon-stepper button .bx { font-size: 18px; }
+    .vps-order-page .vps-addon-stepper button:hover {
+        background: var(--accent, #fff1f2) !important;
+        color: var(--accent-foreground, #9f1239) !important;
+    }
+    .vps-order-page .vps-addon-stepper button:focus-visible {
+        outline: 2px solid var(--primary, #e11d48);
+        outline-offset: -3px;
+    }
+    .vps-order-page .vps-addon-stepper .input-touchspin {
+        border-inline: 1px solid var(--border, #e5e5e5) !important;
+        text-align: center;
+        font-weight: 600;
+        opacity: 1 !important;
+        -webkit-text-fill-color: currentColor;
+        appearance: textfield;
+        -moz-appearance: textfield;
+    }
+    .vps-addon-stepper input::-webkit-inner-spin-button,
+    .vps-addon-stepper input::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .vps-addon-actions #toggleConfigIcon { transition: none; }
     }
 </style>
 
@@ -172,7 +289,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
 <div class="pc-container">
     <div class="pc-content vynx-page service-form-page vps-order-page">
 
-        <!-- Đường dẫn điều hướng -->
+        <!-- Đường dẫn quay về danh sách gói -->
         <div class="mb-4">
             <div class="d-flex justify-content-between align-items-start">
                 <div>
@@ -189,7 +306,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
         <div class="container mx-auto py-4" id="order">
             <div class="grid grid-cols-12 gap-6">
 
-                <!-- Cột cấu hình bên trái -->
+                <!-- Cột chọn cấu hình bên trái -->
                 <div class="col-span-12 lg:col-span-8">
                     <div class="bg-white shadow-sm border border-slate-100 rounded-2xl p-5 md:p-6 mb-4">
                         <div class="mb-6 border-b border-slate-100 pb-4">
@@ -199,67 +316,67 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
 
                         <div class="space-y-8">
                             <!-- Mua thêm -->
-                            <div class="border border-slate-200 hover:border-slate-300 rounded-2xl p-4 bg-slate-50/30 hover:bg-slate-50/60 transition-all duration-300">
-                                <div class="flex flex-wrap items-center justify-between gap-2 cursor-pointer select-none" id="toggleConfigHeader">
-                                    <h3 class="text-lg font-semibold text-slate-800 flex items-center mb-0">
-                                        <i class="fa-solid fa-microchip mr-2 text-blue-500"></i> Mua thêm cấu hình nếu cần
-                                    </h3>
-                                    <div class="flex items-center gap-2 text-slate-500">
-                                        <span class="text-xs font-semibold px-2.5 py-1 bg-blue-50 text-blue-600 rounded-full border border-blue-100 hidden transition-all duration-300" id="configSummaryBadge"></span>
-                                        <span class="text-xs font-semibold px-2.5 py-1 bg-slate-100 rounded-full text-slate-600 border border-slate-200" id="toggleConfigText">Mở rộng</span>
-                                        <i class="fa-solid fa-chevron-down text-sm transition-transform duration-300" id="toggleConfigIcon"></i>
-                                    </div>
-                                </div>
+                            <div class="vps-addon-panel">
+                                <button type="button" class="vps-addon-toggle" id="toggleConfigHeader" aria-expanded="false" aria-controls="configSection">
+                                    <span class="vps-addon-title">
+                                        <i class="bx bx-chip" aria-hidden="true"></i> Mua thêm cấu hình nếu cần
+                                    </span>
+                                    <span class="vps-addon-actions">
+                                        <span class="hidden" id="configSummaryBadge"></span>
+                                        <span id="toggleConfigText">Mở rộng</span>
+                                        <i class="bx bx-chevron-down" id="toggleConfigIcon" aria-hidden="true"></i>
+                                    </span>
+                                </button>
                                 <div id="configSection" class="mt-4" style="display: none;">
                                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                        <!-- Số nhân CPU -->
+                                        <!-- CPU -->
                                         <div
                                             class="bg-white rounded-xl p-4 border border-slate-200 transition-all hover:border-blue-300 hover:shadow-md text-center">
-                                            <label class="block text-sm font-bold text-slate-700 mb-3">CPU <br><span
+                                            <label for="cpu" class="block text-sm font-bold text-slate-700 mb-3">CPU <br><span
                                                     class="text-xs text-slate-500 font-normal">(1ĐV = 1Core)</span></label>
-                                            <div class="flex items-center justify-center">
+                                            <div class="vps-addon-stepper" role="group" aria-label="Cấu hình CPU mua thêm">
                                                 <button
-                                                    class="decrement-touchspin w-10 h-10 rounded-l-lg bg-white border border-slate-300 text-slate-600 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-300 transition-colors flex items-center justify-center font-bold" type="button" data-target="cpu"><i
+                                                    class="decrement-touchspin" type="button" data-target="cpu" aria-label="Giảm CPU" title="Giảm CPU"><i aria-hidden="true"
                                                         class='bx bx-minus'></i></button>
                                                 <input
-                                                    class="input-touchspin w-16 h-10 border-y border-slate-300 bg-white text-center font-bold text-slate-800 focus:outline-none"
+                                                    class="input-touchspin"
                                                     id="cpu" type="number" value="0" disabled>
                                                 <button
-                                                    class="increment-touchspin w-10 h-10 rounded-r-lg bg-white border border-slate-300 text-slate-600 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-300 transition-colors flex items-center justify-center font-bold" type="button" data-target="cpu"><i
+                                                    class="increment-touchspin" type="button" data-target="cpu" aria-label="Tăng CPU" title="Tăng CPU"><i aria-hidden="true"
                                                         class='bx bx-plus'></i></button>
                                             </div>
                                         </div>
-                                        <!-- Dung lượng RAM -->
+                                        <!-- RAM -->
                                         <div
                                             class="bg-white rounded-xl p-4 border border-slate-200 transition-all hover:border-blue-300 hover:shadow-md text-center">
-                                            <label class="block text-sm font-bold text-slate-700 mb-3">RAM <br><span
+                                            <label for="ram" class="block text-sm font-bold text-slate-700 mb-3">RAM <br><span
                                                     class="text-xs text-slate-500 font-normal">(1ĐV = 1GB)</span></label>
-                                            <div class="flex items-center justify-center">
+                                            <div class="vps-addon-stepper" role="group" aria-label="Cấu hình RAM mua thêm">
                                                 <button
-                                                    class="decrement-touchspin w-10 h-10 rounded-l-lg bg-white border border-slate-300 text-slate-600 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-300 transition-colors flex items-center justify-center font-bold" type="button" data-target="ram"><i
+                                                    class="decrement-touchspin" type="button" data-target="ram" aria-label="Giảm RAM" title="Giảm RAM"><i aria-hidden="true"
                                                         class='bx bx-minus'></i></button>
                                                 <input
-                                                    class="input-touchspin w-16 h-10 border-y border-slate-300 bg-white text-center font-bold text-slate-800 focus:outline-none"
+                                                    class="input-touchspin"
                                                     id="ram" type="number" value="0" disabled>
                                                 <button
-                                                    class="increment-touchspin w-10 h-10 rounded-r-lg bg-white border border-slate-300 text-slate-600 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-300 transition-colors flex items-center justify-center font-bold" type="button" data-target="ram"><i
+                                                    class="increment-touchspin" type="button" data-target="ram" aria-label="Tăng RAM" title="Tăng RAM"><i aria-hidden="true"
                                                         class='bx bx-plus'></i></button>
                                             </div>
                                         </div>
-                                        <!-- Dung lượng ổ đĩa -->
+                                        <!-- DISK -->
                                         <div
                                             class="bg-white rounded-xl p-4 border border-slate-200 transition-all hover:border-blue-300 hover:shadow-md text-center">
-                                            <label class="block text-sm font-bold text-slate-700 mb-3">DISK <br><span
+                                            <label for="disk" class="block text-sm font-bold text-slate-700 mb-3">DISK <br><span
                                                     class="text-xs text-slate-500 font-normal">(1ĐV = 10GB)</span></label>
-                                            <div class="flex items-center justify-center">
+                                            <div class="vps-addon-stepper" role="group" aria-label="Cấu hình ổ đĩa mua thêm">
                                                 <button
-                                                    class="decrement-touchspin w-10 h-10 rounded-l-lg bg-white border border-slate-300 text-slate-600 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-300 transition-colors flex items-center justify-center font-bold" type="button" data-target="disk"><i
+                                                    class="decrement-touchspin" type="button" data-target="disk" aria-label="Giảm ổ đĩa" title="Giảm ổ đĩa"><i aria-hidden="true"
                                                         class='bx bx-minus'></i></button>
                                                 <input
-                                                    class="input-touchspin w-16 h-10 border-y border-slate-300 bg-white text-center font-bold text-slate-800 focus:outline-none"
+                                                    class="input-touchspin"
                                                     id="disk" type="number" value="0" disabled>
                                                 <button
-                                                    class="increment-touchspin w-10 h-10 rounded-r-lg bg-white border border-slate-300 text-slate-600 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-300 transition-colors flex items-center justify-center font-bold" type="button" data-target="disk"><i
+                                                    class="increment-touchspin" type="button" data-target="disk" aria-label="Tăng ổ đĩa" title="Tăng ổ đĩa"><i aria-hidden="true"
                                                         class='bx bx-plus'></i></button>
                                             </div>
                                         </div>
@@ -364,7 +481,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                 </div>
                             </div>
 
-                            <!-- Lưới lựa chọn hệ điều hành -->
+                            <!-- Chọn hệ điều hành phù hợp gói VPS -->
                             <div>
                                 <h3 class="text-lg font-semibold text-slate-800 mb-4 flex items-center">
                                     <i class="bx bx-disc mr-2 text-blue-500 fs-4"></i> Hệ điều hành
@@ -404,7 +521,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                 <input type="hidden" id="os_id" value="<?= $default_os_id ?>">
                             </div>
 
-                            <!-- Các ô nhập thông tin máy chủ -->
+                            <!-- Thông tin máy chủ; Commerce không lưu mật khẩu do khách nhập -->
                             <div>
                                 <h3 class="text-lg font-semibold text-slate-800 mb-4 flex items-center">
                                     <i class="bx bx-server mr-2 text-blue-500 fs-4"></i> Thông tin máy chủ
@@ -426,7 +543,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                     </div>
                 </div>
 
-                <!-- Cột tóm tắt đơn hàng bên phải -->
+                <!-- Cột tổng hợp đơn bên phải -->
                 <div class="col-span-12 lg:col-span-4">
                     <div class="summary-wrapper">
                         <div class="bg-white shadow-md border border-slate-100 rounded-2xl p-5 md:p-6">
@@ -436,7 +553,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                 </h3>
                             </div>
                             
-                            <!-- Bảng chi tiết các khoản tiền -->
+                            <!-- Chi tiết cấu hình và giá tạm tính -->
                             <div class="space-y-3 mb-6">
                                 <div class="flex justify-between text-sm">
                                     <span class="text-slate-500">Gói dịch vụ:</span>
@@ -483,7 +600,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                 <input type="checkbox" id="acceptPolicies" class="mt-0.5 h-4 w-4 shrink-0 accent-rose-600">
                                 <span>Tôi đồng ý với <a href="/policies/service" target="_blank" rel="noopener" class="font-semibold text-slate-700 underline">Chính sách dịch vụ</a> và <a href="/policies/payment-refund" target="_blank" rel="noopener" class="font-semibold text-slate-700 underline">Thanh toán & hoàn tiền</a>.</span>
                             </label>
-                            <?php if ($vpsApi->isDemo()): ?>
+                            <?php if ($vpsApi->isDemo()&&$db->site('commerce_phase1_enabled')!=='1'): ?>
                             <label for="acceptDemo" class="flex items-start gap-2.5 mb-4 text-sm leading-5 cursor-pointer">
                                 <input type="checkbox" id="acceptDemo" class="mt-0.5 shrink-0">
                                 <span>Dịch vụ hiện được khởi tạo trong hệ thống, chưa cấp kết nối SSH/RDP thật. Tôi đồng ý thanh toán bằng số dư ví.</span>
@@ -491,9 +608,11 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                             <?php endif; ?>
                              
                             <?php $commerceKind='vps';$commerceProductId=$package_id;require $__vynxRoot.'/frontend/components/commerce-product.php'; ?>
+                            <?php if($db->site('commerce_phase1_enabled')!=='1'): ?>
                             <button onclick="confirmAction(<?= $package_id ?>)" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-xl shadow-md transition-all duration-200 flex items-center justify-center gap-2 border-0 cursor-pointer">
                                 <i class="bx bx-credit-card fs-5"></i> <?= $db->site('commerce_phase1_enabled')==='1'?'Thanh toán bằng ví (mua trực tiếp)':'Thanh toán' ?>
                             </button>
+                            <?php endif; ?>
                             
                             <div class="text-center mt-4">
                                 <a href="/home?tab=vps" class="text-sm font-semibold text-slate-500 hover:text-blue-600 transition-colors no-underline">
@@ -558,7 +677,7 @@ function makeOperationKey(prefix) {
 }
 
 $(document).ready(function () {
-    // Xử lý bấm chọn chu kỳ thanh toán
+    // Chọn kỳ hạn để cập nhật tổng giá trên giao diện.
     $(document).on('click', '.payment-cycle', function () {
         $('.payment-cycle').removeClass('active-select');
         $(this).addClass('active-select');
@@ -569,31 +688,32 @@ $(document).ready(function () {
         updateSummary(cycleText);
     });
 
-    // Xử lý bấm chọn hệ điều hành
+    // Chỉ một hệ điều hành được chọn tại mỗi thời điểm.
     $(document).on('click', '.os-item', function () {
         $('.os-item').removeClass('active-select');
         $(this).addClass('active-select');
         $('#os_id').val($(this).data('osid'));
     });
 
-    // Mở rộng hoặc thu gọn phần cấu hình
+    // Mở hoặc thu gọn cấu hình mua thêm, giữ aria-expanded khớp trạng thái.
     $(document).on('click', '#toggleConfigHeader', function () {
         const section = $('#configSection');
         const text = $('#toggleConfigText');
-        const icon = $('#toggleConfigIcon');
-        
-        if (section.is(':visible')) {
-            section.slideUp(200);
+        const expanded = $(this).attr('aria-expanded') === 'true';
+        const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
+        $(this).attr('aria-expanded', String(!expanded));
+        section.stop(true, true);
+
+        if (expanded) {
+            section.slideUp(duration);
             text.text('Mở rộng');
-            icon.removeClass('fa-chevron-up').addClass('fa-chevron-down');
         } else {
-            section.slideDown(200);
+            section.slideDown(duration);
             text.text('Thu gọn');
-            icon.removeClass('fa-chevron-down').addClass('fa-chevron-up');
         }
     });
 
-    // Xử lý nút tăng/giảm số lượng của Touchspin
+    // Nút cộng/trừ thay đổi từng đơn vị tài nguyên mua thêm.
     $(document).on('click', '.increment-touchspin', function () {
         const targetId = $(this).data('target');
         const input = $('#' + targetId);
@@ -617,7 +737,7 @@ $(document).ready(function () {
     $('#vpsCoupon').on('input', function () { resetVpsCoupon(); totalPayment(); });
     $('#cpu,#ram,#disk').on('input change', function () { resetVpsCoupon(); totalPayment(); });
 
-    // Kích hoạt những lựa chọn mặc định
+    // Chọn sẵn kỳ hạn đầu tiên khi trang vừa được mở.
     const firstCycle = $('.payment-cycle').first();
     if (firstCycle.length) {
         firstCycle.click();
@@ -627,13 +747,13 @@ $(document).ready(function () {
 function totalPayment() {
     const formatter = new Intl.NumberFormat('vi-VN');
     
-    // Giá trị các tài nguyên mua thêm
+    // Lấy số đơn vị CPU, RAM và đĩa mua thêm từ form.
     const cpuVal = parseInt($('#cpu').val()) || 0;
     const ramVal = parseInt($('#ram').val()) || 0;
     const diskVal = parseInt($('#disk').val()) || 0;
     const diskGB = diskVal * 10;
     
-    // Hệ số giảm giá theo chu kỳ
+    // Hệ số giá mua thêm theo từng chu kỳ.
     const rates = {
         1: 1.0,
         2: 0.98,
@@ -646,19 +766,19 @@ function totalPayment() {
     
     const rate = rates[selectedMonths] || 1.0;
     
-    // Giá cơ bản theo tháng hoặc cả chu kỳ
+    // Cộng giá gói với giá tài nguyên bổ sung của cả kỳ.
     const addonMonthly = (cpuVal * addonCpuPrice) + (ramVal * addonRamPrice) + (diskVal * addonDiskPrice);
     const addonTotal = addonMonthly * selectedMonths * rate;
     const totalCost = currentPrice + addonTotal;
     
-    // Cập nhật tổng tiền hiển thị
+    // Đây chỉ là giá hiển thị; backend vẫn kiểm lại trước khi tạo đơn.
     $('#summarySubtotal').text(formatter.format(appliedVpsCoupon ? appliedVpsCoupon.total : Math.ceil(totalCost)) + ' VNĐ');
     if (appliedVpsCoupon) {
         $('#vpsDiscountRow').removeClass('hidden');
         $('#vpsDiscountAmount').text('-' + formatter.format(appliedVpsCoupon.discount) + ' VNĐ');
     }
     
-    // Cập nhật nhãn tóm tắt ở tiêu đề vùng có thể mở rộng
+    // Tóm tắt cấu hình ngay cả khi phần mua thêm đang thu gọn.
     if (cpuVal > 0 || ramVal > 0 || diskVal > 0) {
         let badgeParts = [];
         if (cpuVal > 0) badgeParts.push(`+${cpuVal} CPU`);

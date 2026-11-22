@@ -13,6 +13,12 @@ if (isset($_GET['type']) || !empty($_GET['type'])) {
     if (!$bank = $db->get_row("SELECT * FROM `bank` WHERE `short_name` = '" . $type . "'")) {
         die(JsonMsg('error', 'Ngân hàng không tồn tại'));
     }
+    require_once $__vynxRoot.'/backend/services/commerce_payment.php';
+    $bankLock='commerce-bank:'.substr(hash('sha256',trim((string)$bank['accountNumber'])),0,40);
+    if((int)$db->get_row_safe('SELECT GET_LOCK(?,5) acquired',[$bankLock])['acquired']!==1)die(JsonMsg('error','Đang chốt nguồn ghi sổ ngân hàng.'));
+    // Kết nối MySQL không persistent: shutdown nhả khóa cả khi nhánh legacy dùng die/exit.
+    register_shutdown_function(static function()use($db,$bankLock){try{$db->get_row_safe('SELECT RELEASE_LOCK(?) released',[$bankLock]);}catch(Throwable $ignored){}});
+    if(vynx_payment_cron_blocked($db,$bank))die(JsonMsg('error','Tài khoản này do inbox SePay ghi sổ. Không chạy bank cron song song.'));
     if (empty($bank['url_api'])) {
         die(JsonMsg('error', 'Vui lòng nhập api ở cấu hình'));
     }
@@ -27,8 +33,10 @@ if (isset($_GET['type']) || !empty($_GET['type'])) {
         die(JsonMsg('error', 'Không thể lấy được dữ liệu'));
     }
     foreach ($result['transactions'] as $data) {
+        if(vynx_payment_cron_blocked($db,$bank))break;
         if ($data['type'] == "OUT") continue;
         $des = $data['description'];
+        if(vynx_payment_order_memo(['content'=>$des],$MEMO_PREFIX))continue;
         $amount = $data['amount'];
         $tid = $data['transactionID'];
         // VYNX-FEATURE: WALLET_TOPUP | Bỏ giao dịch OUT, tách user ID từ nội dung/prefix; không đoán người nhận chỉ theo số tiền.

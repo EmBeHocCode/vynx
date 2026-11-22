@@ -144,6 +144,14 @@ final class VynxCommerce
         });
         return $this->cart($user,$id);
     }
+    public function preorderQuote(array $user,array $input): array {
+        $this->actor($user);$item=vynx_commerce_item($input);
+        if($item['quantity']!==1)throw new VynxCommerceException('Mỗi đơn đặt trước nhận một cấu hình; có thể tạo thêm đơn riêng.',400);
+        // Tái sử dụng đúng catalog và phép tính giá của Cart, nhưng chưa bắt nguồn có hàng ngay.
+        $quote=$this->calculate($user,['id'=>0,'revision'=>0,'items'=>[['id'=>0]+$item]]);
+        if($quote['total']<2||$quote['total']>2147483647)throw new VynxCommerceException('Chưa xác minh được giá hoặc cấu hình để nhận đặt trước.',409);
+        return $quote;
+    }
     private function supply(array $items,bool $lock=false): array {
         $demand=[];$rows=[];
         foreach($items as $item){$key=$item['product_kind'].':'.$item['product_id'];$demand[$key]=($demand[$key]??0)+(int)$item['quantity'];}

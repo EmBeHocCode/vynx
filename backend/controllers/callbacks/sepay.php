@@ -106,7 +106,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
  * Xác thực thông báo xong mới xét tiền vào ngân hàng nào, mã nạp của ai và đã ghi nhận giao dịch này chưa.
  */
 // VYNX-FEATURE: PAYMENT_SETTLEMENT | Xác thực webhook trên raw body trước khi xử lý tiền; HMAC có timestamp hoặc API key fallback.
-$rawBody = file_get_contents('php://input') ?: '';
+$rawBody = file_get_contents('php://input',false,null,0,32769) ?: '';
+if(strlen($rawBody)>32768)sepay_json_response(false,'Payload too large',413);
 $secret = trim((string)getenv('SEPAY_WEBHOOK_SECRET'));
 if ($secret !== '') {
     if (!sepay_valid_signature($rawBody, sepay_header_value('X-SePay-Timestamp'), sepay_header_value('X-SePay-Signature'), $secret)) {
@@ -128,6 +129,22 @@ $payload = json_decode($rawBody, true);
 if (!is_array($payload)) {
     sepay_json_response(false, 'Invalid JSON payload', 400);
 }
+
+require_once $__vynxRoot.'/backend/services/commerce_payment.php';
+$bankOwnership=vynx_commerce_bank_owner($db,is_string($payload['accountNumber']??null)?$payload['accountNumber']:'');
+if($bankOwnership&&$bankOwnership['source']==='cron')sepay_json_response(true,'Receiving account is owned by bank cron');
+if($bankOwnership&&!vynx_payment_sepay_enabled($db))sepay_json_response(false,'Receiving account awaits SePay processing',503);
+if(vynx_payment_sepay_enabled($db)){
+    // VYNX-FEATURE: PAYMENT_INBOX | ACK chỉ sau khi lưu inbox bền; worker mới xử lý tiền, không gửi email/cấp dịch vụ tại đây.
+    try{
+        if(strlen($rawBody)>32768)sepay_json_response(false,'Payload too large',413);
+        (new VynxCommercePayment($db))->ingest($payload);
+        sepay_json_response(true,'Received');
+    }catch(VynxCommerceException $exception){sepay_json_response(false,$exception->getMessage(),$exception->getCode()?:400);}
+    catch(Throwable $exception){error_log('Commerce webhook inbox failed: '.get_class($exception));sepay_json_response(false,'Inbox unavailable; retry later',503);}
+}
+// Cờ tắt không được biến một mã ORDER thành tiền nạp TOPUP trong nhánh legacy.
+if(vynx_payment_order_memo($payload,trim((string)$db->site('prefix_autobank'))))sepay_json_response(false,'Order payments are disabled',503);
 
 // VYNX-FEATURE: PAYMENT_SETTLEMENT | transferType='out' là tiền đi ra nên trả đã nhận thông báo rồi bỏ qua, không cộng ví.
 // Chỉ 'in' mới đi tiếp. Trả success cho thông báo bị bỏ qua không có nghĩa đã nạp tiền cho khách.

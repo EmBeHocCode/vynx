@@ -141,6 +141,7 @@
         const values=action==='remove'?{item_id:form.elements.item_id.value}:Object.fromEntries(new FormData(form));
         const controls=[...form.querySelectorAll('input,select,textarea')].map(control=>[control,control.disabled]);
         mutationBusy=true;quote=null;++quoteGeneration;clearTimeout(selectionTimer);
+        root.setAttribute('aria-busy','true');
         root.querySelectorAll('[data-commerce-edit] button,[data-item-select],[data-select-all],[data-quote]').forEach(control=>control.disabled=true);
         controls.forEach(([control])=>control.disabled=true);
         line.classList.add('is-busy');line.setAttribute('aria-busy','true');
@@ -174,6 +175,7 @@
             controls.forEach(([control,disabled])=>control.disabled=disabled);
             line.classList.remove('is-busy');line.removeAttribute('aria-busy');if(icon)icon.className='ri-save-line';
             mutationBusy=false;
+            root.removeAttribute('aria-busy');
             root.querySelectorAll('[data-commerce-edit] button,[data-item-select],[data-select-all],[data-quote]').forEach(control=>control.disabled=false);
             syncSelection();
         }
@@ -211,15 +213,23 @@
         if(!root.querySelector('[data-policies]').checked){setStatus('Cần đồng ý chính sách trước khi tạo đơn.',true);root.querySelector('[data-policies]').focus({preventScroll:true});return;}
         const currentQuote=quote;if(!currentQuote?.available||selectedDirty())return;
         checkout.disabled=true;mutationBusy=true;
+        root.setAttribute('aria-busy','true');
         root.querySelectorAll('[data-commerce-edit] button,[data-item-select],[data-select-all],[data-quote]').forEach(control=>control.disabled=true);
         try{
             const storageKey='vynx-checkout:'+cart.dataset.cartId+':'+currentQuote.hash;
             let key=sessionStorage.getItem(storageKey);
             if(!key){key=Array.from(crypto.getRandomValues(new Uint8Array(16)),value=>value.toString(16).padStart(2,'0')).join('');sessionStorage.setItem(storageKey,key);}
             const result=await post('checkout',{...common(),quote_hash:currentQuote.hash,checkout_key:key,accept_policies:'1',selection_json:JSON.stringify(currentQuote.selected_item_ids)});
+            const method=root.querySelector('[name=cart_payment]:checked')?.value;
+            if(method){
+                const paymentStorage='vynx-cart-payment:'+result.public_id+':'+method;
+                let paymentKey=sessionStorage.getItem(paymentStorage);if(!paymentKey){paymentKey=crypto.randomUUID();sessionStorage.setItem(paymentStorage,paymentKey);}
+                try{await post(method==='wallet'?'pay_wallet':'pay_qr',{public_id:result.public_id,payment_key:paymentKey});}
+                catch(error){location.assign(vynxUrl('/customer/orders/'+result.public_id+'?payment_notice=1'));return;}
+            }
             location.assign(vynxUrl('/customer/orders/'+result.public_id));
         }catch(error){if([401,403,409].includes(error.status))quote=null;setStatus(error.message,true);}finally{
-            mutationBusy=false;root.querySelectorAll('[data-commerce-edit] button,[data-item-select],[data-select-all],[data-quote]').forEach(control=>control.disabled=false);syncSelection();
+            mutationBusy=false;root.removeAttribute('aria-busy');root.querySelectorAll('[data-commerce-edit] button,[data-item-select],[data-select-all],[data-quote]').forEach(control=>control.disabled=false);syncSelection();
         }
     });
     root.querySelector('[data-commerce-manage]')?.addEventListener('submit',async event=>{
@@ -230,5 +240,19 @@
         try{await post('manage',Object.fromEntries(new FormData(form)));location.reload();}
         catch(error){setStatus(error.message,true);}finally{button.disabled=false;}
     });
+    root.querySelectorAll('[data-commerce-fulfillment]').forEach(form=>form.addEventListener('submit',async event=>{
+        event.preventDefault();const button=form.querySelector('[type=submit]');if(button.disabled)return;
+        if(['refund_resolve','preorder_refund'].includes(form.dataset.action)&&!confirm('Xác nhận chứng từ đã đối soát? QR chỉ ghi nhận hoàn ngân hàng bên ngoài; hoàn ví sẽ cộng đúng một lần.'))return;
+        if(form.dataset.action==='preorder_cancel'&&!confirm('Hủy đơn đặt trước do quá ngày hẹn và yêu cầu hoàn cọc theo phương thức gốc?'))return;
+        const values=Object.fromEntries(new FormData(form));
+        for(const field of ['eta','balance_due_at'])if(values[field])values[field]=values[field].replace('T',' ')+(values[field].length===16?':00':'');
+        if(values.operation==='confirm_absent'){
+            if(!confirm('Chỉ xác nhận khi đã có chứng từ nhà cung cấp kết luận chưa tạo tài nguyên. Timeout không phải bằng chứng.'))return;
+        }
+        button.disabled=true;
+        try{await post(form.dataset.action,values);location.reload();}
+        catch(error){setStatus(error.message,true);}finally{button.disabled=false;}
+    }));
+    window.VynxAccount?.onLeave(()=>{++quoteGeneration;clearTimeout(selectionTimer);});
     if(cart&&checkout){syncSelection();refreshQuote();}
 })();

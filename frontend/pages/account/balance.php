@@ -1,7 +1,4 @@
 <?php
-/*
- * VYNX-FEATURE: WALLET_HISTORY | Số dư, lịch sử nạp và biến động ví
- */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);
@@ -17,31 +14,23 @@ if (!@$user) {
 $title = "Biến động số dư";
 require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.php');
 
-$limit = isset($_GET['limit']) && in_array((int)$_GET['limit'], [10, 20, 50]) ? (int)$_GET['limit'] : 10;
-$page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
-$offset = ($page - 1) * $limit;
-
-$action = isset($_GET['action']) ? Anti_xss(trim($_GET['action'])) : '';
-$createdate = isset($_GET['purchase_date']) ? Anti_xss($_GET['purchase_date']) : '';
-
-$where = "`user_id` = '" . $data_user['id'] . "'";
-
-if ($action !== '') {
-    $where .= " AND `content` LIKE '%" . $db->escape($action) . "%'";
-}
-
-if ($createdate !== '') {
-    $dates = explode(' to ', $createdate);
-    if (count($dates) === 2 && $dates[0] !== $dates[1]) {
-        $start = $dates[0] . ' 00:00:00';
-        $end   = $dates[1] . ' 23:59:59';
-        $where .= " AND `time` >= '" . $db->escape($start) . "' AND `time` <= '" . $db->escape($end) . "'";
-    }
-}
-
-$listLogs = $db->get_list("SELECT * FROM `log_balance` WHERE $where ORDER BY `id` DESC LIMIT $offset, $limit");
-
-$total = $db->num_rows("SELECT id FROM `log_balance` WHERE $where");
+require_once $__vynxRoot . '/backend/services/search_filters.php';
+$q = vynx_search_input($_GET, 'q');
+$action = vynx_search_input($_GET, 'action');
+$createdate = vynx_search_input($_GET, 'purchase_date');
+$clauses = ['`user_id` = ?'];
+$params = [(int)$data_user['id']];
+vynx_search_text_filter($clauses, $params, ['CAST(`id` AS CHAR)', '`content`', '`money_before`', '`money_change`', '`money_after`', 'CAST(`time` AS CHAR)'], $q);
+vynx_search_text_filter($clauses, $params, ['`content`'], $action);
+vynx_search_date_filter($clauses, $params, '`time`', $createdate);
+$where = implode(' AND ', $clauses);
+$total = $db->num_rows_safe('SELECT id FROM `log_balance` WHERE ' . $where, $params);
+$paging = vynx_search_paging($_GET, $total, [10, 20, 50], 10);
+$limit = $paging['limit'];
+$page = $paging['page'];
+$offset = $paging['offset'];
+$filterUrl = vynx_search_url('/customer/balance', ['q' => $q, 'action' => $action, 'purchase_date' => $createdate, 'limit' => $limit]);
+$listLogs = $db->get_list_safe('SELECT * FROM `log_balance` WHERE ' . $where . ' ORDER BY `id` DESC LIMIT ?,?', array_merge($params, [$offset, $limit]));
 ?>
 
 <body data-pc-preset="preset-1" data-pc-sidebar-theme="dark" data-pc-sidebar-caption="true" data-pc-direction="ltr" data-pc-theme="dark">
@@ -57,6 +46,10 @@ $total = $db->num_rows("SELECT id FROM `log_balance` WHERE $where");
                             <h5 class="fw-bold mb-4">Biến động số dư</h5>
 
                             <form method="GET" class="row g-2 mb-4">
+                                <div class="col-12">
+                                    <input type="search" name="q" class="form-control" value="<?= htmlspecialchars($q, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" placeholder="Nội dung, số tiền hoặc thời gian" aria-label="Tìm biến động số dư">
+                                </div>
+                                <input type="hidden" name="limit" value="<?= $limit ?>">
                                 <div class="col-md-4 col-sm-6">
                                     <div class="input-group input-group-sm">
                                         <span class="input-group-text"><i class="bx bx-filter"></i></span>
@@ -73,7 +66,7 @@ $total = $db->num_rows("SELECT id FROM `log_balance` WHERE $where");
                                     <button type="submit" class="btn btn-primary flex-fill d-flex align-items-center justify-content-center">
                                         <i class="bx bx-search me-2"></i> Tìm kiếm
                                     </button>
-                                    <a href="<?= htmlspecialchars(vynx_url('/customer/balance'),ENT_QUOTES,'UTF-8') ?>" class="btn btn-outline-secondary flex-fill d-flex align-items-center justify-content-center">
+                                    <a href="/customer/balance" class="btn btn-outline-secondary flex-fill d-flex align-items-center justify-content-center">
                                         <i class="bx bx-trash me-2"></i> Bỏ lọc
                                     </a>
                                 </div>
@@ -141,11 +134,7 @@ $total = $db->num_rows("SELECT id FROM `log_balance` WHERE $where");
                             <div class="d-flex justify-content-end mt-4">
                                 <?php
                                 if ($total > $limit) {
-                                    $query = http_build_query([
-                                        'action' => $action,
-                                        'purchase_date' => $createdate
-                                    ]);
-                                    echo pagination_client("/customer/balance?$query", $offset, $total, $limit);
+                                    echo pagination_client($filterUrl, $offset, $total, $limit);
                                 }
                                 ?>
                             </div>
@@ -158,14 +147,15 @@ $total = $db->num_rows("SELECT id FROM `log_balance` WHERE $where");
 </div>
 
 <link rel="stylesheet" href="<?= htmlspecialchars(vynx_url('/assets/back-end/js/plugins/flatpickr/flatpickr.min.css'),ENT_QUOTES,'UTF-8') ?>">
-<script src="<?= htmlspecialchars(vynx_url('/assets/back-end/js/plugins/flatpickr/flatpickr.min.js'),ENT_QUOTES,'UTF-8') ?>" defer></script>
-<script>
-document.addEventListener('DOMContentLoaded', function() {
+<script data-account-script src="<?= htmlspecialchars(vynx_url('/assets/back-end/js/plugins/flatpickr/flatpickr.min.js'),ENT_QUOTES,'UTF-8') ?>" defer></script>
+<script data-account-script>
+window.VynxAccount.ready(function() {
     if(typeof window.flatpickr!=='function')return;
-    window.flatpickr("#purchase_date", {
+    const picker=window.flatpickr("#purchase_date", {
         mode: "range",
         dateFormat: "Y-m-d"
     });
+    window.VynxAccount.onLeave(()=>picker.destroy?.());
 });
 </script>
 
