@@ -1,6 +1,6 @@
 # Tài liệu VynxCloud
 
-Đối chiếu hồ sơ đến **29/10/2026**, không phải kết quả kiểm thử lại toàn website hôm nay.
+Mục lục cập nhật **22/11/2026**. Đọc ngày/phạm vi trong từng tài liệu; hồ sơ tháng 10 không tự trở thành kết quả kiểm thử toàn website ở thời điểm hiện tại.
 
 **Đề tài:** Xây dựng website thương mại điện tử cung cấp dịch vụ CloudVPS có trợ lý thông minh hỗ trợ tư vấn khách hàng và quản lý vận hành dịch vụ.
 
@@ -16,6 +16,11 @@
 | Cài local, vận hành, tìm release và evidence | [Vận hành](VAN_HANH.md) |
 | Tiếp tục sửa theo thứ tự ưu tiên | [Công việc tiếp theo](CONG_VIEC_TIEP_THEO.md) |
 | Tra note cũ đã được gộp vào đâu | [Nguồn tài liệu](NGUON_TAI_LIEU.md) |
+| Hiểu phạm vi VPS/Hosting và nền Commerce | [Audit và kế hoạch 21/11](VYNXCLOUD_COMMERCE_AUDIT_AND_PLAN_2026-11-21.md) |
+| Cart/Order và các bước nghiệm thu | [Bàn giao Phase 1](VYNXCLOUD_COMMERCE_PHASE1_HANDOFF_2026-11-21.md), [nghiệm thu](VYNXCLOUD_COMMERCE_PHASE1_ACCEPTANCE_2026-11-21.md) |
+| Wallet/QR trước kết nối cấp dịch vụ | [Mốc bàn giao Phase 2](VYNXCLOUD_COMMERCE_PHASE2_HANDOFF.md) |
+| Hiện trạng Payment/Provisioning/cọc, test và dormant deploy | [Bàn giao go-live 22/11](VYNXCLOUD_COMMERCE_GOLIVE_HANDOFF_2026-11-22.md) |
+| Mã email và cảnh báo tài khoản | [Khôi phục/xác nhận hồ sơ](XAC_NHAN_EMAIL_VA_KHOI_PHUC_TAI_KHOAN.md), [bảo mật/hỗ trợ nhanh](HO_TRO_NHANH_VA_CANH_BAO_BAO_MAT.md) |
 
 ## Quy tắc dùng tài liệu
 
@@ -25,4 +30,4 @@
 - **Chưa xác minh** khác với số 0. Giữ nguyên những lỗi đang mở, không xóa test đỏ để đẹp báo cáo.
 - Không đưa secret, thông tin khách thật hoặc bản backup nội bộ vào slide/Git/gói deploy.
 
-Đây là bộ tài liệu nội bộ được gộp từ note cũ, không phải điều khoản dịch vụ mới hoặc tài liệu nghiệp vụ đã được chủ shop phê duyệt đầy đủ. Lượt dọn tài liệu không sửa runtime, database, bot, commit hoặc deploy.
+Đây là bộ tài liệu nội bộ, không thay điều khoản dịch vụ hoặc checklist go-live đã duyệt. Riêng release 22/11 deploy code dormant, Payment/Provisioning/preorder mới vẫn OFF và không áp migration production; đọc báo cáo go-live thay vì suy trạng thái từ tên tài liệu.

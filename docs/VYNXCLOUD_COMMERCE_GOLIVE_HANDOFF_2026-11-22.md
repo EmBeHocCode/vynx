@@ -215,7 +215,7 @@ CLI dry-run mặc định; `--apply` chỉ chấp nhận DB loopback `vynx_test_
 ## 11. Checklist cutover production, chưa thực thi
 
 1. Chốt commit và manifest, backup runtime/DB, restore thử sang DB riêng; chạy preflight schema trên bản sao mới nhất. Giữ site cũ và MEOW-AI nguyên trạng.
-2. Trong cửa sổ đã duyệt, áp 3+5 bảng additive; xác minh InnoDB/columns/index/FK và dữ liệu cũ; chưa bật nhận tiền. Migration lỗi giữ OFF, không tự drop bảng để chạy lại.
+2. Trong cửa sổ đã duyệt, áp 3+5 bảng additive, thêm 4 bảng preorder nếu triển khai nhận cọc; xác minh InnoDB/columns/index/FK và dữ liệu cũ; chưa bật nhận tiền. Migration lỗi giữ OFF, không tự drop bảng để chạy lại.
 3. Dừng/drain nguồn ngân hàng cũ, đối soát ranh giới và lưu biên bản; chạy `commerce-bank-cutover.php` với mốc/biên bản đã duyệt. Công cụ không tự dừng scheduler, không tự chuyển ngược ownership và không tự bật Payment.
 4. Cấu hình nhận ORDER/TOPUP trên đúng webhook LIVE được duyệt, nguồn cấp live và policies. Bật worker/effects/gate/ownership, kiểm heartbeat; mở Wallet trước rồi QR bằng flags sau nghiệm thu. Đơn Paid không thể cấp phải có người trực, không thu lại.
 5. Theo dõi Paid chưa cấp >2 phút, Review, inbox, outbox, hoàn pending và worker. Chỉ dùng giao dịch thật với tài khoản/số tiền được chủ nhiệm duyệt riêng. Không coi chỉ deploy code là duyệt bước này.
@@ -264,3 +264,13 @@ Kiểm thử thêm: `tests/commerce-preorder.php` **25/25**, gồm VND lẻ, gi�
 File bổ sung so với mục 7: `backend/services/commerce.php` (hàm quote dùng chung), `commerce_preorder.php`; `frontend/components/commerce-product.php`, `commerce-preorder-order.php`, `account-password.php`, `marketing-preferences.php`; `frontend/layouts/app/header.php`, `frontend/layouts/account/menu.php`; các page account index/security/log/balance/affiliate/reviews, support/index, hosting history/order và VPS index; JS account-navigation/account-settings/commerce-product; migration/preflight/test preorder và browser account-commerce. Giữ hotfix tìm kiếm phía server trong source để local và gói phát hành không lệch chức năng.
 
 **Production:** phạm vi deploy vẫn dormant. Không bật nhận cọc hoặc QR/Wallet Commerce mới chỉ vì giao diện đã có nút. Chưa có migration/worker/provider live thì không thu tiền; không đưa fixture offers/tài khoản/giao dịch lên DB chính. README cập nhật sau khi xác minh kết quả phát hành.
+
+## Kết quả phát hành đã xác minh
+
+Code commit **`2f23f2f8a39ac05e6f88504005efa234d87f5fc0`**, release **`commerce-payment-20261122-5a3089ed`**, deploy ngày 22/11/2026. Đã đối chiếu **47/47 hash runtime** với manifest; config nguyên hash, maintenance flag đã tháo, thời gian thay file trong maintenance 2,53 giây. Không áp migration, không đổi feature flag, không restart dịch vụ. Database vẫn **76 bảng**. Không push GitHub trong đợt này.
+
+Probe sau deploy: `/`, `/login`, `/vps`, `/hosting`, JS account-navigation/commerce-payment và CSS Commerce đều HTTP 200. GET và POST rỗng không auth tới webhook HTTP **503** với thông báo presentation guard không kết nối thanh toán/model bên ngoài. Đây là nhánh chặn đã có của môi trường trình bày, không phải webhook Live đã sẵn sàng và cũng không được ghi thành 405/401 trong báo cáo. Không gửi payload tài chính hoặc thử giao dịch trên production.
+
+Bản sao runtime trước deploy và manifest nằm trong thư mục release riêng tư ngoài webroot; rollback chỉ các file trong manifest sau kiểm hash, giữ sửa đổi đồng thời, không restore database vì đợt này không đổi DB. Backup runtime này không thay cho backup/restore thử DB trước go-live.
+
+README đã được rà lại theo source hiện hành sau deploy: phạm vi VPS/Hosting, Cart/Orders, hai loại Payment, cọc/ETA/hoàn, schema/API, worker/flags, email/bảo mật/đánh giá và menu tài khoản. Chỉ ra giới hạn báo cáo doanh số legacy còn dựa `vps_checkout`; chưa coi hóa đơn Commerce mới tự được tổng hợp đầy đủ vào doanh số live đã xác minh. Cần đối chiếu mapping, refund và tránh đếm hai lần trước nghiệm thu tài chính.
