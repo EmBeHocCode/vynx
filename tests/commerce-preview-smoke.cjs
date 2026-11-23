@@ -20,13 +20,13 @@ const output=path.join(require('node:os').tmpdir(),'vynx-commerce-browser');fs.m
     const response=await page.goto(base+route);assert.equal(response.status(),200,route);
     assert.ok(!/Fatal error|<b>Warning<\/b>/.test(await page.content()),route+' PHP output');
     if(route==='/customer/cart'){
-     await page.waitForFunction(()=>document.querySelector('[data-cart-empty]')&&!document.querySelector('[data-cart-empty]').hidden||document.querySelector('[data-line-price]')?.textContent.includes('đ'));
-     assert.equal(await page.locator('[data-item-select]').count(),await page.locator('[data-item-id]').count());
-     await page.screenshot({path:path.join(output,'live-preview-cart.png'),fullPage:true});
+     assert.equal(new URL(page.url()).pathname,'/customer/orders');
+     assert.equal(await page.locator('.pc-sidebar a[href*="/customer/cart"]').count(),0);
+     await page.screenshot({path:path.join(output,'live-preview-orders.png'),fullPage:true});
     }
     if(route.endsWith('/orders')){
      const link=page.locator('.commerce-order-row').first();
-     if(await link.count()){await link.click();await page.getByText('Chưa thanh toán',{exact:true}).waitFor();}
+     if(await link.count()){await link.click();await page.locator('[data-order-payment]').waitFor();}
     }
    }
    console.log('PASS: live local preview login and read-only screens: '+user);await context.close();

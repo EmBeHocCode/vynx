@@ -41,9 +41,9 @@ function vynx_commerce_selection_ids($ids): array
 
 function vynx_commerce_require($db): void
 {
-    if (!vynx_commerce_enabled($db)) throw new VynxCommerceException('Giỏ hàng chưa được bật.',404);
+    if (!vynx_commerce_enabled($db)) throw new VynxCommerceException('Đặt hàng trực tuyến chưa được bật.',404);
     $tables=$db->get_list_safe("SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('commerce_carts','commerce_cart_items','commerce_orders','commerce_order_items','commerce_order_events','commerce_supply','commerce_waitlist')");
-    if(count($tables)!==7||array_filter($tables,static fn($table)=>$table['ENGINE']!=='InnoDB'))throw new VynxCommerceException('Cấu trúc giỏ hàng chưa sẵn sàng. Chưa thể tạo đơn.',503);
+    if(count($tables)!==7||array_filter($tables,static fn($table)=>$table['ENGINE']!=='InnoDB'))throw new VynxCommerceException('Hệ thống đơn hàng chưa sẵn sàng. Chưa thể tạo đơn.',503);
     $db->query('SET NAMES utf8mb4');
 }
 
@@ -143,6 +143,47 @@ final class VynxCommerce
             $this->db->insert_safe('commerce_cart_items',['cart_id'=>$id,'product_kind'=>$item['product_kind'],'product_id'=>$item['product_id'],'configuration_json'=>vynx_commerce_json($item['configuration']),'months'=>$item['months'],'quantity'=>$item['quantity']]);return $id;
         });
         return $this->cart($user,$id);
+    }
+    private function purchaseKey(array $input): string {
+        $key=$input['request_key']??null;
+        if(!is_string($key)||!preg_match('/^[a-zA-Z0-9_-]{16,64}$/D',$key))throw new VynxCommerceException('Mã xác nhận mua hàng không hợp lệ.',400);
+        return 'direct_'.$key;
+    }
+    // VYNX-FEATURE: DIRECT_PURCHASE | Khách không qua giỏ. Bảng cũ chỉ giữ bản nháp báo giá phía server,
+    // mỗi ý định mua có một slot cố định; mở lại hoặc mất response không sinh thêm bản nháp/đơn.
+    public function purchaseQuote(array $user,array $input): array {
+        $uid=$this->actor($user);$key=$this->purchaseKey($input);$item=vynx_commerce_item($input);
+        $slot='direct_'.substr(hash('sha256',$key),0,32);
+        $main=$this->cart($user);
+        $id=$this->db->transaction(function()use($uid,$slot,$main,$item,$key){
+            $this->cartLocked($uid,(int)$main['id']);
+            $cart=$this->db->get_row_safe('SELECT * FROM commerce_carts WHERE user_id=? AND slot=? FOR UPDATE',[$uid,$slot]);
+            if($cart){
+                $order=$this->db->get_row_safe('SELECT public_id,order_status,payment_status FROM commerce_orders WHERE user_id=? AND checkout_key=?',[$uid,$key]);
+                if($order)return $order;
+                $rows=$this->db->get_list_safe('SELECT * FROM commerce_cart_items WHERE cart_id=?',[$cart['id']]);
+                $old=$rows[0]??null;
+                if(count($rows)!==1||$item!==vynx_commerce_item(array_merge($old??[],json_decode($old['configuration_json']??'{}',true))))throw new VynxCommerceException('Mã mua hàng đã dùng cho cấu hình khác. Hãy mở yêu cầu mua mới.',409);
+                return (int)$cart['id'];
+            }
+            $drafts=$this->db->get_row_safe("SELECT COUNT(*) n FROM commerce_carts c WHERE user_id=? AND slot LIKE 'direct_%' AND created_at>=? AND EXISTS(SELECT 1 FROM commerce_cart_items i WHERE i.cart_id=c.id)",[$uid,date('Y-m-d H:i:s',time()-3600)]);
+            if((int)$drafts['n']>=30)throw new VynxCommerceException('Bạn đã mở nhiều yêu cầu mua. Vui lòng tiếp tục yêu cầu đang có hoặc thử lại sau.',429);
+            $this->db->insert_safe('commerce_carts',['user_id'=>$uid,'slot'=>$slot,'created_at'=>$this->now(),'updated_at'=>$this->now()]);
+            $id=(int)$this->db->get_id_insert();
+            $this->db->insert_safe('commerce_cart_items',['cart_id'=>$id,'product_kind'=>$item['product_kind'],'product_id'=>$item['product_id'],'configuration_json'=>vynx_commerce_json($item['configuration']),'months'=>$item['months'],'quantity'=>$item['quantity']]);
+            return $id;
+        });
+        if(is_array($id))return ['order'=>$id];
+        return $this->quote($user,$id,0);
+    }
+    // Chỉ tạo Order chưa trả tiền. Payment Service hiện có mới được phép trừ ví hoặc tạo QR;
+    // không nhận giá, user_id hay cart_id từ frontend để quyết định đơn mua trực tiếp.
+    public function purchaseCheckout(array $user,array $input): array {
+        $uid=$this->actor($user);$key=$this->purchaseKey($input);
+        $slot='direct_'.substr(hash('sha256',$key),0,32);
+        $cart=$this->db->get_row_safe('SELECT id FROM commerce_carts WHERE user_id=? AND slot=?',[$uid,$slot]);
+        if(!$cart)throw new VynxCommerceException('Không tìm thấy báo giá mua hàng. Hãy mở lại bước thanh toán.',404);
+        return $this->checkout($user,['cart_id'=>$cart['id'],'revision'=>0,'checkout_key'=>$key,'quote_hash'=>$input['quote_hash']??null,'accept_policies'=>$input['accept_policies']??'']);
     }
     public function preorderQuote(array $user,array $input): array {
         $this->actor($user);$item=vynx_commerce_item($input);

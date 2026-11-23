@@ -1464,6 +1464,7 @@ if ($isConsoleAuthenticated) {
 
 <!-- Nền thiết kế Vynx tương thích shadcn (bộ thiết lập b7948NP8ue) -->
 <link rel="stylesheet" href="/assets/css/vynx-shadcn.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/css/vynx-shadcn.css') ?>">
+<link rel="stylesheet" href="<?= htmlspecialchars(vynx_url('/assets/css/console-readability.css'),ENT_QUOTES,'UTF-8') ?>?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/css/console-readability.css') ?>">
 <link rel="stylesheet" href="/assets/css/admin-content.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/css/admin-content.css') ?>">
 <link rel="stylesheet" href="/assets/css/notifications.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/css/notifications.css') ?>">
 <link rel="stylesheet" href="/assets/css/console-legal-consent.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/css/console-legal-consent.css') ?>">
@@ -1587,11 +1588,14 @@ if ($isConsoleAuthenticated) {
                   const hasQuery = linkUrl.search.length > 0;
                   const isExactMatch = hasQuery
                       ? currentUrl.pathname === linkUrl.pathname && Array.from(linkUrl.searchParams).every(([key, value]) => currentUrl.searchParams.get(key) === value)
-                      : currentUrl.pathname === linkUrl.pathname && !(linkUrl.pathname === consoleHomePath && currentUrl.searchParams.get('tab') === 'vps');
+                      : currentUrl.pathname === linkUrl.pathname && !(linkUrl.pathname === consoleHomePath && ['hosting','vps'].includes(currentUrl.searchParams.get('tab')));
                   const isSubPathMatch = !hasQuery && linkUrl.pathname !== "/" && currentUrl.pathname.startsWith(linkUrl.pathname + "/");
                   const isVpsOrderMatch = linkUrl.pathname === consoleHomePath && linkUrl.searchParams.get('tab') === 'vps' && currentUrl.pathname === vpsOrderPath;
 
-                  if (isExactMatch || isSubPathMatch || isVpsOrderMatch) {
+                  const isServerLink = link.hasAttribute('data-server-catalog');
+                  const isServerPage = ['/home','/hosting','/vps'].some(path => {const target=new URL(window.vynxUrl ? window.vynxUrl(path) : path,location.origin).pathname;return currentUrl.pathname===target||(path==='/hosting'&&currentUrl.pathname.startsWith(target+'/'));})
+                      && (currentUrl.pathname !== consoleHomePath || currentUrl.searchParams.has('tab'));
+                  if (isServerLink ? isServerPage : (isExactMatch || isSubPathMatch || isVpsOrderMatch)) {
                       link.closest(".pc-item")?.classList.add("active");
 
                       const parentSubmenu = link.closest(".pc-submenu");
@@ -1671,15 +1675,9 @@ if ($isConsoleAuthenticated) {
 
                 <li class="pc-item pc-caption"><label>DỊCH VỤ</label></li>
                 <li class="pc-item">
-                    <a href="/hosting" class="pc-link">
+                    <a href="<?= htmlspecialchars(vynx_url('/home?tab=hosting'),ENT_QUOTES,'UTF-8') ?>" class="pc-link" data-server-catalog>
                         <span class="pc-micon"><i class="ri-server-line"></i></span>
-                        <span class="pc-mtext">Hosting</span>
-                    </a>
-                </li>
-                <li class="pc-item">
-                    <a href="/home?tab=vps" class="pc-link">
-                        <span class="pc-micon"><i class="ri-cloud-line"></i></span>
-                        <span class="pc-mtext">Cloud VPS</span>
+                        <span class="pc-mtext">Server</span>
                     </a>
                 </li>
                 <li class="pc-item">
@@ -1690,6 +1688,7 @@ if ($isConsoleAuthenticated) {
                 </li>
                 
                 <li class="pc-item pc-caption"><label>QUẢN LÝ DỊCH VỤ</label></li>
+                <?php if($isConsoleAuthenticated&&$db->site('commerce_phase1_enabled')==='1'): ?><li class="pc-item"><a class="pc-link" href="<?= htmlspecialchars(vynx_url('/customer/orders'),ENT_QUOTES,'UTF-8') ?>"><span class="pc-micon"><i class="ri-file-list-3-line"></i></span><span class="pc-mtext">Đơn hàng</span></a></li><?php endif; ?>
                 <li class="pc-item">
                     <a href="/customer/history/hosting" class="pc-link">
                         <span class="pc-micon"><i class="ri-server-line"></i></span>
@@ -1744,7 +1743,6 @@ if ($isConsoleAuthenticated) {
                         <li class="pc-item"><a class="pc-link" href="/customer/profile">Thông tin cá nhân</a></li>
                         <li class="pc-item"><a class="pc-link" href="/customer/balance">Biến động số dư</a></li>
                         <li class="pc-item"><a class="pc-link" href="/customer/log">Nhật ký hoạt động</a></li>
-                        <?php if(!empty($data_user['id'])&&$db->site('commerce_phase1_enabled')==='1'): ?><li class="pc-item"><a class="pc-link" href="<?= htmlspecialchars(vynx_url('/customer/cart'),ENT_QUOTES,'UTF-8') ?>">Giỏ hàng</a></li><li class="pc-item"><a class="pc-link" href="<?= htmlspecialchars(vynx_url('/customer/orders'),ENT_QUOTES,'UTF-8') ?>">Đơn hàng</a></li><?php endif; ?>
                         <?php if(!empty($data_user['id'])&&vynx_admin_role($data_user)==='member'): ?><li class="pc-item"><a class="pc-link" href="/customer/reviews">Đánh giá Vynx</a></li><?php endif; ?>
                         <?php if (!$isBotConsole): ?>
                         <li class="pc-item"><a class="pc-link" href="/customer/security">Bảo mật và đăng nhập</a></li>

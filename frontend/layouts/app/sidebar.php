@@ -21,20 +21,15 @@
 
                 <li class="pc-item pc-caption"><label>DỊCH VỤ</label></li>
                 <li class="pc-item">
-                    <a href="/hosting" class="pc-link">
+                    <a href="<?= htmlspecialchars(vynx_url('/home?tab=hosting'),ENT_QUOTES,'UTF-8') ?>" class="pc-link" data-server-catalog>
                         <span class="pc-micon"><i class="ri-server-line"></i></span>
-                        <span class="pc-mtext">Hosting</span>
-                    </a>
-                </li>
-                <li class="pc-item">
-                    <a href="/home?tab=vps" class="pc-link">
-                        <span class="pc-micon"><i class="ri-cloud-line"></i></span>
-                        <span class="pc-mtext">Cloud VPS</span>
+                        <span class="pc-mtext">Server</span>
                     </a>
                 </li>
                 <!-- <li class="pc-item"><a href="/vps/platinum" class="pc-link">VPS Platinum</a></li> -->
 
                 <li class="pc-item pc-caption"><label>QUẢN LÝ DỊCH VỤ</label></li>
+                <?php if(!empty($user)&&$db->site('commerce_phase1_enabled')==='1'): ?><li class="pc-item"><a class="pc-link" href="<?= htmlspecialchars(vynx_url('/customer/orders'),ENT_QUOTES,'UTF-8') ?>"><span class="pc-micon"><i class="ri-file-list-3-line"></i></span><span class="pc-mtext">Đơn hàng</span></a></li><?php endif; ?>
                 <li class="pc-item">
                     <a href="/customer/history/hosting" class="pc-link">
                         <span class="pc-micon"><i class="ri-server-line"></i></span>

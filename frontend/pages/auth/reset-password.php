@@ -39,7 +39,7 @@ if ((empty($getUser['password_reset_digest']) && empty($getUser['otp'])) || $res
 }
 ?>
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-vynx-custom-cursor="off">
 <head>
     <?php require $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/ui-sounds.php'; ?>
     <?php require $_SERVER['DOCUMENT_ROOT'] . '/frontend/components/site-analytics.php'; ?>
@@ -97,7 +97,6 @@ if ((empty($getUser['password_reset_digest']) && empty($getUser['otp'])) || $res
     </style>
     <script src="/assets/js/theme.js?v=<?= time() ?>"></script>
     <link rel="stylesheet" href="/assets/css/vynx-shadcn.css?v=<?= time() ?>" />
-    <link rel="stylesheet" href="/assets/css/custom-cursor.css?v=<?= time() ?>" />
     <link rel="stylesheet" href="/assets/css/text-selection.css?v=<?= filemtime(dirname(__DIR__, 2) . '/public/assets/css/text-selection.css') ?>">
 </head>
 <body>
@@ -245,6 +244,5 @@ $(document).ready(function() {
 });
 </script>
 
-<script src="/assets/js/custom-cursor.js?v=<?= time() ?>"></script>
 </body>
 </html>

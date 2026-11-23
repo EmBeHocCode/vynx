@@ -6,19 +6,20 @@ header('Cache-Control: no-store');
 if(empty($user)){header('Location: '.vynx_url('/login'));exit;}
 $e=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 $mode=$_GET['view']??'cart';$error='';$cart=null;$order=null;$listing=['rows'=>[],'total'=>0];
+// Bỏ màn giỏ cho khách; giữ bảng/API cũ và liên kết Order để bảo toàn lịch sử.
+if($mode==='cart'){header('Location: '.vynx_url('/customer/orders'),true,302);exit;}
 try{
     $service=vynx_commerce_service($db);
     if($mode==='cart')$cart=$service->cart($data_user,vynx_commerce_int($_GET['cart']??0,0,PHP_INT_MAX));
     elseif($mode==='detail')$order=$service->order($data_user,is_string($_GET['id']??null)?$_GET['id']:'');
     else $listing=$service->orders($data_user,vynx_commerce_int($_GET['page']??1,1,1000000));
 }catch(VynxCommerceException $ex){http_response_code($ex->getCode());$error=$ex->getMessage();}
-catch(Throwable $ex){http_response_code(503);$error='Giỏ hàng chưa sẵn sàng. Chưa có giao dịch thanh toán nào được thực hiện.';}
+catch(Throwable $ex){http_response_code(503);$error='Hệ thống đơn hàng chưa sẵn sàng. Chưa có giao dịch thanh toán nào được thực hiện.';}
 $title=$mode==='cart'?'Giỏ hàng':'Đơn hàng';$pageStyles=['/assets/css/commerce.css?v='.filemtime($root.'/frontend/public/assets/css/commerce.css')];require $root.'/frontend/layouts/app/header.php';
 ?>
-<div class="pc-container"><div class="pc-content vynx-page account-page commerce-account-page <?= $mode==='cart'?'commerce-cart-shell':'' ?>"><div class="container-fluid"><div class="row g-4">
-<?php require $root.'/frontend/layouts/account/menu.php'; ?>
-<main class="col-lg-8 col-md-8 <?= $mode==='cart'?'commerce-cart-page':'' ?> commerce" data-commerce data-endpoint="<?= $e(vynx_url('/model/commerce')) ?>" data-token="<?= $e(generate_csrf_token()) ?>">
-<header class="commerce-heading"><h1><?= $e($title) ?></h1><nav aria-label="Mua hàng"><a href="<?= $e(vynx_url('/customer/cart')) ?>">Giỏ hàng</a><a href="<?= $e(vynx_url('/customer/orders')) ?>">Đơn hàng</a></nav></header>
+<div class="pc-container"><div class="pc-content vynx-page service-history-page commerce-service-page"><div class="container-fluid"><div class="row g-4">
+<main class="col-12 commerce" data-commerce data-endpoint="<?= $e(vynx_url('/model/commerce')) ?>" data-token="<?= $e(generate_csrf_token()) ?>">
+<header class="commerce-heading"><h1><?= $e($title) ?></h1><nav aria-label="Mua hàng"><a href="<?= $e(vynx_url('/home?tab=hosting')) ?>">Server</a><a href="<?= $e(vynx_url('/customer/orders')) ?>">Đơn hàng</a></nav></header>
 <p class="commerce-message" role="alert" tabindex="-1" <?= !$error?'hidden':'' ?>><?= $e($error) ?></p>
 <?php if($cart): ?>
 <section data-cart-id="<?= (int)$cart['id'] ?>" data-revision="<?= (int)$cart['revision'] ?>">

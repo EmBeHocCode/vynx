@@ -14,7 +14,7 @@ function fails(callable $call,int $code):bool{try{$call();return false;}catch(Vy
 function commerce_test_service($db):VynxCommerce{return new VynxCommerce($db,static function($item)use($db){$row=$db->get_row_safe('SELECT * FROM test_catalog WHERE id=?',[$item['product_id']]);return ['name'=>$row['name']??'Unavailable','unit_price'=>(int)($row['price']??0)*$item['months'],'specification'=>['cpu'=>2,'ram'=>4]];});}
 function commerce_test_checkout($service,$user,$cart,string $key):array{$quote=$service->quote($user,(int)$cart['id'],$cart['revision']);return ['cart_id'=>$cart['id'],'revision'=>$cart['revision'],'quote_hash'=>$quote['hash'],'checkout_key'=>$key,'accept_policies'=>'1'];}
 if($child){
-    try{$payload=json_decode(file_get_contents($argv[2]),true,512,JSON_THROW_ON_ERROR);$out=commerce_test_service($db)->checkout(['id'=>1],$payload);echo json_encode($out);exit(0);}
+    try{$payload=json_decode(file_get_contents($argv[2]),true,512,JSON_THROW_ON_ERROR);$service=commerce_test_service($db);$out=($payload['mode']??'')==='direct'?$service->purchaseCheckout(['id'=>7],$payload):$service->checkout(['id'=>1],$payload);echo json_encode($out);exit(0);}
     catch(Throwable $e){echo get_class($e).':'.$e->getCode();exit(1);}
 }
 try{
@@ -118,6 +118,40 @@ try{
     $raceResults=[];foreach($children as [$p,$pipes]){$out=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);$code=proc_close($p);$raceResults[]=$code===0?json_decode($out,true):['error'=>$out.$err];}$children=[];
     cc('Hai tiến trình checkout đồng thời cùng key tạo đúng một Order',isset($raceResults[0]['public_id'],$raceResults[1]['public_id'])&&$raceResults[0]['public_id']===$raceResults[1]['public_id']&&(int)$admin->query("SELECT COUNT(*) FROM commerce_orders WHERE checkout_key='commerce-concurrent-0001'")->fetch_row()[0]===1);
     if(isset($raceResults[0]['error'])||isset($raceResults[1]['error']))echo json_encode($raceResults).PHP_EOL;
+    $directUser=['id'=>4];$purchase=$vps+['request_key'=>'direct-purchase-test-001','total'=>1,'user_id'=>999];
+    $q=$service->purchaseQuote($directUser,$purchase);$q2=$service->purchaseQuote($directUser,$purchase);
+    cc('Mua trực tiếp: mở lại cùng ý định dùng một bản nháp và cùng báo giá',$q['cart_id']===$q2['cart_id']&&$q['hash']===$q2['hash']);
+    cc('Mua trực tiếp: không tái dùng mã cho cấu hình khác',fails(fn()=>$service->purchaseQuote($directUser,array_replace($purchase,['months'=>6])),409));
+    $directInput=['request_key'=>$purchase['request_key'],'quote_hash'=>$q['hash'],'accept_policies'=>'1','cart_id'=>999,'total'=>1,'payment_status'=>'paid'];
+    cc('Mua trực tiếp: không dùng được báo giá của người khác',fails(fn()=>$service->purchaseCheckout(['id'=>5],$directInput),404));
+    cc('Mua trực tiếp: phải đồng ý chính sách',fails(fn()=>$service->purchaseCheckout($directUser,array_replace($directInput,['accept_policies'=>'0'])),400));
+    $admin->query('UPDATE test_catalog SET price=1000 WHERE id=1');
+    cc('Mua trực tiếp: giá đổi bị chặn',fails(fn()=>$service->purchaseCheckout($directUser,$directInput),409));
+    $q=$service->purchaseQuote($directUser,$purchase);$directInput['quote_hash']=$q['hash'];
+    $admin->query("UPDATE commerce_supply SET availability='unknown' WHERE product_kind='vps'");
+    cc('Mua trực tiếp: unknown chặn tạo đơn',fails(fn()=>$service->purchaseCheckout($directUser,$directInput),409));
+    $admin->query("UPDATE commerce_supply SET availability='available' WHERE product_kind='vps'");
+    $directResult=$service->purchaseCheckout($directUser,$directInput);$directOrder=$service->order($directUser,$directResult['public_id']);
+    cc('Mua trực tiếp: chỉ tạo đơn unpaid bằng giá server, chưa cấp dịch vụ',(int)$directOrder['total']===2000&&$directOrder['payment_status']==='unpaid'&&$directOrder['fulfillment_status']==='not_started');
+    cc('Mua trực tiếp: mất response gửi lại trả đúng đơn',$service->purchaseCheckout($directUser,$directInput)['public_id']===$directResult['public_id']);
+    cc('Mua trực tiếp: mở lại sau tạo đơn trả link khôi phục',$service->purchaseQuote($directUser,$purchase)['order']['public_id']===$directResult['public_id']);
+    cc('Mua trực tiếp: hash khác không thể ghi đè yêu cầu đã tạo',fails(fn()=>$service->purchaseCheckout($directUser,array_replace($directInput,['quote_hash'=>str_repeat('a',64)])),409));
+    $hq=$service->purchaseQuote($directUser,$hosting+['request_key'=>'direct-hosting-test-001']);
+    $ho=$service->purchaseCheckout($directUser,['request_key'=>'direct-hosting-test-001','quote_hash'=>$hq['hash'],'accept_policies'=>'1']);
+    cc('Mua trực tiếp: Hosting giữ đúng domain và chu kỳ trong snapshot',json_decode($service->order($directUser,$ho['public_id'])['items'][0]['snapshot_json'],true)['configuration']['domain']==='owned.example');
+    $expiry=['request_key'=>'direct-expiry-test-001']+$vps;$eq=$service->purchaseQuote($directUser,$expiry);
+    $admin->query('UPDATE commerce_carts SET quoted_at=DATE_SUB(NOW(),INTERVAL 6 MINUTE) WHERE id='.(int)$eq['cart_id']);
+    cc('Mua trực tiếp: báo giá hết hạn không tạo Order',fails(fn()=>$service->purchaseCheckout($directUser,['request_key'=>$expiry['request_key'],'quote_hash'=>$eq['hash'],'accept_policies'=>'1']),409));
+    $rq=$service->purchaseQuote(['id'=>6],$vps+['request_key'=>'direct-rollback-0001']);
+    $admin->query('ALTER TABLE commerce_carts ADD CONSTRAINT direct_rollback CHECK(user_id<>6 OR revision<1)');
+    try{$service->purchaseCheckout(['id'=>6],['request_key'=>'direct-rollback-0001','quote_hash'=>$rq['hash'],'accept_policies'=>'1']);$rolled=false;}catch(Throwable $e){$rolled=true;}
+    cc('Mua trực tiếp: lỗi DB cuối rollback toàn bộ đơn và giữ bản nháp',$rolled&&(int)$admin->query('SELECT COUNT(*) FROM commerce_orders WHERE user_id=6')->fetch_row()[0]===0&&count($service->cart(['id'=>6],(int)$rq['cart_id'])['items'])===1);
+    $admin->query('ALTER TABLE commerce_carts DROP CONSTRAINT direct_rollback');
+    $dq=$service->purchaseQuote(['id'=>7],$vps+['request_key'=>'direct-concurrent-001']);
+    file_put_contents($file,vynx_commerce_json(['mode'=>'direct','request_key'=>'direct-concurrent-001','quote_hash'=>$dq['hash'],'accept_policies'=>'1']));
+    for($i=0;$i<2;$i++){$p=proc_open([PHP_BINARY,__FILE__,'--race',$file],[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,__DIR__,$env);fclose($pipes[0]);$children[]=[$p,$pipes];}
+    $raceResults=[];foreach($children as [$p,$pipes]){$out=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);$code=proc_close($p);$raceResults[]=$code===0?json_decode($out,true):['error'=>$out.$err];}$children=[];
+    cc('Mua trực tiếp: hai process đồng thời chỉ tạo một Order',isset($raceResults[0]['public_id'],$raceResults[1]['public_id'])&&$raceResults[0]['public_id']===$raceResults[1]['public_id']&&(int)$admin->query('SELECT COUNT(*) FROM commerce_orders WHERE user_id=7')->fetch_row()[0]===1);
 }catch(Throwable $e){cc('Suite completed: '.get_class($e).': '.$e->getMessage(),false);}
 finally{
     foreach($children as [$p,$pipes]){proc_terminate($p);foreach($pipes as $pipe)if(is_resource($pipe))fclose($pipe);proc_close($p);}

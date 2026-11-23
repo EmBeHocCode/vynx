@@ -5,6 +5,9 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 }
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
+// Danh mục dùng chung hai tab; giữ URL Hosting cũ để các link đã lưu không bị hỏng.
+header('Location: '.vynx_url('/home?tab=hosting'),true,302);
+exit;
 $demoHosting = vynx_hosting_demo_enabled($db);
 $title = 'Hosting Giá Rẻ - ' . $db->site('title');
 require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.php'); 

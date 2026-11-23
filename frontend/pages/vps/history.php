@@ -17,27 +17,28 @@ if (!@$user) {
 $title = "Lịch sử Cloud VPS - " . $db->site('title');
 require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.php');
 
-$limit = isset($_GET['limit']) && in_array((int)$_GET['limit'], [10, 15, 20, 50, 100], true) ? (int)$_GET['limit'] : 15;
-$page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
-$from = ($page - 1) * $limit;
-
-$status = isset($_GET['status']) ? Anti_xss($_GET['status']) : '';
-$ip = isset($_GET['ip']) ? Anti_xss($_GET['ip']) : '';
-
-$where = " `user_id` = '" . $data_user["id"] . "' ";
-
-if ($status === 'active') {
-    $where .= " AND `status` = 'active' ";
-} elseif ($status === 'expired') {
-    $where .= " AND `status` = 'expired' ";
+// Giữ tìm kiếm/lọc và phân trang trên server khi chuyển sang khung quản lý dịch vụ mới.
+require_once $__vynxRoot . '/backend/services/search_filters.php';
+$q = vynx_search_input($_GET, 'q');
+$status = vynx_search_input($_GET, 'status');
+if (!in_array($status, ['active', 'expired'], true)) $status = '';
+$ip = vynx_search_input($_GET, 'ip');
+$clauses = ['`user_id` = ?'];
+$params = [(int)$data_user['id']];
+vynx_search_text_filter($clauses, $params, ['CAST(`id` AS CHAR)', 'CAST(`vps_id` AS CHAR)', '`ip_address`', '`status`', 'CAST(`cpu` AS CHAR)', 'CAST(`ram` AS CHAR)', 'CAST(`disk` AS CHAR)'], $q);
+if ($status !== '') {
+    $clauses[] = '`status` = ?';
+    $params[] = $status;
 }
-
-if ($ip) {
-    $where .= " AND `ip_address` LIKE '%" . $db->escape($ip) . "%' ";
-}
-
-$list = $db->get_list("SELECT * FROM `tbl_cloudvps` WHERE $where ORDER BY `id` DESC LIMIT $from, $limit");
-$total = $db->num_rows("SELECT id FROM `tbl_cloudvps` WHERE $where");
+vynx_search_text_filter($clauses, $params, ['`ip_address`'], $ip);
+$where = implode(' AND ', $clauses);
+$total = $db->num_rows_safe('SELECT id FROM `tbl_cloudvps` WHERE ' . $where, $params);
+$paging = vynx_search_paging($_GET, $total, [10, 15, 20, 25, 50, 100], 15);
+$limit = $paging['limit'];
+$page = $paging['page'];
+$from = $paging['offset'];
+$filterUrl = vynx_search_url('/customer/history/vps', ['q' => $q, 'limit' => $limit, 'status' => $status, 'ip' => $ip]);
+$list = $db->get_list_safe('SELECT * FROM `tbl_cloudvps` WHERE ' . $where . ' ORDER BY `id` DESC LIMIT ?,?', array_merge($params, [$from, $limit]));
 $queuedOrders=[];
 if ($db->get_row_safe("SHOW TABLES LIKE 'vps_order_queue'")) {
     $queuedOrders=$db->get_list_safe("SELECT c.invoice_id,c.amount,q.status,q.created_at FROM vps_order_queue q
@@ -177,19 +178,26 @@ if (isset($pkg_data['error']) && $pkg_data['error'] == 0 && isset($pkg_data['dat
             <div class="history-card mb-4">
                 <div class="history-header d-flex justify-content-between align-items-center">
                     <div>
-                        <h4 class="fw-bold mb-1 text-white"><i class="bx bx-cloud me-2"></i>Lịch sử Cloud VPS</h4>
+                        <h1 class="fw-bold mb-1 text-white"><i class="bx bx-cloud me-2"></i>Cloud VPS đã mua</h1>
                         <p class="text-white-50 mb-0">Quản lý và theo dõi các dịch vụ VPS của bạn</p>
                     </div>
                 </div>
 
                 <form method="GET" class="toolbar-container">
+                    <div class="input-group mb-3">
+                        <input type="search" name="q" class="form-control" value="<?= htmlspecialchars($q, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" placeholder="Mã VPS, IP, cấu hình hoặc trạng thái" aria-label="Tìm VPS">
+                        <button type="submit" class="btn btn-primary" title="Tìm kiếm" aria-label="Tìm kiếm"><i class="ri-search-line" aria-hidden="true"></i></button>
+                    </div>
                     <div class="d-flex flex-wrap justify-content-between gap-3 align-items-center">
                         <div class="d-flex gap-2 align-items-center">
                             <span class="text-muted fw-semibold small">Hiển thị:</span>
                             <select name="limit" class="form-select form-select-sm w-auto" style="border-radius:8px;" onchange="this.form.submit()">
+                                <option value="10" <?= $limit == 10 ? 'selected' : '' ?>>10</option>
                                 <option value="15" <?= $limit == 15 ? 'selected' : '' ?>>15</option>
+                                <option value="20" <?= $limit == 20 ? 'selected' : '' ?>>20</option>
                                 <option value="25" <?= $limit == 25 ? 'selected' : '' ?>>25</option>
                                 <option value="50" <?= $limit == 50 ? 'selected' : '' ?>>50</option>
+                                <option value="100" <?= $limit == 100 ? 'selected' : '' ?>>100</option>
                             </select>
 
                             <select name="status" class="form-select form-select-sm w-auto" style="border-radius:8px;" onchange="this.form.submit()">
@@ -282,7 +290,7 @@ if (isset($pkg_data['error']) && $pkg_data['error'] == 0 && isset($pkg_data['dat
 
             <?php if ($total > $limit): ?>
                 <div class="d-flex justify-content-end mt-3 mb-4">
-                    <?= pagination_client("/customer/history/vps?limit=$limit&status=$status&ip=" . urlencode($ip) . "&", $from, $total, $limit) ?>
+                    <?= pagination_client($filterUrl, $from, $total, $limit) ?>
                 </div>
             <?php endif; ?>
 

@@ -4,7 +4,7 @@
 
 > **Đề tài:** Xây dựng website thương mại điện tử cung cấp dịch vụ CloudVPS có trợ lý thông minh hỗ trợ tư vấn khách hàng và quản lý vận hành dịch vụ.
 
-VynxCloud gồm Landing công khai, Console khách hàng và Admin Dashboard. Website quản lý tài khoản, catalog, giỏ hàng, đơn hàng, ví, thanh toán, dịch vụ, email và hỗ trợ; Meow-AI bổ sung tư vấn, hướng dẫn và báo cáo có kiểm soát quyền. **Phạm vi Commerce hiện tại chỉ VPS và Hosting.** Domain nhập khi mua Hosting là domain khách đã sở hữu để kết nối dịch vụ; không có sản phẩm đăng ký/bán Domain riêng.
+VynxCloud gồm Landing công khai, Console khách hàng và Admin Dashboard. Website quản lý tài khoản, catalog, đơn hàng, ví, thanh toán, dịch vụ, email và hỗ trợ; Meow-AI bổ sung tư vấn, hướng dẫn và báo cáo có kiểm soát quyền. **Phạm vi Commerce hiện tại chỉ VPS và Hosting.** Domain nhập khi mua Hosting là domain khách đã sở hữu để kết nối dịch vụ; không có sản phẩm đăng ký/bán Domain riêng.
 
 | Thông tin | Giá trị |
 | --- | --- |
@@ -22,13 +22,17 @@ VynxCloud gồm Landing công khai, Console khách hàng và Admin Dashboard. We
 
 ### Những Thay Đổi Mới
 
+**Cập nhật source 24/11:** sidebar gộp danh mục thành **Server**, sản phẩm có **Thanh toán | Đặt trước**; Thanh toán mở hộp chọn ví hoặc QR thay cho giỏ hàng công khai. URL giỏ cũ chuyển sang Đơn hàng; bảng/API giỏ được giữ làm bản nháp nội bộ và để tương thích dữ liệu. Hosting/VPS đã mua và hóa đơn dùng khung quản lý dịch vụ; hồ sơ/bảo mật giữ menu tài khoản. Bổ sung màu chữ sáng/tối, sửa IP nhật ký và bỏ con trỏ tùy biến ở auth. [Bàn giao và kiểm thử 24/11](docs/VYNXCLOUD_DIRECT_PURCHASE_UI_2026-11-24.md).
+
+QR thanh toán Order dùng **chung `/api/sepay/webhook` với nạp ví**, phân luồng theo mã tham chiếu. Không cần URL/secret webhook mới; không cộng tiền Order vào ví. Code có giao diện không đồng nghĩa đã bật nhận tiền trên production: các flag và điều kiện go-live vẫn được giữ.
+
 | Nhóm | Nội dung đã có trong source | Trạng thái / giới hạn |
 | --- | --- | --- |
-| Cart và Orders | VPS/Hosting, nhiều cấu hình/chu kỳ/số lượng, chọn riêng món thanh toán, snapshot và lịch sử/quản trị đơn | Phase 1 bật; tạo Order không tự trừ ví hoặc gọi provider |
+| Mua trực tiếp và Orders | VPS/Hosting, nhiều cấu hình/chu kỳ, số lượng VPS, báo giá server, snapshot và lịch sử/quản trị đơn | Không còn giỏ công khai; tạo Order không tự trừ ví hoặc gọi provider |
 | Payment và cấp dịch vụ | Wallet, QR ORDER tách TOPUP, inbox, ledger, worker, adapter cũ, đối soát/hoàn tiền | Kiểm thử cô lập và SePay Sandbox đạt; production chưa bật |
 | Đặt trước 50% | ETA do Admin đặt, hai đợt thanh toán, email báo có hàng, chính sách hủy/hoàn | Có code và test; production chưa nhận cọc |
 | Tài khoản và bảo mật | Mã email sáu số, khôi phục username/mật khẩu, xác nhận đổi hồ sơ, cảnh báo bảo mật, accordion | Có module backend; gửi thư cần SMTP/worker đúng cấu hình |
-| Trải nghiệm và cộng đồng | Menu tài khoản không reload, Cart có sidebar, phân trang ổn định, đánh giá có avatar/sản phẩm, Admin kiểm duyệt | Giữ ownership/quyền riêng tư; không giả instant khi mạng chưa trả dữ liệu |
+| Trải nghiệm và cộng đồng | Menu tài khoản không reload, Server gộp danh mục, dịch vụ tách khỏi hồ sơ, phân trang ổn định, đánh giá có avatar/sản phẩm, Admin kiểm duyệt | Giữ ownership/quyền riêng tư; không giả instant khi mạng chưa trả dữ liệu |
 
 Email chào mừng, biên nhận, nhắc hạn và chiến dịch ưu đãi có queue riêng. Ưu đãi chỉ gửi cho khách đã xác nhận đăng ký nhận; không phụ thuộc việc khách bật nhận ưu đãi để gửi thư bảo mật/giao dịch.
 

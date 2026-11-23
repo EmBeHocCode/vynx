@@ -41,8 +41,7 @@ $total = $db->num_rows("SELECT id FROM `purchased_hosting` WHERE $where");
 
 <body data-pc-preset="preset-1" data-pc-sidebar-theme="dark" data-pc-sidebar-caption="true" data-pc-direction="ltr" data-pc-theme="dark">
 <div class="pc-container">
-    <div class="pc-content vynx-page service-history-page hosting-history-page account-page"><div class="container-fluid"><div class="row g-4">
-        <?php require $__vynxRoot . '/frontend/layouts/account/menu.php'; ?>
+    <div class="pc-content vynx-page service-history-page hosting-history-page"><div class="container-fluid"><div class="row g-4">
 
         <style data-account-view-style>
             .history-card {
@@ -137,12 +136,12 @@ $total = $db->num_rows("SELECT id FROM `purchased_hosting` WHERE $where");
             }
         </style>
 
-        <main class="col-lg-8 col-md-8" style="min-width:0">
+        <main class="col-12" style="min-width:0">
             <?php require $__vynxRoot . '/frontend/components/hosting-demo-notice.php'; ?>
             <div class="history-card mb-4">
                 <div class="history-header d-flex justify-content-between align-items-center">
                     <div>
-                        <h4 class="fw-bold mb-1 text-white"><i class="bx bx-server me-2"></i>Lịch sử Cloud Hosting</h4>
+                        <h1 class="fw-bold mb-1 text-white"><i class="bx bx-server me-2"></i>Hosting đã mua</h1>
                         <p class="text-white-50 mb-0">Quản lý và theo dõi các dịch vụ Hosting của bạn</p>
                     </div>
                 </div>

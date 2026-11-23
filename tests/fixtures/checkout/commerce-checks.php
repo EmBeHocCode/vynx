@@ -6,7 +6,7 @@ foreach([7,8,9] as $id){
     $html=fixture_request($clients[$id],$url.'/login');preg_match('/var csrf_token = "([^"]+)"/',$html,$match);
     $login=fixture_json($clients[$id],$url.'/model/login',['csrf_token'=>$match[1],'username'=>'checkout-demo-'.$id,'password'=>'Test-only-login-123!']);
     if($login['status']!=='success')throw new RuntimeException('Commerce fixture login failed');
-    $html=fixture_request($clients[$id],$url.'/customer/cart');preg_match('/data-token="([^"]+)"/',$html,$match);$tokens[$id]=$match[1]??'';
+    $html=fixture_request($clients[$id],$url.'/customer/orders');preg_match('/data-token="([^"]+)"/',$html,$match);$tokens[$id]=$match[1]??'';
 }
 $call=static fn($id,$action,$data=[])=>fixture_json($clients[$id],$url.'/model/commerce',array_replace(['csrf_token'=>$tokens[$id],'action'=>$action],$data));
 $untouched=static fn()=>[
@@ -21,7 +21,8 @@ $untouched=static fn()=>[
     'mail'=>fixture_row($admin,'SELECT COUNT(*) n FROM test_mailbox'),
 ];
 $before=$untouched();
-fixture_check('HTTP: trang giỏ hiển thị không lỗi PHP',$tokens[9]!==''&&!str_contains($html,'Fatal error'));
+fixture_check('HTTP: lịch sử đơn hiển thị không lỗi PHP',$tokens[9]!==''&&!str_contains($html,'Fatal error'));
+fixture_request($clients[9],$url.'/customer/cart');fixture_check('HTTP: link giỏ cũ chuyển sang đơn hàng, không xóa dữ liệu',curl_getinfo($clients[9],CURLINFO_HTTP_CODE)===302);
 $anonymous=curl_init();$response=fixture_json($anonymous,$url.'/model/commerce',['action'=>'cart']);fixture_check('HTTP: chưa đăng nhập bị 401',curl_getinfo($anonymous,CURLINFO_HTTP_CODE)===401);curl_close($anonymous);
 $response=$call(9,'cart',['csrf_token'=>'wrong']);fixture_check('HTTP: CSRF sai bị 403',curl_getinfo($clients[9],CURLINFO_HTTP_CODE)===403&&$response['status']==='error');
 $response=$call(9,'cart');$cart=$response['data'];

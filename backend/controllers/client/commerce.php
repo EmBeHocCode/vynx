@@ -15,6 +15,8 @@ try{
         'cart'=>$service->cart($data_user,vynx_commerce_int($_POST['cart_id']??0,0,PHP_INT_MAX)),
         'add','update','remove'=>$service->mutate($data_user,$_POST,$action),
         'buy_now'=>$service->buyNow($data_user,$_POST),
+        'purchase_quote'=>$service->purchaseQuote($data_user,$_POST),
+        'purchase_checkout'=>$service->purchaseCheckout($data_user,$_POST),
         'quote'=>$service->quote($data_user,vynx_commerce_int($_POST['cart_id']??null,1,PHP_INT_MAX),$_POST['revision']??null,vynx_commerce_selection_input($_POST)),
         'checkout'=>$service->checkout($data_user,$_POST),
         'manage'=>$service->manage($data_user,$_POST),

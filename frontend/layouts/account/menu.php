@@ -298,14 +298,13 @@ function check_active($path) {
                                         </li>
                                         <li class="nav-item"><a class="nav-link <?= check_active('/customer/payments') ?>" href="<?= htmlspecialchars(vynx_url('/customer/payments'),ENT_QUOTES,'UTF-8') ?>"><i class="ri-wallet-3-line"></i> Thanh toán</a></li>
                                         <li class="nav-item"><a class="nav-link <?= check_active('/customer/notifications') ?>" href="<?= htmlspecialchars(vynx_url('/customer/notifications'),ENT_QUOTES,'UTF-8') ?>"><i class="ri-notification-3-line"></i> Thông báo</a></li>
-                                        <?php if($db->site('commerce_phase1_enabled')==='1'): ?><li class="nav-item"><a class="nav-link <?= check_active('/customer/cart') ?>" href="<?= htmlspecialchars(vynx_url('/customer/cart'),ENT_QUOTES,'UTF-8') ?>"><i class="ri-shopping-cart-line"></i> Giỏ hàng</a></li><li class="nav-item"><a class="nav-link <?= check_active('/customer/orders') ?>" href="<?= htmlspecialchars(vynx_url('/customer/orders'),ENT_QUOTES,'UTF-8') ?>"><i class="ri-file-list-3-line"></i> Đơn hàng</a></li><?php endif; ?>
                                         <?php if(vynx_admin_role($data_user)==='member'): ?><li class="nav-item"><a class="nav-link <?= check_active('/customer/reviews') ?>" href="<?= htmlspecialchars(vynx_url('/customer/reviews'),ENT_QUOTES,'UTF-8') ?>"><i class="ri-star-line"></i> Đánh giá Vynx</a></li><?php endif; ?>
                                         <?php endif; ?>
                                     </ul>
                                 </div>
 
                                 <div class="mb-4">
-                                    <small class="menu-title">LỊCH SỬ DỊCH VỤ</small>
+                                    <small class="menu-title">HOẠT ĐỘNG VÀ GIAO DỊCH</small>
                                     <ul class="nav flex-column account-menu">
                                         <?php if (!vynx_is_ai_account($data_user)): ?>
                                         <li class="nav-item">
@@ -326,18 +325,8 @@ function check_active($path) {
                                         </li>
                                         <?php if (!vynx_is_ai_account($data_user)): ?>
                                         <li class="nav-item">
-                                            <a class="nav-link <?= check_active('/customer/invoice') ?>" href="<?= htmlspecialchars(vynx_url('/customer/invoice'),ENT_QUOTES,'UTF-8') ?>">
-                                                <i class="ri-file-list-3-line"></i> Hóa đơn dịch vụ
-                                            </a>
-                                        </li>
-                                        <li class="nav-item">
                                             <a class="nav-link <?= check_active('/customer/deposit') ?>" href="<?= htmlspecialchars(vynx_url('/customer/deposit'),ENT_QUOTES,'UTF-8') ?>">
                                                 <i class="ri-bank-line"></i> Lịch sử chuyển tiền
-                                            </a>
-                                        </li>
-                                        <li class="nav-item">
-                                            <a class="nav-link <?= check_active('/customer/history/hosting') ?>" href="<?= htmlspecialchars(vynx_url('/customer/history/hosting'),ENT_QUOTES,'UTF-8') ?>">
-                                                <i class="ri-server-line"></i> Lịch sử mua hosting
                                             </a>
                                         </li>
                                         <li class="nav-item">

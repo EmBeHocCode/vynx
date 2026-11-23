@@ -17,25 +17,29 @@ if (!@$user) {
 $title = "Hóa đơn dịch vụ";
 require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.php');
 
-$limit = isset($_GET['limit']) && in_array((int)$_GET['limit'], [10, 20, 50]) ? (int)$_GET['limit'] : 10;
-$page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
-$offset = ($page - 1) * $limit;
-
-$where = "`user_id` = '" . $data_user['id'] . "'";
-
-$listInvoices = $db->get_list("SELECT * FROM `tbl_invoices` WHERE $where ORDER BY `id` DESC LIMIT $offset, $limit");
-
-$total = $db->num_rows("SELECT id FROM `tbl_invoices` WHERE $where");
+// Giữ bộ lọc đang chạy trên server: tìm bằng tham số, luôn giới hạn theo chủ tài khoản.
+require_once $__vynxRoot . '/backend/services/search_filters.php';
+$q = vynx_search_input($_GET, 'q');
+$clauses = ['`user_id` = ?'];
+$params = [(int)$data_user['id']];
+vynx_search_text_filter($clauses, $params, ["CONCAT('#INV-', `id`)", '`description`', '`status`', 'CAST(`amount` AS CHAR)', 'CAST(`created_at` AS CHAR)'], $q);
+$where = implode(' AND ', $clauses);
+$total = $db->num_rows_safe('SELECT id FROM `tbl_invoices` WHERE ' . $where, $params);
+$paging = vynx_search_paging($_GET, $total, [10, 20, 50], 10);
+$limit = $paging['limit'];
+$page = $paging['page'];
+$offset = $paging['offset'];
+$filterUrl = vynx_search_url('/customer/invoice', ['q' => $q, 'limit' => $limit]);
+$listInvoices = $db->get_list_safe('SELECT * FROM `tbl_invoices` WHERE ' . $where . ' ORDER BY `id` DESC LIMIT ?,?', array_merge($params, [$offset, $limit]));
 ?>
 
 <body data-pc-preset="preset-1" data-pc-sidebar-theme="dark" data-pc-sidebar-caption="true" data-pc-direction="ltr" data-pc-theme="dark">
 <div class="pc-container">
-    <div class="pc-content vynx-page account-page invoice-page">
+    <div class="pc-content vynx-page service-history-page invoice-page">
         <div class="container-fluid">
             <div class="row g-4">
-                <?php require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/account/menu.php');?>
-
-                <div class="col-lg-8 col-md-8">
+                <div class="col-12">
+                    <header class="service-page-heading"><h1>Hóa đơn dịch vụ</h1><p>Các khoản thanh toán mua, gia hạn và nâng cấp dịch vụ của bạn.</p></header>
                     <!-- Các thẻ thống kê hóa đơn -->
                     <div class="row g-3 mb-4">
                         <div class="col-md-4 col-sm-6">
@@ -94,6 +98,15 @@ $total = $db->num_rows("SELECT id FROM `tbl_invoices` WHERE $where");
                             <h5 class="fw-bold mb-0 text-dark">Hóa đơn dịch vụ</h5>
                         </div>
                         <div class="card-body p-0">
+                            <form method="get" action="<?= htmlspecialchars(vynx_url('/customer/invoice'), ENT_QUOTES, 'UTF-8') ?>" class="d-flex flex-wrap gap-2 p-3 border-bottom" role="search">
+                                <input type="hidden" name="limit" value="<?= $limit ?>">
+                                <div class="flex-grow-1" style="min-width:0; flex-basis:180px;">
+                                    <label for="invoice-search" class="visually-hidden">Tìm hóa đơn</label>
+                                    <input id="invoice-search" name="q" type="search" class="form-control" value="<?= htmlspecialchars($q, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" placeholder="Mã, nội dung hoặc trạng thái hóa đơn">
+                                </div>
+                                <button type="submit" class="btn btn-primary flex-shrink-0" title="Tìm kiếm" aria-label="Tìm kiếm"><i class="ri-search-line" aria-hidden="true"></i></button>
+                                <a href="<?= htmlspecialchars(vynx_url('/customer/invoice'), ENT_QUOTES, 'UTF-8') ?>" class="btn btn-outline-secondary flex-shrink-0" title="Xóa bộ lọc" aria-label="Xóa bộ lọc"><i class="ri-refresh-line" aria-hidden="true"></i></a>
+                            </form>
                             <div class="table-responsive">
                                 <table class="table align-middle table-premium mb-0">
                                     <thead>
@@ -110,7 +123,7 @@ $total = $db->num_rows("SELECT id FROM `tbl_invoices` WHERE $where");
                                         <tr>
                                             <td colspan="5" class="text-center py-5 text-muted">
                                                 <i class="bx bx-receipt fs-1 opacity-25 mb-2 d-block"></i>
-                                                Bạn chưa có hóa đơn dịch vụ nào.
+                                                <?= $q !== '' ? 'Không có hóa đơn phù hợp.' : 'Bạn chưa có hóa đơn dịch vụ nào.' ?>
                                             </td>
                                         </tr>
                                     <?php else: ?>
@@ -138,7 +151,7 @@ $total = $db->num_rows("SELECT id FROM `tbl_invoices` WHERE $where");
 
                             <?php if ($total > $limit): ?>
                                 <div class="p-4 d-flex justify-content-end" style="border-top: 1px solid #f1f5f9;">
-                                    <?= pagination_client("/customer/invoice?", $offset, $total, $limit); ?>
+                                    <?= pagination_client($filterUrl, $offset, $total, $limit); ?>
                                 </div>
                             <?php endif; ?>
                         </div>

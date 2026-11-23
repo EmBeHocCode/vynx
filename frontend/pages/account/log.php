@@ -157,7 +157,7 @@ $listDatatable = $db->get_list_safe('SELECT * FROM `logs` WHERE ' . $where . ' O
                                                     <tr class="hover-bg-light border-bottom">
                                                         <td class="border-bottom-0"><span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill font-monospace px-2">#<?= $i++ ?></span></td>
                                                         <td class="text-start fw-semibold text-dark border-bottom-0"><?= htmlspecialchars($order["action"]) ?></td>
-                                                        <td class="border-bottom-0"><span class="badge bg-primary bg-opacity-10 text-primary font-monospace px-2"><?= htmlspecialchars($order["ip"]) ?></span></td>
+                                                        <td class="border-bottom-0"><span class="badge vynx-ip-address font-monospace px-2"><?= htmlspecialchars($order["ip"]) ?></span></td>
                                                         <td class="text-start text-muted small border-bottom-0" style="max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="<?= htmlspecialchars($order["device"]) ?>"><?= htmlspecialchars($order["device"]) ?></td>
                                                         <td class="border-bottom-0"><span class="badge bg-light text-muted fw-normal px-2"><?= htmlspecialchars(trim((string)($order["create_date"] ?? '')) ?: 'Chưa ghi nhận', ENT_QUOTES, 'UTF-8') ?></span></td>
                                                     </tr>
