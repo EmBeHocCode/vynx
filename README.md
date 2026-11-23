@@ -11,14 +11,14 @@ VynxCloud gồm Landing công khai, Console khách hàng và Admin Dashboard. We
 | Website | [vynxcloud.me](https://vynxcloud.me) |
 | Source website | [EmBeHocCode/vynx](https://github.com/EmBeHocCode/vynx) |
 | Source trợ lý | [EmBeHocCode/Meow-AI](https://github.com/EmBeHocCode/Meow-AI) |
-| Mốc rà tài liệu | **22/11/2026**, đối chiếu source, kiểm thử và kết quả deploy chọn lọc |
-| Source phát hành Commerce | Nhánh `codex/vynx-catalog-release-20261026`, commit code `2f23f2f8` |
+| Mốc rà tài liệu | **24/11/2026**, đối chiếu source, kiểm thử và kết quả deploy chọn lọc |
+| Source phát hành Commerce | Nhánh `codex/vynx-catalog-release-20261026`, commit code mới `02f934b7` |
 | Backend / database | PHP page/controller/service, MySQLi, MariaDB/InnoDB |
 | Triển khai được ghi nhận | Windows Azure: Caddy → PHP 8.2 → MariaDB; Meow riêng trên AWS |
 
-**Đọc đúng hiện trạng:** code Commerce Payment/Provisioning/đặt trước đã được deploy ngày 22/11 theo chế độ **dormant**: có code nhưng chưa bật thanh toán mới. Phase 1 Cart/Orders đang bật; Phase 2, nhận cọc và cấp phát mới vẫn OFF. Không áp 12 bảng mới vào production, không đổi cấu hình thanh toán/credential, không tạo dịch vụ thật. Môi trường public hiện ở chế độ trình bày, provider VPS/Hosting là demo. Không dùng kết quả Sandbox để khẳng định đã nhận tiền hoặc cấp SSH/RDP thật.
+**Đọc đúng hiện trạng:** code Commerce Payment/Provisioning/đặt trước đã được deploy ngày 22/11 theo chế độ **dormant**; ngày 24/11 cập nhật tiếp giao diện và mua trực tiếp, kiểm hash 21/21 file. Phase 1 đặt hàng/Orders đang bật; Phase 2, nhận cọc và cấp phát mới vẫn OFF. Không áp 12 bảng Payment/go-live/preorder mới vào production, không đổi cấu hình thanh toán/credential, không tạo dịch vụ thật. Môi trường public hiện ở chế độ trình bày, provider VPS/Hosting là demo. Không dùng kết quả Sandbox để khẳng định đã nhận tiền hoặc cấp SSH/RDP thật.
 
-**Trạng thái Git:** commit code và commit tài liệu tách nhau; chưa push trong đợt này. README mô tả nhánh phát triển đã kiểm tra, không khẳng định `main` trên GitHub tự cập nhật theo server. Nguồn bàn giao hiện hành: [Commerce go-live 22/11](docs/VYNXCLOUD_COMMERCE_GOLIVE_HANDOFF_2026-11-22.md).
+**Trạng thái Git:** code `02f934b7` đã push lên `codex/vynx-catalog-release-20261026`; tài liệu phát hành cập nhật riêng. Không merge/thay nhánh `main`. Nguồn bàn giao: [Commerce go-live 22/11](docs/VYNXCLOUD_COMMERCE_GOLIVE_HANDOFF_2026-11-22.md) và [mua trực tiếp/Console 24/11](docs/VYNXCLOUD_DIRECT_PURCHASE_UI_2026-11-24.md).
 
 ### Những Thay Đổi Mới
 
@@ -60,7 +60,7 @@ Khách cần chọn cấu hình theo nhu cầu, theo dõi số dư, đơn và d�
 | Tác nhân | Hành trình |
 | --- | --- |
 | Khách chưa đăng nhập | Xem giới thiệu/chính sách, chat hỗ trợ, đăng ký/đăng nhập |
-| Thành viên | Hoàn thiện hồ sơ → chọn VPS/Hosting → Cart/Order → Wallet hoặc QR khi mở Payment → theo dõi dịch vụ |
+| Thành viên | Hoàn thiện hồ sơ → Server → chọn VPS/Hosting → Thanh toán → Order → Wallet hoặc QR khi mở Payment → theo dõi dịch vụ |
 | Người vận hành | Theo dõi dashboard, dịch vụ, hóa đơn, đối soát, ticket và cấu hình theo role |
 | Trợ lý | Giải thích, tư vấn có nguồn, hướng dẫn an toàn và đọc báo cáo được cấp quyền |
 
@@ -76,7 +76,7 @@ VPS và Hosting là hai nhóm sản phẩm của đợt Commerce. Cronjob còn s
 | Hồ sơ | Họ tên, email, điện thoại, CCCD, địa chỉ, avatar/frame, public/private; xác nhận qua email hiện tại | Thông tin khai báo không tự là KYC; chưa xác minh hộp thư mới khi đổi email |
 | Ví | QR nạp ngân hàng, polling, lịch sử, callback/settlement | Nạp vào ví khác mua dịch vụ và khác doanh số |
 | VPS | Catalog, chu kỳ/OS/addon, coupon, mua/gia hạn/nâng cấp/action | Demo không có SSH/RDP; live phụ thuộc adapter/provider |
-| Cart / Orders | Chọn món, nhiều cấu hình, giá/supply backend, revision, quote hash, request key, snapshot | Giỏ không giữ tài nguyên; unknown chặn checkout các món được chọn |
+| Đặt hàng / Orders | Mua trực tiếp, bản nháp báo giá nội bộ, giá/supply backend, quote hash, request key, snapshot; giữ API giỏ cũ | Không giữ tài nguyên; unknown chặn checkout; `/customer/cart` chuyển sang Orders |
 | Payment / Fulfillment | Trạng thái độc lập, ví/QR, worker theo unit, Review, hoàn theo phương thức gốc | Production chưa bật Payment/Provisioning mới |
 | Đặt trước | Offer/ETA, cọc 50%, báo có hàng, trả còn lại, hủy quá hẹn | Không cấp khi chỉ nhận cọc; cần supply còn hiệu lực trước trả tiếp |
 | Hosting / Cronjob | Catalog, mua, lịch sử, thao tác và vòng đời theo module | Chưa xác nhận mọi luồng live |
@@ -271,13 +271,13 @@ Không cộng tiền trực tiếp chỉ để sửa màn hình, không cộng l
 <a id="checkout"></a>
 ## 8. Commerce, Đặt Trước Và Cấp Dịch Vụ
 
-### 8.1. Cart → Order → Payment → Fulfillment
+### 8.1. Sản Phẩm → Order → Payment → Fulfillment
 
 ```mermaid
 flowchart TD
-    P["Chọn VPS / Hosting"] --> C["Giỏ: cấu hình, chu kỳ, số lượng, chọn món"]
+    P["Chọn VPS / Hosting"] --> C["Thanh toán: cấu hình, chu kỳ, số lượng và bản nháp nội bộ"]
     C --> Q["Backend tính lại giá, kiểm ownership và supply"]
-    Q -->|"Giá đổi hoặc món chọn chưa available"| X["409 / chặn checkout; sửa giỏ hoặc đăng ký chờ"]
+    Q -->|"Giá đổi hoặc chưa available"| X["409 / chặn checkout; chọn lại hoặc đăng ký chờ"]
     Q -->|"Báo giá và revision hợp lệ"| O["Order + snapshot từng item, chưa thu tiền"]
     O --> M{"Phương thức"}
     M -->|"Wallet"| W["Khóa Order/user, ledger + debit một transaction"]
@@ -293,7 +293,8 @@ flowchart TD
 
 | Thành phần | Cách hoạt động | Source chính |
 | --- | --- | --- |
-| Cart | Thêm/sửa/xóa, nhiều cấu hình/chu kỳ/số lượng, chọn riêng item; revision chống hai tab ghi đè nhau | `backend/services/commerce.php`, `frontend/public/assets/js/commerce.js` |
+| Mua trực tiếp | `purchase_quote` / `purchase_checkout`, mã ý định theo tài khoản/cấu hình, báo giá nội bộ và khôi phục đơn khi mất response | `backend/services/commerce.php`, `frontend/public/assets/js/commerce-product.js` |
+| Cart tương thích | Giữ API thêm/sửa/xóa, revision/selection và dữ liệu cũ; không còn màn giỏ công khai | `backend/services/commerce.php`, `frontend/public/assets/js/commerce.js` |
 | Giá và nguồn cấp | Chỉ VPS/Hosting; giá từ catalog backend, không tin giá/client owner; kiểm OS/domain và supply có TTL | `backend/services/commerce_catalog.php` |
 | Checkout | Requote + hash; tất cả **món đang chọn** phải available; bỏ qua món không chọn, giữ chúng trong giỏ | `backend/services/commerce.php` |
 | Order | Snapshot tên/cấu hình/giá/chu kỳ; trạng thái Order/Payment/Fulfillment riêng; replay request key trả lại cùng đơn | `commerce_orders`, `commerce_order_items`, `commerce_order_events` |
@@ -302,7 +303,7 @@ flowchart TD
 | Cấp dịch vụ | Ghi `dispatching` trước network, named lock + operation key/unit; adapter VPS/Hosting cũ không thu tiền | `commerce_fulfillment.php`, `commerce_provider.php` |
 | Vận hành | Admin link dịch vụ đã đối soát, xác nhận chưa tạo có chứng từ, retry/hoàn và audit; monitor/heartbeat | `commerce_monitor.php`, `frontend/components/commerce-fulfillment-admin.php` |
 
-`out_of_stock`, `maintenance`, `unknown`, giá thay đổi hoặc dữ liệu supply hết hạn sẽ chặn các món tương ứng được chọn. Giỏ không giữ tài nguyên; Order thường có hạn trả tiền 30 phút, không giữ máy vô thời hạn. `Buy Now` backend vẫn dùng cùng Order Service; giao diện sản phẩm đợt này chỉ còn **Thêm vào giỏ / Đặt trước 50%**, chọn Wallet/QR tại Cart/Order khi Payment được bật. Coupon ở workflow cũ không mặc nhiên được áp vào Commerce mới.
+`out_of_stock`, `maintenance`, `unknown`, giá thay đổi hoặc dữ liệu supply hết hạn sẽ chặn checkout. Bản nháp không giữ tài nguyên; Order thường có hạn trả tiền 30 phút, không giữ máy vô thời hạn. Giao diện sản phẩm hiện có **Thanh toán / Đặt trước**; popup chọn Wallet/QR khi Payment được bật. Nút đặt trước không ghi tỷ lệ nhưng popup xác nhận vẫn công khai mức cọc 50%, phần còn lại và ETA. Coupon ở workflow cũ không mặc nhiên được áp vào Commerce mới.
 
 **Hoàn và kết quả chưa rõ:** Wallet hoàn đúng phần đã thu vào ví bằng transaction/ledger idempotent. QR do Admin hoàn ngân hàng bên ngoài rồi lưu chứng từ, không chuyển thành số dư ví. Provider timeout không chứng minh chưa tạo: phải Review/đối soát, không tự cấp lại hoặc tự hoàn. Chỉ Admin tối cao được xác nhận provider chưa tạo bằng chứng từ; các quyền vẫn kiểm lại tại backend.
 
@@ -622,6 +623,7 @@ Các CLI schema mặc định **dry-run**, `--apply` chỉ chấp nhận databas
 | --- | --- |
 | `cart`, `add`, `update`, `remove`, `quote` | Đọc/sửa/báo giá giỏ của phiên hiện tại; không nhận giá hoặc user quyền từ client |
 | `checkout`, `buy_now`, `waitlist` | Tạo Order idempotent hoặc đăng ký chờ riêng; không tự thu tiền |
+| `purchase_quote`, `purchase_checkout` | Báo giá và tạo đơn mua trực tiếp của tài khoản hiện tại; không nhận giá/cart owner từ frontend, không tự thu tiền |
 | `manage` | Admin xác nhận/hủy/ghi chú đơn theo quyền và trạng thái |
 | `pay_wallet`, `pay_qr`, `payment_status` | Chủ Order, Payment flags, audit; polling không tự quyết định Paid |
 | `fulfillment_prepare`, `fulfillment_manage`, `refund_resolve` | `orders.write`; một số kết luận/hoàn cần Admin tối cao, chứng từ và state hợp lệ |
@@ -646,11 +648,11 @@ Hero không còn hệ spotlight mouse-follow độc lập chồng lên LetterGli
 
 Pixel Magnet là **bản tự triển khai tương đương**, không tự nhận có source React Bits Pro trả phí. Các port React Bits giữ attribution/license; đọc [license đi kèm](frontend/public/assets/licenses/react-bits-LICENSE.md) trước khi phân phối/thương mại hóa. Không xóa license/vendor README trong cleanup.
 
-### Console Và Giỏ Hàng
+### Console Và Điều Hướng Dịch Vụ
 
 `frontend/public/assets/js/account-navigation.js` giữ khung Console và chỉ fetch/thay vùng tài khoản. Có allowlist route, same-origin, no-store, kiểm owner/CSRF, Back/Forward và lifecycle `VynxAccount.ready/onLeave`. Chỉ mount script trang đã gắn `data-account-script`; không chạy lại bot/header/legal gate. Đổi phiên/quy định pháp lý hoặc response không hợp lệ sẽ điều hướng đầy đủ để không bỏ kiểm tra bảo mật.
 
-14 mục tài khoản được kiểm thử chuyển qua lại không request document mới. Cart có sidebar cùng các trang còn lại; món có viền phân tách, checkbox chọn mua, tổng theo món chọn, form cấu hình thu gọn. Nhiều món hiển thị 5 lựa chọn đầu và phần mở rộng; không kéo thành danh sách vô hạn. Lưu/xóa cập nhật tại chỗ, giữ scroll, bản nháp khác và trạng thái đồng ý; không dùng reload để đồng bộ tiền. Việc chuyển mục vẫn cần thời gian mạng, không cache sẵn dữ liệu tài chính/2FA để tạo cảm giác tức thì.
+Ngày 24/11 kiểm lại 10 mục tài khoản chuyển qua lại không request document mới; Orders, lịch sử Hosting/VPS và hóa đơn chuyển sang khung quản lý dịch vụ, không dùng sidebar phụ hồ sơ. Cart không còn trong menu và URL cũ chuyển sang Orders, dữ liệu được giữ. Sidebar chung có Server với hai tab Hosting/VPS; màu chữ, trạng thái chọn và IP nhật ký dùng token sáng/tối. Giữ các hotfix tìm kiếm hóa đơn/VPS đã có trên server. Việc chuyển mục vẫn cần thời gian mạng, không cache sẵn dữ liệu tài chính/2FA để tạo cảm giác tức thì.
 
 ### Đánh Giá Và Email
 
@@ -778,6 +780,7 @@ Không tự restore dump cũ: có thể mất giao dịch sau backup. Không dow
 | Meow support/admin mới hơn | AWS `meow-support-admin-20261029-92a6b6be-r1`, guard v8; xem repo Meow |
 | Cart / Orders | Commit `efe61ccb`, Phase 1 có sẵn trước đợt Payment |
 | Payment / fulfillment / cọc / menu tài khoản | Code `2f23f2f8`, release `commerce-payment-20261122-5a3089ed`: 47 file, dormant, không migration/config/flags/restart |
+| Mua trực tiếp / Console / auth | Code `02f934b7`, release `direct-purchase-ui-20261124-8fa372b1`: 21/21 hash, bảo trì 1,68 giây, không migration/config/flags/webhook/restart |
 
 Các log 29/10 là hồ sơ lịch sử. Riêng release 22/11 đã kiểm hash **47/47**, DB vẫn 76 bảng, cấu hình nguyên trạng; `/`, `/login`, `/vps`, `/hosting` và assets mới trả 200. Webhook trả 503 do presentation guard, không nhận tiền. Không đăng nhập tài khoản khách, tạo Order hoặc giao dịch thử trên production. Bảng này không thay giám sát server liên tục.
 
@@ -923,4 +926,4 @@ Các comment tiếng Việt trong source có nhãn `VYNX-FEATURE` để tra tín
 
 **Idempotency:** một ý định/giao dịch không lặp tác động khi retry theo đúng key. **Review:** kết quả chưa rõ cần đối soát. **Grounding:** ràng buộc claim với nguồn hợp lệ. **RBAC:** cấp quyền theo role nhưng vẫn kiểm ownership. **Demo:** mô phỏng nghiệp vụ, không máy thật. **Fine-tuning:** thay trọng số model, không phải cách cải tiến hiện tại.
 
-Tài liệu cập nhật từ source và bằng chứng phát hành **22/11/2026**; phần audit tháng 10 được giữ và gắn nhãn lịch sử. Tài liệu con chỉ có giá trị tại mốc/phạm vi ghi nhận. Commit và deploy không đồng nghĩa đã push lên GitHub; chỉ công bố tính năng Live sau nghiệm thu cấu hình, dữ liệu, provider và vận hành tương ứng.
+Tài liệu cập nhật từ source và bằng chứng phát hành **24/11/2026**; phần audit tháng 10 và kiểm thử 22/11 được giữ theo mốc lịch sử. Tài liệu con chỉ có giá trị tại mốc/phạm vi ghi nhận. Đã push code 24/11 lên nhánh phát hành; chỉ công bố tính năng Live sau nghiệm thu cấu hình, dữ liệu, provider và vận hành tương ứng.

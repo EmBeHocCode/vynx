@@ -1,6 +1,6 @@
 # VYNXCLOUD: điều chỉnh Console và mua trực tiếp
 
-Ngày kiểm tra: 24/11/2026. Thay đổi hiện ở local, chưa commit, push hoặc deploy.
+Ngày kiểm tra và phát hành: 24/11/2026. Code `02f934b7` đã commit, push nhánh phát hành và deploy chọn lọc; xem kết quả ở mục 7. Thanh toán thật không được bật trong đợt này.
 
 ## 1. Source và phạm vi
 
@@ -89,3 +89,15 @@ Preflight trước phát hành phát hiện hai hotfix tìm kiếm trên server 
 Trước phát hành: sao lưu code/cấu hình và DB theo quy trình hiện có; xác minh schema Commerce hiện hữu và các flag, tài nguyên/offer/ETA, payment worker và phương án xử lý đơn Paid. Deploy đồng bộ PHP, JS và hai stylesheet, không chỉ riêng giao diện. Không cần migration mới cho bản thay đổi này. Kiểm tra cache asset và các URL cũ sau phát hành; không bật nhận tiền thật chỉ để popup hoạt động.
 
 Rollback code: phục hồi bộ file từ bản phát hành trước đã sao lưu, đồng bộ cache asset. Không DROP bảng, không xóa các bản nháp/đơn hoặc khôi phục DB cũ đè lên giao dịch mới. Với đơn đã trả tiền/chưa cấp hoặc kết quả provider chưa rõ, xử lý qua đối soát hiện có, không tự tạo lại tài nguyên.
+
+## 7. Kết quả phát hành đã xác minh
+
+Release `direct-purchase-ui-20261124-8fa372b1`, code `02f934b72abc94772f68a9ab73c236a6eca70e6c`, push lên `codex/vynx-catalog-release-20261026` tại repo `EmBeHocCode/vynx`. Không merge hoặc thay nhánh `main`.
+
+Đã thay 21 file runtime và xác minh độc lập 21/21 hash. Bản sao runtime trước thay, manifest và kết quả nằm tại `C:/Sites/VynxCloud-secrets/releases/direct-purchase-ui-20261124-8fa372b1`, ngoài webroot, ACL riêng. Hash các dependency được bảo vệ không đổi, gồm config, webhook SePay, bank cron, Payment/Fulfillment/provider và helper tìm kiếm. Bảo trì 1,68 giây; đã tháo đúng flag của release. Không restart dịch vụ.
+
+Database giữ 76 bảng, không migration, không ghi dữ liệu tài chính hoặc đổi feature flag. Phase 1 ON; Payment/QR/nhận cọc/cấp phát Commerce mới vẫn OFF hoặc chưa cấu hình. Thiếu schema Payment và các điều kiện go-live nên popup trên public không được tự nhận tiền. Không đưa database fixture hoặc tài khoản thử lên server.
+
+Probe công khai sau phát hành: `/`, `/login`, `/register`, `/forgot-password`, `/home?tab=hosting`, `/hosting`, stylesheet đọc chữ và JS mua trực tiếp đều HTTP 200, không phát hiện lỗi PHP. Auth không còn tải asset con trỏ tùy biến. GET `/api/sepay/webhook` vẫn HTTP 503 do presentation guard như trước; không coi đây là webhook Live đã nghiệm thu. Không tạo Order, gửi payload giao dịch, đăng nhập tài khoản khách hoặc gọi provider thật để smoke production.
+
+Chủ nhiệm yêu cầu dùng chung webhook nạp ví; endpoint `/api/sepay/webhook` và secret giữ nguyên. Khi nghiệm thu go-live sau này vẫn cần bảo đảm bộ lọc SePay gửi cả mã ORDER và mã nạp ví về endpoint này, worker/schema sẵn sàng và ownership ngân hàng đã đối soát. Deploy giao diện không tự thực hiện các bước đó.
