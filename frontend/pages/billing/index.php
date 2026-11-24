@@ -275,7 +275,7 @@ $bankFormConfig = vynx_bank_form_config($db);
     </div>
 </div>
 
-<script>
+<script data-console-script>
 function copyText(id, btnEl) {
     const el = document.getElementById(id);
     const textToCopy = el.innerText || el.textContent;
@@ -346,9 +346,9 @@ function formatMoney(amount) {
     return amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 </script>
-<script src="<?= htmlspecialchars(vynx_url('/assets/js/deposit-status.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime(__DIR__ . '/../../public/assets/js/deposit-status.js') ?>"></script>
+<script data-console-script src="<?= htmlspecialchars(vynx_url('/assets/js/deposit-status.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime(__DIR__ . '/../../public/assets/js/deposit-status.js') ?>"></script>
 
-<style>
+<style data-account-view-style>
 /* Hiệu ứng đường quét được tạo bằng CSS */
 .qr-container {
     position: relative;

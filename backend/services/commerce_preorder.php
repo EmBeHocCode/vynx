@@ -21,7 +21,16 @@ function vynx_preorder_terms($db,array $order): ?array {
     if($db->site('commerce_preorder_enabled')!=='1')throw new VynxCommerceException('Nhận thanh toán đặt trước đang tắt.',409);
     if($p['status']==='awaiting_deposit'&&$order['payment_status']==='unpaid'&&strtotime($p['eta'])>time())return ['stage'=>'deposit','amount'=>(int)$p['deposit_amount']];
     if($p['status']!=='ready'||$order['payment_status']!=='partial'||strtotime($p['balance_due_at']??'')<=time())throw new VynxCommerceException('Đơn chưa được báo có hàng hoặc đã hết hạn thanh toán còn lại.',409);
-    $items=$db->get_list_safe('SELECT product_kind,product_id,quantity FROM commerce_order_items WHERE order_id=?',[$order['id']]);
+    $items=$db->get_list_safe('SELECT product_kind,product_id,quantity,snapshot_json FROM commerce_order_items WHERE order_id=?',[$order['id']]);
+    $items=array_values(array_filter($items,static function($item)use($db){
+        $snapshot=json_decode($item['snapshot_json'],true,32,JSON_THROW_ON_ERROR);
+        if(($snapshot['sales_mode']??null)!=='project')return true;
+        // Đồ án vẫn kiểm gói còn mở bán, nhưng không bắt shop làm mới xác minh NCC mỗi 5 phút.
+        $active=$item['product_kind']==='vps'?$db->get_row_safe('SELECT id FROM tbl_cloudvps_packages WHERE product_id=? AND local_catalog=1 AND status=1',[$item['product_id']]):$db->get_row_safe('SELECT id FROM hosting_packages WHERE id=? AND status=1',[$item['product_id']]);
+        if(!$active)throw new VynxCommerceException('Gói đang tạm ngừng nhận đơn. Chưa thể thanh toán phần còn lại.',409);
+        if($item['product_kind']==='hosting'&&$db->get_row_safe("SELECT id FROM purchased_hosting WHERE domain_name=? AND status NOT IN ('terminated','deleted') LIMIT 1",[$snapshot['configuration']['domain']]))throw new VynxCommerceException('Tên miền đã gắn với dịch vụ khác; cần kiểm tra trước khi thanh toán.',409);
+        return false;
+    }));
     foreach($items as $item){$s=$db->get_row_safe('SELECT * FROM commerce_supply WHERE product_kind=? AND product_id=?',[$item['product_kind'],$item['product_id']]);if(!$s||$s['availability']!=='available'||(int)$s['capacity']<(int)$item['quantity']||strtotime($s['valid_until'])<=time()||strtotime($s['verified_at'])<time()-300||strtotime($s['verified_at'])>time()+5||strtotime($s['valid_until'])>strtotime($s['verified_at'])+300||(int)$s['verified_by']<1||trim($s['evidence'])==='')throw new VynxCommerceException('Nguồn cấp cần xác minh lại trước khi nhận phần còn lại.',409);}
     return ['stage'=>'balance','amount'=>(int)$p['balance_amount']];
 }

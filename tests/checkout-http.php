@@ -148,6 +148,10 @@ try {
         }
     }
     foreach (['backend/bootstrap', 'backend/services', 'frontend/layouts', 'frontend/components', 'frontend/pages/auth', 'frontend/pages/vps', 'frontend/pages/legal', 'frontend/public/assets/js'] as $directory) fixture_copy_tree($source . '/' . $directory, $root . '/' . $directory);
+    if($commerceOnly){
+        foreach(['frontend/pages/admin/vps','frontend/pages/cronjob','frontend/pages/forum','backend/controllers/forum'] as $directory)fixture_copy_tree($source.'/'.$directory,$root.'/'.$directory);
+        copy($source.'/frontend/pages/admin/sales-mode.php',$root.'/frontend/pages/admin/sales-mode.php');
+    }
     if ($reviewsOnly) {
         fixture_copy_tree($source.'/frontend/pages/landing',$root.'/frontend/pages/landing');
         if(!is_dir($root.'/frontend/pages/admin'))mkdir($root.'/frontend/pages/admin',0700,true);
@@ -162,6 +166,7 @@ try {
     copy($source.'/backend/controllers/client/card.php',$root.'/backend/controllers/client/card.php');
     mkdir($root.'/backend/controllers/callbacks',0700,true);copy($source.'/backend/controllers/callbacks/card.php',$root.'/backend/controllers/callbacks/card.php');
     mkdir($root.'/frontend/pages/billing',0700,true);copy($source.'/frontend/pages/billing/card.php',$root.'/frontend/pages/billing/card.php');
+    if($commerceOnly)copy($source.'/frontend/pages/billing/index.php',$root.'/frontend/pages/billing/index.php');
     if ($meowOnly || $profileOnly) {
         foreach (['frontend/pages/account','frontend/pages/home'] as $directory) fixture_copy_tree($source . '/' . $directory, $root . '/' . $directory);
         if ($profileOnly) {
@@ -176,7 +181,7 @@ try {
     if ($demo) {
         mkdir($root . '/frontend/public/assets/back-end/ckeditor', 0700, true);
         copy($source . '/frontend/public/assets/back-end/ckeditor/config.js', $root . '/frontend/public/assets/back-end/ckeditor/config.js');
-        mkdir($root . '/frontend/pages/admin/vps', 0700, true);
+        if(!is_dir($root.'/frontend/pages/admin/vps'))mkdir($root . '/frontend/pages/admin/vps', 0700, true);
         copy($source . '/frontend/pages/admin/vps/config.php', $root . '/frontend/pages/admin/vps/config.php');
         if ($healthOnly) copy($source . '/frontend/pages/admin/vps/history.php', $root . '/frontend/pages/admin/vps/history.php');
         copy($source . '/frontend/pages/admin/vps/reconciliation.php', $root . '/frontend/pages/admin/vps/reconciliation.php');
@@ -308,6 +313,7 @@ try {
         if($goliveOnly)require $source.'/tests/fixtures/checkout/golive-checks.php';
         if($goliveOnly)require $source.'/tests/fixtures/checkout/preorder-checks.php';
         if($goliveOnly)require $source.'/tests/fixtures/checkout/direct-purchase-checks.php';
+        if($goliveOnly)require $source.'/tests/fixtures/checkout/sales-mode-checks.php';
         if($goliveOnly&&in_array('--account-commerce-browser',$argv,true)){
             $module=getenv('VYNX_PLAYWRIGHT_MODULE')?:'playwright';
             $process=proc_open(['node',$source.'/tests/account-commerce-navigation.cjs','--url='.$url,'--module='.$module],[0=>['pipe','r'],1=>STDOUT,2=>STDERR],$accountBrowserPipes,$source);

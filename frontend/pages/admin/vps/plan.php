@@ -8,14 +8,16 @@ require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/side
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/admin_vps_catalog.php');
 
 if (isset($_POST['SyncAPI'])) {
+    require_once $_SERVER['DOCUMENT_ROOT'].'/backend/services/sales_mode.php';
     try {
         vynx_admin_vps_authorize($data_user, $_POST, (string)($_SESSION['csrf_token'] ?? ''));
     } catch (Throwable $error) {
         vynx_admin_feedback_redirect('Không thể đồng bộ. Vui lòng kiểm tra quyền và tải lại trang.', 'error');
         exit;
     }
+    if(vynx_sales_mode($db)==='project')vynx_admin_feedback_redirect('Chế độ đồ án dùng danh mục nội bộ, không đồng bộ API.','info');
     $vpsApi = new TdhostAPI();
-    $pkg_data = $vpsApi->getProducts('vps');
+    $pkg_data = $vpsApi->getProducts('vps',true);
     if (isset($pkg_data['error']) && $pkg_data['error'] == 0 && isset($pkg_data['data'])) {
         foreach ($pkg_data['data'] as $pkg) {
             $product_id = Anti_xss($pkg['id']);
@@ -31,6 +33,7 @@ if (isset($_POST['SyncAPI'])) {
 
             $check = $db->get_row("SELECT * FROM `tbl_cloudvps_packages` WHERE `product_id` = '$product_id'");
             if ($check) {
+                if((int)($check['local_catalog']??0)===1)continue;
                 // Cập nhật bản ghi đã có
                 $db->update("tbl_cloudvps_packages", [
                     'name' => $name,
@@ -67,6 +70,7 @@ $margin = $db->site('vps_profit_margin_percent');
             <div class="col-xl-12">
                 <div class="card custom-card">
                     <div class="card-body">
+                        <a href="<?= htmlspecialchars(vynx_url('/cpanel/vps/plan/add'),ENT_QUOTES,'UTF-8') ?>" class="btn btn-primary mb-3"><i class="ri-add-line" aria-hidden="true"></i> Thêm gói VPS nội bộ</a>
                         <form action="" method="POST" class="mb-3">
                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
                             <button type="submit" name="SyncAPI" class="btn btn-success">
@@ -97,7 +101,7 @@ $margin = $db->site('vps_profit_margin_percent');
                                         <tr>
                                             <td><?= $row['id'] ?></td>
                                             <td><b class="text-danger"><?= $row['product_id'] ?></b></td>
-                                            <td><b class="text-primary"><?= $row['name'] ?></b></td>
+                                            <td><b class="text-primary"><?= htmlspecialchars($row['name'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8') ?></b></td>
                                             <td><?= format_cash($row['price_1_month']) ?>đ</td>
                                             <td><b class="text-success"><?= format_cash($sale_price) ?>đ</b></td>
                                             <td>
@@ -107,7 +111,7 @@ $margin = $db->site('vps_profit_margin_percent');
                                                 </select>
                                             </td>
                                             <td>
-                                                <button type="button" class="btn btn-primary btn-sm" onclick="VynxAdminFeedback.show('Tính năng chỉnh sửa thủ công chưa hỗ trợ!', 'info')"><i class="fa fa-edit"></i></button>
+                                                <a class="btn btn-primary btn-sm" href="<?= htmlspecialchars(vynx_url('/cpanel/vps/plan/edit/'.(int)$row['id']),ENT_QUOTES,'UTF-8') ?>" title="Sửa gói VPS" aria-label="Sửa gói VPS"><i class="ri-edit-line" aria-hidden="true"></i></a>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>

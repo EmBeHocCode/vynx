@@ -73,6 +73,9 @@ if ($isConsoleAuthenticated) {
 
     <!-- Mã CSRF để xác thực yêu cầu của phiên -->
     <meta name="vynx-csrf-token" content="<?= htmlspecialchars(generate_csrf_token(),ENT_QUOTES,'UTF-8') ?>">
+    <meta name="vynx-console-owner" content="<?= (int)($data_user['id']??0) ?>">
+    <meta name="vynx-console-base" content="<?= htmlspecialchars(vynx_url('/'),ENT_QUOTES,'UTF-8') ?>">
+    <meta name="vynx-console-mode" content="<?= htmlspecialchars((string)$db->site('sales_mode'),ENT_QUOTES,'UTF-8') ?>">
     <script>var csrf_token = "<?= generate_csrf_token() ?>";</script>
 
     <!-- Phông chữ và biểu tượng -->

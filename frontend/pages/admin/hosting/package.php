@@ -1,6 +1,13 @@
 <?php
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
+require_once $_SERVER['DOCUMENT_ROOT'].'/backend/services/admin_hosting_catalog.php';
+
+if(isset($_POST['submit'])&&vynx_sales_mode($db)==='project'){
+    try{vynx_admin_hosting_project_save($db,$data_user,$_POST,(string)($_SESSION['csrf_token']??''));vynx_admin_feedback_redirect('Đã thêm gói Hosting nội bộ.','success');}
+    catch(InvalidArgumentException $e){vynx_admin_feedback_redirect($e->getMessage(),'error');}
+    catch(Throwable $e){vynx_admin_feedback_redirect('Chưa thêm được gói Hosting; dữ liệu cũ được giữ nguyên.','error');}
+}
 
 if (isset($_POST["submit"])) {
     if (!vynx_admin_can($data_user, 'services.write')) {

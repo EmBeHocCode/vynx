@@ -26,6 +26,7 @@ try{
     $admin->query('ALTER TABLE commerce_orders DROP INDEX checkout_once');cc('Preflight phát hiện mất khóa chống trùng',!!vynx_commerce_schema_check($admin)['problems']);$admin->query('ALTER TABLE commerce_orders ADD UNIQUE KEY checkout_once(user_id,checkout_key)');
     $admin->query('CREATE TABLE orders(id INT) ENGINE=InnoDB');cc('Preflight phát hiện bảng Orders tương đương',count(vynx_commerce_schema_check($admin)['problems'])===1);$admin->query('DROP TABLE orders');
     $admin->query('CREATE TABLE test_catalog(id INT PRIMARY KEY,name VARCHAR(100),price INT) ENGINE=InnoDB');
+    $admin->query('CREATE TABLE options (`key` VARCHAR(100) PRIMARY KEY,value TEXT) ENGINE=InnoDB');
     $admin->query("INSERT INTO test_catalog VALUES(1,'VPS Nâng cao',100000),(2,'Hosting Phổ thông',20000)");
     $admin->query("INSERT INTO commerce_supply VALUES('vps',1,'available',30,'Fixture supply only',8,NOW(),DATE_ADD(NOW(),INTERVAL 5 MINUTE)),('hosting',2,'available',30,'Fixture supply only',8,NOW(),DATE_ADD(NOW(),INTERVAL 5 MINUTE))");
     $service=commerce_test_service($db);$user=['id'=>1,'level'=>'user'];$other=['id'=>2];$adminUser=['id'=>8,'level'=>'admin'];

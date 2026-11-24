@@ -118,5 +118,5 @@ $pagination = $forumData['pagination'];
         </main>
     </div>
 </div>
-<script src="/assets/js/forum.js?v=<?= filemtime(realpath($_SERVER['DOCUMENT_ROOT']) . '/frontend/public/assets/js/forum.js') ?>"></script>
+<script data-console-script src="/assets/js/forum.js?v=<?= filemtime(realpath($_SERVER['DOCUMENT_ROOT']) . '/frontend/public/assets/js/forum.js') ?>"></script>
 <?php require_once realpath($_SERVER['DOCUMENT_ROOT']) . '/frontend/layouts/app/footer.php'; ?>

@@ -5,18 +5,23 @@
  */
 require_once __DIR__ . '/provider_tls.php';
 require_once __DIR__ . '/vps_demo.php';
+require_once __DIR__ . '/sales_mode.php';
 
 class TdhostAPI {
     private $apiUrl;
     private $apiToken;
     private $demo;
+    private $blocked = false;
 
     public function __construct(?string $provider = null) {
         global $db;
         // VYNX-FEATURE: VPS_DEMO | Provider truyền rõ từ dịch vụ được ưu tiên; khi không truyền mới chọn theo cờ hệ thống.
         // Demo dùng adapter DB riêng, còn live đọc URL/token backend; không đồng nghĩa hệ thống có hypervisor nội bộ.
-        $mode = $provider ?? ($db->site('vps_external_enabled') === '0' ? 'demo' : ($db->site('vps_provider_mode') ?: 'live'));
-        if(defined('VYNX_PRESENTATION_MODE')&&VYNX_PRESENTATION_MODE===true)$mode='demo';
+        $mode = $provider ?? vynx_sales_provider($db,$db->site('vps_external_enabled') === '0' ? 'demo' : ($db->site('vps_provider_mode') ?: 'live'));
+        if(defined('VYNX_PRESENTATION_MODE')&&VYNX_PRESENTATION_MODE===true){
+            if(vynx_sales_mode($db)==='provider'||$provider==='live')$this->blocked=true;
+            else $mode='demo';
+        }
         if (!in_array($mode, ['live', 'demo'], true)) throw new RuntimeException('Chế độ VPS không hợp lệ.');
         // [Chọn cách cấp VPS] Có object demo thì hàm công khai trả về xử lý DB mô phỏng trước khi gọi request live.
         // Adapter chỉ nối nghiệp vụ với nguồn cấp, không phải hypervisor hay dịch vụ tạo VM nội bộ.
@@ -28,7 +33,7 @@ class TdhostAPI {
     private function request($endpoint, $method = 'GET', $data = []) {
         global $db;
         // VYNX-FEATURE: VPS_MANAGEMENT | Cờ tắt kết nối chặn request live trước cURL; demo được các hàm công khai chuyển nhánh trước đó.
-        if ($db->site('vps_external_enabled') === '0') {
+        if ($this->blocked || $db->site('vps_external_enabled') === '0') {
             return ['error'=>1,'status'=>'error','outcome'=>'rejected','message'=>'Kết nối nhà cung cấp VPS đang tắt.'];
         }
         $ch = curl_init();
@@ -103,6 +108,8 @@ class TdhostAPI {
     // Commerce cần giá vừa kiểm tra; fresh=true không đọc cache cũ khi API lỗi. Luồng cũ giữ mặc định false.
     public function getProducts($type = 'vps', bool $fresh = false) {
         if ($this->demo) return $this->demo->getProducts($type);
+        global $db;
+        if(vynx_sales_mode($db)==='provider')$fresh=true;
         $root_dir = realpath(($_SERVER['DOCUMENT_ROOT'] ?? '') ?: __DIR__ . '/../..');
         $cache_dir = $root_dir . '/upload';
         if (!is_dir($cache_dir)) {
@@ -130,6 +137,7 @@ class TdhostAPI {
                     $flat_plans[] = $plan;
                 }
             }
+            $flat_plans=vynx_sales_vps_plans($db,$flat_plans);
             @file_put_contents($cache_file, json_encode($flat_plans));
             return ['error' => 0, 'data' => $flat_plans];
         }

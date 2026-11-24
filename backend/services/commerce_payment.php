@@ -7,7 +7,11 @@ require_once __DIR__.'/commerce_effects.php';
 require_once __DIR__.'/commerce_preorder.php';
 
 function vynx_payment_enabled($db): bool { return vynx_commerce_enabled($db)&&$db->site('commerce_phase2_enabled')==='1'; }
-function vynx_payment_sepay_enabled($db): bool { return vynx_payment_enabled($db)&&$db->site('commerce_sepay_enabled')==='1'; }
+function vynx_payment_sepay_enabled($db): bool {
+    // Catalog đồ án không đồng nghĩa đã duyệt nhận tiền thật. Không đưa QR cho khách nếu webhook vẫn bị guard chặn.
+    if(defined('VYNX_PRESENTATION_MODE')&&VYNX_PRESENTATION_MODE&&!(defined('VYNX_PUBLIC_PROJECT_MODE')&&VYNX_PUBLIC_PROJECT_MODE&&defined('VYNX_PROJECT_PAYMENTS_ENABLED')&&VYNX_PROJECT_PAYMENTS_ENABLED===true))return false;
+    return vynx_payment_enabled($db)&&$db->site('commerce_sepay_enabled')==='1';
+}
 function vynx_payment_label(string $status): string { return ['unpaid'=>'Chưa thanh toán','partial'=>'Đã thanh toán cọc 50%','paid'=>'Đã thanh toán','review'=>'Cần đối soát'][$status]??'Chưa xác định'; }
 function vynx_payment_order_label(array $order): string {
     if($order['payment_status']==='paid'&&$order['order_status']==='pending')return 'Đã tiếp nhận';
@@ -81,6 +85,7 @@ final class VynxCommercePayment {
         return $order;
     }
     private function payable(array $order): void {
+        vynx_sales_assert_payment_mode($this->db,$this->db->get_list_safe('SELECT snapshot_json FROM commerce_order_items WHERE order_id=?',[$order['id']]));
         $terms=vynx_preorder_terms($this->db,$order);
         if(!in_array($order['order_status'],['pending','confirmed'],true)||!in_array($order['payment_status'],$terms?['unpaid','partial']:['unpaid'],true)||$order['fulfillment_status']!=='not_started'||strtotime($order['expires_at'])<=time()||$order['currency']!=='VND')throw new VynxCommerceException('Đơn đã thanh toán, hết hạn hoặc không còn nhận thanh toán.',409);
         vynx_payment_vnd($order['total']);
@@ -122,6 +127,7 @@ final class VynxCommercePayment {
         if(!is_string($public)||!is_string($key)||!preg_match('/^[A-Za-z0-9_-]{16,80}$/D',$key)||!in_array($method,['wallet','sepay'],true))throw new VynxCommerceException('Yêu cầu thanh toán không hợp lệ.',400);
         if($method==='sepay'&&!vynx_payment_sepay_enabled($this->db))throw new VynxCommerceException('Thanh toán QR chưa được bật.',404);
         $this->db->transaction(function()use($user,$uid,$public,$key,$method){
+            $this->db->get_row_safe('SELECT value FROM options WHERE `key`=? LOCK IN SHARE MODE',['sales_mode']);
             // Mọi cách trả tiền khóa Order trước, rồi mới khóa user/payment. Ví và QR không thể cùng thắng.
             $order=$this->owned($user,$public,true);
             $actor=$this->db->get_row_safe('SELECT id,level,banned,money FROM users WHERE id=? FOR UPDATE',[$uid]);

@@ -159,7 +159,8 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
     </div>
 </div>
 
-<script>
+<script data-console-script>
+(() => {
 let currentPrice = <?= !empty($servers) ? $servers[0]['price'] : 0 ?>;
 
 $('#method').on('change', function() {
@@ -267,6 +268,10 @@ function submitOrder() {
         }
     });
 }
+const commands={selectServer,calculatePrice,confirmOrder,submitOrder};
+Object.assign(window,commands);
+window.VynxAccount.onLeave(()=>{for(const [key,value] of Object.entries(commands))if(window[key]===value)delete window[key];});
+})();
 </script>
 
 <?php require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/footer.php'); ?>

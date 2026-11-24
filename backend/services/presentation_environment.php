@@ -43,6 +43,8 @@ function vynx_presentation_request_guard(): void
     if(!vynx_is_presentation_environment()||PHP_SAPI==='cli')return;
     $path=(string)parse_url($_SERVER['REQUEST_URI'] ?? '/',PHP_URL_PATH);
     if(defined('VYNX_BASE_PATH')&&VYNX_BASE_PATH!==''&&str_starts_with($path,VYNX_BASE_PATH.'/'))$path=substr($path,strlen(VYNX_BASE_PATH));
+    // Chỉ mở webhook ngân hàng chung khi có duyệt riêng trong config server, không mở theo nút đổi nguồn sản phẩm.
+    if(vynx_is_public_project_environment()&&$path==='/api/sepay/webhook'&&defined('VYNX_PROJECT_PAYMENTS_ENABLED')&&VYNX_PROJECT_PAYMENTS_ENABLED===true)return;
     // Bản đồ án công khai giữ các route bot sẵn có; chỉ ngăn nhận giao dịch ngân hàng thật.
     if(vynx_is_public_project_environment()&&!str_starts_with($path,'/api/deposit/')&&!str_starts_with($path,'/api/sepay/'))return;
     // Demo không nhận webhook thanh toán và không gọi model/bridge AWS của webshop chính.

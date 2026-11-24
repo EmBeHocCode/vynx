@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/commerce.php';
 require_once __DIR__.'/vps_api.php';
+require_once __DIR__.'/hosting_mode.php';
 
 // VYNX-FEATURE: COMMERCE_CATALOG | Chỉ đọc catalog và đơn giá. Không gọi buy/prepare/enqueue/coupon reserve.
 function vynx_commerce_catalog($db): callable
@@ -14,7 +15,8 @@ function vynx_commerce_catalog($db): callable
             if((int)$row['status']!==1)return array_merge($unknown,['name'=>$row['name'],'exists'=>true,'availability'=>'maintenance','reason'=>'Gói Hosting đã ngừng nhận đơn.']);
             if($db->get_row_safe("SELECT id FROM purchased_hosting WHERE domain_name=? AND status NOT IN ('terminated','deleted') LIMIT 1",[$item['configuration']['domain']]))return array_merge($unknown,['name'=>$row['name'],'exists'=>true,'availability'=>'out_of_stock','reason'=>'Tên miền đã gắn với một dịch vụ.']);
             // Theo giá catalog hiện tại; không giữ coupon. Chiết khấu tài khoản live đọc lại từ DB, không nhận từ form.
-            $demo=$db->site('hosting_provider_mode')==='demo'||(defined('VYNX_PRESENTATION_MODE')&&VYNX_PRESENTATION_MODE===true);
+            $demo=vynx_hosting_demo_enabled($db);
+            if(vynx_sales_mode($db)==='provider'&&!in_array((int)$row['id'],array_map('intval',array_column(vynx_sales_hosting_packages($db),'id')),true))return array_merge($unknown,['name'=>$row['name'],'exists'=>true,'reason'=>'Gói Hosting hiện chưa khả dụng.']);
             if(!$demo){
                 if(str_starts_with((string)$row['package_name'],'vynx_demo_'))return array_merge($unknown,['name'=>$row['name'],'exists'=>true,'reason'=>'Gói chỉ trưng bày, chưa có nguồn cấp live.']);
                 $server=$db->get_row_safe('SELECT status FROM whm_info WHERE id=?',[(int)$row['whm_id']]);

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/sales_mode.php';
 // VYNX-FEATURE: COMMERCE_PHASE1 | Giỏ -> báo giá -> đơn chưa thanh toán. Không gọi ví hay cấp dịch vụ.
 final class VynxCommerceException extends DomainException {}
 
@@ -199,6 +200,9 @@ final class VynxCommerce
         ksort($demand); // Khóa theo thứ tự ổn định khi nhiều giỏ có cùng các gói khác nhau.
         foreach($demand as $key=>$qty){
             [$kind,$pid]=explode(':',$key);
+            // Đồ án bán theo catalog nội bộ: không yêu cầu bằng chứng NCC hết hạn sau 5 phút.
+            // Giá/trạng thái gói/OS/domain vẫn được catalog kiểm tra ở calculate().
+            if(vynx_sales_mode($this->db)==='project'){$rows[$key]=['availability'=>'available','reason'=>'Sản phẩm đang mở bán.'];continue;}
             $row=$this->db->get_row_safe('SELECT * FROM commerce_supply WHERE product_kind=? AND product_id=?'.($lock?' FOR UPDATE':''),[$kind,(int)$pid]);
             $state=$row['availability']??'unknown';
             if(!$row||strtotime($row['valid_until'])<=time()||strtotime($row['verified_at'])<time()-300
@@ -227,7 +231,7 @@ final class VynxCommerce
             $line=$unit*(int)$item['quantity'];$total+=$line;
             if(!$displayOnly&&$total>100000000000)throw new VynxCommerceException('Tổng đơn vượt giới hạn cho phép.',400);
             $snapshot=['cart_item_id'=>(int)$item['id'],'product_kind'=>$item['product_kind'],'product_id'=>(int)$item['product_id'],
-                'name'=>$price['name'],'configuration'=>$item['configuration'],'specification'=>$price['specification']??[],
+                'name'=>$price['name'],'configuration'=>$item['configuration'],'specification'=>$price['specification']??[],'sales_mode'=>vynx_sales_mode($this->db)??'legacy',
                 'months'=>(int)$item['months'],'quantity'=>(int)$item['quantity'],'currency'=>'VND',
                 'unit_price'=>$unit,'line_total'=>$line,'availability'=>$state,
                 'reason'=>$state==='available'?$stock['reason']:($price['reason']??$stock['reason'])];

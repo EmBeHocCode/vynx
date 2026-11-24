@@ -106,6 +106,14 @@ if (preg_match('~^/upload/avatars/avatar-[0-9]+(?:-layer-a[1-9][0-9]{0,2})?-[a-f
     http_response_code(404); exit;
 }
 $routes = [
+    '/cpanel/services/mode'=>'/frontend/pages/admin/sales-mode.php',
+    '/cpanel/vps/plan'=>'/frontend/pages/admin/vps/plan.php',
+    '/cpanel/hosting/package'=>'/frontend/pages/admin/hosting/package.php',
+    '/cronjob'=>'/frontend/pages/cronjob/index.php',
+    '/customer/history/cronjob'=>'/frontend/pages/cronjob/history.php',
+    '/forum'=>'/backend/controllers/forum/index.php',
+    '/model/forum/action'=>'/backend/controllers/forum/action.php',
+    '/deposit'=>'/frontend/pages/billing/index.php',
     '/api/sepay/webhook'=>'/backend/controllers/callbacks/sepay.php',
     '/model/commerce'=>'/backend/controllers/client/commerce.php',
     '/customer/cart'=>'/frontend/pages/account/commerce.php',
@@ -212,6 +220,10 @@ if (preg_match('~^/(?:user|profile)/(\d+)$~D', $path, $match)) {
     require $root . '/frontend/pages/public-profile.php';
     exit;
 }
+if($path==='/cpanel/vps/plan/add'){$_GET['kind']='plan';$_GET['id']=0;require $root.'/frontend/pages/admin/vps/edit.php';exit;}
+if(preg_match('~^/cpanel/vps/(plan|history)/edit/(\d+)$~D',$path,$match)){$_GET['kind']=$match[1]==='plan'?'plan':'service';$_GET['id']=$match[2];require $root.'/frontend/pages/admin/vps/edit.php';exit;}
+if(preg_match('~^/cpanel/hosting/package/edit/(\d+)$~D',$path,$match)){$_GET['id']=$match[1];require $root.'/frontend/pages/admin/hosting/package-edit.php';exit;}
+if(preg_match('~^/forum/post/(\d+)$~D',$path,$match)){$_GET['id']=$match[1];require $root.'/backend/controllers/forum/detail.php';exit;}
 if(preg_match('~^/cpanel/user/edit/(\d+)$~D',$path,$match)){$_GET['id']=$match[1];require $root.'/frontend/pages/admin/users/edit.php';exit;}
 if(preg_match('~^/(customer|cpanel)/orders/([a-f0-9]{32})$~D',$path,$match)){
     $_GET['id']=$match[2];$_GET['view']='detail';require $root.($match[1]==='customer'?'/frontend/pages/account/commerce.php':'/frontend/pages/admin/commerce.php');exit;

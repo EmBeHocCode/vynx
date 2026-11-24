@@ -81,7 +81,7 @@ if (isset($pkg_data['error']) && $pkg_data['error'] == 0 && isset($pkg_data['dat
         </section>
         <?php endif; ?>
 
-        <style>
+        <style data-account-view-style>
             .history-card {
                 border-radius: 16px;
                 border: 1px solid rgba(0, 0, 0, 0.05);
@@ -299,8 +299,8 @@ if (isset($pkg_data['error']) && $pkg_data['error'] == 0 && isset($pkg_data['dat
     </div>
 </div>
 
-<script>
-document.addEventListener("DOMContentLoaded", function () {
+<script data-console-script>
+window.VynxAccount.ready(function () {
     document.querySelectorAll(".copy-password").forEach(btn => {
         btn.addEventListener("click", function () {
             const text = this.getAttribute("data-clipboard-text");

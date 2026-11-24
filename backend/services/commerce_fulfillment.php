@@ -13,7 +13,7 @@ function vynx_commerce_fulfillment_label(string $state): string {
 function vynx_commerce_accepting($db): void {
     if($db->site('commerce_golive_enforced')!=='1')return;
     if(!vynx_commerce_fulfillment_ready($db)||$db->site('commerce_fulfillment_enabled')!=='1'||$db->site('commerce_effects_enabled')!=='1')throw new VynxCommerceException('Hệ thống xử lý sau thanh toán chưa sẵn sàng.',503);
-    $mode=$db->site('commerce_provider_mode');
+    $mode=vynx_sales_provider($db,(string)$db->site('commerce_provider_mode'));
     if(!in_array($mode,['demo','live'],true)||($mode==='live'&&($db->site('commerce_live_approved')!=='1'||(defined('VYNX_PRESENTATION_MODE')&&VYNX_PRESENTATION_MODE))))throw new VynxCommerceException('Chưa đạt điều kiện mở thanh toán.',503);
     if($mode==='live'&&($db->site('vps_provider_mode')!=='live'||$db->site('vps_external_enabled')!=='1'||$db->site('hosting_provider_mode')!=='live'))throw new VynxCommerceException('Nguồn cấp thật chưa được xác minh và mở đầy đủ.',503);
     $worker=$db->get_row_safe("SELECT status,last_success_at FROM commerce_worker_heartbeats WHERE worker_name='commerce'");
@@ -46,15 +46,18 @@ final class VynxCommerceFulfillment {
         }
     }
     public function prepare(string $public,int $actor=0): array {
-        $this->enabled();$mode=$this->db->site('commerce_provider_mode');
-        if(!in_array($mode,['live','demo'],true))throw new VynxCommerceException('Chưa chọn nguồn cấp Commerce.',409);
-        if($mode==='live'&&$this->db->site('commerce_live_approved')!=='1')throw new VynxCommerceException('Chưa có duyệt go-live.',409);
+        $this->enabled();$mode=(string)$this->db->site('commerce_provider_mode');
         return $this->db->transaction(function()use($public,$mode,$actor){
             $order=$this->db->get_row_safe('SELECT * FROM commerce_orders WHERE public_id=? FOR UPDATE',[$public]);if(!$order)throw new VynxCommerceException('Không có đơn.',404);$this->payment($order);
             if($actor>0){$identity=$this->db->get_row_safe('SELECT id,level,banned FROM users WHERE id=? FOR UPDATE',[$actor]);if(!$identity||!vynx_admin_can($identity,'orders.write'))throw new VynxCommerceException('Không có quyền chuẩn bị cấp dịch vụ.',403);}
             $owner=$this->db->get_row_safe('SELECT id,banned,email FROM users WHERE id=? FOR UPDATE',[$order['user_id']]);
             if(!$owner||$owner['banned'])throw new VynxCommerceException('Tài khoản không còn hoạt động.',409);
             $items=$this->db->get_list_safe('SELECT * FROM commerce_order_items WHERE order_id=? ORDER BY id',[$order['id']]);$sum=0;
+            $frozen=array_unique(array_map(static fn($i)=>json_decode($i['snapshot_json'],true,32,JSON_THROW_ON_ERROR)['sales_mode']??'legacy',$items));
+            if(count($frozen)!==1)throw new VynxCommerceException('Đơn có chế độ xử lý không nhất quán.',409);
+            if(reset($frozen)!=='legacy')$mode=reset($frozen)==='project'?'demo':'live';
+            if(!in_array($mode,['live','demo'],true))throw new VynxCommerceException('Chưa chọn cách xử lý đơn.',409);
+            if($mode==='live'&&$this->db->site('commerce_live_approved')!=='1')throw new VynxCommerceException('Chưa có duyệt go-live.',409);
             foreach($items as $item){
                 $sum+=(int)$item['line_total'];$snapshot=json_decode($item['snapshot_json'],true,32,JSON_THROW_ON_ERROR);
                 if((int)$snapshot['line_total']!==(int)$item['line_total']||(int)$item['quantity']<1||(int)$item['quantity']>20||(int)$item['unit_price']*(int)$item['quantity']!==(int)$item['line_total'])throw new RuntimeException('Invalid paid snapshot');
@@ -65,7 +68,7 @@ final class VynxCommerceFulfillment {
                     // Bảng dịch vụ legacy lưu INT: chặn trước khi gọi provider, không đợi lỗi sau khi đã tạo máy.
                     if((int)$item['unit_price']>2147483647){$status='blocked';$reason='legacy_amount_limit';}
                     if($item['product_kind']==='hosting'){$resource=hash('sha256','hosting:'.$snapshot['configuration']['domain']);if($this->db->get_row_safe('SELECT id FROM commerce_fulfillments WHERE resource_key=?',[$resource])){$resource=null;$status='blocked';$reason='domain_reserved';}}
-                    $this->db->insert_safe('commerce_fulfillments',['order_id'=>$order['id'],'item_id'=>$item['id'],'unit_no'=>$unit,'operation_key'=>bin2hex(random_bytes(24)),'kind'=>$item['product_kind'],'provider'=>$mode,'status'=>$status,'amount'=>$item['unit_price'],'target_json'=>vynx_commerce_json($target),'resource_key'=>$resource,'reason'=>$reason,'created_at'=>date('Y-m-d H:i:s')]);
+                    $this->db->insert_safe('commerce_fulfillments',['order_id'=>$order['id'],'item_id'=>$item['id'],'unit_no'=>$unit,'operation_key'=>bin2hex(random_bytes(24)),'kind'=>$item['product_kind'],'provider'=>$target['provider'],'status'=>$status,'amount'=>$item['unit_price'],'target_json'=>vynx_commerce_json($target),'resource_key'=>$resource,'reason'=>$reason,'created_at'=>date('Y-m-d H:i:s')]);
                 }
             }
             if(!$items||$sum!==(int)$order['total'])throw new RuntimeException('Order snapshot total mismatch');
@@ -142,7 +145,10 @@ final class VynxCommerceFulfillment {
                 $service=$this->db->get_row_safe('SELECT * FROM '.$table.' WHERE id=? FOR UPDATE',[$sid]);
                 if(!$service||(int)$service['user_id']!==(int)$order['user_id']||(int)$service['package_id']!==(int)$target['package_id']||$service['provider']!==$unit['provider']||(int)$service['start_date']<strtotime($order['created_at'])||($unit['kind']==='hosting'&&strtolower($service['domain_name'])!==$target['domain']))throw new VynxCommerceException('Dịch vụ không khớp chủ đơn, gói, nguồn hoặc thời điểm cấp.',409);
                 $remote=$unit['kind']==='vps'?(string)$service['vps_id']:$service['username'];
-                if($unit['kind']==='vps'&&((int)$service['os_id']!==(int)$target['configuration']['os_id']||(int)$service['cpu']!==(int)$target['configuration']['cpu']||(int)$service['ram']!==(int)$target['configuration']['ram']||(int)$service['disk']!==(int)$target['configuration']['disk']*10))throw new VynxCommerceException('Cấu hình VPS không khớp đơn.',409);
+                if($unit['kind']==='vps'){
+                    $allocation=$target['allocation_configuration']??['cpu'=>$target['configuration']['cpu'],'ram'=>$target['configuration']['ram'],'disk'=>$target['configuration']['disk']*10];
+                    if((int)$service['os_id']!==(int)$target['configuration']['os_id']||(int)$service['cpu']!==(int)$allocation['cpu']||(int)$service['ram']!==(int)$allocation['ram']||(int)$service['disk']!==(int)$allocation['disk'])throw new VynxCommerceException('Cấu hình VPS không khớp đơn.',409);
+                }
                 $invoice=vynx_commerce_int($input['invoice_id']??null,1,2147483647);$bill=$this->db->get_row_safe('SELECT * FROM tbl_invoices WHERE id=? FOR UPDATE',[$invoice]);
                 if(!$bill||$bill['status']!=='paid'||(int)$bill['user_id']!==(int)$order['user_id']||(int)$bill['amount']!==(int)$unit['amount']||strtotime($bill['created_at'])<strtotime($order['created_at']))throw new VynxCommerceException('Cần hóa đơn paid đúng chủ đơn và số tiền.',409);
                 $this->db->query_safe("UPDATE commerce_fulfillments SET status='completed',service_id=?,remote_id=?,invoice_id=?,request_encrypted=NULL,completed_at=NOW(),reason='manual_link' WHERE id=?",[$sid,$remote,$invoice,$id]);

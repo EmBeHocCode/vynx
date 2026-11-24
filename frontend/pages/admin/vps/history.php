@@ -241,6 +241,7 @@ if (isset($pkg_data['error']) && $pkg_data['error'] == 0 && isset($pkg_data['dat
                                         </td>
                                         <td class="text-center">
                                             <div class="d-inline-flex gap-1">
+                                                <a href="<?= htmlspecialchars(vynx_url('/cpanel/vps/history/edit/'.(int)$row['id']),ENT_QUOTES,'UTF-8') ?>" class="btn btn-primary btn-sm" title="Sửa thông tin VPS" aria-label="Sửa thông tin VPS"><i class="ri-edit-line" aria-hidden="true"></i></a>
                                                 <?php if ($row['status'] == 'active'): ?>
                                                     <button type="button" class="btn btn-warning btn-sm d-inline-flex align-items-center justify-content-center" onclick="adminVpsAction('suspend', <?= $row['id'] ?>)" title="Khóa (Suspend)" style="width: 32px; height: 32px; padding: 0;">
                                                         <i class="fa fa-pause-circle"></i>

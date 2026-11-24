@@ -5,6 +5,7 @@
 $title = "Cập nhật gói hosting";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
+require_once $_SERVER['DOCUMENT_ROOT'].'/backend/services/admin_hosting_catalog.php';
 if (isset($_GET['id']) && vynx_admin_can($data_user, 'services.write')) {
     $id = Anti_xss($_GET['id']);
     $row = $db->get_row("SELECT * FROM `hosting_packages` WHERE `id` = '" . $id . "'");
@@ -17,6 +18,12 @@ if (isset($_GET['id']) && vynx_admin_can($data_user, 'services.write')) {
 ?>
 <?php
 if (isset($_POST['editPackage']) && vynx_admin_can($data_user, 'services.write')) {
+    if(!is_string($_POST['csrf_token']??null)||empty($_SESSION['csrf_token'])||!hash_equals($_SESSION['csrf_token'],$_POST['csrf_token']))vynx_admin_feedback_redirect('Phiên xác thực không hợp lệ.','error');
+    if(vynx_sales_mode($db)==='project'){
+        try{vynx_admin_hosting_project_save($db,$data_user,$_POST,(string)$_SESSION['csrf_token'],(int)$row['id']);vynx_admin_feedback_redirect('Đã lưu gói Hosting nội bộ.','success');}
+        catch(InvalidArgumentException $e){vynx_admin_feedback_redirect($e->getMessage(),'error');}
+        catch(Throwable $e){vynx_admin_feedback_redirect('Chưa lưu được; gói cũ được giữ nguyên.','error');}
+    }
 
     $package_name = Anti_xss($_POST['package_name']);
     $whm = $db->get_row("SELECT * FROM `whm_info` WHERE `id` = {$row['whm_id']}");
@@ -80,6 +87,7 @@ if (isset($_POST['editPackage']) && vynx_admin_can($data_user, 'services.write')
                     </div>
 
                     <form action="" method="post" enctype="multipart/form-data">
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token(),ENT_QUOTES,'UTF-8') ?>">
                         <div class="card-body">
                             <div class="row">
 

@@ -98,8 +98,8 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
         <div class="service-panel active" id="hosting" role="tabpanel">
             <div class="row g-3">
                 <?php
-                $whm = $db->get_row("SELECT * FROM `whm_info` WHERE `status` = 1");
-                foreach ($db->get_list("SELECT * FROM `hosting_packages` WHERE `status` = 1 AND `whm_id` = '" . ($whm['id'] ?? 0) . "' ORDER BY `id` ASC") as $host) :
+                require_once $__vynxRoot.'/backend/services/sales_mode.php';
+                foreach (vynx_sales_hosting_packages($db) as $host) :
                     $showcasePackage=vynx_hosting_package_is_showcase($host);
                     $ck = @$user ? $data_user['chietkhau'] : 0;
                     $price_final = $host['price'] - ($host['price'] * $ck / 100);
@@ -228,7 +228,7 @@ $homePopupContent = (string)$db->site('popup_home');
 $homePopupVersion = substr(hash('sha256', $homePopupContent), 0, 16);
 if ($homePopupContent !== ''):
 ?>
-<div class="modal fade" id="homePopupModal" tabindex="-1" aria-labelledby="homePopupLabel" aria-hidden="true" data-bs-backdrop="static" data-vynx-feedback="info">
+<div class="modal fade" id="homePopupModal" data-console-modal tabindex="-1" aria-labelledby="homePopupLabel" aria-hidden="true" data-bs-backdrop="static" data-vynx-feedback="info">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header border-0">
@@ -251,8 +251,8 @@ if ($homePopupContent !== ''):
     </div>
 </div>
 
-<script>
-document.addEventListener("DOMContentLoaded", function () {
+<script data-console-script>
+window.VynxAccount.ready(function () {
     const popupStorageKey = <?= json_encode('homePopupShown:' . $homePopupVersion, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
     if (!sessionStorage.getItem(popupStorageKey)) {
         const popupModal = new bootstrap.Modal(document.getElementById('homePopupModal'));
@@ -268,8 +268,8 @@ document.addEventListener("DOMContentLoaded", function () {
 <?php endif; ?>
 
 <!-- JavaScript xử lý chuyển tab -->
-<script>
-document.addEventListener("DOMContentLoaded", function () {
+<script data-console-script>
+window.VynxAccount.ready(function () {
     const switches = document.querySelectorAll('.service-switch-sm');
     const panels = document.querySelectorAll('.service-panel');
 

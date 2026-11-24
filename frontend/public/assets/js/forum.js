@@ -21,6 +21,8 @@
     var knownNotificationIds = {};
     var syncTimer = null;
     var syncInFlight = false;
+    var lifecycle = new AbortController();
+    window.VynxAccount?.onLeave(function () { lifecycle.abort(); if (syncTimer) clearInterval(syncTimer); });
 
     if (notificationList) {
         notificationList.querySelectorAll('[data-notification-id]').forEach(function (item) {
@@ -409,7 +411,7 @@
         });
     }
 
-    document.addEventListener('click', function (event) {
+    root.addEventListener('click', function (event) {
         var reactionButton = event.target.closest('[data-reaction]');
         if (reactionButton) {
             var group = reactionButton.closest('[data-reaction-target]');
@@ -543,11 +545,12 @@
     syncTimer = window.setInterval(syncForum, 1000);
     document.addEventListener('visibilitychange', function () {
         if (!document.hidden) syncForum();
-    });
+    }, { signal: lifecycle.signal });
     window.addEventListener('pagehide', function () {
         if (syncTimer) window.clearInterval(syncTimer);
-    }, { once: true });
+    }, { once: true, signal: lifecycle.signal });
     window.addEventListener('load', function () {
         playNotificationOnce(initialNotificationId);
-    }, { once: true });
+    }, { once: true, signal: lifecycle.signal });
+    if (document.readyState === 'complete') playNotificationOnce(initialNotificationId);
 }());

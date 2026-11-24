@@ -22,7 +22,7 @@ function check_active($path) {
     return ($current_path===$expected||str_starts_with($current_path,$expected.'/'))?'active':'';
 }
 ?>
-<style>
+<style data-account-view-style>
     .account-sidebar {
         border-radius: 16px;
         border: 1px solid rgba(0, 0, 0, 0.05);

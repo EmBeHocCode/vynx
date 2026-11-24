@@ -76,6 +76,10 @@ $canMarketingWrite = vynx_admin_can($data_user ?? [], 'marketing.write');
                 <?php endif; ?>
 
                 <?php if ($canServicesWrite): ?>
+                <li class="nav-main-item" data-admin-service-group>
+                    <a class="nav-main-link nav-main-link-submenu" data-toggle="submenu" aria-haspopup="true" aria-expanded="false" href="#"><i class="nav-main-link-icon ri-server-line"></i><span class="nav-main-link-name">Quản lý dịch vụ</span></a>
+                    <ul class="nav-main-submenu">
+                    <?php if($canSystemView): ?><li class="nav-main-item"><a class="nav-main-link" href="<?= htmlspecialchars(vynx_url('/cpanel/services/mode'),ENT_QUOTES,'UTF-8') ?>"><span class="nav-main-link-name">Chế độ kinh doanh</span></a></li><?php endif; ?>
                 <li class="nav-main-item">
                     <a class="nav-main-link nav-main-link-submenu" data-toggle="submenu" aria-haspopup="true" aria-expanded="false" href="#">
                         <i class="nav-main-link-icon bx bx-server fs-18"></i>
@@ -102,27 +106,8 @@ $canMarketingWrite = vynx_admin_can($data_user ?? [], 'marketing.write');
 
                 <li class="nav-main-item">
                     <a class="nav-main-link nav-main-link-submenu" data-toggle="submenu" aria-haspopup="true" aria-expanded="false" href="#">
-                        <i class="nav-main-link-icon bx bx-time-five fs-18"></i>
-                        <span class="nav-main-link-name">Thuê Cronjob</span>
-                    </a>
-                    <ul class="nav-main-submenu">
-                        <li class="nav-main-item">
-                            <a class="nav-main-link" href="/cpanel/cronjob/history">
-                                <span class="nav-main-link-name">Đơn hàng</span>
-                            </a>
-                        </li>
-                        <li class="nav-main-item">
-                            <a class="nav-main-link" href="/cpanel/cronjob/config">
-                                <span class="nav-main-link-name">Cấu hình</span>
-                            </a>
-                        </li>
-                    </ul>
-                </li>
-
-                <li class="nav-main-item">
-                    <a class="nav-main-link nav-main-link-submenu" data-toggle="submenu" aria-haspopup="true" aria-expanded="false" href="#">
                         <i class="nav-main-link-icon bx bx-cloud fs-18"></i>
-                        <span class="nav-main-link-name">Cloud VPS</span>
+                        <span class="nav-main-link-name">VPS</span>
                     </a>
                     <ul class="nav-main-submenu">
                         <li class="nav-main-item">
@@ -147,6 +132,12 @@ $canMarketingWrite = vynx_admin_can($data_user ?? [], 'marketing.write');
                         </li>
                         <?php if ($canFinanceWrite): ?><li class="nav-main-item"><a class="nav-main-link" href="/cpanel/vps/reconciliation"><span class="nav-main-link-name">Đối soát thanh toán</span></a></li><?php endif; ?>
                     </ul>
+                </li>
+                    </ul>
+                </li>
+                <li class="nav-main-item">
+                    <a class="nav-main-link nav-main-link-submenu" data-toggle="submenu" aria-haspopup="true" aria-expanded="false" href="#"><i class="nav-main-link-icon bx bx-time-five fs-18"></i><span class="nav-main-link-name">Thuê Cronjob</span></a>
+                    <ul class="nav-main-submenu"><li class="nav-main-item"><a class="nav-main-link" href="/cpanel/cronjob/history"><span class="nav-main-link-name">Đơn hàng</span></a></li><li class="nav-main-item"><a class="nav-main-link" href="/cpanel/cronjob/config"><span class="nav-main-link-name">Cấu hình</span></a></li></ul>
                 </li>
                 <?php endif; ?>
 

@@ -1,4 +1,4 @@
-document.addEventListener('DOMContentLoaded', function () {
+window.VynxAccount.ready(function () {
     'use strict';
 
     const byId = id => document.getElementById(id);
@@ -25,6 +25,8 @@ document.addEventListener('DOMContentLoaded', function () {
     let watch = null;
     let busy = false;
     let qrState = null;
+    const lifecycle = new AbortController();
+    window.VynxAccount.onLeave(() => { version++; watch=null; clearTimeout(timer); clearTimeout(clockTimer); lifecycle.abort(); });
 
     function formatTime(seconds) {
         return dateFormat.format(new Date(Number(seconds) * 1000));
@@ -278,16 +280,16 @@ document.addEventListener('DOMContentLoaded', function () {
             clearTimeout(timer);
             checkPayment();
         }
-    });
+    }, {signal:lifecycle.signal});
     window.addEventListener('pagehide', function () {
         clearTimeout(timer);
         clearTimeout(clockTimer);
-    });
+    }, {signal:lifecycle.signal});
     window.addEventListener('pageshow', function (event) {
         if (event.persisted) tickQr();
         if (event.persisted && watch && !busy) {
             clearTimeout(timer);
             checkPayment();
         }
-    });
+    }, {signal:lifecycle.signal});
 });
