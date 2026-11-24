@@ -1,0 +1,49 @@
+/* VYNX-FEATURE: COMMERCE_ADMIN_VIEW | Phạm vi riêng Cpanel, không đổi giao diện đơn hàng của khách. */
+.admin-commerce{min-width:0;color:var(--foreground);font-size:.875rem;line-height:1.6;letter-spacing:0}
+.admin-commerce .admin-commerce-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.admin-commerce-heading h1{font-size:1.375rem;font-weight:650;margin:0;color:var(--foreground)}
+.admin-commerce-heading p{margin:4px 0 0;color:var(--muted-foreground);font-size:.8125rem}
+.admin-commerce .admin-orders-tabs{display:flex;gap:24px;border-bottom:1px solid var(--border);margin:0 0 20px;padding:0;list-style:none;flex-wrap:wrap}
+.admin-orders-tabs .nav-link{display:flex;align-items:center;gap:8px;min-height:46px;padding:10px 0;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--muted-foreground);font-weight:600;white-space:nowrap}
+.admin-orders-tabs .nav-link:hover,.admin-orders-tabs .nav-link.active{color:var(--primary);background:transparent}
+.admin-orders-tabs .nav-link.active{border-bottom-color:var(--primary)}
+.admin-orders-tabs .admin-tab-count{display:inline-flex;justify-content:center;align-items:center;min-width:24px;height:22px;padding:0 6px;border-radius:4px;background:var(--muted);color:var(--foreground);font-size:.75rem;font-variant-numeric:tabular-nums}
+.admin-commerce .tab-pane:not(.active){display:none}
+.admin-commerce .admin-orders-scroll{position:relative;max-width:100%;overflow:auto;border-block:1px solid var(--border);background:var(--card)}
+.admin-commerce .admin-orders-table{width:100%;min-width:900px;border-collapse:collapse;margin:0;font-size:.8125rem;color:var(--foreground)}
+.admin-commerce .admin-waitlist-table{min-width:720px}
+.admin-orders-table th{padding:12px 16px;background:var(--muted);color:var(--foreground);font-size:.75rem;font-weight:650;white-space:nowrap;text-align:left}
+.admin-orders-table td{padding:16px;border-top:1px solid var(--border);vertical-align:middle;max-width:280px;overflow-wrap:anywhere}
+.admin-orders-table tbody tr:hover{background:var(--surface-hover)}
+.admin-orders-table td>strong,.admin-orders-table td>a:first-child,.admin-orders-table td>time{display:block}
+.admin-orders-table a{color:var(--foreground);font-weight:600;text-decoration:none}
+.admin-orders-table a:hover{color:var(--primary);text-decoration:underline}
+.admin-orders-table small{display:block;font-size:.75rem;color:var(--muted-foreground);font-weight:400;margin-top:4px}
+.admin-orders-table .admin-order-total{white-space:nowrap;font-weight:650;font-variant-numeric:tabular-nums}
+.admin-orders-table .admin-order-date{white-space:nowrap;font-variant-numeric:tabular-nums}
+.admin-commerce .admin-order-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:4px;font-size:.75rem;font-weight:600;white-space:normal;line-height:1.5;background:var(--muted);color:var(--foreground);border:1px solid var(--border)}
+.admin-commerce .admin-order-badge[data-tone="success"]{color:var(--success-foreground);background:var(--success-subtle);border-color:var(--success-border)}
+.admin-commerce .admin-order-badge[data-tone="warning"]{color:var(--warning-foreground);background:var(--warning-subtle);border-color:var(--warning-border)}
+.admin-commerce .admin-order-badge[data-tone="info"]{color:var(--info-foreground);background:var(--info-subtle);border-color:var(--info-border)}
+.admin-commerce .admin-order-open{display:inline-flex!important;justify-content:center;align-items:center;width:36px;height:36px;padding:0;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--foreground)}
+.admin-commerce .admin-order-open:hover{background:var(--accent);color:var(--primary);text-decoration:none}
+.admin-commerce .admin-orders-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:240px;padding:32px 16px;border-block:1px solid var(--border);background:var(--card);text-align:center}
+.admin-orders-empty>i{font-size:28px;color:var(--muted-foreground)}
+.admin-orders-empty p{margin:0;font-weight:600}
+.admin-commerce .admin-orders-empty-links{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;font-size:.8125rem}
+.admin-commerce .admin-orders-footer{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin:16px 0 28px}
+.admin-orders-footer p{margin:0;color:var(--muted-foreground);font-size:.8125rem}
+.admin-commerce .admin-order-pages{display:flex;gap:6px;align-items:center;margin:0;list-style:none;padding:0}
+.admin-order-pages a,.admin-order-pages [aria-current]{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 8px;border:1px solid var(--border);border-radius:4px;color:var(--foreground);background:var(--card);font-size:.8125rem;text-decoration:none}
+.admin-order-pages [aria-current]{border-color:var(--primary);background:var(--primary);color:var(--primary-foreground)}
+.admin-commerce .admin-commerce-section{margin-top:24px;padding:20px 0;border-top:1px solid var(--border)}
+.admin-commerce>details{margin:12px 0;padding:12px 0;border-top:1px solid var(--border)}
+.admin-commerce details>summary{font-weight:600;color:var(--foreground);cursor:pointer;line-height:1.6}
+.admin-commerce details>summary::marker{color:var(--primary)}
+.admin-commerce-section>summary{font-weight:600;color:var(--foreground);cursor:pointer;padding:4px 0}
+.admin-commerce-section>summary::marker{color:var(--primary)}
+.admin-commerce .admin-order-detail{border-block:1px solid var(--border);padding:24px 0}
+.admin-commerce .admin-order-detail h2{font-size:1.125rem;margin-bottom:20px;overflow-wrap:anywhere}
+.admin-commerce .admin-order-detail h3{font-size:1rem}
+.admin-commerce :is(a,button,summary):focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+@media(max-width:575px){.admin-orders-tabs{gap:16px!important}.admin-commerce-heading{margin-bottom:16px!important}.admin-commerce .admin-orders-footer{align-items:flex-start}.admin-commerce .admin-orders-empty{min-height:210px}.admin-commerce-heading h1{font-size:1.25rem}}

@@ -314,6 +314,7 @@ try {
         if($goliveOnly)require $source.'/tests/fixtures/checkout/preorder-checks.php';
         if($goliveOnly)require $source.'/tests/fixtures/checkout/direct-purchase-checks.php';
         if($goliveOnly)require $source.'/tests/fixtures/checkout/sales-mode-checks.php';
+        require $source.'/tests/fixtures/checkout/admin-orders-view-checks.php';
         if($goliveOnly&&in_array('--account-commerce-browser',$argv,true)){
             $module=getenv('VYNX_PLAYWRIGHT_MODULE')?:'playwright';
             $process=proc_open(['node',$source.'/tests/account-commerce-navigation.cjs','--url='.$url,'--module='.$module],[0=>['pipe','r'],1=>STDOUT,2=>STDERR],$accountBrowserPipes,$source);

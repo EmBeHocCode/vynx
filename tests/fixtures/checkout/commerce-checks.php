@@ -21,6 +21,8 @@ $untouched=static fn()=>[
     'mail'=>fixture_row($admin,'SELECT COUNT(*) n FROM test_mailbox'),
 ];
 $before=$untouched();
+$adminEmpty=fixture_request($clients[8],$url.'/cpanel/orders');
+fixture_check('Admin Orders UI: trạng thái trống có khung riêng và liên kết lịch sử',str_contains($adminEmpty,'data-admin-orders-empty')&&str_contains($adminEmpty,'/cpanel/vps/history')&&str_contains($adminEmpty,'/cpanel/hosting/history'));
 fixture_check('HTTP: lịch sử đơn hiển thị không lỗi PHP',$tokens[9]!==''&&!str_contains($html,'Fatal error'));
 fixture_request($clients[9],$url.'/customer/cart');fixture_check('HTTP: link giỏ cũ chuyển sang đơn hàng, không xóa dữ liệu',curl_getinfo($clients[9],CURLINFO_HTTP_CODE)===302);
 $anonymous=curl_init();$response=fixture_json($anonymous,$url.'/model/commerce',['action'=>'cart']);fixture_check('HTTP: chưa đăng nhập bị 401',curl_getinfo($anonymous,CURLINFO_HTTP_CODE)===401);curl_close($anonymous);
