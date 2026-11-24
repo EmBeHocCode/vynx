@@ -1,6 +1,6 @@
 # VYNXCLOUD: Chế độ kinh doanh, quản trị dịch vụ và điều hướng Console
 
-Ngày: 24/11/2026. Trạng thái: triển khai và kiểm thử local, chưa commit/push/deploy đợt này.
+Ngày: 24/11/2026. Trạng thái: đã kiểm thử, commit, push nhánh phát hành và deploy chọn lọc 34 file runtime. Chi tiết xác minh ở mục 8. Không bật nhận tiền thật trong đợt này.
 
 ## 1. Source và giới hạn
 
@@ -87,7 +87,7 @@ Các bài kiểm thử dùng database fixture riêng và adapter giả lập; kh
 | `tests/admin-vps-security.php` | Tất cả assertion đạt |
 | `tests/hosting-demo.php` | `HOSTING_DEMO_PASS` |
 | `tests/vps-demo-config.php` | 11/11 |
-| `tests/checkout-http.php --demo --golive-only` | 111/111 |
+| `tests/checkout-http.php --demo --golive-only` | 114/114; gồm ba ca giữ bộ lọc Hosting sau đối chiếu production |
 | `tests/console-sidebar-browser.cjs` | 81/81 |
 | `tests/direct-purchase-browser.cjs` | 95/95 |
 | Kiểm tra cú pháp PHP các file thay đổi, JavaScript và `git diff --check` | Đạt |
@@ -135,3 +135,43 @@ Xem `git status --short` để lấy danh sách chính xác cả file mới và 
 - Trước phát hành: kiểm schema và feature flags chỉ đọc, backup file/config/DB, chạy staging, kiểm website/bot, rồi mới chốt lịch triển khai và bật từng flag được phép. Không bật QR khi endpoint webhook còn bị guard khóa.
 - Rollback code về bản release trước; khôi phục chính xác cấu hình đã ghi nhận và không xóa bảng/dữ liệu/lịch sử mới. Nếu đã phát sinh đơn trả tiền ở mode mới, phải đối soát và giữ worker phù hợp xử lý các đơn đó trước khi đổi chế độ hoặc tắt luồng.
 - Không tự giảm version schema, khôi phục đè database cũ lên giao dịch mới, hoặc xóa catalog để rollback giao diện.
+
+## 8. Kết quả commit, push và deploy
+
+Theo yêu cầu chủ nhiệm sau khi nghiệm thu local, đã phát hành lên `vynxcloud.me`:
+
+| Nội dung | Kết quả |
+| --- | --- |
+| Commit chức năng | `c550d37b88023945d17b21c46a7a7050d4de0db2` |
+| Commit bảo toàn bộ lọc Hosting trên server | `c22d75c0fc0b8d9d9d17609098a6d482c2520a98` |
+| GitHub | Đã push `codex/vynx-catalog-release-20261026` tại `EmBeHocCode/vynx`; không merge hoặc thay nhánh main |
+| Release | `sales-console-20261124-1589bb9d` |
+| Bản sao và manifest | `C:/Sites/VynxCloud-secrets/releases/sales-console-20261124-1589bb9d`, ngoài webroot, ACL theo thư mục release riêng |
+| Thay file | 34/34 runtime được kiểm tra hash sau thay; có `runtime-before.zip`, manifest, bản sao từng lần thay và script rollback khi lỗi |
+| Bảo trì | 2,35 giây trong lượt thay file; đã tháo đúng cờ của release |
+| Database | Vẫn 76 bảng; 18 bản ghi gói VPS và 6 bản ghi gói Hosting có fingerprint trước/sau giống nhau; không migration hoặc ghi database |
+| Phần được giữ nguyên | Config, credential, webhook SePay, bank cron, mode/financial flags và mã MEOW-AI production; không restart dịch vụ |
+
+### Khác biệt production đã đối chiếu
+
+Preflight dừng trước khi thay web để kiểm tra khác biệt, không tự ghi đè server bằng toàn bộ source:
+
+- Hàng chờ VPS khác comment/whitespace; token mã thực thi giống nhau. Giữ nguyên file server.
+- `meow_ai.php` production có tìm kiếm hội thoại và bridge hiện hành, khác nhánh staging local. Giữ nguyên bản production, không triển khai gateway/tuyến MEOW staging chưa có trên server.
+- Trang quản lý gói Hosting có bộ lọc tham số hóa tốt hơn baseline. Đã ghép bộ lọc vào source cùng nhánh quản lý nội bộ và bổ sung ba kiểm thử: tên/mã gói, limit/page sai, IP qua liên kết WHM. Bộ HTTP chạy lại đạt 114/114.
+- `.htaccess` và router Windows được deploy theo bản production hiện hữu cộng đúng bốn route quản trị mới. Giữ route tìm kiếm Cpanel, không tự thêm route API MEOW staging. Vì vậy hai payload route là overlay được ghi hash trong manifest, không phải sao chép nguyên file routing từ Git.
+- 24 đường dẫn được bảo vệ bằng hash hoặc kiểm tra tiếp tục vắng mặt; các file ứng dụng ngoài phạm vi không bị thay.
+
+### Smoke production
+
+GET trang chủ, login/register/forgot-password, Home/Hosting, bốn route quản trị mới và tìm kiếm Cpanel đều trả trang HTTP 200, không phát hiện lỗi PHP. Các probe Admin không đăng nhập và không được lộ form quản trị; đây không thay thế kiểm thử đầy đủ bằng tài khoản Admin thật.
+
+Bốn asset CSS/JS thay đổi được tải qua HTTPS và có SHA-256 khớp payload. GET webhook hiện có vẫn HTTP 503 do presentation guard như trước; không gửi POST ngân hàng, không tạo đơn, không đăng nhập tài khoản khách, không gửi mail hoặc gọi NCC thật để smoke.
+
+### Những gì chưa được bật
+
+`sales_mode` vẫn chưa có giá trị chung: giữ cấu hình nguồn cũ, Admin có thể vào Cpanel chọn **Demo đồ án** rồi xác nhận lưu. Việc lưu mode không bật nhận tiền.
+
+Production chỉ có bảy bảng Commerce Phase 1; chưa có schema Payment/Preorder/Fulfillment mới. Các flag Phase 2/QR/cấp phát/đặt trước vẫn OFF hoặc chưa cấu hình. Không coi deploy source là đã mở luồng thanh toán mới. Muốn mở luồng đó cần nghiệm thu schema, worker và checklist tài chính riêng; không tự chạy migration hay bật nhận tiền trong đợt này.
+
+Rollback dùng bộ file trước release ở thư mục backup nêu trên, kiểm hash để tránh ghi đè sửa đổi phát sinh sau phát hành. Không restore đè database, không xóa sản phẩm, không tự bật/tắt thanh toán hoặc sửa credential.
