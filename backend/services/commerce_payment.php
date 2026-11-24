@@ -7,10 +7,23 @@ require_once __DIR__.'/commerce_effects.php';
 require_once __DIR__.'/commerce_preorder.php';
 
 function vynx_payment_enabled($db): bool { return vynx_commerce_enabled($db)&&$db->site('commerce_phase2_enabled')==='1'; }
-function vynx_payment_sepay_enabled($db): bool {
+function vynx_payment_sepay_context(): bool {
     // Catalog đồ án không đồng nghĩa đã duyệt nhận tiền thật. Không đưa QR cho khách nếu webhook vẫn bị guard chặn.
     if(defined('VYNX_PRESENTATION_MODE')&&VYNX_PRESENTATION_MODE&&!(defined('VYNX_PUBLIC_PROJECT_MODE')&&VYNX_PUBLIC_PROJECT_MODE&&defined('VYNX_PROJECT_PAYMENTS_ENABLED')&&VYNX_PROJECT_PAYMENTS_ENABLED===true))return false;
-    return vynx_payment_enabled($db)&&$db->site('commerce_sepay_enabled')==='1';
+    return true;
+}
+function vynx_payment_receiving($db): bool {
+    // Dừng bán mới không có nghĩa bỏ tiền khách đã chuyển. Cờ nhận riêng kế thừa cấu hình cũ khi chưa được đặt.
+    $flag=$db->site('commerce_sepay_receive_enabled');
+    return vynx_payment_sepay_context()&&vynx_payment_enabled($db)&&($flag===null||$flag===''?$db->site('commerce_sepay_enabled')==='1':$flag==='1');
+}
+function vynx_payment_new_enabled($db,string $method): bool {
+    if(!in_array($method,['wallet','sepay'],true)||!vynx_payment_enabled($db))return false;
+    if($db->site('commerce_new_payments_enabled')==='0'||$db->site('commerce_new_'.$method.'_enabled')==='0')return false;
+    return $method==='wallet'||(vynx_payment_receiving($db)&&$db->site('commerce_sepay_enabled')==='1');
+}
+function vynx_payment_sepay_enabled($db): bool {
+    return vynx_payment_new_enabled($db,'sepay');
 }
 function vynx_payment_label(string $status): string { return ['unpaid'=>'Chưa thanh toán','partial'=>'Đã thanh toán cọc 50%','paid'=>'Đã thanh toán','review'=>'Cần đối soát'][$status]??'Chưa xác định'; }
 function vynx_payment_order_label(array $order): string {
@@ -38,7 +51,7 @@ function vynx_payment_cron_blocked($db,array $bank): bool {
     // Một tài khoản nhận tiền chỉ có một nguồn tự động ghi sổ. Không đoán hai ID từ hai API là một giao dịch.
     $owner=vynx_commerce_bank_owner($db,(string)($bank['accountNumber']??''));
     if($owner)return $owner['source']!=='cron';
-    if(!vynx_payment_sepay_enabled($db))return false;
+    if(!vynx_payment_receiving($db)&&$db->site('commerce_sepay_receive_enabled')===null)return false;
     $id=(string)$db->site('commerce_sepay_bank_id');
     if($id===(string)$bank['id'])return true;
     $configured=$db->get_row_safe('SELECT accountNumber FROM bank WHERE id=?',[$id]);
@@ -119,13 +132,12 @@ final class VynxCommercePayment {
         $rows=[];foreach($payments as $p){if($p['status']==='pending'&&strtotime($p['expires_at'])<=time())$p['status']='expired';$rows[]=$this->view($p);}
         $preorder=vynx_preorder_find($this->db,(int)$order['id']);$due=(int)$order['total'];$canPay=true;
         if($preorder){$canPay=false;$due=0;try{$terms=vynx_preorder_terms($this->db,$order);$due=$terms['amount'];$canPay=true;}catch(VynxCommerceException $e){}}
-        return ['public_id'=>$public,'order_status'=>$order['order_status'],'payment_status'=>$order['payment_status'],'fulfillment_status'=>$order['fulfillment_status'],'total'=>$order['total'],'currency'=>$order['currency'],'expires_at'=>$order['expires_at'],'payments'=>$rows,'due_amount'=>$due,'can_pay'=>$canPay,'preorder'=>$preorder?array_intersect_key($preorder,array_flip(['status','eta','deposit_amount','balance_amount','ready_at','balance_due_at'])):null];
+        $methods=['wallet'=>vynx_payment_new_enabled($this->db,'wallet'),'sepay'=>vynx_payment_new_enabled($this->db,'sepay')];
+        return ['public_id'=>$public,'order_status'=>$order['order_status'],'payment_status'=>$order['payment_status'],'fulfillment_status'=>$order['fulfillment_status'],'total'=>$order['total'],'currency'=>$order['currency'],'expires_at'=>$order['expires_at'],'payments'=>$rows,'due_amount'=>$due,'can_pay'=>$canPay,'accepting_methods'=>$methods,'preorder'=>$preorder?array_intersect_key($preorder,array_flip(['status','eta','deposit_amount','balance_amount','ready_at','balance_due_at'])):null];
     }
     public function pay(array $user,array $input,string $method): array {
-        if($this->db->site('commerce_golive_enforced')==='1'){require_once __DIR__.'/commerce_fulfillment.php';vynx_commerce_accepting($this->db);}
         $uid=$this->actor($user);$public=$input['public_id']??'';$key=$input['payment_key']??'';
         if(!is_string($public)||!is_string($key)||!preg_match('/^[A-Za-z0-9_-]{16,80}$/D',$key)||!in_array($method,['wallet','sepay'],true))throw new VynxCommerceException('Yêu cầu thanh toán không hợp lệ.',400);
-        if($method==='sepay'&&!vynx_payment_sepay_enabled($this->db))throw new VynxCommerceException('Thanh toán QR chưa được bật.',404);
         $this->db->transaction(function()use($user,$uid,$public,$key,$method){
             $this->db->get_row_safe('SELECT value FROM options WHERE `key`=? LOCK IN SHARE MODE',['sales_mode']);
             // Mọi cách trả tiền khóa Order trước, rồi mới khóa user/payment. Ví và QR không thể cùng thắng.
@@ -134,6 +146,9 @@ final class VynxCommercePayment {
             if(!$actor)throw new VynxCommerceException('Tài khoản không còn hoạt động.',403);$this->actor($actor);
             $old=$this->db->get_row_safe('SELECT * FROM commerce_payments WHERE user_id=? AND request_key=?',[$uid,$key]);
             if($old){if((int)$old['order_id']!==(int)$order['id']||$old['method']!==$method)throw new VynxCommerceException('Mã yêu cầu đã được dùng cho thanh toán khác.',409);return;}
+            // Retry của yêu cầu đã chốt vẫn đọc được kết quả khi cửa hàng tạm ngưng thu mới.
+            if(!vynx_payment_new_enabled($this->db,$method))throw new VynxCommerceException('Phương thức này đang tạm ngưng tạo thanh toán mới. Nếu đã chuyển tiền, không chuyển lại; hãy kiểm tra trạng thái đơn.',503);
+            if($this->db->site('commerce_golive_enforced')==='1'){require_once __DIR__.'/commerce_fulfillment.php';vynx_commerce_accepting($this->db);}
             $this->payable($order);$terms=vynx_preorder_terms($this->db,$order);$amount=vynx_payment_vnd($terms['amount']??$order['total']);
             if($method==='wallet'){
                 $before=vynx_payment_vnd($actor['money'],0,2147483647);
@@ -158,7 +173,7 @@ final class VynxCommercePayment {
     }
     // Chỉ gọi sau khi xác thực raw-body. Lưu inbox bền rồi trả ACK; không xử lý ví/Order tại controller webhook.
     public function ingest(array $payload): array {
-        if(!vynx_payment_sepay_enabled($this->db))throw new VynxCommerceException('Webhook Commerce chưa được bật.',503);
+        if(!vynx_payment_receiving($this->db))throw new VynxCommerceException('Webhook Commerce chưa được bật.',503);
         $id=$payload['id']??null;
         if((!is_int($id)&&!is_string($id))||!preg_match('/^[1-9][0-9]{0,29}$/D',(string)$id))throw new VynxCommerceException('Mã giao dịch SePay không hợp lệ.',400);
         foreach(['gateway','accountNumber','content','transferType'] as $field)if(!is_string($payload[$field]??null)||strlen($payload[$field])>($field==='content'?2000:60))throw new VynxCommerceException('Webhook sai cấu trúc.',400);
@@ -173,6 +188,7 @@ final class VynxCommercePayment {
             $eid=(int)$this->db->get_id_insert();$row=$this->db->get_row_safe('SELECT * FROM commerce_payment_events WHERE id=? FOR UPDATE',[$eid]);
             if(!hash_equals($row['payload_hash'],$hash)){
                 // Cùng ID/ref nhưng nội dung khác: giữ chứng cứ gốc, không cho payload sau sửa giao dịch đã chốt.
+                if($this->db->get_row_safe("SHOW TABLES LIKE 'commerce_payment_event_conflicts'"))$this->db->query_safe('INSERT IGNORE INTO commerce_payment_event_conflicts(event_id,provider_event_id,payload_hash,payload_json,created_at) VALUES(?,?,?,?,?)',[$eid,(string)$id,$hash,$json,$this->now()]);
                 $this->audit(null,null,$eid,null,'payload_conflict','Giao dịch lặp có nội dung khác; cần kiểm tra thủ công.');
                 if($row['status']==='received')$this->db->query_safe("UPDATE commerce_payment_events SET status='review',reason='payload_conflict' WHERE id=?",[$eid]);
             }
@@ -206,7 +222,7 @@ final class VynxCommercePayment {
         try{
             $event=$this->db->get_row_safe('SELECT * FROM commerce_payment_events WHERE id=?',[$eid]);
             if(!$event||$event['status']!=='received')return ['status'=>$event['status']??'missing'];
-            if(!vynx_payment_sepay_enabled($this->db))throw new VynxCommerceException('Xử lý SePay đang tắt.',503);
+            if(!vynx_payment_receiving($this->db))return ['status'=>'paused'];
             $p=json_decode($event['payload_json'],true,32,JSON_THROW_ON_ERROR);$route=$this->classify($p);$bank=vynx_payment_bank($this->db);
             $bankLock='commerce-bank:'.substr(hash('sha256',$bank['accountNumber']),0,40);
             if((int)$this->db->get_row_safe('SELECT GET_LOCK(?,5) acquired',[$bankLock])['acquired']!==1){$bankLock=null;throw new RuntimeException('Bank cutover lock busy');}
@@ -272,6 +288,8 @@ final class VynxCommercePayment {
         return $amount+intdiv($amount*$bps+5000,10000);
     }
     public function tick(int $limit=20): array {
+        // Tạm dừng vận hành không phải lỗi giao dịch: giữ nguyên lượt thử để có thể tiếp tục sau đó.
+        if(!vynx_payment_receiving($this->db))return ['processed'=>0,'failed'=>0,'paused'=>true];
         $rows=$this->db->get_list_safe("SELECT id FROM commerce_payment_events WHERE status='received' AND next_attempt_at<=? ORDER BY id LIMIT ".max(1,min($limit,100)),[$this->now()]);$result=['processed'=>0,'failed'=>0];
         foreach($rows as $row){try{$this->process((int)$row['id']);$result['processed']++;}catch(Throwable $e){
             // Dừng tự retry sau 5 lỗi; không xóa inbox. Người vận hành kiểm tra DB rồi đối soát, không ép paid.

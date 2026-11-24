@@ -11,6 +11,9 @@ try{
     else{if((!isset($args['approved-live'])&&!isset($args['approved-project']))||isset($args['approved-live'],$args['approved-project'])||!is_string($args['root']??null))throw new RuntimeException('Explicit approval/root required');$root=realpath($args['root']);if(!$root||strcasecmp($root,realpath(dirname(__DIR__)))!==0||!is_file($root.'/config.php')||!is_file($root.'/vendor/autoload.php'))throw new RuntimeException('Deployed root/dependencies unavailable');require $root.'/config.php';require $root.'/vendor/autoload.php';}
     require_once dirname(__DIR__).'/backend/services/db.php';require_once dirname(__DIR__).'/backend/services/functions.php';require_once dirname(__DIR__).'/backend/services/commerce_fulfillment.php';require_once dirname(__DIR__).'/backend/services/commerce_monitor.php';
     mysqli_report(MYSQLI_REPORT_ERROR|MYSQLI_REPORT_STRICT);$db=new DB();
+    // Worker không đi qua bootstrap web. Đồng bộ giờ PHP/MySQL trước khi xét hết hạn, hàng chờ và heartbeat.
+    require_once dirname(__DIR__).'/backend/services/security_alerts.php';
+    vynx_security_initialize_clock($db);
     if(!$isolated){
         if(isset($args['approved-project'])){if(vynx_sales_mode($db)!=='project')throw new RuntimeException('Project worker cannot run provider mode');}
         elseif($db->site('commerce_live_approved')!=='1'||vynx_sales_mode($db)==='project')throw new RuntimeException('Go-live approval flag or worker mode mismatch');

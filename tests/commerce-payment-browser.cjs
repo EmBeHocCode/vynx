@@ -42,6 +42,17 @@ const output=path.join(require('node:os').tmpdir(),'vynx-payment-browser');fs.mk
    }
   }
   console.log('PASS: Payment QR light/dark 320/390/768/1440, mock asset loaded, no overflow/reload');
+  const pauseView=async route=>{
+   if(new URLSearchParams(route.request().postData()).get('action')!=='payment_status')return route.continue();
+   const response=await route.fetch(),payload=await response.json();payload.data.accepting_methods={wallet:false,sepay:false};
+   return route.fulfill({response,json:payload});
+  };
+  await page.route('**/model/commerce',pauseView);await page.locator('[data-payment-refresh]').click();
+  await page.locator('[data-payment-result]').filter({hasText:'Hệ thống chỉ tạm ngưng thanh toán mới'}).waitFor();
+  assert.equal(await page.locator('[data-payment-form]').isVisible(),false);assert.equal(await page.locator('[data-payment-qr]').isVisible(),true);assert.equal(documents,initialDocs);
+  await page.screenshot({path:path.join(output,'qr-paused-mobile.png'),fullPage:true});
+  await page.unroute('**/model/commerce',pauseView);await page.locator('[data-payment-refresh]').click();await page.locator('[data-payment-form]').waitFor({state:'visible'});
+  console.log('PASS: paused UI keeps existing QR and status refresh without reload');
   const state=await api('payment_status',{public_id:publicId}),pending=state.payments.find(p=>p.status==='pending');
   const payload={id:887001,gateway:'FixtureBank',accountNumber:'000123456',content:pending.reference,code:null,transferType:'in',transferAmount:Number(pending.amount),referenceCode:'BROWSER887001',transactionDate:new Date(Date.now()+7*3600000).toISOString().slice(0,19).replace('T',' ')};
   const body=JSON.stringify(payload),stamp=String(Math.floor(Date.now()/1000));

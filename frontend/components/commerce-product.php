@@ -20,7 +20,7 @@ $commerceEscape=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTI
 <p data-purchase-product></p><dl><div><dt>Chu kỳ và số lượng</dt><dd data-purchase-cycle></dd></div><div><dt>Tổng thanh toán</dt><dd data-purchase-total></dd></div></dl>
 <p role="status" data-purchase-availability></p>
 <fieldset class="commerce-purchase-methods"><legend>Phương thức thanh toán</legend>
-<label><input type="radio" name="purchase_method" value="wallet" <?= vynx_payment_enabled($db)?'checked':'disabled' ?>><i class="ri-wallet-3-line" aria-hidden="true"></i><span>Số dư ví</span></label>
+<label><input type="radio" name="purchase_method" value="wallet" <?= vynx_payment_new_enabled($db,'wallet')?'checked':'disabled' ?>><i class="ri-wallet-3-line" aria-hidden="true"></i><span>Số dư ví</span></label>
 <label><input type="radio" name="purchase_method" value="sepay" <?= vynx_payment_sepay_enabled($db)?'':'disabled' ?>><i class="ri-qr-code-line" aria-hidden="true"></i><span>Chuyển khoản QR ngân hàng</span></label>
 </fieldset>
 <?php if(!vynx_payment_enabled($db)): ?><p>Thanh toán trực tuyến chưa được mở. Chưa có khoản tiền nào bị thu.</p><?php elseif(!vynx_payment_sepay_enabled($db)): ?><p>Chuyển khoản QR hiện chưa khả dụng.</p><?php endif; ?>

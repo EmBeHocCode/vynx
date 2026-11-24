@@ -133,8 +133,8 @@ if (!is_array($payload)) {
 require_once $__vynxRoot.'/backend/services/commerce_payment.php';
 $bankOwnership=vynx_commerce_bank_owner($db,is_string($payload['accountNumber']??null)?$payload['accountNumber']:'');
 if($bankOwnership&&$bankOwnership['source']==='cron')sepay_json_response(true,'Receiving account is owned by bank cron');
-if($bankOwnership&&!vynx_payment_sepay_enabled($db))sepay_json_response(false,'Receiving account awaits SePay processing',503);
-if(vynx_payment_sepay_enabled($db)){
+if(($bankOwnership||$db->site('commerce_sepay_receive_enabled')!==null)&&!vynx_payment_receiving($db))sepay_json_response(false,'Receiving account awaits SePay processing',503);
+if(vynx_payment_receiving($db)){
     // VYNX-FEATURE: PAYMENT_INBOX | ACK chỉ sau khi lưu inbox bền; worker mới xử lý tiền, không gửi email/cấp dịch vụ tại đây.
     try{
         if(strlen($rawBody)>32768)sepay_json_response(false,'Payload too large',413);

@@ -184,7 +184,7 @@ function vynx_bank_form_config($db): array
 {
     // VYNX-FEATURE: WALLET_TOPUP | Cờ bật và min/max phục vụ form nạp; max=0 là giá trị cấu hình không giới hạn tùy caller xử lý.
     return [
-        'enabled' => (string)($db->site('bank_status') ?? '1') === '1',
+        'enabled' => (string)($db->site('bank_status') ?? '1') === '1' && $db->site('commerce_new_topup_enabled') !== '0',
         'min' => max(1, (int)($db->site('bank_min') ?? 1000)),
         'max' => max(0, (int)$db->site('bank_max')),
     ];

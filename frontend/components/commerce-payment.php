@@ -5,8 +5,8 @@
 <p data-payment-result role="status" aria-live="polite">Đang kiểm tra trạng thái thanh toán…</p>
 <form data-payment-form hidden>
 <fieldset><legend>Phương thức thanh toán</legend>
-<label><input type="radio" name="payment_method" value="wallet" checked> <i class="ri-wallet-3-line" aria-hidden="true"></i> Số dư ví</label>
-<?php if(vynx_payment_sepay_enabled($db)): ?><label><input type="radio" name="payment_method" value="sepay"> <i class="ri-qr-code-line" aria-hidden="true"></i> Chuyển khoản QR SePay</label><?php endif; ?>
+<label><input type="radio" name="payment_method" value="wallet" checked <?= vynx_payment_new_enabled($db,'wallet')?'':'disabled' ?>> <i class="ri-wallet-3-line" aria-hidden="true"></i> Số dư ví</label>
+<label><input type="radio" name="payment_method" value="sepay" <?= vynx_payment_sepay_enabled($db)?'':'disabled' ?>> <i class="ri-qr-code-line" aria-hidden="true"></i> Chuyển khoản QR SePay</label>
 </fieldset>
 <label class="commerce-consent"><input type="checkbox" name="payment_confirm" required> Tôi xác nhận thanh toán <span data-payment-due><?= number_format((int)$order['total'],0,',','.') ?> đ</span> cho đợt thanh toán này.</label>
 <button class="btn btn-primary" type="submit"><i class="ri-secure-payment-line" aria-hidden="true"></i> Tiếp tục thanh toán</button>

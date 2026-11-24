@@ -36,3 +36,21 @@ $admin->query("UPDATE options SET value='0' WHERE `key`='commerce_phase2_enabled
 $hook=$webhook($payload);fixture_check('Payment HTTP: ORDER khi flag OFF không rơi vào TOPUP',$hook[0]===503&&(int)fixture_row($admin,'SELECT money FROM users WHERE id=9')['money']===$money);
 $admin->query("UPDATE options SET value='1' WHERE `key`='commerce_phase2_enabled'");
 fixture_check('Payment HTTP: không gọi provider/tạo VPS-Hosting/service invoice',(int)fixture_row($admin,'SELECT COUNT(*) n FROM test_provider_calls')['n']===0&&(int)fixture_row($admin,'SELECT COUNT(*) n FROM tbl_invoices')['n']===0&&(int)fixture_row($admin,'SELECT COUNT(*) n FROM purchased_hosting')['n']===1);
+if(in_array('--payment-stability',$argv,true)){
+    fixture_sql($admin,$source.'/backend/migrations/20261124_payment_reconciliation.sql');
+    $pendingPublic=$paymentOrder('stability');$state=$call(9,'pay_qr',['public_id'=>$pendingPublic,'payment_key'=>'http-stability-qr-01']);$pending=$state['data']['payments'][0];
+    $admin->query("INSERT INTO options (`key`,value) VALUES('commerce_new_payments_enabled','0'),('commerce_sepay_receive_enabled','1')");
+    // 503 là kết quả mong đợi khi chủ động pause; helper request thông thường coi mọi 5xx là lỗi bộ test.
+    curl_setopt_array($clients[9],[CURLOPT_URL=>$url.'/model/commerce',CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>http_build_query(['action'=>'pay_wallet','csrf_token'=>$tokens[9],'public_id'=>$pendingPublic,'payment_key'=>'http-stability-wallet-01']),CURLOPT_RETURNTRANSFER=>true]);
+    $state=json_decode(curl_exec($clients[9]),true);
+    fixture_check('Stability HTTP: dừng thu mới chặn backend, ví không đổi',curl_getinfo($clients[9],CURLINFO_HTTP_CODE)===503&&(int)fixture_row($admin,'SELECT money FROM users WHERE id=9')['money']===$money);
+    $state=$call(9,'payment_status',['public_id'=>$pendingPublic]);
+    fixture_check('Stability HTTP: status vẫn xem được QR cũ và cờ tạm ngưng',$state['status']==='success'&&isset($state['data']['payments'][0]['qr_url'])&&$state['data']['accepting_methods']===['wallet'=>false,'sepay'=>false]);
+    $hook=$webhook(array_replace($payload,['id'=>993901,'content'=>$pending['reference'],'referenceCode'=>'HTTP993901','transferAmount'=>(int)$pending['amount']]));
+    fixture_check('Stability HTTP: vẫn nhận HMAC webhook khi ngừng thu mới',$hook[0]===200&&($hook[1]['success']??false));
+    curl_exec($tick);$state=$call(9,'payment_status',['public_id'=>$pendingPublic]);
+    fixture_check('Stability HTTP: worker trả Paid cho QR cũ, không cộng ví',$state['data']['payment_status']==='paid'&&(int)fixture_row($admin,'SELECT money FROM users WHERE id=9')['money']===$money);
+    $state=$call(7,'payment_status',['public_id'=>$pendingPublic]);
+    fixture_check('Stability HTTP: tạm dừng không bỏ kiểm tra chủ đơn',curl_getinfo($clients[7],CURLINFO_HTTP_CODE)===404);
+    $admin->query("UPDATE options SET value='1' WHERE `key`='commerce_new_payments_enabled'");
+}

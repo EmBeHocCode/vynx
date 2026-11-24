@@ -94,6 +94,7 @@ try{
     pc('Order paid quá hạn thanh toán vẫn không bị hiển thị Hết hạn',vynx_payment_order_label(['payment_status'=>'paid','order_status'=>'confirmed','expires_at'=>'2000-01-01 00:00:00'])==='Đã xác nhận');
     pc('Không sửa tổng tiền nạp do Wallet/QR; chỉ TOPUP tăng tổng',(int)$sql->query('SELECT total_money FROM users WHERE id=1')->fetch_row()[0]===2123557);
     pc('Không tạo service invoice hoặc cấp VPS/Hosting',(int)$sql->query('SELECT COUNT(*) FROM tbl_invoices')->fetch_row()[0]===0&&(int)$sql->query('SELECT COUNT(*) FROM tbl_cloudvps')->fetch_row()[0]===0&&(int)$sql->query('SELECT COUNT(*) FROM purchased_hosting')->fetch_row()[0]===0);
+    if(in_array('--stability',$argv,true))require __DIR__.'/fixtures/payment-stability-checks.php';
 }catch(Throwable $e){pc('Suite hoàn tất: '.get_class($e).' '.$e->getMessage(),false);}
 finally{
     foreach($children as [$p,$pipes]){proc_terminate($p);foreach($pipes as $pipe)if(is_resource($pipe))fclose($pipe);proc_close($p);}
