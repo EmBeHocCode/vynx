@@ -66,67 +66,34 @@ if (isset($_POST["submit"])) {
    
 }
 
-if (isset($_GET["limit"])) {
-    $limit = (int) Anti_xss($_GET["limit"]);
-} else {
-    $limit = 10;
+// Giữ bộ lọc đang chạy trên server: tham số SQL riêng, phân trang giữ từ khóa và tìm WHM qua khóa liên kết.
+require_once $_SERVER['DOCUMENT_ROOT'].'/backend/services/search_filters.php';
+$username = vynx_search_input($_GET, 'username');
+$ip = vynx_search_input($_GET, 'ip');
+$q = vynx_search_input($_GET, 'q');
+$create_gettime = vynx_search_input($_GET, 'create_gettime');
+$shortByDate = vynx_search_input($_GET, 'shortByDate');
+$clauses = ['`id` > 0'];
+$params = [];
+if ($ip !== '') {
+    $clauses[] = "EXISTS (SELECT 1 FROM whm_info search_whm WHERE search_whm.id=hosting_packages.whm_id AND search_whm.ip LIKE ? ESCAPE '!')";
+    $params[] = vynx_search_like($ip);
 }
-
-if (isset($_GET["page"])) {
-    $page = Anti_xss((int) $_GET["page"]);
-} else {
-    $page = 1;
+if ($username !== '') {
+    $clauses[] = "EXISTS (SELECT 1 FROM whm_info search_whm WHERE search_whm.id=hosting_packages.whm_id AND search_whm.username LIKE ? ESCAPE '!')";
+    $params[] = vynx_search_like($username);
 }
-
-$from = ($page - 1) * $limit;
-$where = " `id` > 0 ";
-$username = "";
-$create_gettime = "";
-$ip = "";
-$shortByDate = "";
-
-if (!empty($_GET["ip"])) {
-    $ip = Anti_xss($_GET["ip"]);
-    $where .= " AND `ip` LIKE \"%" . $ip . "%\" ";
-}
-
-if (!empty($_GET["username"])) {
-    $username = Anti_xss($_GET["username"]);
-    $where .= " AND `username` LIKE \"%" . $username . "%\" ";
-}
-
-if (!empty($_GET["create_gettime"])) {
-    $create_date = Anti_xss($_GET["create_gettime"]);
-    $create_gettime = $create_date;
-    $create_date_1 = str_replace("-", "/", $create_date);
-    $create_date_1 = explode(" to ", $create_date_1);
-    if ($create_date_1[0] != $create_date_1[1]) {
-        $create_date_1 = [$create_date_1[0] . " 00:00:01", $create_date_1[1] . " 23:59:59"];
-        $where .= " AND `created_at` >= '" . $create_date_1[0] . "' AND `created_at` <= '" . $create_date_1[1] . "' ";
-    }
-}
-
-if (isset($_GET["shortByDate"])) {
-    $shortByDate = Anti_xss($_GET["shortByDate"]);
-    $yesterday = date("Y-m-d", strtotime("-1 day"));
-    $currentWeek = date("W");
-    $currentMonth = date("m");
-    $currentYear = date("Y");
-    $currentDate = date("Y-m-d");
-    if ($shortByDate == 1) {
-        $where .= " AND `created_at` LIKE '%" . $currentDate . "%' ";
-    }
-    if ($shortByDate == 2) {
-        $where .= " AND YEAR(created_at) = " . $currentYear . " AND WEEK(created_at, 1) = " . $currentWeek . " ";
-    }
-    if ($shortByDate == 3) {
-        $where .= " AND MONTH(created_at) = '" . $currentMonth . "' AND YEAR(created_at) = '" . $currentYear . "' ";
-    }
-}
-
-$listDatatable = $db->get_list(" SELECT * FROM `hosting_packages` WHERE " . $where . " ORDER BY `id` DESC LIMIT " . $from . "," . $limit . " ");
-$totalDatatable = $db->num_rows(" SELECT * FROM `hosting_packages` WHERE " . $where . " ORDER BY id DESC ");
-$urlDatatable = pagination('/cpanel/hosting/package?' . http_build_query(['limit'=>$limit,'shortByDate'=>$shortByDate,'ip'=>$ip,'username'=>$username,'create_gettime'=>$create_gettime]), $from, $totalDatatable, $limit);
+vynx_search_text_filter($clauses, $params, ['CAST(`id` AS CHAR)', '`name`', '`package_name`'], $q);
+vynx_search_date_filter($clauses, $params, '`created_at`', $create_gettime, $shortByDate);
+$where = implode(' AND ', $clauses);
+$totalDatatable = (int)($db->get_row_safe("SELECT COUNT(*) AS total FROM `hosting_packages` WHERE $where", $params)['total'] ?? 0);
+$paging = vynx_search_paging($_GET, $totalDatatable);
+$limit = $paging['limit'];
+$page = $paging['page'];
+$from = $paging['offset'];
+$listDatatable = $db->get_list_safe("SELECT * FROM `hosting_packages` WHERE $where ORDER BY id DESC LIMIT $from,$limit", $params);
+$searchUrl = htmlspecialchars(vynx_search_url('/cpanel/hosting/package', compact('ip', 'username', 'q', 'create_gettime', 'shortByDate', 'limit')), ENT_QUOTES, 'UTF-8');
+$urlDatatable = pagination($searchUrl, $from, $totalDatatable, $limit);
 ?>
 <div class="main-content app-content">
     <div class="container-fluid">
@@ -295,13 +262,16 @@ $urlDatatable = pagination('/cpanel/hosting/package?' . http_build_query(['limit
                         <form action="" class="align-items-center mb-3" name="formSearch" method="GET">
                             <div class="row row-cols-lg-auto g-3 mb-3">
                                 <div class="col-lg col-md-4 col-6">
-                                    <input class="form-control form-control-sm" value="<?php echo $ip; ?>" name="ip" placeholder="IP máy chủ">
+                                    <input class="form-control form-control-sm" value="<?= htmlspecialchars($q, ENT_QUOTES, 'UTF-8') ?>" name="q" placeholder="Tên / mã gói, ID">
                                 </div>
                                 <div class="col-lg col-md-4 col-6">
-                                    <input class="form-control form-control-sm" value="<?php echo $username; ?>" name="username" placeholder="Tài khoản">
+                                    <input class="form-control form-control-sm" value="<?= htmlspecialchars($ip, ENT_QUOTES, 'UTF-8') ?>" name="ip" placeholder="IP máy chủ">
                                 </div>
                                 <div class="col-lg col-md-4 col-6">
-                                    <input type="text" name="create_gettime" class="form-control form-control-sm" id="daterange" value="<?php echo $create_gettime; ?>" placeholder="Chọn thời gian">
+                                    <input class="form-control form-control-sm" value="<?= htmlspecialchars($username, ENT_QUOTES, 'UTF-8') ?>" name="username" placeholder="Tài khoản">
+                                </div>
+                                <div class="col-lg col-md-4 col-6">
+                                    <input type="text" name="create_gettime" class="form-control form-control-sm" id="daterange" value="<?= htmlspecialchars($create_gettime, ENT_QUOTES, 'UTF-8') ?>" placeholder="Chọn thời gian">
                                 </div>
                                 <div class="col-12">
                                     <button class="btn btn-hero btn-sm btn-primary"><i class="fa fa-search"></i>

@@ -70,6 +70,12 @@ fixture_request($clients[8],$url.'/cpanel/hosting/package/edit/'.$manualHost['id
 fixture_check('Hosting editor: sửa gói cần CSRF',fixture_row($admin,'SELECT price FROM hosting_packages WHERE id='.$manualHost['id'])===$hostBefore);
 fixture_request($clients[8],$url.'/cpanel/hosting/package/edit/'.$manualHost['id'],array_replace($hostingInput,['editPackage'=>'1','package_name'=>'vynx_demo_manual_fixture','price'=>'35000']));
 fixture_check('Hosting editor: lưu giá mới vào DB',(int)fixture_row($admin,'SELECT price FROM hosting_packages WHERE id='.$manualHost['id'])['price']===35000);
+$filtered=fixture_request($clients[8],$url.'/cpanel/hosting/package?q=manual_fixture');
+fixture_check('Hosting filter: giữ tìm kiếm gói khi thêm quản lý nội bộ',str_contains($filtered,'/cpanel/hosting/package/edit/'.$manualHost['id'])&&!str_contains($filtered,'/cpanel/hosting/package/edit/9001'));
+$filtered=fixture_request($clients[8],$url.'/cpanel/hosting/package?q=no-such-package-72838&limit=-1&page=999');
+fixture_check('Hosting filter: không khớp và limit sai không gây lỗi SQL',!str_contains($filtered,'/cpanel/hosting/package/edit/')&&!preg_match('/Fatal error|Uncaught|SQL syntax/i',$filtered));
+$filtered=fixture_request($clients[8],$url.'/cpanel/hosting/package?ip=no-such-server-72838');
+fixture_check('Hosting filter: IP WHM lọc qua liên kết thay vì cột sai',!str_contains($filtered,'/cpanel/hosting/package/edit/')&&!preg_match('/Fatal error|Uncaught|Unknown column/i',$filtered));
 $preItem=array_replace($projectItem,['request_key'=>'project-preorder-without-ncc-001']);unset($preItem['request_key']);
 $preQuote=$call(9,'preorder_quote',$preItem)['data'];
 $pre=$call(9,'preorder_create',$preItem+['request_key'=>'project-preorder-without-ncc-001','quote_hash'=>$preQuote['hash'],'accept_preorder'=>'1'])['data'];
