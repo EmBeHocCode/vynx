@@ -7,6 +7,7 @@
 require_once __DIR__ . '/hosting_mode.php';
 require_once __DIR__ . '/service_management.php';
 require_once __DIR__ . '/customer_mail.php';
+require_once __DIR__ . '/commerce_stock.php';
 
 // VYNX-FEATURE: HOSTING_DEMO | Chỉ kiểm tra schema/engine và cột provider; không tự chạy migration hoặc tạo bảng khi khách mua demo.
 function vynx_hosting_demo_storage($db): void
@@ -108,6 +109,8 @@ function vynx_hosting_demo_buy($db, array $actor, array $request): array
             }
             // VYNX-FEATURE: HOSTING_DEMO | Đọc lại gói còn bán từ DB rồi tính phí = giá tháng × số tháng.
             // Không nhận tổng tiền từ form. Domain đã có trong hosting_demo_services thì từ chối để không tạo trùng dịch vụ demo.
+            vynx_catalog_stock_lock($db,'hosting',$id);
+            if(vynx_catalog_stock_get($db,'hosting',$id)['stock_status']!=='available')throw new InvalidArgumentException('Gói Hosting đang hết hàng hoặc tạm ngừng. Chưa trừ số dư.');
             $package = $db->get_row_safe('SELECT * FROM hosting_packages WHERE id=? AND status=1',[$id]);
             if (!$package) throw new InvalidArgumentException('Gói Hosting không còn khả dụng.');
             $amount = vynx_hosting_amount((float)$package['price']*$months);

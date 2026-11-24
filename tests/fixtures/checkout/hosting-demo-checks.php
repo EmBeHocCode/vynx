@@ -14,6 +14,7 @@ $status=$call(['action'=>'operation_status']);
 fixture_check('HTTP purchase status recovers confirmed simulation',$status===$buy);
 foreach (['/hosting','/hosting/9001','/customer/history/hosting','/customer/history/hosting/dashboard/'.$buy['hosting_id']] as $path) {
     $html=fixture_request($clients[9],$url.$path);
+    if($path==='/hosting'){fixture_check('Legacy Hosting URL redirects to shared catalog',curl_getinfo($clients[9],CURLINFO_HTTP_CODE)===302&&str_ends_with(curl_getinfo($clients[9],CURLINFO_REDIRECT_URL),'/home?tab=hosting'));continue;}
     fixture_check('Demo label and clean PHP output: '.$path,str_contains($html,'Hosting mô phỏng') && !preg_match('/Fatal error|Warning:|Parse error/',$html));
 }
 $legacy=fixture_json($clients[9],$url.'/model/action/hosting',['csrf_token'=>$tokens[9],'param'=>9001,'action'=>'cpanel']);

@@ -33,5 +33,7 @@ require_once $_SERVER['DOCUMENT_ROOT'].'/frontend/layouts/admin/sidebar.php';
 <div class="col-12"><label class="form-label" for="vps-note">Lý do thay đổi</label><textarea class="form-control" id="vps-note" name="note" minlength="10" maxlength="500" rows="3" required></textarea></div></div>
 <?php if($kind==='service'&&!$local&&vynx_admin_can($data_user,'finance.write')): ?><div class="form-check mt-3"><input class="form-check-input" type="checkbox" name="confirm_live_record" value="1" id="vps-live-confirm"><label class="form-check-label" for="vps-live-confirm">Tôi xác nhận việc đổi hạn theo dõi có thể kích hoạt job hết hạn của website.</label></div><?php endif; ?>
 <button class="btn btn-primary mt-4" type="submit" name="save" value="1"><i class="ri-save-line" aria-hidden="true"></i> Lưu thay đổi</button>
-</div></form></div></main>
+</div></form>
+<?php if($kind==='plan'&&$id):$catalogStockKind='vps';$catalogStockProductId=(int)$row['product_id'];require $_SERVER['DOCUMENT_ROOT'].'/frontend/components/catalog-stock-admin.php';endif; ?>
+</div></main>
 <?php require_once $_SERVER['DOCUMENT_ROOT'].'/frontend/layouts/admin/footer.php'; ?>

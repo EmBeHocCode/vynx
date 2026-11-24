@@ -38,16 +38,22 @@ const {chromium}=require(args['--module']||'playwright');
   for(let i=0;i<30&&(await balance())===beforeTopup;i++){await tick();await new Promise(r=>setTimeout(r,200));}
   check('Official legacy TOPUP credits wallet, separate from Order payment',(await balance())===beforeTopup+10000);
   const preItem={product_kind:'vps',product_id:900001,months:1,quantity:1,os_id:1,cpu:0,ram:0,disk:0};
+  const adminContext=await browser.newContext({viewport:{width:1440,height:1000}}),admin=await adminContext.newPage();
+  await admin.goto(base+'/login');await admin.locator('#username').fill('checkout-demo-8');await admin.locator('#password').fill('Test-only-login-123!');await admin.locator('#btnLoginPage').click();await admin.waitForURL('**/vps?package=900001');await admin.goto(base+'/cpanel/orders');
+  const adminToken=await admin.locator('[data-commerce]').getAttribute('data-token');
+  const adminApi=async(action,values={})=>{const response=await admin.request.post(base+'/model/commerce',{form:{action,csrf_token:adminToken,...values}});const body=await response.json();assert.equal(body.status,'success',body.msg);return body.data;};
+  const stock=async(state,enabled)=>{const item={product_kind:'vps',product_id:900001},old=await adminApi('catalog_stock_status',item);return adminApi('catalog_stock_save',{...item,stock_status:state,offer_enabled:enabled?'1':'0',eta:new Date(Date.now()+31*3600000).toISOString().slice(0,19).replace('T',' '),expected_version:old.version,note:'Sandbox fixture stock policy verification.'});};
+  await stock('out_of_stock',true);
   const preQuote=await api('preorder_quote',preItem),pre=await api('preorder_create',{...preItem,request_key:crypto.randomUUID(),quote_hash:preQuote.hash,accept_preorder:'1'});
   const preIntent=(await api('pay_qr',{public_id:pre.public_id,payment_key:crypto.randomUUID()})).payments[0];
   run('sandbox','simulate','payment_in','--bank-account',bank,'--amount',String(preIntent.amount),'--override','content='+preIntent.reference,'--yes');
   const partial=await wait({public:pre.public_id},s=>s.payment_status==='partial');check('Official QR deposit records partial, never provisions on 50%',partial.fulfillment_status==='not_started'&&Number(preIntent.amount)===preQuote.deposit);
   await page.goto(base+'/customer/orders/'+order.public);await page.screenshot({path:path.join(output,'sandbox-fulfilled-desktop.png'),fullPage:true});
   await page.setViewportSize({width:390,height:950});await page.screenshot({path:path.join(output,'sandbox-fulfilled-mobile.png'),fullPage:true});check('Completed customer page fits mobile',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-  const adminContext=await browser.newContext({viewport:{width:1440,height:1000}});const admin=await adminContext.newPage();await admin.goto(base+'/login');await admin.locator('#username').fill('checkout-demo-8');await admin.locator('#password').fill('Test-only-login-123!');await admin.locator('#btnLoginPage').click();await admin.waitForURL('**/vps?package=900001');
   await admin.goto(base+'/cpanel/orders/'+order.public);await admin.getByRole('heading',{name:'Cấp dịch vụ và xử lý sau thanh toán'}).waitFor();
   for(const width of [1440,768,390,320]){await admin.setViewportSize({width,height:950});assert.ok(await admin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await admin.screenshot({path:path.join(output,'admin-fulfilled-'+width+'.png'),fullPage:true});}
   check('Admin fulfillment UI fits 320/390/768/1440',true);
+  await stock('available',false);
   await admin.goto(base+'/cpanel/orders/'+pre.public_id);const readyForm=admin.locator('[data-action=preorder_available]');await readyForm.locator('[name=balance_due_at]').fill(new Date(Date.now()+9*3600000).toISOString().slice(0,16));await readyForm.locator('[type=submit]').click();await admin.getByText('Đã có hàng, chờ thanh toán phần còn lại',{exact:true}).waitFor();
   const preBalance=(await api('pay_qr',{public_id:pre.public_id,payment_key:crypto.randomUUID()})).payments.find(p=>p.status==='pending');
   run('sandbox','simulate','payment_in','--bank-account',bank,'--amount',String(preBalance.amount),'--override','content='+preBalance.reference,'--yes');

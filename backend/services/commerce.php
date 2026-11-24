@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/sales_mode.php';
+require_once __DIR__.'/commerce_stock.php';
 // VYNX-FEATURE: COMMERCE_PHASE1 | Giỏ -> báo giá -> đơn chưa thanh toán. Không gọi ví hay cấp dịch vụ.
 final class VynxCommerceException extends DomainException {}
 
@@ -191,6 +192,7 @@ final class VynxCommerce
         if($item['quantity']!==1)throw new VynxCommerceException('Mỗi đơn đặt trước nhận một cấu hình; có thể tạo thêm đơn riêng.',400);
         // Tái sử dụng đúng catalog và phép tính giá của Cart, nhưng chưa bắt nguồn có hàng ngay.
         $quote=$this->calculate($user,['id'=>0,'revision'=>0,'items'=>[['id'=>0]+$item]]);
+        if($quote['items'][0]['availability']!=='out_of_stock')throw new VynxCommerceException('Chỉ nhận đặt trước cho sản phẩm hết hàng, đang chờ có hàng mới.',409);
         if($quote['total']<2||$quote['total']>2147483647)throw new VynxCommerceException('Chưa xác minh được giá hoặc cấu hình để nhận đặt trước.',409);
         return $quote;
     }
@@ -200,16 +202,7 @@ final class VynxCommerce
         ksort($demand); // Khóa theo thứ tự ổn định khi nhiều giỏ có cùng các gói khác nhau.
         foreach($demand as $key=>$qty){
             [$kind,$pid]=explode(':',$key);
-            // Đồ án bán theo catalog nội bộ: không yêu cầu bằng chứng NCC hết hạn sau 5 phút.
-            // Giá/trạng thái gói/OS/domain vẫn được catalog kiểm tra ở calculate().
-            if(vynx_sales_mode($this->db)==='project'){$rows[$key]=['availability'=>'available','reason'=>'Sản phẩm đang mở bán.'];continue;}
-            $row=$this->db->get_row_safe('SELECT * FROM commerce_supply WHERE product_kind=? AND product_id=?'.($lock?' FOR UPDATE':''),[$kind,(int)$pid]);
-            $state=$row['availability']??'unknown';
-            if(!$row||strtotime($row['valid_until'])<=time()||strtotime($row['verified_at'])<time()-300
-                ||strtotime($row['verified_at'])>time()+5||strtotime($row['valid_until'])>strtotime($row['verified_at'])+300
-                ||(int)$row['verified_by']<1||trim($row['evidence'])===''||!in_array($state,['available','out_of_stock','maintenance','unknown'],true)) $state='unknown';
-            if($state==='available'&&(int)$row['capacity']<$qty)$state='out_of_stock';
-            $rows[$key]=['availability'=>$state,'reason'=>match($state){'available'=>'Sẵn sàng nhận đơn; chưa giữ tài nguyên.','out_of_stock'=>'Không đủ tài nguyên cho số lượng đã chọn.','maintenance'=>'Nguồn cấp đang bảo trì.',default=>'Chưa có xác minh nguồn cấp còn hiệu lực.'}];
+            $rows[$key]=vynx_catalog_availability($this->db,$kind,(int)$pid,$qty,$lock);
         }
         return $rows;
     }

@@ -30,6 +30,8 @@ try{
         'preorder_quote'=>(new VynxCommercePreorder($db))->quote($data_user,$_POST),
         'preorder_create'=>(new VynxCommercePreorder($db))->create($data_user,$_POST),
         'preorder_offer'=>(new VynxCommercePreorder($db))->offer($data_user,$_POST),
+        'catalog_stock_save'=>(new VynxCommercePreorder($db))->configureCatalog($data_user,$_POST),
+        'catalog_stock_status'=>(new VynxCommercePreorder($db))->catalogStatus($data_user,$_POST),
         'preorder_available'=>(new VynxCommercePreorder($db))->available($data_user,$_POST),
         'preorder_cancel'=>(new VynxCommercePreorder($db))->cancel($data_user,$_POST),
         'preorder_refund'=>(new VynxCommercePreorder($db))->refund($data_user,$_POST),

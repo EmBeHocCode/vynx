@@ -240,7 +240,7 @@ try {
         if($paymentsOnly){
             fixture_sql($admin,$source.'/backend/migrations/20261122_commerce_phase2.sql');
             copy($source.'/backend/controllers/callbacks/sepay.php',$root.'/backend/controllers/callbacks/sepay.php');
-            if($goliveOnly){fixture_sql($admin,$source.'/backend/migrations/20261122_commerce_golive.sql');fixture_sql($admin,$source.'/backend/migrations/20261122_commerce_preorders.sql');}
+            if($goliveOnly){fixture_sql($admin,$source.'/backend/migrations/20261122_commerce_golive.sql');fixture_sql($admin,$source.'/backend/migrations/20261122_commerce_preorders.sql');fixture_sql($admin,$source.'/backend/migrations/20261124_catalog_stock.sql');}
         }
     }
     // Kiểm thử đúng các file chuẩn bị deploy, nhưng chỉ chạy trong bản sao và database thử riêng.
@@ -326,6 +326,7 @@ try {
             if(!is_resource($process))throw new RuntimeException('Cannot launch payment browser');
             fclose($paymentBrowserPipes[0]);fixture_check('Payment browser light/dark desktop/mobile',proc_close($process)===0);
         }
+        if($goliveOnly)require $source.'/tests/fixtures/checkout/catalog-stock-checks.php';
         if(in_array('--commerce-browser',$argv,true)){
             // Bộ hồi quy Phase 1 chỉ kiểm Cart/Order chưa thu tiền. Các UI thanh toán có bộ kiểm riêng.
             if($paymentsOnly)$admin->query("UPDATE options SET value='0' WHERE `key`='commerce_phase2_enabled'");

@@ -11,6 +11,7 @@ require_once $__vynxRoot . '/backend/bootstrap/init.php';
 require_once $__vynxRoot . '/backend/services/vps_checkout.php';
 require_once $__vynxRoot . '/backend/services/vps_order_mail.php';
 require_once $__vynxRoot . '/backend/services/vps_order_workflow.php';
+require_once $__vynxRoot . '/backend/services/commerce_stock.php';
 
 /* CHỨC NĂNG: MUA VPS - BƯỚC 1: KIỂM TRA NGƯỜI MUA VÀ YÊU CẦU
  * Nhận lựa chọn gói, hệ điều hành, chu kỳ, tài nguyên thêm và coupon từ form mua VPS.
@@ -233,7 +234,9 @@ try {
         'buy', 0, operation_payload_hash($operationPayload), [
             'version' => 1, 'provider' => $vpsApi->isDemo() ? 'demo' : 'live', 'payload' => $operationPayload,
             'start_date' => time(), 'end_date' => time() + $billing_cycle * 30 * 86400,
-        ], function ($db) use ($data_user, $operationKey, $quote) {
+        ], function ($db) use ($data_user, $operationKey, $quote, $package_id) {
+            vynx_catalog_stock_lock($db,'vps',$package_id);
+            if(vynx_catalog_stock_get($db,'vps',$package_id)['stock_status']!=='available')throw new VpsCheckoutException('Gói VPS đang hết hàng hoặc tạm ngừng. Chưa trừ số dư.');
             vynx_vps_coupon_reserve($db, (int)$data_user['id'], $operationKey, $quote);
         });
     // [Đã giữ tiền từ lượt trước] replay dừng request nếu prepare tìm checkout cũ; không đi xuống createOrder lần nữa.

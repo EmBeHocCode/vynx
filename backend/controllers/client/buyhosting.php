@@ -9,6 +9,7 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
 require_once $__vynxRoot . '/backend/services/hosting_management.php';
+require_once $__vynxRoot . '/backend/services/commerce_stock.php';
 /* VYNX-FEATURE: HOSTING_DEMO
  * CHỨC NĂNG: MUA HOSTING - BƯỚC 1: CHỌN LUỒNG MÔ PHỎNG HAY THẬT
  * vynx_hosting_demo_enabled đọc chế độ ở server. Bật demo thì kiểm POST, đăng nhập và CSRF,
@@ -48,6 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             if (!($product = $db->get_row_safe("SELECT * FROM `hosting_packages` WHERE `id` = ? AND `status` = 1", [Anti_xss($_POST["id"])]))) {
                 die(JsonMsg('error', 'Gói hosting không tồn tại'));
             }
+            if(vynx_catalog_stock_get($db,'hosting',(int)$product['id'])['stock_status']!=='available')die(JsonMsg('error','Gói Hosting đang hết hàng hoặc tạm ngừng. Chưa trừ số dư.'));
             // Gói trưng bày không được đi tới WHM hay thu ví thật, kể cả khi khách tự POST.
             if(vynx_hosting_package_is_showcase($product))die(JsonMsg('error','Gói Hosting này chỉ dùng trưng bày mô phỏng, không cấp dịch vụ thật.'));
             // VYNX-FEATURE: HOSTING_ORDER | Gói lấy từ hosting_packages, còn whm_id trong gói chỉ tới máy chủ cấp Hosting.

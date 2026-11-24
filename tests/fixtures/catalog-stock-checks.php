@@ -1,0 +1,32 @@
+<?php
+if(!isset($name)||!preg_match('/^vynx_test_preorder_[a-f0-9]{16}$/D',$name))throw new RuntimeException('Isolated preorder fixture required');
+require dirname(__DIR__,2).'/scripts/commerce-stock-schema.php';
+$financialBefore=$sql->query('SELECT money,total_money FROM users ORDER BY id')->fetch_all(MYSQLI_ASSOC);
+pc('Stock schema preflight đủ bảng, khóa và engine',vynx_catalog_stock_schema_check($sql)===['missing'=>[],'problems'=>[]]);
+po('sales_mode','project');pstock('available');
+pc('Còn hàng không nhận preorder, kể cả có offer cũ',pe(fn()=>$service->quote($customer,$item)));
+pc('Không cho mở offer khi sản phẩm còn hàng',pe(fn()=>$service->offer($admin,['product_kind'=>'vps','product_id'=>900001,'eta'=>date('Y-m-d H:i:s',time()+3600),'enabled'=>'1'])));
+pstock('maintenance');pc('Bảo trì không nhận đặt trước',pe(fn()=>$service->quote($customer,$item)));
+pstock('out_of_stock');pc('Hết hàng nhưng chưa mở offer không nhận cọc',pe(fn()=>$service->quote($customer,$item)));
+$config=['product_kind'=>'vps','product_id'=>900001,'stock_status'=>'out_of_stock','offer_enabled'=>'1','eta'=>date('Y-m-d H:i:s',time()+86400),'expected_version'=>vynx_preorder_catalog_state($db,'vps',900001)['version'],'note'=>'Bật đợt đặt trước trong kiểm thử.'];
+pc('Mở preorder bắt buộc ETA tương lai',pe(fn()=>$service->configureCatalog($admin,array_replace($config,['eta'=>'2020-01-01 12:00:00'])),400));
+pc('Khách giả role không được lưu trạng thái hàng',pe(fn()=>$service->configureCatalog(['id'=>1,'level'=>'admin'],$config),403));
+pc('Không cho hàng còn sẵn kèm bật preorder',pe(fn()=>$service->configureCatalog($admin,array_replace($config,['stock_status'=>'available']))));
+$saved=$service->configureCatalog($admin,$config);
+pc('Admin bật hết hàng + ETA, quote nhận đúng đặt trước',$saved['stock_status']==='out_of_stock'&&$saved['offer_enabled']&&$service->quote($customer,$item)['total']===10001);
+pc('Hai tab: version cũ không ghi đè tồn hàng',pe(fn()=>$service->configureCatalog($admin,$config)));
+$q=$service->quote($customer,$item);pstock('available');
+$n=(int)$sql->query('SELECT COUNT(*) FROM commerce_orders')->fetch_row()[0];
+pc('Shop vừa có hàng: quote preorder cũ không tạo được đơn',pe(fn()=>$service->create($customer,$item+['request_key'=>bin2hex(random_bytes(16)),'quote_hash'=>$q['hash'],'accept_preorder'=>'1']))&&(int)$sql->query('SELECT COUNT(*) FROM commerce_orders')->fetch_row()[0]===$n);
+pc('Đánh dấu có hàng tự đóng offer mới',!vynx_preorder_catalog_state($db,'vps',900001)['offer_enabled']);
+po('sales_mode','provider');$sql->query("UPDATE commerce_supply SET availability='unknown' WHERE product_kind='vps' AND product_id=900001");
+pc('Manual còn hàng không bỏ qua NCC chưa xác minh',vynx_catalog_availability($db,'vps',900001)['availability']==='unknown'&&pe(fn()=>$service->quote($customer,$item)));
+po('sales_mode','project');pstock('out_of_stock',true);$before=vynx_preorder_catalog_state($db,'vps',900001);
+$sql->query("CREATE TRIGGER fixture_stock_audit_failure BEFORE INSERT ON logs FOR EACH ROW BEGIN IF NEW.action LIKE 'Cập nhật tồn hàng%' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='fixture_audit_failure'; END IF; END");$failed=false;
+try{pstock('available');}catch(Throwable $error){$failed=true;}
+$sql->query('DROP TRIGGER fixture_stock_audit_failure');
+pc('Audit lỗi rollback cả tồn hàng và offer',$failed&&vynx_preorder_catalog_state($db,'vps',900001)===$before);
+$sql->query("INSERT INTO hosting_packages(id,name,package_name,price,status,whm_id) VALUES(9901,'Hosting stock test','stock_test',25000,1,0)");
+$hosting=['product_kind'=>'hosting','product_id'=>9901,'stock_status'=>'out_of_stock','offer_enabled'=>'1','eta'=>date('Y-m-d H:i:s',time()+86400),'expected_version'=>vynx_preorder_catalog_state($db,'hosting',9901)['version'],'note'=>'Mở đặt trước Hosting trong kiểm thử.'];
+pc('Hosting và VPS có trạng thái hàng độc lập',$service->configureCatalog($admin,$hosting)['offer_enabled']&&vynx_catalog_stock_get($db,'vps',900001)['stock_status']==='out_of_stock');
+pc('Cấu hình tồn hàng không cộng/trừ ví hoặc tổng nạp',$sql->query('SELECT money,total_money FROM users ORDER BY id')->fetch_all(MYSQLI_ASSOC)===$financialBefore);

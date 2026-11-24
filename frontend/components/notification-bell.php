@@ -15,8 +15,8 @@ $notificationUserId = (int)($data_user['id'] ?? 0);
             data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
             aria-label="Thông báo" title="Thông báo">
         <i class="ri-notification-3-line" aria-hidden="true"></i>
-        <span class="vynx-notification-badge" data-notification-badge hidden>0</span>
     </button>
+    <span class="vynx-notification-badge" data-notification-badge aria-hidden="true" hidden>0</span>
     <div class="dropdown-menu dropdown-menu-end vynx-notification-menu">
         <div class="vynx-notification-header">
             <span>

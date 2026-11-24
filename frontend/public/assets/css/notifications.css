@@ -1,6 +1,8 @@
 .vynx-notification-center {
     position: relative;
     display: inline-flex;
+    flex-shrink: 0;
+    padding: 4px 6px 0 0;
 }
 
 .vynx-notification-trigger {
@@ -20,22 +22,29 @@
 
 .vynx-notification-badge {
     position: absolute;
-    top: -4px;
-    right: -6px;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 5px;
+    top: 0;
+    right: 0;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 4px;
     border: 2px solid var(--card, var(--bs-body-bg, #fff));
     border-radius: 999px;
     background: var(--primary, #e11d48);
     color: #fff;
     font-size: 10px;
     font-weight: 800;
-    line-height: 14px;
+    line-height: 1;
     text-align: center;
     white-space: nowrap;
     box-sizing: border-box;
+    pointer-events: none;
 }
+
+.vynx-notification-badge[hidden] { display: none !important; }
 
 .vynx-notification-menu {
     width: min(390px, calc(100vw - 24px));

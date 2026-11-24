@@ -77,6 +77,7 @@ fixture_check('Hosting filter: không khớp và limit sai không gây lỗi SQL
 $filtered=fixture_request($clients[8],$url.'/cpanel/hosting/package?ip=no-such-server-72838');
 fixture_check('Hosting filter: IP WHM lọc qua liên kết thay vì cột sai',!str_contains($filtered,'/cpanel/hosting/package/edit/')&&!preg_match('/Fatal error|Uncaught|Unknown column/i',$filtered));
 $preItem=array_replace($projectItem,['request_key'=>'project-preorder-without-ncc-001']);unset($preItem['request_key']);
+$stockSave('vps',900001,'out_of_stock',true);
 $preQuote=$call(9,'preorder_quote',$preItem)['data'];
 $pre=$call(9,'preorder_create',$preItem+['request_key'=>'project-preorder-without-ncc-001','quote_hash'=>$preQuote['hash'],'accept_preorder'=>'1'])['data'];
 $call(9,'pay_wallet',['public_id'=>$pre['public_id'],'payment_key'=>'project-deposit-no-ncc-001']);
@@ -85,6 +86,7 @@ fixture_check('Project preorder: cọc xong chưa cấp dịch vụ',$partial['p
 fixture_request($clients[8],$url.'/cpanel/services/mode',['csrf_token'=>$tokens[8],'sales_mode'=>'provider','confirmed'=>'1']);
 fixture_check('Sales mode: không đổi mode khi còn giữ cọc',fixture_row($admin,"SELECT value FROM options WHERE `key`='sales_mode'")['value']==='project');
 $oid=(int)fixture_row($admin,"SELECT id FROM commerce_orders WHERE public_id='".$pre['public_id']."'")['id'];
+$stockSave('vps',900001,'available');
 $ready=$call(8,'preorder_available',['order_id'=>$oid,'balance_due_at'=>date('Y-m-d H:i:s',time()+86400)]);
 fixture_check('Project preorder: báo có hàng không cần xác minh NCC',$ready['status']==='success');
 $full=$call(9,'pay_wallet',['public_id'=>$pre['public_id'],'payment_key'=>'project-balance-no-ncc-001']);

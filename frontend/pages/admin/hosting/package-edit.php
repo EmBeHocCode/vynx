@@ -227,6 +227,7 @@ if (isset($_POST['editPackage']) && vynx_admin_can($data_user, 'services.write')
                 </div>
             </div>
         </div>
+        <?php $catalogStockKind='hosting';$catalogStockProductId=(int)$row['id'];require $_SERVER['DOCUMENT_ROOT'].'/frontend/components/catalog-stock-admin.php'; ?>
     </div>
 </div>
 

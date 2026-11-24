@@ -3,14 +3,18 @@
 if($db->site('commerce_phase1_enabled')==='1'):
 require_once dirname(__DIR__,2).'/backend/services/commerce_payment.php';
 $commerceEscape=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+$productStock=vynx_catalog_availability($db,$commerceKind,(int)$commerceProductId);
+$preorderOffer=vynx_preorder_ready($db)?$db->get_row_safe('SELECT eta FROM commerce_preorder_offers WHERE product_kind=? AND product_id=? AND enabled=1',[$commerceKind,(int)$commerceProductId]):null;
+$canPreorder=$productStock['availability']==='out_of_stock'&&$db->site('commerce_preorder_enabled')==='1'&&$preorderOffer&&strtotime($preorderOffer['eta'])>time();
 ?>
 <link rel="stylesheet" href="<?= $commerceEscape(vynx_url('/assets/css/commerce.css')) ?>?v=<?= filemtime(dirname(__DIR__).'/public/assets/css/commerce.css') ?>">
 <div class="commerce-product-controls my-3" data-commerce-product data-kind="<?= $commerceEscape($commerceKind) ?>" data-id="<?= (int)$commerceProductId ?>" data-owner="<?= (int)($data_user['id']??0) ?>" data-token="<?= $commerceEscape(generate_csrf_token()) ?>" data-endpoint="<?= $commerceEscape(vynx_url('/model/commerce')) ?>" data-orders="<?= $commerceEscape(vynx_url('/customer/orders')) ?>">
 <?php if($commerceKind==='vps'): ?><label class="commerce-purchase-quantity">Số lượng <input class="form-control" type="number" data-purchase-quantity min="1" max="20" value="1" inputmode="numeric" aria-label="Số lượng VPS"></label><?php endif; ?>
 <div class="commerce-product-buttons">
-<button class="btn btn-primary" type="button" data-commerce-pay><i class="ri-secure-payment-line" aria-hidden="true"></i> Thanh toán</button>
-<button class="btn btn-outline-primary" type="button" data-commerce-buy><i class="ri-calendar-check-line" aria-hidden="true"></i> Đặt trước</button>
+<button class="btn btn-primary" type="button" data-commerce-pay <?= $productStock['availability']==='available'?'':'disabled' ?>><i class="ri-secure-payment-line" aria-hidden="true"></i> Thanh toán</button>
+<button class="btn btn-outline-primary" type="button" data-commerce-buy <?= $canPreorder?'':'disabled' ?> title="<?= $commerceEscape($canPreorder?'Đặt trước, dự kiến có hàng '.$preorderOffer['eta']:($productStock['availability']==='available'?'Sản phẩm còn hàng, có thể thanh toán ngay':'Shop chưa mở đợt đặt trước cho gói này')) ?>"><i class="ri-calendar-check-line" aria-hidden="true"></i> Đặt trước</button>
 </div>
+<?php if($productStock['availability']!=='available'): ?><p class="commerce-stock-status" data-product-stock="<?= $commerceEscape($productStock['availability']) ?>"><?= $commerceEscape($productStock['reason']) ?></p><?php endif; ?>
 <p role="alert" data-commerce-notice hidden></p>
 <div class="commerce-purchase-recovery" data-purchase-recovery hidden><a data-existing-order>Xem đơn hàng</a><button class="btn btn-outline-primary" type="button" data-new-purchase hidden>Tạo lần mua mới</button></div>
 </div>

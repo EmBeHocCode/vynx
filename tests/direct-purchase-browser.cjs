@@ -86,10 +86,7 @@ function check(label,condition){assert.ok(condition,label);count++;console.log('
    check('Dialog and product fit '+width+'px',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&document.querySelector('[data-purchase-dialog]').getBoundingClientRect().right<=innerWidth));
    await page.screenshot({path:path.join(output,'payment-'+width+'.png'),fullPage:true});await page.locator('[data-purchase-close]').click();
   }
-  // Lỗi đặt trước vẫn nằm dưới hàng nút, không bóp mỗi nút thành một cột chữ.
-  await page.route('**/model/commerce',async route=>{if(new URLSearchParams(route.request().postData()).get('action')==='preorder_quote')return route.fulfill({status:409,contentType:'application/json',body:JSON.stringify({status:'error',msg:'Đặt trước chưa sẵn sàng.'})});return route.continue();});
-  await page.locator('[data-purchase-quantity]').fill('1');const before=await page.locator('.commerce-product-buttons').boundingBox();await page.locator('[data-commerce-buy]').click();await page.locator('[data-commerce-notice]').waitFor({state:'visible'});const after=await page.locator('.commerce-product-buttons').boundingBox();
-  check('Preorder error does not shrink action row',Math.abs(before.width-after.width)<1&&Math.abs(before.height-after.height)<1);
+  check('Available product keeps preorder disabled',await page.locator('[data-commerce-buy]').isDisabled());
   await page.screenshot({path:path.join(output,'preorder-unavailable.png'),fullPage:true});check('No browser JavaScript errors',errors.length===0);
   console.log('RESULT: '+count+'/'+count+' browser checks; screenshots '+output);
  }catch(error){await page.screenshot({path:path.join(output,'failure.png'),fullPage:true}).catch(()=>{});throw error;}finally{await browser.close();}

@@ -17,7 +17,7 @@
         return data.data;
     };
     const setBusy=state=>{
-        busy=state;root.querySelectorAll('button').forEach(b=>b.disabled=state);
+        busy=state;root.querySelectorAll('button').forEach(b=>{if(b.dataset.originalDisabled===undefined)b.dataset.originalDisabled=String(b.disabled);b.disabled=state||b.dataset.originalDisabled==='true';});
         for(const dialog of [purchase,preorder]){
             dialog.setAttribute('aria-busy',String(state));
             dialog.querySelectorAll('button,input').forEach(el=>{
