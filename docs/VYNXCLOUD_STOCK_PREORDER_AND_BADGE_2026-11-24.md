@@ -1,5 +1,7 @@
 # Tồn hàng, đặt trước và số thông báo
 
+**Cập nhật phát hành:** theo yêu cầu commit/push/deploy tiếp theo, code `4876ca50` đã lên production và module đặt trước được bật. Các mô tả “chỉ local/chưa deploy” bên dưới ghi lại mốc bàn giao ban đầu; xem [biên bản phát hành](VYNXCLOUD_STOCK_PREORDER_RELEASE_2026-11-24.md) cho trạng thái mới nhất.
+
 ## Đã điều chỉnh
 
 Gói VPS/Hosting có tình trạng hàng riêng, không dùng trạng thái ẩn/hiện để giả làm hết hàng:
