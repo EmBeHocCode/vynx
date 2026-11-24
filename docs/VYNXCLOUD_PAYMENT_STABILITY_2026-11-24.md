@@ -2,6 +2,8 @@
 
 Ngày: 24/11/2026. Phạm vi: VPS và Hosting, phát triển và kiểm thử cách ly.
 
+**Ghi chú phát hành:** các mục bên dưới ghi lại mốc kiểm thử local trước khi deploy. Theo yêu cầu tiếp theo của chủ website, code `c021e712` đã được commit/push và phát hành lên production; xem [biên bản phát hành](VYNXCLOUD_PAYMENT_STABILITY_RELEASE_2026-11-24.md). Giới hạn về recovery và đối soát API tự động vẫn còn hiệu lực.
+
 Source: `C:/Users/Meow/.codex/visualizations/2026/10/26/vynx-catalog-release`, repository `EmBeHocCode/vynx`, nhánh `codex/vynx-catalog-release-20261026`, HEAD đối chiếu `70c76fd3`. Bản sửa nằm trong working tree, chưa commit/push/deploy.
 
 ## 1. Đọc nhanh: bản này làm được gì?
