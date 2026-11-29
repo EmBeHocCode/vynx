@@ -1,7 +1,4 @@
 <?php
-/* VYNX-FEATURE: CRONJOB_MANAGEMENT
- * Danh sách Cronjob đã mua của tài khoản; trạng thái và log phụ thuộc dữ liệu thực tế.
- */
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);
@@ -13,18 +10,21 @@ if (!$user) {
     exit;
 }
 
-$sotin1trang = 10;
-if (isset($_GET['page'])) {
-    $page = max(1, (int)$_GET['page']);
-} else {
-    $page = 1;
-}
-
-$from = ($page - 1) * $sotin1trang;
-$where = " `user_id` = '{$data_user['id']}' ";
-$order_by = "ORDER BY id DESC";
-
-$listCronjobs = $db->get_list("SELECT * FROM `tbl_cronjobs` WHERE $where $order_by LIMIT $from,$sotin1trang ");
+require_once $__vynxRoot . '/backend/services/search_filters.php';
+$q = vynx_search_input($_GET, 'q');
+$clauses = ['`user_id` = ?'];
+$params = [(int)$data_user['id']];
+// Search the visible endpoint without URL credentials, query values or fragments.
+$searchUrlColumn = "SUBSTRING_INDEX(SUBSTRING_INDEX(SUBSTRING_INDEX(`url`, '?', 1), '#', 1), '@', -1)";
+vynx_search_text_filter($clauses, $params, ['CAST(`id` AS CHAR)', '`trans_id`', $searchUrlColumn, '`cron_expression`', '`method`', '`status`'], $q);
+$where = implode(' AND ', $clauses);
+$total = $db->num_rows_safe('SELECT id FROM `tbl_cronjobs` WHERE ' . $where, $params);
+$paging = vynx_search_paging($_GET, $total, [10], 10);
+$sotin1trang = $paging['limit'];
+$page = $paging['page'];
+$from = $paging['offset'];
+$filterUrl = vynx_search_url('/customer/history/cronjob', ['q' => $q, 'limit' => $sotin1trang]);
+$listCronjobs = $db->get_list_safe('SELECT * FROM `tbl_cronjobs` WHERE ' . $where . ' ORDER BY `id` DESC LIMIT ?,?', array_merge($params, [$from, $sotin1trang]));
 
 $title = "Quản lý Cronjob - " . $db->site('title');
 require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.php');
@@ -50,6 +50,15 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
             <div class="col-xl-12">
                 <div class="card shadow-sm border-0 mb-4">
                     <div class="card-body">
+                        <form method="get" action="<?= htmlspecialchars(vynx_url('/customer/history/cronjob'), ENT_QUOTES, 'UTF-8') ?>" class="d-flex flex-wrap gap-2 mb-3" role="search">
+                            <input type="hidden" name="limit" value="<?= $sotin1trang ?>">
+                            <div class="flex-grow-1" style="min-width:0; flex-basis:180px;">
+                                <label for="cronjob-search" class="visually-hidden">Tìm cronjob</label>
+                                <input id="cronjob-search" name="q" type="search" class="form-control" value="<?= htmlspecialchars($q, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" placeholder="Mã, địa chỉ hoặc trạng thái cronjob">
+                            </div>
+                            <button type="submit" class="btn btn-primary flex-shrink-0" title="Tìm kiếm" aria-label="Tìm kiếm"><i class="ri-search-line" aria-hidden="true"></i></button>
+                            <a href="<?= htmlspecialchars(vynx_url('/customer/history/cronjob'), ENT_QUOTES, 'UTF-8') ?>" class="btn btn-outline-secondary flex-shrink-0" title="Xóa bộ lọc" aria-label="Xóa bộ lọc"><i class="ri-refresh-line" aria-hidden="true"></i></a>
+                        </form>
                         <div class="table-responsive">
                             <table class="table table-hover table-bordered align-middle">
                                 <thead class="table-light">
@@ -65,7 +74,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                 </thead>
                                 <tbody>
                                     <?php if(empty($listCronjobs)): ?>
-                                        <tr><td colspan="7" class="text-center text-muted py-4">Bạn chưa có Cronjob nào.</td></tr>
+                                        <tr><td colspan="7" class="text-center text-muted py-4"><?= $q !== '' ? 'Không có Cronjob phù hợp.' : 'Bạn chưa có Cronjob nào.' ?></td></tr>
                                     <?php else: ?>
                                         <?php foreach ($listCronjobs as $row): ?>
                                             <tr>
@@ -108,9 +117,8 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                         <div class="mt-3">
                             <div class="d-flex justify-content-center">
                                 <?php
-                                $total = $db->num_rows("SELECT * FROM `tbl_cronjobs` WHERE $where");
                                 if ($total > $sotin1trang) {
-                                    echo pagination_client("/customer/history/cronjob?", $from, $total, $sotin1trang);
+                                    echo pagination_client($filterUrl, $from, $total, $sotin1trang);
                                 }
                                 ?>
                             </div>
