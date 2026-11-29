@@ -9,10 +9,8 @@ foreach([7,8,9] as $id){
 $tokens=[];
 foreach([7,8,9] as $id){
     $html=fixture_request($clients[$id],$url.'/customer/payments');preg_match('/var csrf_token = "([^"]+)"/',$html,$match);$tokens[$id]=$match[1];
-    preg_match('/name="challenge_token" value="([^"]+)"/',$html,$challenge);
-    $accepted=fixture_json($clients[$id],$url.'/model/legal/accept',['csrf_token'=>$tokens[$id],'accept_policies'=>'1','context'=>'console_entry','challenge_token'=>$challenge[1]??'','response_mode'=>'json']);
-    fixture_check('Policy consent saves immediately without artificial delay: '.$id,$accepted['status']==='success');
-    $html=fixture_request($clients[$id],$url.'/customer/security');fixture_check('Accepted policy is not rendered again on navigation: '.$id,!str_contains($html,'data-console-policy-gate'));
+    fixture_check('Console opens without entry policy popup: '.$id,!str_contains($html,'data-console-policy-gate')&&!str_contains($html,'console-legal-consent.js'));
+    $html=fixture_request($clients[$id],$url.'/customer/security');fixture_check('Account navigation does not restore entry policy popup: '.$id,!str_contains($html,'data-console-policy-gate'));
 }
 $html=fixture_request($clients[8],$url.'/cpanel/user/edit/9');preg_match('/name="wallet_operation_key" value="([^"]+)"/',$html,$key);preg_match('/name="csrf_token" value="([^"]+)"/',$html,$token);
 $credit=['csrf_token'=>$token[1],'wallet_operation_key'=>$key[1],'wallet'=>'1','amount'=>'100000','reason'=>'Bổ sung số dư để kiểm thử giao dịch','btnCongTien'=>'1'];

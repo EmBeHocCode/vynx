@@ -6,7 +6,7 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
 if (!$user) {
-    new Redirect('/');
+    new Redirect('/login');
     exit;
 }
 

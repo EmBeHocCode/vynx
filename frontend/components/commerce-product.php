@@ -1,5 +1,11 @@
 <?php
 // VYNX-FEATURE: DIRECT_PURCHASE | Chọn cách trả tiền ngay tại sản phẩm, giữ Order/Payment và dữ liệu cũ.
+if (empty($user) || empty($data_user['id'])): ?>
+<div class="my-3 d-grid gap-2" data-guest-purchase>
+    <a class="btn btn-primary" href="<?= htmlspecialchars(vynx_url('/login'), ENT_QUOTES, 'UTF-8') ?>"><i class="ri-login-box-line" aria-hidden="true"></i> Đăng nhập để mua dịch vụ</a>
+    <a class="btn btn-outline-secondary" href="<?= htmlspecialchars(vynx_url('/register'), ENT_QUOTES, 'UTF-8') ?>">Tạo tài khoản</a>
+</div>
+<?php return; endif;
 if($db->site('commerce_phase1_enabled')==='1'):
 require_once dirname(__DIR__,2).'/backend/services/commerce_payment.php';
 $commerceEscape=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');

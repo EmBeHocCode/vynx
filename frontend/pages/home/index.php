@@ -147,7 +147,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                             </ul>
                             <?php if (!vynx_is_ai_account($data_user ?? [])): ?>
                             <a href="/hosting/<?= $host['id'] ?>" class="btn btn-primary w-100 mt-auto">
-                                <i class="<?= $showcasePackage?'ri-eye-line':'ri-shopping-bag-3-line' ?>" aria-hidden="true"></i> <?= $showcasePackage?'Xem cấu hình':'Mua ngay' ?>
+                                <i class="<?= empty($user)||$showcasePackage?'ri-eye-line':'ri-shopping-bag-3-line' ?>" aria-hidden="true"></i> <?= empty($user)||$showcasePackage?'Xem cấu hình':'Mua ngay' ?>
                             </a>
                             <?php endif; ?>
                         </div>
@@ -203,7 +203,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                             </ul>
                             <?php if (!vynx_is_ai_account($data_user ?? [])): ?>
                             <a href="/vps?package=<?= $vps['id'] ?>" class="btn-vps-buy mt-auto">
-                                <i class="ri-shopping-bag-3-line" aria-hidden="true"></i> Đăng ký ngay
+                                <i class="<?= empty($user)?'ri-eye-line':'ri-shopping-bag-3-line' ?>" aria-hidden="true"></i> <?= empty($user)?'Xem cấu hình':'Đăng ký ngay' ?>
                             </a>
                             <?php endif; ?>
                         </div>

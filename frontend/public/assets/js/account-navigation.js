@@ -57,11 +57,8 @@
             if(!next||!owner(doc)||owner(doc)!==owner(document))throw new Error('Session changed');
             if(doc.querySelector('meta[name=vynx-console-mode]')?.content!==document.querySelector('meta[name=vynx-console-mode]')?.content)throw new Error('Store mode changed');
             if(doc.querySelector('meta[name=vynx-csrf-token]')?.content!==document.querySelector('meta[name=vynx-csrf-token]')?.content)throw new Error('CSRF session changed');
-            // Không bỏ qua yêu cầu đọc chính sách mới khi phiên hoặc phiên bản pháp lý đã thay đổi.
-            const policy=doc.querySelector('[data-console-policy-gate]'),oldPolicy=document.querySelector('[data-console-policy-gate]');
-            if(policy&&policy.dataset.policySignature!==oldPolicy?.dataset.policySignature&&policy.dataset.requiresPersistence==='true')throw new Error('Policy confirmation required');
             mounting=true;
-            // Chỉ chạy các script trang đã gắn nhãn sau audit; không chạy lại header, legal gate, chat hay notifications toàn cục.
+            // Chỉ chạy script trang đã gắn nhãn, không chạy lại header, chat hay notifications toàn cục.
             const scripts=[...doc.querySelectorAll('script[data-account-script],script[data-console-script]')];
             const replacement=document.importNode(next,true);replacement.querySelectorAll('script').forEach(s=>s.remove());
             const modalIds=new Set([...next.querySelectorAll('[data-bs-target]')].map(el=>el.getAttribute('data-bs-target')).filter(id=>/^#[A-Za-z][A-Za-z0-9_-]*$/.test(id||'')));

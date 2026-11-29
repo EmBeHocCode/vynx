@@ -5,7 +5,7 @@
     if(!root||!shell)return;
     const form=root.querySelector('form'),result=root.querySelector('[data-payment-result]'),qr=root.querySelector('[data-payment-qr]');
     const refresh=root.querySelector('[data-payment-refresh]');
-    const keys=new Map();let busy=false,poll=null,lastStage=null;
+    const keys=new Map();let busy=false,poll=null,lastStage=null,initialized=false;
     const setText=(selector,text)=>{root.querySelector(selector).textContent=text;};
     const call=async(action,extra={})=>{
         const response=await fetch(shell.dataset.endpoint,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({...extra,action,public_id:root.dataset.publicId,csrf_token:shell.dataset.token}),signal:AbortSignal.timeout(15000)});
@@ -25,9 +25,15 @@
         if(preorderState&&stage)preorderState.textContent={awaiting_deposit:'Chưa thanh toán cọc',waiting_stock:'Đã nhận cọc, đang chờ có hàng',ready:'Đã có hàng, chờ thanh toán phần còn lại',paid:'Đã thanh toán đủ',refund_requested:'Đã yêu cầu hoàn cọc',refunded:'Đã hoàn cọc'}[stage]||stage;
         if(!pending)keys.delete('sepay');
         const closed=['cancelled','expired'].includes(state.order_status);
-        const methods=state.accepting_methods||{wallet:true,sepay:true};
+        const methods=state.accepting_methods||{wallet:false,sepay:false};
         const choices=[...form.querySelectorAll('[name=payment_method]')];
-        choices.forEach(choice=>{choice.disabled=methods[choice.value]===false;});
+        choices.forEach(choice=>{choice.disabled=methods[choice.value]!==true;});
+        if(!initialized){
+            const requested=new URLSearchParams(location.search).get('method');
+            const selected=choices.find(choice=>choice.value===requested&&!choice.disabled);
+            if(selected)selected.checked=true;
+            initialized=true;
+        }
         if(!choices.some(choice=>choice.checked&&!choice.disabled)){
             const available=choices.find(choice=>!choice.disabled);if(available)available.checked=true;
         }
@@ -38,7 +44,10 @@
         result.textContent=paid?'Thanh toán thành công. '+fulfillment+'. Không thanh toán lại.':review?'Giao dịch cần đối soát. Vui lòng liên hệ hỗ trợ, không chuyển thêm tiền.':partial&&state.preorder?.status==='waiting_stock'?'Đã nhận cọc 50%. Shop sẽ gửi email khi có hàng; bạn cũng có thể xem trạng thái tại đây.':partial&&state.can_pay?'Shop đã báo có hàng. Thanh toán phần còn lại để xử lý cấp dịch vụ.':closed||expired?'Đơn đã hủy hoặc hết hạn. Không chuyển tiền theo mã cũ.':pending?'Đang chờ ngân hàng xác nhận.':'Chọn phương thức để thanh toán đơn.';
         root.querySelector('[data-payment-due]').textContent=new Intl.NumberFormat('vi-VN').format(state.due_amount??state.total)+' đ';
         if(paused&&!paid&&!review&&!closed&&!expired)result.textContent=pending?'Mã QR đã tạo vẫn đang chờ xác nhận. Hệ thống chỉ tạm ngưng thanh toán mới; nếu đã chuyển tiền, không chuyển lại.':'Tạm ngưng tạo thanh toán mới. Nếu đã chuyển tiền, kiểm tra trạng thái hoặc liên hệ hỗ trợ; không chuyển thêm.';
-        form.hidden=paid||review||expired||closed||state.can_pay===false||paused;
+        if(pending&&partial&&!paid&&!review&&!closed&&!expired&&!paused)result.textContent='Đang chờ ngân hàng xác nhận phần thanh toán còn lại. Nếu đã chuyển, không thanh toán thêm.';
+        // Khi đã có QR, chỉ theo dõi giao dịch đó; không gợi ý trả ví lần nữa.
+        form.hidden=!!pending||paid||review||expired||closed||state.can_pay===false||paused;
+        root.dataset.paymentView=paid?'paid':review?'review':closed||expired?'closed':pending?'qr':form.hidden?'waiting':'choose';
         qr.hidden=!pending||paid||review||expired||closed;
         if(!qr.hidden){root.querySelector('[data-qr-image]').src=pending.qr_url;setText('[data-qr-reference]',pending.reference);setText('[data-qr-bank]',pending.bank_gateway+' · '+pending.bank_account);setText('[data-qr-amount]',new Intl.NumberFormat('vi-VN').format(pending.amount)+' đ');setText('[data-qr-expiry]','Mã QR có hiệu lực đến '+pending.expires_at);}
         clearTimeout(poll);if((pending&&!paid&&!review&&!expired&&!closed)||(paid&&['not_started','processing'].includes(state.fulfillment_status))||(partial&&!closed))poll=setTimeout(()=>update(),partial?15000:5000);
@@ -46,21 +55,26 @@
     const update=async()=>{
         if(busy||document.hidden){clearTimeout(poll);return;}busy=true;refresh.disabled=true;
         root.setAttribute('aria-busy','true');
-        try{render(await call('payment_status'));}catch(error){result.textContent='Chưa kiểm tra được trạng thái. Bấm kiểm tra lại; đừng thanh toán lại khi chưa rõ kết quả.';clearTimeout(poll);}
+        try{render(await call('payment_status'));}catch(error){form.hidden=true;result.textContent='Chưa kiểm tra được trạng thái. Bấm kiểm tra lại; đừng thanh toán lại khi chưa rõ kết quả.';clearTimeout(poll);}
         finally{busy=false;refresh.disabled=false;root.removeAttribute('aria-busy');}
     };
     form.addEventListener('submit',async event=>{
-        event.preventDefault();if(busy)return;
+        event.preventDefault();if(busy||form.hidden||!form.reportValidity())return;
         const method=new FormData(form).get('payment_method');
         if(!keys.has(method))keys.set(method,crypto.randomUUID());
         busy=true;refresh.disabled=true;form.querySelector('button').disabled=true;clearTimeout(poll);
         root.setAttribute('aria-busy','true');
         result.textContent='Đang xử lý yêu cầu thanh toán…';
         try{const state=await call(method==='wallet'?'pay_wallet':'pay_qr',{payment_key:keys.get(method)});render(state);if(method==='sepay'&&state.payments.some(p=>p.status==='expired'))keys.delete(method);}
-        catch(error){result.textContent=error.name==='TimeoutError'?'Chưa nhận được kết quả. Kiểm tra trạng thái trước khi thử lại.':error.message;}
+        catch(error){form.hidden=true;result.textContent=(error.name==='TimeoutError'?'Chưa nhận được kết quả.':error.message)+' Kiểm tra trạng thái trước khi thanh toán lại.';}
         finally{busy=false;refresh.disabled=false;form.querySelector('button').disabled=false;root.removeAttribute('aria-busy');}
     });
     refresh.addEventListener('click',update);
+    root.querySelector('[data-copy-reference]')?.addEventListener('click',async()=>{
+        const reference=root.querySelector('[data-qr-reference]').textContent;
+        try{await navigator.clipboard.writeText(reference);result.textContent='Đã sao chép nội dung chuyển khoản. Trang vẫn đang chờ ngân hàng xác nhận.';}
+        catch(error){result.textContent='Chưa sao chép được. Bạn có thể chọn và sao chép nội dung bên dưới.';}
+    });
     const visibility=()=>{if(document.hidden)clearTimeout(poll);else update();};
     const stop=()=>clearTimeout(poll);
     document.addEventListener('visibilitychange',visibility);

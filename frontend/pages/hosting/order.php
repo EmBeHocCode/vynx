@@ -214,7 +214,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                 </label>
 
                                 <?php $commerceKind='hosting';$commerceProductId=$id;require $__vynxRoot.'/frontend/components/commerce-product.php'; ?>
-                                <?php if($db->site('commerce_phase1_enabled')!=='1'): ?>
+                                <?php if(!empty($user) && !empty($data_user['id']) && $db->site('commerce_phase1_enabled')!=='1'): ?>
                                 <button onclick="confirmAction(<?= $id ?>)" <?= $showcaseOnly?'disabled':'' ?> class="btn btn-primary w-100 py-3 mb-3 shadow-primary" style="border-radius: 12px; font-weight: 700; height: 48px;">
                                     <i class="ri-bank-card-line fs-18 me-2" aria-hidden="true"></i> <?= $demoHosting&&!vynx_presentation_storefront_enabled($db) ? 'Tạo Hosting demo' : 'Xác nhận thanh toán' ?>
                                 </button>
@@ -270,32 +270,32 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
 <style>
 /* Kiểu hiển thị các thành phần cấu hình */
 .payment-cycle {
-    background: #ffffff !important;
-    border: 1px solid rgba(226, 232, 240, 1) !important;
-    border-radius: 12px !important;
+    background: var(--card, #ffffff) !important;
+    border: 1px solid var(--border, #dce1e9) !important;
+    border-radius: 8px !important;
     padding: 16px 8px !important;
     text-align: center;
     transition: all 0.25s ease !important;
     cursor: pointer;
-    outline: none !important;
 }
+.payment-cycle:focus-visible { outline: 2px solid var(--primary, #e11d48) !important; outline-offset: 3px; }
 .payment-cycle:hover {
-    border-color: rgba(4, 169, 245, 0.4) !important;
-    background-color: rgba(4, 169, 245, 0.01) !important;
+    border-color: var(--primary, #e11d48) !important;
+    background-color: var(--accent, #fff1f2) !important;
 }
 .payment-cycle.active {
-    border-color: #04a9f5 !important;
-    background-color: rgba(4, 169, 245, 0.05) !important;
-    box-shadow: 0 0 0 4px rgba(4, 169, 245, 0.08) !important;
+    border-color: var(--primary, #e11d48) !important;
+    background-color: var(--accent, #fff1f2) !important;
+    box-shadow: inset 0 0 0 1px var(--primary, #e11d48) !important;
 }
 .payment-cycle .cycle-title {
-    color: #1e293b !important;
+    color: var(--foreground, #171717) !important;
     font-weight: 700;
     font-size: 0.95rem;
     margin-bottom: 4px;
 }
 .payment-cycle .cycle-price {
-    color: #04a9f5 !important;
+    color: var(--primary, #e11d48) !important;
     font-weight: 700;
     font-size: 0.88rem;
 }

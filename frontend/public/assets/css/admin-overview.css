@@ -1,0 +1,108 @@
+/* Chỉ tổ chức lại tổng quan; không thay số liệu hoặc giao diện trang quản trị khác. */
+body:has(.vynx-admin-dashboard) #main-container { background: #f3f5f9; }
+html[data-theme="dark"] body:has(.vynx-admin-dashboard) #main-container,
+html.dark body:has(.vynx-admin-dashboard) #main-container { background: #17191e; }
+.vynx-admin-dashboard {
+    --overview-surface: #fff;
+    --overview-muted: #595f6c;
+    --overview-line: #dce1e9;
+    --overview-green: #16734c;
+    --overview-amber: #8c5a0a;
+    --overview-blue: #2469af;
+    --overview-tint: #edf5fc;
+    --overview-shadow: 0 3px 12px #24324d08;
+    color: var(--foreground);
+    padding-top: 24px;
+    padding-bottom: 32px;
+}
+html[data-theme="dark"] .vynx-admin-dashboard, html.dark .vynx-admin-dashboard {
+    --overview-surface: #202227;
+    --overview-muted: #b8beca;
+    --overview-line: #3a3e47;
+    --overview-green: #80dbb2;
+    --overview-amber: #f0ca7a;
+    --overview-blue: #83bfff;
+    --overview-tint: #253345;
+    --overview-shadow: 0 3px 12px #0002;
+}
+.vynx-admin-dashboard :is(h1,h2,h3,dd,strong) { color: var(--foreground); letter-spacing: 0; }
+.vynx-admin-dashboard :is(.presentation-dashboard dt,.presentation-dashboard small,.presentation-dashboard header p,.presentation-order p,.presentation-order time,.vynx-sales-scope,.vynx-sales-filter label,.vynx-server-stat>span,.vynx-server-metrics-footer,.text-muted) { color: var(--overview-muted) !important; }
+.vynx-admin-dashboard .vynx-admin-page-heading { padding: 0 0 20px; margin-bottom: 0; gap: 16px; }
+.vynx-admin-dashboard .vynx-admin-page-heading h1 { font-size: 24px; line-height: 1.4; }
+.vynx-admin-dashboard .vynx-admin-page-heading p { margin-bottom: 0; color: var(--overview-muted); }
+.vynx-admin-dashboard .vynx-admin-page-heading .btn { min-height: 38px; border-radius: 6px; }
+.vynx-admin-dashboard .vynx-support-duty { padding: 16px 0; margin: 0 0 6px; border-color: var(--overview-line); }
+.vynx-admin-dashboard .presentation-heading { padding: 20px 0 16px; gap: 12px; }
+.vynx-admin-dashboard .presentation-dashboard h2 { font-size: 17px; font-weight: 650; }
+.vynx-admin-dashboard .presentation-dashboard h3 { font-size: 14px; }
+.vynx-admin-dashboard #presentationRefreshStatus:empty { display: none; }
+.vynx-admin-dashboard .presentation-kpis { gap: 16px; padding: 0 0 24px; }
+.vynx-admin-dashboard .presentation-kpis>div {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 18px;
+    min-height: 142px;
+    background: var(--overview-surface);
+    border: 1px solid var(--overview-line);
+    border-top: 3px solid var(--overview-blue);
+    border-radius: 8px;
+    box-shadow: var(--overview-shadow);
+}
+.vynx-admin-dashboard .presentation-kpis>div:nth-child(2) { border-top-color: var(--overview-green); }
+.vynx-admin-dashboard .presentation-kpis>div:nth-child(3) { border-top-color: var(--primary); }
+.vynx-admin-dashboard .presentation-kpis>div:nth-child(4) { border-top-color: var(--overview-amber); }
+.vynx-admin-dashboard .presentation-kpis dt { font-weight: 600; font-size: 13px; }
+.vynx-admin-dashboard .presentation-kpis dd { font-size: 28px; margin: 4px 0; line-height: 1.35; }
+.vynx-admin-dashboard .presentation-kpis .presentation-money { font-size: 23px; }
+.vynx-admin-dashboard .presentation-recent { padding: 0 0 22px; border-color: var(--overview-line); }
+.vynx-admin-dashboard .presentation-recent header { margin-bottom: 0; }
+.vynx-admin-dashboard .presentation-recent .presentation-kpis { padding-bottom: 16px; }
+.vynx-admin-dashboard .presentation-month-kpis { gap: 16px; padding-bottom: 24px; }
+.vynx-admin-dashboard .presentation-month-kpis>div { border-color: var(--overview-line); padding: 2px 0 2px 14px; }
+.vynx-admin-dashboard .presentation-month-kpis dd { font-size: 22px; }
+.vynx-admin-dashboard .vynx-monthly-sales { margin: 0 0 24px; border-top: 0; padding: 24px 0; border-color: var(--overview-line); }
+.vynx-admin-dashboard .vynx-sales-detail { grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); gap: 28px; }
+.vynx-admin-dashboard .vynx-sales-bars { height: 190px; gap: 5px; border-color: var(--overview-line); }
+.vynx-admin-dashboard .vynx-sales-bars>div { background: color-mix(in srgb,var(--primary) 7%,transparent); }
+.vynx-admin-dashboard .vynx-sales-bars span { background: var(--primary); border-radius: 3px 3px 0 0; }
+.vynx-admin-dashboard :is(.vynx-monthly-sales thead th,.presentation-table-scroll thead th) { color: var(--overview-muted); font-weight: 600; }
+.vynx-admin-dashboard :is(.vynx-monthly-sales td,.vynx-monthly-sales th) { padding: 12px 8px; border-color: var(--overview-line); }
+.vynx-admin-dashboard .vynx-sales-daily summary { padding: 10px 0; }
+.vynx-admin-dashboard .presentation-service-grid { gap: 28px; margin-bottom: 20px; }
+.vynx-admin-dashboard .presentation-service { border-color: var(--overview-line); }
+.vynx-admin-dashboard .presentation-service header { margin-bottom: 16px; }
+.vynx-admin-dashboard .presentation-service dl { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
+.vynx-admin-dashboard .presentation-service dd { font-size: 24px; }
+.vynx-admin-dashboard .presentation-service dl>div:first-child dd { color: var(--overview-green); }
+.vynx-admin-dashboard .presentation-service dl>div:nth-child(2) dd { color: var(--overview-amber); }
+.vynx-admin-dashboard .presentation-order { padding: 16px 12px; border-color: var(--overview-line); }
+.vynx-admin-dashboard .presentation-order:nth-child(odd) { background: color-mix(in srgb,var(--overview-blue) 4%,transparent); }
+.vynx-admin-dashboard .presentation-order-status { width: fit-content; padding: 4px 8px; border-radius: 4px; }
+.vynx-admin-dashboard .presentation-order-status.is-paid { color: var(--overview-green); background: color-mix(in srgb,var(--overview-green) 10%,transparent); }
+.vynx-admin-dashboard .presentation-order-status.is-unpaid { color: var(--overview-amber); background: color-mix(in srgb,var(--overview-amber) 10%,transparent); }
+.vynx-admin-dashboard .presentation-order-status.is-cancelled { color: var(--overview-muted); }
+.vynx-admin-dashboard .vynx-server-metrics { border-top: 0; padding: 20px 0; }
+.vynx-admin-dashboard .vynx-server-stat { border-left: 2px solid var(--overview-line); padding-left: 14px; }
+.vynx-admin-dashboard .vynx-server-stat progress { accent-color: var(--overview-blue); }
+.vynx-admin-dashboard .vynx-server-stat progress::-webkit-progress-value { background: var(--overview-blue); }
+.vynx-admin-dashboard .vynx-server-stat progress[data-high="true"]::-webkit-progress-value { background: var(--destructive); }
+.vynx-admin-dashboard .vynx-server-stat progress::-moz-progress-bar { background: var(--overview-blue); }
+.vynx-admin-dashboard .vynx-server-stat progress[data-high="true"]::-moz-progress-bar { background: var(--destructive); }
+@media(max-width:1199px) {
+    .vynx-admin-dashboard .presentation-service dl { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .vynx-admin-dashboard .vynx-sales-detail { grid-template-columns: minmax(0,1fr); }
+}
+@media(max-width:600px) {
+    .vynx-admin-dashboard .vynx-admin-page-heading h1 { font-size: 21px; }
+    .vynx-admin-dashboard .presentation-kpis { gap: 12px; }
+    .vynx-admin-dashboard .presentation-kpis>div { padding: 12px; min-height: 138px; }
+    .vynx-admin-dashboard .presentation-kpis dd { font-size: 25px; }
+    .vynx-admin-dashboard .presentation-kpis .presentation-money { font-size: 20px; }
+    .vynx-admin-dashboard .presentation-month-kpis dd { font-size: 20px; }
+    .vynx-admin-dashboard .vynx-sales-bars { gap: 2px; }
+    .vynx-admin-dashboard .vynx-admin-page-heading>div { min-width: 0; max-width: 100%; }
+    .vynx-admin-dashboard .vynx-admin-page-heading .btn { white-space: normal; }
+}

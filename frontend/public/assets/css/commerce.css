@@ -57,4 +57,23 @@ html[data-theme="dark"] .commerce-line-feedback,html.dark .commerce-line-feedbac
 .commerce a.commerce-order-row small{color:var(--muted-foreground,#71717a)!important;font-size:.8rem}
 .commerce a.commerce-order-row>span:last-child{font-weight:600;text-align:right}.commerce a.commerce-order-row:hover strong{color:var(--primary,#d72e61)}
 .commerce-account-page .account-sidebar-column+main.commerce{flex:1;max-width:calc(100% - 260px);min-width:0}
+.commerce-payment .commerce-payment-status{padding:12px 14px;min-height:52px;background:var(--accent,#fff1f2);border-left:3px solid var(--primary,#d72e61);border-radius:0 6px 6px 0;color:var(--foreground);margin:16px 0;}
+.commerce-payment fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:640px;}
+.commerce-payment fieldset label{font-size:.9rem;line-height:1.5;}
+.commerce-payment fieldset label:has(input:checked){border-color:var(--primary);background:var(--accent);}
+.commerce-payment fieldset label:has(input:disabled){opacity:.6;cursor:not-allowed;}
+.commerce-payment .commerce-qr{align-items:start;gap:28px;padding:12px 0;}
+.commerce-transfer-details{min-width:0;}
+.commerce-transfer-details h3{font-size:1rem;margin:0 0 16px;display:flex;gap:8px;align-items:center;}
+.commerce-transfer-details dl>div{padding:10px 0;border-bottom:1px solid var(--border);}
+.commerce-transfer-details dt{color:var(--muted-foreground);margin-bottom:5px;}
+.commerce-transfer-details dd{margin:0;line-height:1.6;}
+.commerce-transfer-details .commerce-transfer-amount{font-size:1.5rem;font-weight:650;font-variant-numeric:tabular-nums;}
+.commerce-transfer-reference{display:flex;align-items:center;gap:12px;}
+.commerce-transfer-reference strong{min-width:0;flex:1;user-select:all;}
+.commerce-transfer-reference button{flex:0 0 40px;width:40px;height:40px;padding:8px;}
+.commerce-transfer-details p{font-size:.85rem;line-height:1.7;color:var(--muted-foreground);}
+.commerce-transfer-details [data-qr-expiry]{font-size:.8rem;}
+.commerce-payment[data-payment-view="paid"] .commerce-payment-status{border-left-color:#16734c;}
+@media(max-width:767px){.commerce-payment .commerce-qr{grid-template-columns:minmax(0,1fr);gap:20px;}.commerce-payment .commerce-qr img{max-width:260px;justify-self:center;}.commerce-payment fieldset{grid-template-columns:minmax(0,1fr);}}
 @media(max-width:767px){.commerce-account-page .account-sidebar-column+main.commerce{flex:0 0 100%;max-width:100%}.commerce a.commerce-order-row>span:last-child{text-align:left}}

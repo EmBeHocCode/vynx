@@ -8,7 +8,8 @@ $pageStyles = ['/assets/css/admin-monthly-sales.css?v=' . filemtime($root . '/fr
     '/assets/css/admin-vps-health.css?v=' . filemtime($root . '/frontend/public/assets/css/admin-vps-health.css'),
     '/assets/css/server-metrics.css?v=' . filemtime($root . '/frontend/public/assets/css/server-metrics.css'),
     '/assets/css/support-duty.css?v=' . filemtime($root . '/frontend/public/assets/css/support-duty.css'),
-    '/assets/css/presentation-dashboard.css?v=' . filemtime($root . '/frontend/public/assets/css/presentation-dashboard.css')];
+    '/assets/css/presentation-dashboard.css?v=' . filemtime($root . '/frontend/public/assets/css/presentation-dashboard.css'),
+    '/assets/css/admin-overview.css?v=' . filemtime($root . '/frontend/public/assets/css/admin-overview.css')];
 require_once $root . '/frontend/layouts/admin/header.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/backend/services/site_settings.php';
 $databaseAdminUrl = vynx_database_admin_url((string)$db->site('database_admin_url'));
