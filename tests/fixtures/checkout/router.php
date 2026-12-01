@@ -7,6 +7,13 @@ if (!$root || !$source || !preg_match('/^vynx-http-[a-f0-9]{16}$/D', basename($r
 }
 $_SERVER['DOCUMENT_ROOT'] = $root;
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+if($path==='/model/admin/finance-stats'&&is_file($root.'/backend/controllers/admin/finance_stats.php')){require $root.'/backend/controllers/admin/finance_stats.php';exit;}
+if(getenv('VYNX_GOOGLE_HTTP_FIXTURE')==='1'){
+    if($path==='/login/google'){require $root.'/backend/controllers/client/google.php';exit;}
+    if($path==='/model/ticket/action'){require $root.'/backend/controllers/client/ticket.php';exit;}
+    if($path==='/model/admin/ticket/action'){require $root.'/backend/controllers/admin/ticket.php';exit;}
+    if(preg_match('~^/(customer|cpanel)/ticket/view/(\d+)$~D',$path,$match)){$_GET['id']=$match[2];require $root.($match[1]==='customer'?'/frontend/pages/support/view.php':'/frontend/pages/admin/ticket/view.php');exit;}
+}
 if ($path === '/__health') { header('Content-Type: text/plain'); exit('checkout-fixture'); }
 if($path==='/__golive_tick'&&getenv('VYNX_PAYMENT_HTTP_FIXTURE')==='1'&&($_SERVER['HTTP_X_VYNX_TEST_CONTROL']??'')==='fixture'){
     // Giữ worker là CLI thật, không mở ngoại lệ PHP_SAPI trong mã production để phục vụ test.
@@ -118,6 +125,7 @@ $routes = [
     '/model/commerce'=>'/backend/controllers/client/commerce.php',
     '/customer/cart'=>'/frontend/pages/account/commerce.php',
     '/customer/orders'=>'/frontend/pages/account/commerce.php',
+    '/customer/invoice'=>'/frontend/pages/account/invoice.php',
     '/cpanel/orders'=>'/frontend/pages/admin/commerce.php',
     '/reviews' => '/frontend/pages/reviews.php',
     '/customer/reviews' => '/frontend/pages/account/reviews.php',

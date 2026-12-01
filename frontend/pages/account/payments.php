@@ -21,7 +21,7 @@ $escape=static fn($value)=>htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTI
     </section>
     <section class="settings-section" aria-labelledby="payment-history-title">
         <h2 id="payment-history-title" class="h5">Lịch sử và hóa đơn</h2>
-        <?php foreach([['/customer/deposit','ri-bank-line','Lịch sử chuyển tiền'],['/customer/invoice','ri-file-list-3-line','Hóa đơn dịch vụ'],['/customer/balance','ri-exchange-funds-line','Biến động số dư']] as [$path,$icon,$label]): ?>
+        <?php foreach([['/customer/deposit','ri-bank-line','Lịch sử chuyển tiền'],['/customer/invoice','ri-receipt-line','Lịch sử thanh toán dịch vụ'],['/customer/balance','ri-exchange-funds-line','Biến động số dư']] as [$path,$icon,$label]): ?>
         <div class="settings-row"><strong><i class="<?= $icon ?> me-2" aria-hidden="true"></i><?= $label ?></strong><a class="btn btn-outline-secondary" href="<?= $escape(vynx_url($path)) ?>" aria-label="Xem <?= $label ?>" title="Xem <?= $label ?>"><i class="ri-arrow-right-line" aria-hidden="true"></i></a></div>
         <?php endforeach; ?>
     </section>

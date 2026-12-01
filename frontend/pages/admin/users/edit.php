@@ -86,19 +86,20 @@ if (isset($_POST['btnSaveUser'])) {
 
 <style>
     .user-card {
-        background: #fff;
-        border: 1px solid rgba(226, 232, 240, 0.8);
+        background: var(--card);
+        color: var(--card-foreground);
+        border: 1px solid var(--border);
         border-radius: 16px;
         box-shadow: 0 4px 20px rgba(0, 0, 0, 0.015);
         margin-bottom: 24px;
         overflow: hidden;
     }
     .user-card-header {
-        background: #f8fafc;
-        border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
         padding: 16px 24px;
         font-weight: 700;
-        color: #1e293b;
+        color: var(--foreground);
         display: flex;
         align-items: center;
         gap: 10px;
@@ -111,21 +112,23 @@ if (isset($_POST['btnSaveUser'])) {
     }
     .form-group-custom label {
         font-weight: 600;
-        color: #334155;
+        color: var(--foreground);
         margin-bottom: 6px;
         font-size: 0.9rem;
     }
     .form-group-custom .form-control,
     .form-group-custom .form-select {
-        border: 1px solid #cbd5e1;
+        color: var(--foreground);
+        background-color: var(--card);
+        border: 1px solid var(--border);
         border-radius: 8px;
         padding: 10px 14px;
         transition: all 0.2s ease;
     }
     .form-group-custom .form-control:focus,
     .form-group-custom .form-select:focus {
-        border-color: #04a9f5;
-        box-shadow: 0 0 0 3px rgba(4, 169, 245, 0.1);
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
     }
     .icon-container {
         display: flex;
@@ -139,12 +142,27 @@ if (isset($_POST['btnSaveUser'])) {
         font-size: 1.15rem;
     }
     .financial-info-box {
-        background-color: #f8fafc;
-        border: 1px solid rgba(226, 232, 240, 0.8);
+        background-color: var(--surface);
+        color: var(--foreground);
+        border: 1px solid var(--border);
         border-radius: 10px;
         padding: 15px;
         text-align: center;
         height: 100%;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    .financial-info-box .text-muted {
+        color: color-mix(in srgb, var(--foreground) 75%, var(--surface)) !important;
+    }
+    .financial-info-box .text-success {
+        color: var(--success-foreground) !important;
+    }
+    .financial-info-box .text-primary {
+        color: var(--accent-foreground) !important;
+    }
+    .financial-info-box .text-danger {
+        color: color-mix(in srgb, var(--destructive) 80%, var(--foreground)) !important;
     }
 </style>
 

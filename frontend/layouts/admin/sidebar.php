@@ -259,16 +259,4 @@ $canMarketingWrite = vynx_admin_can($data_user ?? [], 'marketing.write');
     </div>
 </aside>
 
-<script>
-    $(document).ready(function() {
-        var url = window.location.pathname;
-        $('.nav-main-link').each(function() {
-            if (this.getAttribute('href') === url) {
-                $(this).addClass('active');
-                // Nếu là menu con, mở menu cha ra
-                $(this).closest('.nav-main-item.nav-main-link-submenu').addClass('open'); 
-                $(this).parents('.nav-main-item').addClass('open');
-            }
-        });
-    });
-</script>
+<script src="<?= htmlspecialchars(vynx_url('/assets/js/admin-navigation.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime(dirname(__DIR__, 2) . '/public/assets/js/admin-navigation.js') ?>" defer></script>

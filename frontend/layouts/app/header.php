@@ -1599,16 +1599,9 @@ $isBotConsole = $isConsoleAuthenticated && vynx_is_ai_account($data_user);
                         <span class="pc-mtext">Cronjob đã mua</span>
                     </a>
                 </li>
-                <li class="pc-item">
-                    <a href="/customer/invoice" class="pc-link">
-                        <span class="pc-micon"><i class="ri-file-list-3-line"></i></span>
-                        <span class="pc-mtext">Hóa đơn dịch vụ</span>
-                    </a>
-                </li>
-                
                 <li class="pc-item pc-caption"><label>THANH TOÁN</label></li>
                 <li class="pc-item">
-                    <a href="/customer/payments" class="pc-link">
+                    <a href="/customer/payments" class="pc-link" data-payment-section>
                         <span class="pc-micon"><i class="ri-wallet-3-line"></i></span>
                         <span class="pc-mtext">Thanh toán</span>
                     </a>

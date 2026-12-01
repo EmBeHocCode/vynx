@@ -120,15 +120,45 @@ body { overflow-x: hidden; }
 
 #sidebar .nav-main-link.active .nav-main-link-icon { color: var(--primary) !important; }
 
+/* Attribute specificity keeps the current page visible over legacy header styles. */
+#sidebar .nav-main-link.active[aria-current="page"],
+#sidebar .nav-main-submenu .nav-main-link.active[aria-current="page"],
+#sidebar .nav-main-link.active[aria-current="page"]:hover {
+    color: var(--foreground) !important;
+    background: color-mix(in srgb, var(--primary) 14%, var(--sidebar)) !important;
+    box-shadow: inset 3px 0 0 var(--primary) !important;
+    font-weight: 700 !important;
+    transform: none !important;
+}
+
+#sidebar .nav-main-link[aria-current="page"] .nav-main-link-name,
+#sidebar .nav-main-link[aria-current="page"] .nav-main-link-icon {
+    color: var(--foreground) !important;
+}
+
+#sidebar .nav-main-link[data-admin-current-branch] {
+    color: var(--foreground) !important;
+    font-weight: 700 !important;
+}
+
+#sidebar .nav-main-link:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+}
+
 #sidebar .nav-main-item.open > .nav-main-link-submenu {
-    color: var(--primary) !important;
+    color: var(--foreground) !important;
     background: color-mix(in srgb, var(--primary) 11%, var(--sidebar)) !important;
     border-radius: 7px !important;
     box-shadow: inset 2px 0 0 var(--primary) !important;
 }
 
 #sidebar .nav-main-item.open > .nav-main-link-submenu .nav-main-link-icon {
-    color: var(--primary) !important;
+    color: var(--foreground) !important;
+}
+
+#sidebar .nav-main-submenu .nav-main-link:not([aria-current="page"]) {
+    color: var(--sidebar-foreground) !important;
 }
 
 #sidebar .nav-main-submenu {

@@ -12,7 +12,10 @@ $created = false;
 $checks = [];
 $clients = [];
 $demo = in_array('--demo', $argv, true);
-$goliveOnly=in_array('--golive-only',$argv,true);
+$financeStatsOnly=in_array('--finance-stats-only',$argv,true);
+$profileGateOnly=in_array('--profile-gate-only',$argv,true);
+$invoiceNavOnly=in_array('--invoice-nav-only',$argv,true);
+$goliveOnly=in_array('--golive-only',$argv,true)||$financeStatsOnly||$profileGateOnly||$invoiceNavOnly;
 $paymentsOnly=in_array('--payments-only',$argv,true)||$goliveOnly;
 $commerceOnly=in_array('--commerce-only',$argv,true)||$paymentsOnly;
 $workflowOnly=in_array('--workflow-only',$argv,true);
@@ -26,9 +29,13 @@ $meowOnly = in_array('--meow-only', $argv, true) || $privateRoomsOnly || $meowUi
 $customerMailBrowser = in_array('--customer-mail-browser-only', $argv, true);
 $accountSettingsOnly=in_array('--account-settings-only',$argv,true);
 $accountSettingsBrowser=in_array('--account-settings-browser-only',$argv,true);
+$ticketGoogleOnly=in_array('--ticket-google-only',$argv,true);
+$adminProfileOnly=in_array('--admin-profile-only',$argv,true);
+$identityOnly=in_array('--account-identity-only',$argv,true);
+$privacyOnly=in_array('--profile-privacy-only',$argv,true)||$identityOnly;
 $customerMailOrders = in_array('--customer-mail-orders-only', $argv, true);
 $reviewsOnly = in_array('--reviews-only', $argv, true)||$workflowOnly;
-$profileOnly = in_array('--profile-only', $argv, true) || $customerMailBrowser || $accountSettingsOnly || $accountSettingsBrowser || $reviewsOnly || $commerceOnly;
+$profileOnly = in_array('--profile-only', $argv, true) || $customerMailBrowser || $accountSettingsOnly || $accountSettingsBrowser || $reviewsOnly || $commerceOnly || $ticketGoogleOnly || $adminProfileOnly || $privacyOnly;
 
 function fixture_copy_tree(string $from, string $to): void
 {
@@ -81,6 +88,7 @@ try {
     $created = true;
     $admin->select_db($name);
     fixture_sql($admin, $source . '/database/schema.sql');
+    fixture_sql($admin,$source.'/backend/migrations/20261201_checkout_profile_verification.sql');
     if ($reviewsOnly||$customerMailOrders||$goliveOnly){fixture_sql($admin, $source.'/backend/migrations/20261121_customer_reviews.sql');fixture_sql($admin, $source.'/backend/migrations/20261121_review_showcase.sql');fixture_sql($admin,$source.'/backend/migrations/20261121_checkout_review_workflow.sql');fixture_sql($admin,$source.'/backend/migrations/20261121_review_product_links.sql');}
     fixture_sql($admin, $source . '/backend/migrations/20261007_auth_security_sessions.sql');
     fixture_sql($admin, $source . '/backend/migrations/20261007_vps_checkout.sql');
@@ -138,6 +146,8 @@ try {
         $stmt->bind_param('isssiss', $id, $username, $hash, $email, $money, $level, $now); $stmt->execute();
     }
     $admin->query("UPDATE users SET name='Fixture User',phone='0900000000',cccd=LPAD(id,12,'0'),address='Fixture contact address',permanent_address='Fixture permanent address'");
+    // Only synthetic fixtures begin with email evidence; gate tests revoke it explicitly.
+    $admin->query("UPDATE users SET email_verified_hash=SHA2(LOWER(TRIM(email)),256),email_verified_at=NOW()");
     if ($profileOnly) $admin->query("UPDATE users SET secretkey='JBSWY3DPEHPK3PXP'");
     if ($accountSettingsBrowser) {
         // Chỉ fixture tạm: danh sách dài để thử cuộn, không seed sự kiện/phiên giả vào tài khoản demo trên server.
@@ -225,6 +235,19 @@ try {
         copy($source.'/scripts/process-customer-mail.php',$root.'/scripts/process-customer-mail.php');
     }
     copy($source . '/tests/fixtures/checkout/config.php', $root . '/config.php');
+    if($financeStatsOnly){
+        copy($source.'/backend/controllers/admin/finance_stats.php',$root.'/backend/controllers/admin/finance_stats.php');
+        copy($source.'/frontend/pages/admin/index.php',$root.'/frontend/pages/admin/index.php');
+    }
+    if($ticketGoogleOnly){
+        fixture_sql($admin,$source.'/backend/migrations/20260913_add_landing_support_chat.sql');
+        foreach(['frontend/pages/landing','frontend/pages/support','frontend/pages/admin/ticket','frontend/public/assets/images/landing'] as $directory)fixture_copy_tree($source.'/'.$directory,$root.'/'.$directory);
+        copy($source.'/backend/controllers/client/google.php',$root.'/backend/controllers/client/google.php');
+        copy($source.'/backend/controllers/client/ticket.php',$root.'/backend/controllers/client/ticket.php');
+        copy($source.'/backend/controllers/admin/ticket.php',$root.'/backend/controllers/admin/ticket.php');
+        copy($source.'/frontend/pages/reviews.php',$root.'/frontend/pages/reviews.php');
+        $admin->query("INSERT INTO tbl_tickets(id,user_id,subject,status,channel,created_at,updated_at) VALUES(35,9,'Isolated test ticket','open','console',NOW(),NOW())");
+    }
     if($commerceOnly){
         fixture_copy_tree($source.'/frontend/pages/support',$root.'/frontend/pages/support');
         if(!$demo)throw new RuntimeException('Commerce fixture requires --demo');
@@ -283,6 +306,7 @@ try {
     $address = stream_socket_get_name($socket, false); fclose($socket);
     $url = 'http://' . $address;
     $env = getenv(); $env['VYNX_HTTP_TEST_DATABASE'] = $name; $env['VYNX_HTTP_TEST_ROOT'] = $root; $env['VYNX_HTTP_TEST_SOURCE'] = $source;
+    if($ticketGoogleOnly)$env['VYNX_GOOGLE_HTTP_FIXTURE']='1';
     if($paymentsOnly){$env['SEPAY_WEBHOOK_SECRET']='Test-only-SePay-secret';$env['VYNX_PAYMENT_HTTP_FIXTURE']='1';}
     if($workflowOnly)$env['VYNX_HTTP_TEST_PUBLIC_PROJECT']='1';
     if ($meowOnly) {
@@ -307,13 +331,20 @@ try {
         usleep(100000);
     }
     curl_close($health);
-    if($commerceOnly){
+    if($invoiceNavOnly){
+        require $source.'/tests/fixtures/checkout/invoice-navigation-checks.php';
+    }elseif($profileGateOnly){
+        require $source.'/tests/fixtures/checkout/profile-gate-checks.php';
+    }elseif($financeStatsOnly&&in_array('--finance-fast',$argv,true)){
+        require $source.'/tests/fixtures/checkout/finance-dashboard-checks.php';
+    }elseif($commerceOnly){
         require $source.'/tests/fixtures/checkout/commerce-checks.php';
         if($paymentsOnly)require $source.'/tests/fixtures/checkout/payment-checks.php';
         if($goliveOnly)require $source.'/tests/fixtures/checkout/golive-checks.php';
         if($goliveOnly)require $source.'/tests/fixtures/checkout/preorder-checks.php';
         if($goliveOnly)require $source.'/tests/fixtures/checkout/direct-purchase-checks.php';
         if($goliveOnly)require $source.'/tests/fixtures/checkout/sales-mode-checks.php';
+        if($financeStatsOnly)require $source.'/tests/fixtures/checkout/finance-dashboard-checks.php';
         require $source.'/tests/fixtures/checkout/admin-orders-view-checks.php';
         if($goliveOnly&&in_array('--account-commerce-browser',$argv,true)){
             $module=getenv('VYNX_PLAYWRIGHT_MODULE')?:'playwright';
@@ -357,8 +388,15 @@ try {
                 for($i=0;$i<30&&!is_file($root.'/stop-preview.flag');$i++)sleep(1);
             }
         }
+    } elseif ($identityOnly) {
+        require $source.'/tests/fixtures/checkout/account-identity-checks.php';
+    } elseif ($privacyOnly) {
+        require $source.'/tests/fixtures/checkout/profile-privacy-checks.php';
+    } elseif ($adminProfileOnly) {
+        require $source.'/tests/fixtures/checkout/admin-profile-checks.php';
     } elseif ($profileOnly) {
-        if($workflowOnly)require $source.'/tests/fixtures/checkout/workflow-checks.php';
+        if($ticketGoogleOnly)require $source.'/tests/fixtures/checkout/ticket-google-checks.php';
+        elseif($workflowOnly)require $source.'/tests/fixtures/checkout/workflow-checks.php';
         elseif($reviewsOnly)require $source.'/tests/fixtures/checkout/review-checks.php';
         elseif($accountSettingsOnly)require $source.'/tests/fixtures/checkout/account-settings-checks.php';
         elseif($accountSettingsBrowser){

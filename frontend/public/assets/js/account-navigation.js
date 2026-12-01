@@ -35,7 +35,8 @@
         const base=basePath(),path=base?url.pathname.slice(base.length):url.pathname;
         document.querySelectorAll('.pc-sidebar a.pc-link[href]').forEach(link=>{
             const dest=new URL(link.href,location.href);
-            const match=link.hasAttribute('data-server-catalog')?path==='/home'&&['hosting','vps'].includes(url.searchParams.get('tab')):
+            const match=link.hasAttribute('data-payment-section')?/^(?:\/deposit|\/customer\/(?:payments|invoice|deposit|balance))$/.test(path):
+                link.hasAttribute('data-server-catalog')?path==='/home'&&['hosting','vps'].includes(url.searchParams.get('tab')):
                 dest.pathname===url.pathname&&(dest.pathname!==base+'/home'||!url.searchParams.has('tab'));
             if(match){link.closest('.pc-item')?.classList.add('active');link.closest('.pc-hasmenu')?.classList.add('active');}
         });
@@ -106,4 +107,5 @@
     },true);
     document.addEventListener('change',event=>{if(event.isTrusted&&event.target.matches('select'))edited.add(event.target);});
     window.addEventListener('popstate',event=>{if(event.state?.vynxAccount&&region(document)&&eligible({href:location.href,hasAttribute:()=>false,target:''})){event.stopImmediatePropagation();navigate(location.href,{push:false,force:true,scroll:event.state.scroll});}},true);
+    ready(()=>activeMenu(new URL(location.href)));
 })();
