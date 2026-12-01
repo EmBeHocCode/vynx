@@ -10,6 +10,7 @@ $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
 require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/submission_guard.php';
 require_once $__vynxRoot . '/backend/services/support_chat_lifecycle.php';
+require_once $__vynxRoot . '/backend/services/ticket_reply.php';
 
 // VYNX-FEATURE: ADMIN_SUPPORT | Mọi action, kể cả fetch, phải qua POST, CSRF và quyền ticket.write.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -132,51 +133,13 @@ if ($action == 'reply') {
         die(JsonMsg('error', 'Tin nhắn này vừa được gửi. Vui lòng chờ vài giây trước khi gửi lại.'));
     }
 
-    $db->insert_safe("tbl_ticket_replies", [
-        'ticket_id' => $ticket_id,
-        'user_id' => $data_user['id'],
-        'message' => $message,
-        'is_admin' => 1,
-        'created_at' => date('Y-m-d H:i:s')
-    ]);
-    $reply_id = $db->get_id_insert();
-
-    $db->update("tbl_tickets", [
-        'status' => 'answered',
-        'updated_at' => date('Y-m-d H:i:s')
-    ], " `id` = '$ticket_id' ");
-
-    if ((int)($ticket['user_id'] ?? 0) > 0 && (int)$ticket['user_id'] !== (int)$data_user['id']) {
-        notification_create(
-            $db,
-            (int)$ticket['user_id'],
-            'ticket_reply',
-            'Ticket #' . $ticket_id . ' đã được phản hồi',
-            ($data_user['name'] ?: $data_user['username']) . ': ' . notification_excerpt($message, 120),
-            'ticket',
-            $ticket_id
-        );
-    }
-
-    // VYNX-FEATURE: ADMIN_SUPPORT | Gửi email khi có cấu hình SMTP; nội dung chỉ mời khách đăng nhập xem phản hồi.
-    if ($db->site('pass_email_smtp') != '' && $db->site('email_smtp') != '') {
-        $tk_user = $db->get_row("SELECT * FROM `users` WHERE `id` = '{$ticket['user_id']}'");
-        if ($tk_user) {
-            $body = 'Xin chào <b>' . $tk_user['username'] . '</b>,<br><br>';
-            $body .= 'Quản trị viên vừa trả lời Yêu cầu Hỗ trợ (Ticket) <b>#' . $ticket['id'] . '</b> của bạn.<br>';
-            $body .= 'Vui lòng đăng nhập vào hệ thống để xem chi tiết và phản hồi nếu cần thiết.<br><br>';
-            $body .= 'Trân trọng!';
-
-            $chu_de = 'Ticket #' . $ticket['id'] . ' đã được phản hồi - ' . $db->site('title');
-            
-            // Nhả khóa session trước HTTP nội bộ để request gửi mail không phải chờ chính phiên đang giữ khóa.
-            session_write_close();
-            
-            $content = file_get_contents(DOMAIN . '/libs/mails/notification', false, stream_context_create($arrContextOptions ?? []));
-            $content = str_replace('{title}', 'Cập nhật Ticket', $content);
-            $content = str_replace('{content}', $body, $content);
-            sendCSM($tk_user['email'], $tk_user['username'], $chu_de, $content, '');
-        }
+    try {
+        $reply_id=vynx_ticket_admin_reply($db,$data_user,$ticket_id,$message);
+    } catch (DomainException $error) {
+        ticket_json_response('error',$error->getMessage());
+    } catch (Throwable $error) {
+        error_log('Ticket reply save failed: '.get_class($error));
+        ticket_json_response('error','Chưa lưu được phản hồi. Vui lòng kiểm tra hội thoại trước khi gửi lại.');
     }
 
     $reply = $db->get_row("SELECT r.*, u.username, u.name, u.avatar, u.level, t.guest_name FROM `tbl_ticket_replies` r INNER JOIN `tbl_tickets` t ON t.id = r.ticket_id LEFT JOIN `users` u ON u.id = r.user_id WHERE r.`id` = '$reply_id'");

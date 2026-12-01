@@ -30,7 +30,7 @@ check_landing(str_contains($view, "'/vps?package=' . rawurlencode(\$plan['id'])"
 check_landing(!str_contains($view, 'Được chọn nhiều') && !str_contains($view, 'Bán chạy'), 'Không thêm nhãn phổ biến không có căn cứ');
 check_landing(substr_count($index, 'data-admin-content="notice_home"') === 1 && strpos($index, 'data-admin-content="notice_home"') < strpos($index, "require __DIR__ . '/sections-v2.php'"), 'Giữ thông báo admin ở vị trí gốc phía trên hero');
 check_landing(!str_contains(file_get_contents($root . '/frontend/public/assets/css/landing-v2.css'), '--landing-primary:'), 'CSS V2 không định nghĩa lại màu thương hiệu');
-check_landing(str_contains($view, 'console-management-demo.webp') && str_contains($view, 'dữ liệu mô phỏng'), 'Console dùng dashboard thật với dữ liệu mô phỏng theo yêu cầu đã duyệt');
+check_landing(!str_contains($view, 'console-management-demo.webp') && !str_contains($view, 'id="console-preview"'), 'Khối ảnh xem trước Console đã được gỡ khỏi landing');
 check_landing(!preg_match('/vynx-(?:operations-showcase|support-console-card|datacenter-card|hero-cloud-vps|console-products|monitoring-security)\.(?:png|webp)/', $view), 'Không dùng lại ảnh landing cũ');
 check_landing(!preg_match('/vynx-(?:infrastructure|hosting|automation|management|development)-v2(?:-\d+)?\.webp/', $view), 'Không còn tham chiếu bộ ảnh đồ chơi 3D đã thay');
 $assets = ['console-management-demo.webp', 'console-live.webp', 'hosting-live.webp', 'server-racks.webp', 'automation-nodes.webp'];

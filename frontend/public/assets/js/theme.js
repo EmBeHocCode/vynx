@@ -103,7 +103,7 @@ Mô tả: tệp này thiết lập giao diện chung và xử lý
     return applyTheme(currentTheme() === 'dark' ? 'light' : 'dark', true);
   }
 
-  const initialTheme = readStoredTheme() || 'dark';
+  const initialTheme = readStoredTheme() || (window.VYNX_DEFAULT_THEME === 'light' ? 'light' : 'dark');
   applyTheme(initialTheme, false);
 
   document.addEventListener('DOMContentLoaded', function () {

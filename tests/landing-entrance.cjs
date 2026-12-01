@@ -56,7 +56,7 @@ s.tick();assert.equal(s.runs.length,0);s.tick();assert(s.runs.length>10);
 assert(s.runs.every(r=>r.startTime===1000/30));assert(s.runs.every(r=>r.options.fill==='both'));
 console.log('PASS: single start, two preparation frames and synchronized fresh WAAPI epoch');
 let order=[];s.window.VynxEntrance.defer(()=>order.push('shine'));s.window.VynxEntrance.defer(()=>order.push('hero'));s.window.VynxEntrance.defer(()=>order.push('body'));
-assert.equal(order.length,0);s.runs.find(r=>r.element.name==='#console-preview').complete();
+assert.equal(order.length,0);s.runs.find(r=>r.element.name==='.landing-hero-points').complete();
 assert(!s.window.VynxEntrance.active&&s.layer.hidden);assert(!s.classes.has('v2-entrance-active'));
 assert(s.runs.every(r=>r.cancelled));assert.equal(s.events.size,0);
 assert.deepEqual([...s.timers.values()].map(t=>t.delay),[80,200,320]);s.drain();assert.deepEqual(order,['shine','hero','body']);
@@ -81,6 +81,6 @@ for(const file of ['landing-letter-glitch.js','landing-particles.js']){
     entrance.active=false;queued[0]();assert(reads>0);
 }
 const css=read('frontend/public/assets/css/landing-v2.css');
-assert(css.includes('Temporary compositor hints'));assert(css.includes('will-change: transform,opacity'));
+assert(/\.landing-v2\.v2-entrance-active[^{}]*\{\s*will-change: transform,opacity;/.test(css));
 assert(!/preventDefault|stopPropagation|overflow\s*:\s*hidden/.test(source));
 console.log('PASS: both GPU bootstraps defer before DOM/context work; compositor hints are intro-scoped, input stays native');

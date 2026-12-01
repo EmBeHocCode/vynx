@@ -24,7 +24,7 @@
         try {
             var storedTheme = localStorage.getItem('vynx-theme');
             var legacyTheme = localStorage.getItem('vynx-landing-theme');
-            var theme = storedTheme || legacyTheme || 'dark';
+            var theme = (storedTheme === 'light' || storedTheme === 'dark') ? storedTheme : ((legacyTheme === 'light' || legacyTheme === 'dark') ? legacyTheme : window.VYNX_DEFAULT_THEME);
             theme = theme === 'light' ? 'light' : 'dark';
 
             if (!storedTheme && legacyTheme) {
@@ -36,9 +36,11 @@
             document.documentElement.classList.toggle('dark', theme === 'dark');
             document.documentElement.classList.toggle('dark-mode', theme === 'dark');
         } catch (error) {
-            document.documentElement.dataset.landingTheme = 'dark';
-            document.documentElement.dataset.theme = 'dark';
-            document.documentElement.classList.add('dark', 'dark-mode');
+            var fallbackTheme = window.VYNX_DEFAULT_THEME === 'light' ? 'light' : 'dark';
+            document.documentElement.dataset.landingTheme = fallbackTheme;
+            document.documentElement.dataset.theme = fallbackTheme;
+            document.documentElement.classList.toggle('dark', fallbackTheme === 'dark');
+            document.documentElement.classList.toggle('dark-mode', fallbackTheme === 'dark');
         }
     }());
     </script>

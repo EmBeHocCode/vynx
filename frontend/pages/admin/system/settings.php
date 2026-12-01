@@ -304,11 +304,13 @@ $settingsSecretField = static function (string $key, string $fallback = '') use 
                                             </select>
                                             <div class="helper-text">Áp dụng chung cho landing page, console khách hàng và dashboard admin.</div>
                                         </div>
-                                        <div class="col-md-6">
-                                            <div class="alert alert-light border mb-0 small">
-                                                <i class="bx bx-info-circle me-1 text-primary"></i>
-                                                Skin chỉ hiển thị trên máy có chuột; mobile vẫn dùng thao tác chạm bình thường.
-                                            </div>
+                                        <div class="col-md-6 form-group-custom mb-md-0">
+                                            <label for="default-theme-setting">Giao diện mặc định</label>
+                                            <select class="form-select" id="default-theme-setting" name="default_theme">
+                                                <option value="dark" <?=$settingsValue('default_theme', 'dark')!=='light'?'selected':''?>>Tối</option>
+                                                <option value="light" <?=$settingsValue('default_theme', 'dark')==='light'?'selected':''?>>Sáng</option>
+                                            </select>
+                                            <div class="helper-text">Dùng khi khách chưa lưu lựa chọn sáng/tối riêng.</div>
                                         </div>
                                     </div>
                                 </div>

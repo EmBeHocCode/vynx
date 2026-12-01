@@ -38,7 +38,26 @@ $qrCodeUrl = $is2faEnabled ? '' : (new \PragmaRX\Google2FAQRCode\Google2FA())->g
         <?php require_once $__vynxRoot . '/frontend/layouts/account/menu.php'; ?>
         <div class="col-lg-8 col-md-8">
             <h1 class="settings-heading">Bảo mật và đăng nhập</h1>
+            <?php require $__vynxRoot.'/frontend/components/google-auth-notice.php'; ?>
             <?php require $__vynxRoot . '/frontend/components/account-password.php'; ?>
+
+            <details class="settings-disclosure" id="google-account" name="account-security">
+                <summary><i class="ri-google-fill settings-disclosure-icon" aria-hidden="true"></i><span class="settings-disclosure-label"><strong>Google</strong><span><?= ($data_user['provider']??'')==='google'&&!empty($data_user['provider_id'])?'Đã liên kết · Có thể đăng nhập bằng Google':'Chưa liên kết · Thêm cách đăng nhập' ?></span></span><i class="ri-arrow-down-s-line settings-disclosure-chevron" aria-hidden="true"></i></summary>
+                <div class="settings-disclosure-body">
+                    <?php if(($data_user['provider']??'')==='google'&&!empty($data_user['provider_id'])): ?>
+                    <p class="mb-0">Google đã liên kết với tài khoản này. Đăng nhập bằng Google vẫn cần mã Authenticator nếu bạn bật 2FA.</p>
+                    <?php else: ?>
+                    <p class="small text-muted">Xác minh tài khoản hiện tại, sau đó chọn Google có cùng email <?= $securityEsc($data_user['email']) ?>. Mật khẩu và 2FA hiện có được giữ nguyên.</p>
+                    <form method="post" action="<?= $securityEsc(vynx_url('/login/google')) ?>" class="settings-form">
+                        <input type="hidden" name="csrf_token" value="<?= $securityEsc(generate_csrf_token()) ?>"><input type="hidden" name="action" value="link">
+                        <label class="form-label" for="google-link-password">Mật khẩu hiện tại</label>
+                        <input type="password" id="google-link-password" name="current_password" class="form-control modern-input" autocomplete="current-password" required>
+                        <?php if($is2faEnabled): ?><label class="form-label mt-2" for="google-link-otp">Mã Authenticator</label><input id="google-link-otp" name="otp" class="form-control modern-input" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required><?php endif; ?>
+                        <button type="submit" class="btn btn-primary mt-3"><i class="ri-google-fill me-1" aria-hidden="true"></i>Xác minh và liên kết Google</button>
+                    </form>
+                    <?php endif; ?>
+                </div>
+            </details>
 
             <details class="settings-disclosure" id="account-2fa" name="account-security">
                 <summary><i class="ri-shield-check-line settings-disclosure-icon" aria-hidden="true"></i><span class="settings-disclosure-label"><strong>Xác thực hai bước (2FA)</strong><span><?= $is2faEnabled ? 'Đang bật · Xác nhận bằng ứng dụng Authenticator' : 'Chưa bật · Thêm một lớp bảo vệ tài khoản' ?></span></span><i class="ri-arrow-down-s-line settings-disclosure-chevron" aria-hidden="true"></i></summary>

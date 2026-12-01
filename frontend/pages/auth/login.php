@@ -196,6 +196,7 @@ function showMessage(message, type = 'info') {
             <h2>Đăng nhập</h2>
             <p>Đăng nhập tài khoản của bạn để tiếp tục.</p>
 
+            <?php require $__vynxRoot.'/frontend/components/google-auth-notice.php'; ?>
             <form id="loginForm" method="post">
                 <div class="form-group">
                     <label>Tên đăng nhập</label>

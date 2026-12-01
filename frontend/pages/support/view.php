@@ -315,7 +315,8 @@ function replyTicket() {
             Swal.fire('Thất bại', res.msg || 'Có lỗi xảy ra', 'error');
         }
     }, 'json').fail(function() {
-        Swal.fire('Thất bại', 'Không gửi được phản hồi, vui lòng thử lại.', 'error');
+        fetchTicketReplies();
+        Swal.fire('Chưa nhận được xác nhận', 'Đang kiểm tra lại hội thoại. Nếu tin đã xuất hiện, bạn không cần gửi lại.', 'info');
     }).always(function() {
         ticketSendInFlight = false;
         setTicketSending(false);

@@ -14,7 +14,7 @@ function vynx_settings_groups(): array
 {
     // VYNX-FEATURE: ADMIN_SETTINGS | Allowlist option theo tab form; trường ngoài nhóm không được ghi qua luồng settings_save này.
     return [
-        'general' => ['title', 'author', 'description', 'keywords', 'timezone', 'email', 'hotline', 'telegram', 'zalo', 'notice_home', 'popup_home', 'page_policy', 'custom_cursor_status'],
+        'general' => ['title', 'author', 'description', 'keywords', 'timezone', 'email', 'hotline', 'telegram', 'zalo', 'notice_home', 'popup_home', 'page_policy', 'custom_cursor_status', 'default_theme'],
         'connections' => ['database_admin_url', 'smtp_status', 'smtp_host', 'smtp_encryption', 'smtp_port', 'email_smtp', 'pass_email_smtp', 'telegram_status', 'telegram_token', 'telegram_chat_id', 'google_analytics_status', 'google_analytics_id', 'google_app_id', 'google_app_secret', 'status_captcha', 'site_key', 'secret_key'],
         'templates' => ['noti_recharge', 'noti_action', 'noti_affiliate_withdraw'],
         'bank' => ['bank_status', 'prefix_autobank', 'sepay_webhook_api_key', 'bank_min', 'bank_max', 'bank_notice'],
@@ -77,6 +77,7 @@ function vynx_settings_values(array $post, array $stored = []): array
         if (isset($values[$key]) && !in_array($values[$key], ['0', '1'], true)) throw new InvalidArgumentException('Trạng thái bật/tắt không hợp lệ.');
     }
     if (isset($values['timezone']) && !in_array($values['timezone'], DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) throw new InvalidArgumentException('Múi giờ không hợp lệ.');
+    if (isset($values['default_theme']) && !in_array($values['default_theme'], ['light','dark'], true)) throw new InvalidArgumentException('Giao diện mặc định chỉ nhận Sáng hoặc Tối.');
     foreach (['email', 'email_smtp'] as $key) {
         if (!empty($values[$key]) && !filter_var($values[$key], FILTER_VALIDATE_EMAIL)) throw new InvalidArgumentException('Email không hợp lệ.');
     }

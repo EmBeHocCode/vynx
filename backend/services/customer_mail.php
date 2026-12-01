@@ -18,7 +18,7 @@ function vynx_customer_mail_origin(): string
 
 function vynx_customer_mail_enqueue($db, string $event, int $userId, string $type, array $payload = []): bool
 {
-    if ($userId<=0 || !in_array($type,['welcome','receipt','expiry','promotion'],true)) return false;
+    if ($userId<=0 || !in_array($type,['welcome','receipt','expiry','promotion','ticket_reply'],true)) return false;
     try {
         // Thiếu bảng hoặc lỗi hàng chờ không được làm đơn đã thanh toán bị báo thất bại.
         if(!vynx_customer_mail_ready($db))return false;
@@ -75,7 +75,13 @@ function vynx_customer_mail_render($db, array $event): ?array
     $payload=json_decode($event['payload_json'],true,512,JSON_THROW_ON_ERROR);
     $escape=static fn($value)=>htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
     $base=vynx_customer_mail_origin();$brand=vynx_account_email_brand();$extra=[];
-    if($event['event_type']==='commerce'){
+    if($event['event_type']==='ticket_reply'){
+        $ticketId=(int)($payload['ticket_id']??0);$replyId=(int)($payload['reply_id']??0);
+        $reply=$db->get_row_safe('SELECT r.id FROM tbl_ticket_replies r INNER JOIN tbl_tickets t ON t.id=r.ticket_id WHERE r.id=? AND t.id=? AND t.user_id=? AND r.is_admin=1',[$replyId,$ticketId,(int)$user['id']]);
+        if(!$reply)return null;
+        $heading='Yêu cầu hỗ trợ #'.$ticketId.' đã được phản hồi';
+        $body='<p>Xin chào <strong>'.$escape($user['username']).'</strong>,</p><p>Yêu cầu hỗ trợ <strong>#'.$ticketId.'</strong> đã có phản hồi mới.</p><p><a href="'.$base.'/customer/ticket/view/'.$ticketId.'">Xem và trả lời yêu cầu hỗ trợ</a></p>';
+    }elseif($event['event_type']==='commerce'){
         require_once __DIR__.'/commerce_preorder.php';
         $order=$db->get_row_safe('SELECT public_id,user_id,total,payment_status,fulfillment_status FROM commerce_orders WHERE public_id=? AND user_id=?',[(string)($payload['public_id']??''),(int)$user['id']]);
         if(!$order||!in_array($payload['event']??'',['paid','completed','preorder_deposit','preorder_ready'],true))return null;

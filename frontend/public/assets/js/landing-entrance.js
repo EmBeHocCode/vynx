@@ -120,11 +120,7 @@
                 });
                 cue(document.querySelector('.landing-hero-copy > p'), rise, 2350, 700);
                 cue(document.querySelector('.landing-hero-actions'), rise, 2520, 700);
-                cue(document.querySelector('.landing-hero-points'), rise, 2650, 700);
-                var last = cue(document.querySelector('#console-preview'), [
-                    { opacity: 0, transform: 'translate3d(0,48px,0) scale(.96)' },
-                    { opacity: 1, transform: 'none' }
-                ], 2760, 840);
+                var last = cue(document.querySelector('.landing-hero-points'), rise, 2650, 700);
                 layer.hidden = false;
                 if (last) last.finished.then(finish, finish);
                 else finish();

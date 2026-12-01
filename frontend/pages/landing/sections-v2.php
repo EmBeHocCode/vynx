@@ -47,14 +47,6 @@ $nodePositions = [[20, 40], [210, 40], [400, 40], [400, 205]];
             </div>
         </div>
     </section>
-    <section class="v2-console landing-container" id="console-preview" aria-labelledby="console-title" data-reveal="scale">
-        <div class="v2-console-label"><h2 id="console-title">VynxCloud Console</h2><a href="<?= $url('/home') ?>">Mở Console <i class="ri-arrow-right-up-line" aria-hidden="true"></i></a></div>
-        <figure class="v2-console-frame">
-            <div class="v2-browser-bar" aria-hidden="true"><span class="v2-browser-dots"><b></b><b></b><b></b></span><span>VynxCloud / Console / Dịch vụ</span><i class="ri-lock-line"></i></div>
-            <a href="<?= $url('/home') ?>" aria-label="Khám phá giao diện VynxCloud Console"><img src="<?= $asset('console-management-demo.webp') ?>" width="960" height="640" alt="<?= $escape(vynx_presentation_label($db,'landing_preview_caption','Giao diện quản lý VPS từ website chính VynxCloud, hiển thị dữ liệu mô phỏng và không có kết nối SSH thật')) ?>" fetchpriority="high" decoding="async"></a>
-            <figcaption><?= $escape(vynx_presentation_label($db,'landing_preview_caption','Giao diện quản lý VPS từ website chính · Dữ liệu trong ảnh là mô phỏng, không phải máy chủ đang vận hành. Xem danh mục để kiểm tra dịch vụ hiện có.')) ?></figcaption>
-        </figure>
-    </section>
 </div>
 <script>
 // Khởi động khi HTML phần đầu trang đã được phân tích, không chờ các script, ảnh hoặc kết nối mạng phía sau.
