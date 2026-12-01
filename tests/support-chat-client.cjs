@@ -67,8 +67,8 @@ class Element {
         selector = selector.replace(/:not\([^)]*\)/g, '');
         const tag = selector.match(/^[a-z]+/i);
         if (tag && this.tagName !== tag[0].toUpperCase()) return false;
-        const className = selector.match(/\.([\w-]+)/);
-        if (className && !this.classes.has(className[1])) return false;
+        const classNames = [...selector.matchAll(/\.([\w-]+)/g)];
+        if (classNames.some(match => !this.classes.has(match[1]))) return false;
         return [...selector.matchAll(/\[([\w-]+)(?:=["']?([^\]"']+)["']?)?\]/g)].every(([, name, value]) =>
             this.getAttribute(name) !== null && (value === undefined || this.getAttribute(name) === value));
     }
@@ -99,6 +99,7 @@ class Element {
     }
     click() { if (!this.disabled) this.emit('click'); }
     focus() { this.document.activeElement = this; }
+    getBoundingClientRect() { return {top: 0, bottom: 100, left: 0, right: 300}; }
     getClientRects() {
         for (let element = this; element; element = element.parentNode) if (element.hidden) return [];
         return [{}];
@@ -111,7 +112,9 @@ function setup(options = {}) {
     const document = new Element('document');
     document.document = document;
     document.hidden = false;
+    document.hasFocus = () => true;
     document.createElement = tag => new Element(tag, {}, document);
+    document.createTextNode = text => { const node = new Element('text', {}, document); node.textContent = text; return node; };
     document.body = document.appendChild(new Element('body', {}, document));
     document.activeElement = document.body;
     const elements = {};
@@ -149,10 +152,13 @@ function setup(options = {}) {
     completion.hidden = true;
     add('continue', completion, 'button', data('continue'));
     add('end', completion, 'button', data('end'));
+    const typing = add('typing', conversation, 'div', data('typing'));
+    add('typingLabel', typing, 'span').hidden = true;
     const composer = add('composer', conversation, 'form', data('composer'));
     add('textarea', composer, 'textarea', { name: 'message' });
     add('send', composer, 'button', { type: 'submit' });
     const storage = options.storage || new Map();
+    const sessionMemory = options.sessionMemory || new Map();
     const requests = [];
     const beacons = [];
     const pending = new Map();
@@ -172,6 +178,11 @@ function setup(options = {}) {
         getItem: key => { if (options.blockStorage) throw new Error('Storage blocked'); return storage.get(key) ?? null; },
         setItem: (key, value) => { if (options.blockStorage) throw new Error('Storage blocked'); storage.set(key, String(value)); },
         removeItem: key => { if (options.blockStorage) throw new Error('Storage blocked'); storage.delete(key); }
+    };
+    window.sessionStorage = {
+        getItem: key => { if (options.blockStorage) throw new Error('Storage blocked'); return sessionMemory.get(key) ?? null; },
+        setItem: (key, value) => { if (options.blockStorage) throw new Error('Storage blocked'); sessionMemory.set(key, String(value)); },
+        removeItem: key => { if (options.blockStorage) throw new Error('Storage blocked'); sessionMemory.delete(key); }
     };
     window.crypto = { getRandomValues: bytes => { cryptoCalls++; return randomFillSync(bytes); } };
     window.location = { origin: 'http://127.0.0.1:18999', reload: () => reloads++ };
@@ -228,7 +239,7 @@ function setup(options = {}) {
     };
     const rows = () => messages.querySelectorAll('.landing-support-message');
     const actions = action => requests.filter(request => request.action === action);
-    return { elements, document, window, storage, requests, beacons, timers, sounds, enqueue, event, tick, rows, actions,
+    return { elements, document, window, storage, sessionMemory, requests, beacons, timers, sounds, enqueue, event, tick, rows, actions,
         get reloads() { return reloads; }, get cryptoCalls() { return cryptoCalls; } };
 }
 
@@ -238,6 +249,90 @@ async function withTicket(options = {}) {
     await h.event('open');
     return h;
 }
+
+test('outgoing receipts advance sent / delivered / seen without regressing', async () => {
+    const h = await withTicket({responses: {bootstrap: success({ticket_id: 41, replies: [{...reply(1), is_own: true}], chat_state: {available: true, delivered_id: 0, seen_id: 0}})}});
+    const receipt = h.rows()[0].querySelector('.landing-support-message-receipt');
+    assert.equal(receipt.textContent, 'Đã gửi');
+    h.enqueue('fetch', success({ticket_id: 41, chat_state: {available: true, delivered_id: 1, seen_id: 0}}));
+    await h.tick(5000);
+    assert.equal(receipt.textContent, 'Đã nhận');
+    h.enqueue('fetch', success({ticket_id: 41, chat_state: {available: true, delivered_id: 1, seen_id: 1}}));
+    await h.tick(5000);
+    assert.equal(receipt.textContent, 'Đã xem');
+    h.enqueue('fetch', success({ticket_id: 41, chat_state: {available: true, delivered_id: 0, seen_id: 0}}));
+    await h.tick(5000);
+    assert.equal(receipt.textContent, 'Đã xem');
+});
+
+test('human typing is beside the composer, expires, and never uses the header notice', async () => {
+    const h = await withTicket({responses: {bootstrap: success({ticket_id: 41, support_mode: 'human', replies: [reply(1)], chat_state: {available: true, typing: true}})}});
+    assert.equal(h.elements.typingLabel.hidden, false);
+    assert.equal(h.elements.notice.hidden, true);
+    await h.tick(8000);
+    assert.equal(h.elements.typingLabel.hidden, true);
+    h.document.hidden = true;
+    h.elements.textarea.value = 'Draft';
+    await h.event('textarea', 'input');
+    assert.equal(h.actions('presence').at(-1).body.get('seen_id'), '0');
+});
+
+test('AI pending uses compact typing and clears on reply or human takeover', async () => {
+    const h = await withTicket({responses: {bootstrap: success({ticket_id: 41, support_mode: 'ai'})}});
+    let resolve;
+    h.enqueue('send', success({ticket_id: 41, support_mode: 'ai', reply: {...reply(2), is_own: true}, ai_request_id: 2}));
+    h.enqueue('ai_reply', new Promise(done => { resolve = done; }));
+    h.elements.textarea.value = 'Question';
+    await h.event('composer', 'submit');
+    assert.equal(h.elements.typingLabel.hidden, false);
+    assert.equal(h.elements.notice.hidden, true);
+    h.enqueue('fetch', success({ticket_id: 41, support_mode: 'human', chat_state: {available: true, typing: false}}));
+    await h.tick(5000);
+    assert.equal(h.elements.typingLabel.hidden, true);
+    resolve(success({ticket_id: 41, support_mode: 'human', replies: []}));
+    await flush();
+    assert.equal(h.elements.typingLabel.hidden, true);
+});
+
+test('AI replies render named links without changing other users or own messages', async () => {
+    const text = 'Mở [Bảo mật](https://vynxcloud.me/customer/security#account-password) nhé.';
+    for (const [enabled, ai, own, count] of [[true,true,false,1],[false,true,false,0],[true,false,false,0],[true,true,true,0]]) {
+        const h = await withTicket({ responses: { bootstrap: success({ ticket_id:41, basjoo_trial:enabled,
+            replies:[{...reply(1,text),is_ai:ai,is_own:own}] }) } });
+        const links = h.rows()[0].querySelectorAll('a');
+        assert.equal(links.length,count);
+        if (count) {
+            assert.equal(links[0].textContent,'Bảo mật');
+            assert.equal(links[0].href,'https://vynxcloud.me/customer/security#account-password');
+            assert.equal(links[0].rel,'noopener noreferrer');
+            assert.ok(!h.rows()[0].textContent.includes('https://'));
+        } else assert.ok(h.rows()[0].textContent.includes(text));
+    }
+});
+
+test('operational AI navigation works for member and guest without a trial label', async () => {
+    const profile={user_id:10,sender_name:'Meow-AI',avatar_url:'/avatar.png'};
+    for(const authenticated of [true,false]){
+        const h=await withTicket({authenticated,responses:{bootstrap:success({ticket_id:41,ai_navigation:true,basjoo_trial:false,
+            support_mode:'ai',support_profile:profile,replies:[{...reply(1,'Xem [Chính sách](https://vynxcloud.me/policies/payment-refund).'),is_ai:true,user_id:10}]})}});
+        assert.equal(h.rows()[0].querySelectorAll('a').length,1);
+        assert.equal(h.elements.supportTitle.textContent,'Meow-AI');
+        assert.equal(h.elements.supportDescription.textContent,'Meow-AI hỗ trợ');
+        assert.ok(!h.elements.widget.textContent.includes('thử nghiệm'));
+    }
+});
+
+test('canary renderer never executes HTML or links to admin, external and escaped destinations', async () => {
+    for (const text of ['<img src=x onerror=alert(1)>','[Admin](https://vynxcloud.me/cpanel)',
+        '[External](https://evil.example/customer/profile)', '[Escaped](https://vynxcloud.me/customer/%2e%2e/cpanel)',
+        '[Code](javascript:alert(1))']) {
+        const h = await withTicket({ responses: { bootstrap: success({ ticket_id:41,basjoo_trial:true,
+            replies:[{...reply(1,text),is_ai:true}] }) } });
+        assert.equal(h.rows()[0].querySelectorAll('a').length,0);
+        assert.equal(h.rows()[0].querySelectorAll('img').length,0);
+        assert.ok(h.rows()[0].textContent.includes(text));
+    }
+});
 
 test('bot identity updates header and old AI replies without resetting unchanged APNG nodes', async () => {
     const profile = { user_id: 10, sender_name: 'Mây hỗ trợ', avatar_url: '/upload/avatar.png', frame_url: '/assets/frame.png' };
@@ -330,6 +425,33 @@ test('guest identity, trimmed send, rendering, deduplication and request protoco
     h.requests.forEach(request => assertVisit(request, token));
 });
 
+test('same-tab navigation restores the visit and server history without storing contacts or messages', async () => {
+    const sessionMemory = new Map();
+    const first = await withTicket({sessionMemory});
+    const visit = first.actions('bootstrap')[0].body.get('visit_token');
+    first.window.emit('pagehide');
+    await flush();
+    const second = setup({sessionMemory, responses: {bootstrap: success({ticket_id: 41, replies: [reply(1)]})}});
+    await flush();
+    await second.event('open');
+    assert.equal(second.actions('bootstrap')[0].body.get('visit_token'), visit);
+    assert.equal(second.rows().length, 1);
+    const saved = [...sessionMemory.values()].join('');
+    assert(!saved.includes('Fixture Guest') && !saved.includes('guest@example.test') && !saved.includes('Fixture reply'));
+    await second.event('close'); await second.event('end');
+    assert.equal(sessionMemory.size, 0);
+});
+
+test('a guest visit is never reused after switching to an authenticated account', async () => {
+    const sessionMemory = new Map();
+    const guest = await withTicket({sessionMemory});
+    const visit = guest.actions('bootstrap')[0].body.get('visit_token');
+    const member = setup({sessionMemory, authenticated: true});
+    await flush(); await member.event('open');
+    assert.notEqual(member.actions('bootstrap')[0].body.get('visit_token'), visit);
+    assert.equal(member.rows().length, 0);
+});
+
 test('close and Escape show completion without deleting; continue restores composer', async () => {
     const h = await withTicket();
     await h.event('close');
@@ -404,22 +526,18 @@ test('explicit null ticket_id resets an active ticket and its DOM', async () => 
     assert.equal(h.actions('fetch').at(-1).body.get('ticket_id'), '51');
 });
 
-test('pagehide sends URLSearchParams beacon by visit, even without a ticket', async () => {
+test('pagehide remembers the visit without sending a destructive beacon', async () => {
     for (const options of [{}, { responses: { bootstrap: success({ ticket_id: 41 }) } }]) {
         const h = setup(options);
         await flush();
         await h.event('open');
         h.window.emit('pagehide', { persisted: true });
         await flush();
-        assert.equal(h.beacons.length, 1);
-        const beacon = h.beacons[0];
-        assert.ok(beacon.rawBody instanceof URLSearchParams, 'Beacon must be form encoded, not a JSON/opaque body');
-        assert.equal(beacon.url, '/fixture/support');
-        assert.equal(beacon.body.get('action'), 'end');
-        assert.equal(beacon.body.get('visit_token'), h.actions('bootstrap')[0].body.get('visit_token'));
-        assert.equal(beacon.body.get('csrf_token'), 'fixture-csrf');
-        assert.equal(beacon.body.has('ticket_id'), false, 'Unload cannot delete by fallback ticket ID');
-        assert.equal(h.actions('end').length, 0, 'Successful beacon must not double-submit');
+        assert.equal(h.beacons.length, 0);
+        assert.equal(h.actions('end').length, 0);
+        const saved = JSON.parse([...h.sessionMemory.values()][0]);
+        assert.equal(saved.visitToken, h.actions('bootstrap')[0].body.get('visit_token'));
+        assert.deepEqual(Object.keys(saved).sort(), ['version','owner','visitToken','guestToken','hasConversation'].sort());
         assert.equal([...h.timers.values()].some(timer => timer.repeat), false);
     }
 });
@@ -441,18 +559,15 @@ test('never-opened page performs no registration, unload beacon or fallback fetc
     }
 });
 
-test('rejected, absent and throwing beacons fall back to a keepalive visit request', async () => {
+test('navigation never sends an end request even when beacon is unavailable', async () => {
     for (const beacon of [false, 'missing', 'throws']) {
         const h = setup({ beacon });
         await flush();
         await h.event('open');
         h.window.emit('pagehide');
         await flush();
-        assert.equal(h.actions('end').length, 1, 'Fallback when beacon is ' + beacon);
-        const end = h.actions('end')[0];
-        assert.equal(end.init.keepalive, true);
-        assertVisit(end, h.actions('bootstrap')[0].body.get('visit_token'));
-        assert.equal(end.body.has('ticket_id'), false);
+        assert.equal(h.actions('end').length, 0, 'No destructive fallback when beacon is ' + beacon);
+        assert.equal(h.beacons.length, 0);
     }
 });
 
@@ -500,7 +615,7 @@ test('stale bootstrap cannot restore a conversation after pagehide', async () =>
     await h.event('close');
     h.window.emit('pagehide');
     await flush();
-    assert.equal(h.beacons.length, 1, 'In-flight registration still needs unload cleanup');
+    assert.equal(h.beacons.length, 0, 'In-flight registration must not be deleted on navigation');
     resolveBootstrap(success({ ticket_id: 99, replies: [reply(99, 'Stale bootstrap')] }));
     await flush();
     assert.equal(h.rows().length, 0);
@@ -519,7 +634,7 @@ test('stale fetch and send cannot restore messages, ticket or sounds after end',
             await h.event('composer', 'submit');
         }
         if (action === 'send') {
-            // Khi đang gửi, nút Không bị khóa; điều hướng vẫn có thể kết thúc phiên truy cập.
+            // Navigation invalidates the old page's responses, not the server conversation.
             h.window.emit('pagehide');
             await flush();
         } else {
@@ -529,7 +644,7 @@ test('stale fetch and send cannot restore messages, ticket or sounds after end',
         const soundCount = h.sounds.length;
         resolveRequest(success({ ticket_id: 99, replies: [reply(99)], reply: { ...reply(99), is_own: true } }));
         await flush();
-        assert.equal(h.rows().length, 0, 'Ignore stale ' + action);
+        assert.equal(h.rows().length, action === 'send' ? 1 : 0, 'Ignore stale ' + action);
         assert.equal(h.storage.has(ticketKey), false);
         assert.equal(h.elements.ticketLink.hidden, true);
         assert.equal(h.sounds.length, soundCount);

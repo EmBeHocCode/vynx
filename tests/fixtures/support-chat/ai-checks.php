@@ -12,6 +12,7 @@ $guest=sc_client(); $csrf=sc_token($guest,$url); $guestToken=bin2hex(random_byte
 $reply=(int)sc_row("SELECT MAX(id) AS id FROM tbl_ticket_replies WHERE ticket_id=$ticket")['id'];
 $ai=sc_chat($guest,$csrf,$visit,$guestToken,'ai_reply',['reply_id'=>$reply]);
 sc_require(!empty($ai['ai_delivered']),'Off duty: guest receives AI reply in existing ticket');
+sc_check('Completed AI job provides delivered and seen receipts', ($ai['chat_state']['delivered_id'] ?? 0) === $reply && ($ai['chat_state']['seen_id'] ?? 0) === $reply);
 sc_check('AI sender is dedicated restricted account',($ai['replies'][0]['sender_name']??'')==='Meow-AI' && (int)($ai['replies'][0]['is_own']??1)===0 && (int)sc_row("SELECT user_id FROM tbl_ticket_replies WHERE ticket_id=$ticket ORDER BY id DESC LIMIT 1")['user_id']===$botId && sc_row("SELECT level FROM users WHERE id=$botId")['level']==='ai_bot');
 sc_check('Default bot profile uses the account avatar, not a headset',($ai['support_profile']['avatar_url']??'')==='/assets/images/avt.png' && ($ai['replies'][0]['avatar_url']??'')==='/assets/images/avt.png' && !empty($ai['replies'][0]['is_ai']));
 sc_check('Public bot identity exposes only display fields',array_keys($ai['support_profile'])===['user_id','sender_name','avatar_url','frame_url'] && $ai['support_profile']['user_id']===$botId);
@@ -74,6 +75,8 @@ $reserve=static function () use ($fixtureDb,$visit,$identity,$ticket): array {
 };
 $commit=static fn(array $job) => support_chat_visit($fixtureDb,$visit,$identity,'ai_reply',true,static fn($db,$ticket,$visit)=>['delivered'=>vynx_support_ai_commit($db,$ticket,$visit,$job,'race reply')]);
 $job=$reserve(); sc_require(!empty($job),'Reserve pending AI after checkout');
+$pendingState=sc_chat($guest,$csrf,$visit,$guestToken,'fetch')['chat_state'];
+sc_check('Pending AI job is received and typing but not yet seen', $pendingState['delivered_id']===$job['id'] && $pendingState['seen_id']<$job['id'] && $pendingState['typing']);
 $operate('check_in'); $result=$commit($job);
 sc_check('Check-in while AI is thinking cancels its reply',empty($result['delivered']) && sc_row('SELECT status FROM vynx_support_ai_jobs WHERE source_reply_id='.(int)$job['id'])['status']==='cancelled');
 $operate('check_out');

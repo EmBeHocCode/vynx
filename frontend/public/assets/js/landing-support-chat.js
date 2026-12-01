@@ -33,11 +33,14 @@
     var guestTokenKey = 'vynx-support-guest-token';
     var ticketKey = 'vynx-support-ticket-id';
     var identityKey = 'vynx-support-guest-identity';
-    var guestToken = createGuestToken();
-    var visitToken = createGuestToken();
+    var sessionKey = 'vynx-support-session-v2:' + new URL(config.endpoint, window.location.href || window.location.origin).pathname;
+    var ownerKey = config.isAuthenticated ? 'user:' + String(config.userId || 0) : 'guest';
+    var temporaryVisit = restoreTemporaryVisit();
+    var guestToken = temporaryVisit ? temporaryVisit.guestToken : createGuestToken();
+    var visitToken = temporaryVisit ? temporaryVisit.visitToken : createGuestToken();
     var seenReplyKey = 'vynx-support-last-seen-reply-id-' + (config.isAuthenticated
         ? 'user-' + String(config.userId || 0)
-        : 'guest-' + guestToken.slice(0, 12));
+        : 'guest-' + guestToken.slice(0, 12)) + '-' + visitToken.slice(0, 16);
     var notifiedReplyKey = seenReplyKey.replace('last-seen', 'last-notified');
     var ticketId = 0;
     var lastReplyId = 0;
@@ -55,13 +58,95 @@
     var generation = 0;
     var readyPromise = null;
     var supportProfile = null;
+    var aiNavigation = false;
     var supportTitle = widget.querySelector('[data-support-chat-title]');
     var supportAvatar = widget.querySelector('[data-support-chat-avatar]');
     var supportBrand = widget.querySelector('.landing-support-chat-brand');
     var supportDescription = widget.querySelector('[data-support-chat-description]');
+    var typingLine = widget.querySelector('[data-support-chat-typing]');
+    var peerDeliveredId = 0;
+    var peerSeenId = 0;
+    var peerTyping = false;
+    var aiReplyPending = false;
+    var lastTypingSentAt = 0;
+    var presenceInFlight = false;
+    var currentMode = '';
+    var typingClearTimer = null;
+
+    function updateTyping() {
+        var label = typingLine ? typingLine.querySelector('span') : null;
+        if (label) label.hidden = !((peerTyping || (aiReplyPending && currentMode === 'ai')) && !(completion && !completion.hidden));
+    }
+
+    function updateChatState(state) {
+        if (!state || !state.available) return;
+        peerDeliveredId = Math.max(peerDeliveredId, Number(state.delivered_id) || 0);
+        peerSeenId = Math.max(peerSeenId, Number(state.seen_id) || 0);
+        peerTyping = state.typing === true;
+        if (typingClearTimer) window.clearTimeout(typingClearTimer);
+        if (peerTyping) typingClearTimer = window.setTimeout(function () { peerTyping = false; updateTyping(); }, 8000);
+        Object.keys(renderedReplyIds).forEach(function (id) {
+            var receipt = renderedReplyIds[id].receipt;
+            if (!receipt) return;
+            var status = Number(id) <= peerSeenId ? 'seen' : (Number(id) <= peerDeliveredId ? 'delivered' : 'sent');
+            receipt.dataset.state = status;
+            receipt.textContent = {sent: 'Đã gửi', delivered: 'Đã nhận', seen: 'Đã xem'}[status];
+        });
+        updateTyping();
+    }
+
+    function visiblePeerId() {
+        if (!isOpen || document.hidden || !document.hasFocus() || conversation.hidden) return 0;
+        var bounds = messages.getBoundingClientRect();
+        var seen = 0;
+        messages.querySelectorAll('.landing-support-message.is-peer').forEach(function (row) {
+            var box = row.getBoundingClientRect();
+            if (box.top < bounds.bottom && box.bottom > bounds.top) seen = Math.max(seen, Number(row.dataset.replyId) || 0);
+        });
+        return seen;
+    }
+
+    function presencePayload(typing) {
+        return {delivered_id: String(lastReplyId), seen_id: String(visiblePeerId()), typing: typing ? '1' : '0'};
+    }
+
+    function sendPresence(typing) {
+        if (!ticketId || leaving || isEnding || presenceInFlight) return;
+        presenceInFlight = true;
+        request('presence', presencePayload(typing)).catch(function () {}).finally(function () { presenceInFlight = false; });
+    }
 
     // Phiên bản cũ từng lưu thông tin liên hệ và dùng chung ticket giữa các tài khoản.
     [guestTokenKey, ticketKey, identityKey].forEach(removeStorage);
+
+    function restoreTemporaryVisit() {
+        try {
+            var saved = JSON.parse(window.sessionStorage.getItem(sessionKey) || 'null');
+            if (saved && saved.version === 2 && saved.owner === ownerKey &&
+                /^[a-f0-9]{64}$/.test(saved.visitToken) && /^[a-f0-9]{64}$/.test(saved.guestToken)) return saved;
+            window.sessionStorage.removeItem(sessionKey);
+        } catch (error) { /* Storage can be disabled; the current page still works. */ }
+        return null;
+    }
+
+    function rememberTemporaryVisit() {
+        if (!readyPromise && !ticketId && !initialized && !isSending) return;
+        try {
+            // No message, draft, email or name is saved in browser storage.
+            window.sessionStorage.setItem(sessionKey, JSON.stringify({version: 2, owner: ownerKey, visitToken: visitToken, guestToken: guestToken, hasConversation: Boolean(ticketId || isSending)}));
+        } catch (error) { /* Keep in-memory operation when storage is blocked. */ }
+    }
+
+    function forgetTemporaryVisit() {
+        try { window.sessionStorage.removeItem(sessionKey); } catch (error) {}
+    }
+
+    function retireVisit() {
+        forgetTemporaryVisit();
+        visitToken = createGuestToken();
+        readyPromise = null;
+        initialized = false;
+    }
 
     function resolveUrl(path) {
         if (typeof window.vynxUrl === 'function') {
@@ -169,8 +254,8 @@
         seenReplyId = Math.max(seenReplyId, lastReplyId);
         writeStorage(seenReplyKey, seenReplyId);
         setUnreadCount(0);
-        if (config.isAuthenticated && ticketId) {
-            request('mark_read').catch(function () {
+        if (ticketId && isOpen && !document.hidden) {
+            request('mark_read', presencePayload(false)).catch(function () {
                 // Thông báo Console có thể thử lại khi mở chat hoặc lấy tin ở lần tiếp theo.
             });
         }
@@ -216,6 +301,7 @@
                 if (result && result.reset_chat) {
                     generation += 1;
                     clearConversation();
+                    retireVisit();
                 }
                 throw new Error(result && result.msg ? result.msg : 'Không thể kết nối hỗ trợ.');
             }
@@ -223,11 +309,36 @@
                 (config.isAuthenticated && Number(result.user_id) !== Number(config.userId)))) {
                 generation += 1;
                 clearConversation();
+                retireVisit();
                 throw new Error('Phiên đăng nhập đã thay đổi. Vui lòng tải lại trang.');
             }
+            aiNavigation = result.ai_navigation === true || result.basjoo_trial === true;
             if (result.support_mode) updateSupportIdentity(result);
+            updateChatState(result.chat_state);
             return result;
         });
+    }
+
+    function renderTrialLinks(element, message) {
+        var pattern = /\[([^\]\r\n]{1,100})\]\((https:\/\/vynxcloud\.me\/[^\s)]+)\)/g;
+        var cursor = 0;
+        var match;
+        while ((match = pattern.exec(message))) {
+            var url;
+            try { url = new URL(match[2]); } catch (error) { continue; }
+            if (url.origin !== 'https://vynxcloud.me' || url.href !== match[2] ||
+                /%|\.\.|\\/.test(match[2]) ||
+                !/^\/(?:customer(?:\/|$)|policies(?:\/|$)|home$|login$|forgot-password$|hosting(?:\/|$)|cronjob$|vps$|register$|forum$|reviews$)/.test(url.pathname)) continue;
+            element.appendChild(document.createTextNode(message.slice(cursor, match.index)));
+            var link = document.createElement('a');
+            link.textContent = match[1];
+            link.href = url.href;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            element.appendChild(link);
+            cursor = pattern.lastIndex;
+        }
+        element.appendChild(document.createTextNode(message.slice(cursor)));
     }
 
     function renderAvatar(avatar, profile) {
@@ -259,6 +370,7 @@
     }
 
     function updateSupportIdentity(result) {
+        currentMode = result.support_mode || currentMode;
         supportProfile = result.support_profile || null;
         var aiActive = result.support_mode === 'ai' && supportProfile;
         if (supportTitle) supportTitle.textContent = aiActive ? supportProfile.sender_name : 'Chat hỗ trợ Vynx';
@@ -282,6 +394,9 @@
         seenReplyId = 0;
         notifiedReplyId = 0;
         renderedReplyIds = {};
+        peerDeliveredId = peerSeenId = 0;
+        peerTyping = aiReplyPending = false;
+        updateTyping();
         messages.querySelectorAll('.landing-support-message').forEach(function (row) { row.remove(); });
         [ticketKey, identityKey, seenReplyKey, notifiedReplyKey].forEach(removeStorage);
         if (textarea) textarea.value = '';
@@ -294,11 +409,16 @@
         if (!completion) return;
         completion.hidden = !show;
         if (composer) composer.hidden = show;
+        if (typingLine) typingLine.hidden = show;
+        updateTyping();
         if (show && isOpen && continueButton) continueButton.focus();
     }
 
     function ensureReady() {
-        if (!readyPromise) readyPromise = request('bootstrap');
+        if (!readyPromise) {
+            readyPromise = request('bootstrap');
+            rememberTemporaryVisit();
+        }
         return readyPromise;
     }
 
@@ -309,13 +429,14 @@
         stopPolling();
         if (continueButton) continueButton.disabled = true;
         if (endButton) endButton.disabled = true;
-        request('end').then(function () {
+        request('end', {end_reason: 'user'}).then(function () {
             clearConversation();
             if (identityName) identityName.value = '';
             if (identityEmail) identityEmail.value = '';
             initialized = false;
             readyPromise = null;
             visitToken = createGuestToken();
+            forgetTemporaryVisit();
             hideChat();
             if (window.VynxSounds && typeof window.VynxSounds.playFeedback === 'function') window.VynxSounds.playFeedback('success');
         }).catch(function (error) {
@@ -355,30 +476,44 @@
         time.textContent = reply.created_at_label || '';
         meta.appendChild(sender);
         meta.appendChild(time);
-        renderedReplyIds[reply.id] = { sender: sender, avatar: avatar, isAi: !reply.is_own && Boolean(reply.is_ai), userId: Number(reply.user_id) };
+        var receipt = null;
+        var content = document.createElement('div');
+        content.className = 'landing-support-message-content';
+        renderedReplyIds[reply.id] = { sender: sender, avatar: avatar, isAi: !reply.is_own && Boolean(reply.is_ai), userId: Number(reply.user_id), receipt: null };
         var text = document.createElement('div');
         /* VYNX-FEATURE: CHAT_RENDERING
          * Lớp hiển thị chat hỗ trợ nhận câu PHP/model như văn bản, không tự thực thi HTML.
          */
-        text.textContent = reply.message || '';
+        if (aiNavigation && reply.is_ai && !reply.is_own) renderTrialLinks(text, String(reply.message || ''));
+        else text.textContent = reply.message || '';
         bubble.appendChild(meta);
         bubble.appendChild(text);
-        row.appendChild(bubble);
+        content.appendChild(bubble);
+        if (reply.is_own) {
+            receipt = document.createElement('div');
+            receipt.className = 'landing-support-message-receipt';
+            receipt.dataset.state = 'sent';
+            receipt.textContent = 'Đã gửi';
+            content.appendChild(receipt);
+            renderedReplyIds[reply.id].receipt = receipt;
+        }
+        row.appendChild(content);
         messages.appendChild(row);
+        updateChatState({available: true, delivered_id: peerDeliveredId, seen_id: peerSeenId, typing: peerTyping});
         messages.scrollTop = messages.scrollHeight;
     }
 
     function syncResult(result, reset) {
         if (result.ended) {
             clearConversation();
-            initialized = false;
-            setNotice('Hội thoại đã kết thúc. Tải lại trang để bắt đầu chat mới.', 'info');
+            retireVisit();
+            setNotice('Hội thoại đã kết thúc. Mở chat để bắt đầu cuộc trò chuyện mới.', 'info');
             return;
         }
         if (!result.ticket_id && ticketId) clearConversation();
         if (result.ticket_id) {
             ticketId = Number(result.ticket_id);
-            writeStorage(ticketKey, ticketId);
+            rememberTemporaryVisit();
             updateTicketLink();
         }
 
@@ -401,11 +536,12 @@
     function syncUnreadResult(result) {
         if (result.ended || (!result.ticket_id && ticketId)) {
             clearConversation();
+            if (result.ended) retireVisit();
             return;
         }
         if (result.ticket_id) {
             ticketId = Number(result.ticket_id);
-            writeStorage(ticketKey, ticketId);
+            rememberTemporaryVisit();
             updateTicketLink();
         }
 
@@ -458,7 +594,7 @@
 
     function fetchReplies() {
         if (!isOpen || document.hidden || !ticketId || isEnding || leaving) return;
-        request('fetch', { last_id: String(lastReplyId), mark_read: '1' }).then(function (result) {
+        request('fetch', Object.assign({ last_id: String(lastReplyId), mark_read: '1' }, presencePayload(Boolean(textarea && textarea.value.trim() && document.hasFocus())))).then(function (result) {
             notifyIncomingReplies(result.replies || []);
             syncResult(result, false);
             markConversationSeen();
@@ -481,7 +617,14 @@
 
     function fetchUnreadReplies() {
         if (isOpen || document.hidden || !ticketId || isEnding || leaving) return;
-        request('fetch', { last_id: String(seenReplyId) }).then(syncUnreadResult).catch(function () {
+        request('fetch', { last_id: String(seenReplyId), delivered_id: String(lastReplyId), seen_id: '0', typing: '0' }).then(function (result) {
+            syncUnreadResult(result);
+            // Closed widget can receive messages, but cannot mark them seen.
+            var received = (result.replies || []).reduce(function (id, reply) { return Math.max(id, Number(reply.id) || 0); }, lastReplyId);
+            if (received > lastReplyId) {
+                request('presence', {delivered_id: String(received), seen_id: '0', typing: '0'}).catch(function () {});
+            }
+        }).catch(function () {
             // Không làm phiền người xem landing trong lúc chờ chu kỳ hỏi tin kế tiếp thử lại.
         });
     }
@@ -531,6 +674,7 @@
     }
 
     function hideChat() {
+        sendPresence(false);
         widget.hidden = true;
         document.body.classList.remove('support-chat-open');
         isOpen = false;
@@ -598,10 +742,10 @@
                 }
                 if (result.ticket_id && result.ticket_id !== ticketId) {
                     ticketId = Number(result.ticket_id);
-                    writeStorage(ticketKey, ticketId);
+                    rememberTemporaryVisit();
                 }
                 appendReply(result.reply);
-                setNotice(result.msg || 'Tin nhắn đã được gửi.', 'success');
+                setNotice('', 'info');
                 markConversationSeen();
                 updateTicketLink();
                 textarea.value = '';
@@ -610,7 +754,8 @@
                     if (notice && notice.dataset.type === 'success') setNotice('', 'info');
                 }, 1800);
                 if (result.ai_request_id) {
-                    setNotice((supportProfile ? supportProfile.sender_name : 'AI') + ' đang trả lời…', 'info');
+                    aiReplyPending = true;
+                    updateTyping();
                     return request('ai_reply', {reply_id: String(result.ai_request_id)}).then(function (ai) {
                         if (ai.ended) { syncResult(ai, true); return; }
                         (ai.replies || []).forEach(appendReply);
@@ -618,7 +763,7 @@
                         setNotice(ai.ai_unavailable ? 'AI tạm thời chưa phản hồi. Tin nhắn đã được lưu để đội ngũ Vynx hỗ trợ.' : '', ai.ai_unavailable ? 'info' : 'success');
                     }).catch(function (error) {
                         if (!error.stale) setNotice('Tin nhắn đã gửi. AI chưa phản hồi, đội ngũ Vynx sẽ hỗ trợ tiếp.', 'info');
-                    });
+                    }).finally(function () { aiReplyPending = false; updateTyping(); });
                 }
             }).catch(function (error) {
                 if (error.stale) return;
@@ -634,7 +779,12 @@
         textarea.addEventListener('input', function () {
             textarea.style.height = 'auto';
             textarea.style.height = Math.min(textarea.scrollHeight, 116) + 'px';
+            if (!textarea.value.trim() || Date.now() - lastTypingSentAt >= 2000) {
+                lastTypingSentAt = Date.now();
+                sendPresence(Boolean(textarea.value.trim()));
+            }
         });
+        textarea.addEventListener('blur', function () { sendPresence(false); });
         textarea.addEventListener('keydown', function (event) {
             if (event.key === 'Enter' && !event.shiftKey) {
                 event.preventDefault();
@@ -662,29 +812,20 @@
     });
 
     document.addEventListener('visibilitychange', function () {
-        if (!document.hidden) fetchUnreadReplies();
+        if (!document.hidden) { fetchUnreadReplies(); fetchReplies(); }
+        else sendPresence(false);
     });
+    if (messages) messages.addEventListener('scroll', function () { sendPresence(false); }, {passive: true});
+    window.addEventListener('focus', function () { if (isOpen) sendPresence(false); });
 
     window.addEventListener('pagehide', function () {
+        rememberTemporaryVisit();
         leaving = true;
         generation += 1;
         stopPolling();
         if (unreadPollTimer) window.clearInterval(unreadPollTimer);
-        if (!readyPromise && !ticketId && !isSending && !initialized) return;
-        var body = new URLSearchParams();
-        body.set('action', 'end');
-        body.set('csrf_token', config.csrfToken);
-        body.set('visit_token', visitToken);
-        body.set('guest_token', guestToken);
-        var sent = false;
-        try {
-            if (navigator.sendBeacon) sent = navigator.sendBeacon(config.endpoint, body);
-        } catch (error) { sent = false; }
-        if (!sent) window.fetch(config.endpoint, {
-            method: 'POST', credentials: 'same-origin', keepalive: true,
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, body: body.toString()
-        }).catch(function () {});
-        clearConversation();
+        if (typingClearTimer) window.clearTimeout(typingClearTimer);
+        // Navigation/reload is not consent to delete the conversation.
     }, { once: true });
 
     window.addEventListener('pageshow', function (event) {
@@ -692,4 +833,9 @@
     });
 
     startUnreadPolling();
+    if (temporaryVisit && temporaryVisit.hasConversation) {
+        ensureReady().then(function (result) { syncUnreadResult(result); }).catch(function (error) {
+            if (!error.stale) { readyPromise = null; if (error.message) setNotice(error.message, 'info'); }
+        });
+    }
 }());

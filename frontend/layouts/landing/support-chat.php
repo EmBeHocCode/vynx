@@ -43,7 +43,7 @@ $supportChatConfig = [
             <form class="landing-support-chat-identity" data-support-chat-identity hidden>
                 <span class="landing-support-chat-welcome-icon" aria-hidden="true"><i class="ri-chat-smile-3-line"></i></span>
                 <h2>Chị có thể hỗ trợ gì cho bạn?</h2>
-                <p>Cho Vynx biết tên và email liên hệ cho yêu cầu hỗ trợ này. Hội thoại sẽ bị xóa khi bạn tải lại hoặc rời trang.</p>
+                <p>Cho Vynx biết tên và email liên hệ cho yêu cầu hỗ trợ này. Bạn có thể tiếp tục hội thoại khi quay lại.</p>
                 <label>
                     <span>Tên của bạn</span>
                     <input type="text" name="guest_name" maxlength="100" autocomplete="name" placeholder="Ví dụ: Minh Anh" required>
@@ -76,6 +76,7 @@ $supportChatConfig = [
                     </div>
                 </section>
 
+                <div class="landing-support-chat-typing" data-support-chat-typing role="status" aria-live="polite"><span hidden>Đang soạn tin<span class="support-typing-dots" aria-hidden="true">…</span></span></div>
                 <form class="landing-support-chat-composer" data-support-chat-composer>
                     <textarea name="message" rows="1" maxlength="2000" placeholder="Nhập nội dung cần hỗ trợ…" aria-label="Nội dung cần hỗ trợ" required></textarea>
                     <button type="submit" aria-label="Gửi tin nhắn">
@@ -84,7 +85,7 @@ $supportChatConfig = [
                 </form>
 
                 <footer class="landing-support-chat-footer">
-                    <span><i class="ri-delete-bin-line" aria-hidden="true"></i> Tải lại hoặc rời trang sẽ xóa hội thoại.</span>
+                    <span><i class="ri-chat-history-line" aria-hidden="true"></i> Chọn Không để kết thúc và xóa hội thoại.</span>
                 </footer>
             </div>
         </div>

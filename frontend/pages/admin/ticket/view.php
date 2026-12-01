@@ -171,6 +171,7 @@ if (!function_exists('ticket_reply_avatar_url')) {
                     
                     <!-- Ô nhập nội dung trả lời -->
                     <div id="ticketReplyBox" class="card-footer p-4 ticket-reply-footer">
+                        <?php if (($ticket['channel'] ?? '') === 'landing_chat'): ?><div class="ticket-chat-typing" data-ticket-typing role="status" aria-live="polite"><span hidden>Đang soạn tin<span aria-hidden="true">…</span></span></div><?php endif; ?>
                         <div class="mb-3">
                             <textarea id="tk_reply" class="form-control ticket-reply-input" rows="4" placeholder="Nhập câu trả lời gửi đến khách hàng..."></textarea>
                         </div>
@@ -257,6 +258,7 @@ let ticketDeleted = false;
 let ticketPolling = null;
 
 function clearDeletedTicket() {
+    document.dispatchEvent(new CustomEvent('vynx:ticket-ended'));
     ticketDeleted = true;
     clearInterval(ticketPolling);
     ticketThread.replaceChildren();
@@ -463,4 +465,10 @@ window.addEventListener('load', function() {
 }, { once: true });
 </script>
 
+<?php if (($ticket['channel'] ?? '') === 'landing_chat'): ?>
+<script>
+window.vynxTicketPresenceConfig = {ticketId: <?= (int)$ticket['id'] ?>, endpoint: <?= json_encode(vynx_url('/model/admin/ticket/action'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>, csrfToken: csrf_token};
+</script>
+<script src="<?= htmlspecialchars(vynx_url('/assets/js/ticket-chat-presence.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/js/ticket-chat-presence.js') ?>" defer></script>
+<?php endif; ?>
 <?php require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/footer.php'); ?>

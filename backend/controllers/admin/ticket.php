@@ -11,6 +11,7 @@ require_once $__vynxRoot . '/backend/bootstrap/init.php';
 require_once realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/submission_guard.php';
 require_once $__vynxRoot . '/backend/services/support_chat_lifecycle.php';
 require_once $__vynxRoot . '/backend/services/ticket_reply.php';
+require_once $__vynxRoot . '/backend/services/support_chat_receipts.php';
 
 // VYNX-FEATURE: ADMIN_SUPPORT | Mọi action, kể cả fetch, phải qua POST, CSRF và quyền ticket.write.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -83,6 +84,21 @@ $ticket = $db->get_row("SELECT * FROM `tbl_tickets` WHERE `id` = '$ticket_id'");
 if (!$ticket) {
     if ($action === 'fetch') ticket_json_response('success', 'Hội thoại đã được xóa.', ['deleted' => true, 'replies' => []]);
     die(JsonMsg('error', 'Ticket không tồn tại!'));
+}
+
+if ($action === 'presence') {
+    try {
+        $state = support_chat_ticket_write($db, $ticket_id, static function ($db, $locked) use ($data_user) {
+            vynx_support_receipts_touch($db, $locked, 'support', 'staff:' . (int)$data_user['id'], $_POST);
+            return vynx_support_receipts_state($db, (int)$locked['id'], 'support');
+        });
+        ticket_json_response('success', 'Đã cập nhật trạng thái.', ['chat_state' => $state]);
+    } catch (DomainException $error) {
+        ticket_json_response('error', 'Hội thoại không còn hoạt động.');
+    } catch (Throwable $error) {
+        error_log('Chat presence failed: ' . get_class($error));
+        ticket_json_response('error', 'Chưa cập nhật được trạng thái.');
+    }
 }
 
 if (($ticket['channel'] ?? '') === 'landing_chat' && in_array($action, ['reply', 'close'], true)) {

@@ -113,6 +113,7 @@ function sc_chat(CurlHandle $client, string $csrf, string $visit, string $guest,
     global $url;
     return sc_json($client, $url . '/model/support-chat', array_replace([
         'action'=>$action, 'csrf_token'=>$csrf, 'visit_token'=>$visit, 'guest_token'=>$guest,
+        'end_reason'=>$action==='end'?'user':'',
         'guest_name'=>'Synthetic Guest', 'guest_email'=>'guest@example.invalid'], $extra));
 }
 function sc_ticket(CurlHandle $client, string $csrf, string $guest = ''): array
@@ -180,8 +181,8 @@ try {
     $created = true; $admin->select_db($name);
     sc_sql($admin, $source . '/database/schema.sql');
     sc_sql($admin, $source . '/backend/migrations/20260903_create_forum.sql');
-    for ($pass=0; $pass<2; $pass++) foreach (['20260913_add_landing_support_chat.sql', '20261007_auth_security_sessions.sql', '20261010_support_chat_visits.sql'] as $migration) sc_sql($admin, $source . '/backend/migrations/' . $migration);
-    sc_check('All three migrations can run twice', true);
+    for ($pass=0; $pass<2; $pass++) foreach (['20260913_add_landing_support_chat.sql', '20261007_auth_security_sessions.sql', '20261010_support_chat_visits.sql', '20261201_support_chat_receipts.sql'] as $migration) sc_sql($admin, $source . '/backend/migrations/' . $migration);
+    sc_check('Support migrations can run twice', true);
     if ($supportAi) for ($pass=0;$pass<2;$pass++) {
         sc_sql($admin,$source.'/backend/migrations/20261013_support_ai_duty.sql');
         sc_sql($admin,$source.'/backend/migrations/20261013_meow_bot_account.sql');
@@ -200,7 +201,10 @@ try {
         $stmt->bind_param('isssss', $id, $username, $hash, $email, $level, $now); $stmt->execute();
     }
     foreach (['backend/bootstrap','backend/services','frontend/layouts','frontend/components','frontend/pages/auth','frontend/public/assets/js'] as $directory) sc_copy($source . '/' . $directory, $root . '/' . $directory);
-    if (in_array('--console-browser', $argv, true)) sc_copy($source . '/frontend/public/assets/css', $root . '/frontend/public/assets/css');
+    if (in_array('--receipts-only',$argv,true)) {
+        sc_copy($source.'/frontend/pages/admin/ticket', $root.'/frontend/pages/admin/ticket');
+    }
+    if (in_array('--console-browser', $argv, true) || in_array('--receipts-browser',$argv,true)) sc_copy($source . '/frontend/public/assets/css', $root . '/frontend/public/assets/css');
     foreach (['backend/controllers/public/support_chat.php','backend/controllers/client/login.php',
         'backend/controllers/client/ticket.php','backend/controllers/client/legal_acceptance.php','backend/controllers/admin/ticket.php','backend/controllers/admin/meow_ai.php','version.php'] as $file) {
         $target=$root . '/' . $file;
@@ -210,6 +214,24 @@ try {
     mkdir($root . '/vendor', 0700); mkdir($root . '/sessions', 0700);
     copy($source . '/tests/fixtures/support-chat/config.php', $root . '/config.php');
     copy($source . '/tests/fixtures/support-chat/autoload.php', $root . '/vendor/autoload.php');
+    foreach ($argv as $arg) if (str_starts_with($arg, '--release-overlay=')) {
+        $overlay = realpath(substr($arg, strlen('--release-overlay=')));
+        $allowedOverlay = false;
+        foreach (['status','memory'] as $kind) {
+            $privateRoot = realpath('C:/Users/Meow/.codex/private/vynx-chat-'.$kind.'-20261201');
+            if ($overlay && $privateRoot && str_starts_with(str_replace('\\','/',$overlay),str_replace('\\','/',$privateRoot).'/chat-'.$kind.'-20261201-') && basename($overlay)==='verification-overlay') $allowedOverlay = true;
+        }
+        if (!$allowedOverlay) throw new RuntimeException('Unsupported test overlay');
+        $entries = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($overlay, FilesystemIterator::SKIP_DOTS));
+        foreach ($entries as $entry) {
+            $relative = str_replace('\\','/',substr($entry->getPathname(),strlen($overlay)+1));
+            if ($entry->isLink() || !preg_match('~^(?:backend/(?:services|controllers)/|frontend/(?:layouts|pages|public/assets)/).+\.(?:php|js|css)$~D',$relative)) throw new RuntimeException('Unexpected overlay entry');
+            $destination = $root.'/'.$relative;
+            if (!is_dir(dirname($destination))) mkdir(dirname($destination),0700,true);
+            if (!copy($entry->getPathname(),$destination)) throw new RuntimeException('Cannot copy test overlay');
+        }
+        echo 'VERIFYING_MERGED_RELEASE_PAYLOAD'.PHP_EOL;
+    }
     $env = getenv(); $env['VYNX_HTTP_TEST_DATABASE']=$name; $env['VYNX_HTTP_TEST_ROOT']=$root; $env['VYNX_HTTP_TEST_SOURCE']=$source;
     if ($supportAi) {
         $socket=stream_socket_server('tcp://127.0.0.1:0',$errno,$error); $address=stream_socket_get_name($socket,false); fclose($socket);
@@ -222,7 +244,7 @@ try {
     }
     [$url] = sc_server($env);
     echo 'FIXTURE_URL=' . $url . PHP_EOL;
-    if (!in_array('--browser-only',$argv,true) && !in_array('--ai-only',$argv,true)) {
+    if (!in_array('--browser-only',$argv,true) && !in_array('--ai-only',$argv,true) && !in_array('--receipts-only',$argv,true) && !in_array('--memory-only',$argv,true)) {
     $guest=sc_client(); $gcsrf=sc_token($guest, $url); $gt=bin2hex(random_bytes(32));
     $a=sc_client(); $ac=sc_login($a, $url, 1); $b=sc_client(); $bc=sc_login($b, $url, 2);
     $operator=sc_client(); $oc=sc_login($operator, $url, 8);
@@ -351,13 +373,13 @@ try {
             sc_check('Late ' . $action . ' never recreates ended chat',sc_count('tbl_tickets')===$before && empty($r['ticket_id']));
         }
         [$visit,$ticket]=sc_ticket($client,$csrf,$guest);
-        $r=sc_json($client,$url . '/model/support-chat',['action'=>'end','visit_token'=>$visit], 'https://attacker.example.invalid');
+        $r=sc_json($client,$url . '/model/support-chat',['action'=>'end','visit_token'=>$visit,'end_reason'=>'user'], 'https://attacker.example.invalid');
         sc_check('Cross-origin CSRFless end denied',($r['status']??'')==='error' && sc_count('tbl_tickets',"id=$ticket")===1);
         $r=sc_http($client,$url . '/model/support-chat?action=end&visit_token=' . $visit);
         sc_check('GET cannot end chat',curl_getinfo($client,CURLINFO_HTTP_CODE)===405 && sc_count('tbl_tickets',"id=$ticket")===1);
-        $r=sc_json(sc_client(),$url . '/model/support-chat',['action'=>'end','visit_token'=>$visit]);
+        $r=sc_json(sc_client(),$url . '/model/support-chat',['action'=>'end','visit_token'=>$visit,'end_reason'=>'user']);
         sc_check('Registered 256-bit visit capability permits deletion only',($r['status']??'')==='success' && sc_count('tbl_tickets',"id=$ticket")===0);
-        $r=sc_json(sc_client(),$url . '/model/support-chat',['action'=>'end','visit_token'=>$visit]);
+        $r=sc_json(sc_client(),$url . '/model/support-chat',['action'=>'end','visit_token'=>$visit,'end_reason'=>'user']);
         sc_check('Capability end repeat is idempotent',($r['status']??'')==='success');
     });
     sc_case('Independent connection reply/end race',function () use ($url) {
@@ -397,6 +419,8 @@ try {
             && sc_count('tbl_ticket_replies',"ticket_id=$ticket")===0);
     });
     }
+    if (in_array('--receipts-only',$argv,true)) require $source.'/tests/fixtures/support-chat/receipt-checks.php';
+    if (in_array('--memory-only',$argv,true)) require $source.'/tests/fixtures/support-chat/memory-checks.php';
     if ($supportAi) require $source.'/tests/fixtures/support-chat/ai-checks.php';
     if (in_array('--browser',$argv,true) || in_array('--browser-only',$argv,true) || in_array('--console-browser',$argv,true)) {
         $script=$source . '/tests/' . (in_array('--console-browser',$argv,true) ? 'console-quick-support-browser.cjs' : 'support-chat-browser.cjs');

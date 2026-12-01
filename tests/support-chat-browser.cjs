@@ -164,22 +164,23 @@ const output = args['--out'] ? path.resolve(args['--out']) : path.join(os.tmpdir
             return Number(result.ticket_id);
         }
 
-        let freshId = await startFreshChat();
+        const freshId = await startFreshChat();
         await page.reload();
-        await waitDeleted(freshId);
-        assert.equal(await page.locator('.landing-support-message').count(), 0);
-        console.log('PASS: Real reload/pagehide beacon deletes database replies and notifications');
+        await page.locator('[data-support-chat-open]').first().click();
+        await widget.locator('.landing-support-message').first().waitFor();
+        assert((await state()).tickets.some(ticket => Number(ticket.id) === freshId));
+        console.log('PASS: Reload restores the existing conversation');
 
-        freshId = await startFreshChat();
         await page.goto(new URL('/login', fixture.origin).href);
-        await waitDeleted(freshId);
-        console.log('PASS: Real navigation/pagehide deletes the exact conversation');
+        assert((await state()).tickets.some(ticket => Number(ticket.id) === freshId));
+        console.log('PASS: Navigation does not delete the conversation');
 
         await page.goto(fixture.href);
-        freshId = await startFreshChat();
+        await page.locator('[data-support-chat-open]').first().click();
+        await widget.locator('.landing-support-message').first().waitFor();
         await page.close();
-        await waitDeleted(freshId);
-        console.log('PASS: Real tab close/pagehide deletes the exact conversation');
+        assert((await state()).tickets.some(ticket => Number(ticket.id) === freshId));
+        console.log('PASS: Closing a tab does not silently delete server messages');
         assert.deepEqual(errors, []);
         console.log('Screenshots: ' + output);
     } finally {

@@ -80,6 +80,9 @@ if ($path === '/login') {
     ob_start(static fn($html) => str_replace('https://code.jquery.com/jquery-3.7.1.min.js', '/assets/js/jquery.min.js', $html));
 }
 if (isset($routes[$path])) { require $root . $routes[$path]; exit; }
+if (preg_match('~^/cpanel/ticket/view/(\d+)$~D', $path, $match)) {
+    $_GET['id'] = $match[1]; require $root.'/frontend/pages/admin/ticket/view.php'; exit;
+}
 if ($path === '/console') {
     require $root . '/backend/bootstrap/init.php';
     // Console sản phẩm thật cho phép khách xem; quyền dữ liệu/tin nhắn vẫn do backend kiểm tra.

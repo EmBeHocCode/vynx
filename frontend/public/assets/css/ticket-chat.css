@@ -162,6 +162,12 @@
     border-top: 1px solid var(--border) !important;
 }
 
+.admin-ticket-detail-page .ticket-message-content { min-width: 0; max-width: calc(100% - 50px); }
+.admin-ticket-detail-page .ticket-message-content .ticket-bubble { max-width: 100%; }
+.admin-ticket-detail-page .ticket-message-receipt { min-height: 16px; margin-top: 4px; color: var(--muted-foreground); font-size: 11px; line-height: 1.5; text-align: right; }
+.admin-ticket-detail-page .ticket-chat-typing { min-height: 22px; color: var(--muted-foreground); font-size: 12px; line-height: 22px; }
+.admin-ticket-detail-page .ticket-chat-typing span[hidden] { display: none; }
+
 .ticket-detail-page .ticket-reply-input,
 .admin-ticket-detail-page .ticket-reply-input {
     min-height: 84px;

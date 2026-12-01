@@ -493,6 +493,15 @@
     overflow-wrap: anywhere;
 }
 
+.landing-support-message-content { min-width: 0; max-width: 78%; }
+.landing-support-message-content .landing-support-message-bubble { max-width: 100%; }
+.landing-support-message-receipt { min-height: 16px; margin-top: 3px; color: var(--landing-muted-foreground); font-size: 0.65rem; line-height: 1.5; text-align: right; }
+.landing-support-chat-typing { flex: 0 0 22px; min-height: 22px; padding: 2px 13px 0; color: var(--landing-muted-foreground); background: var(--landing-card); font-size: 0.72rem; line-height: 20px; }
+.landing-support-chat-typing span[hidden] { display: none; }
+.support-typing-dots { display: inline-block; margin-left: 3px; animation: support-typing-pulse 1.2s ease-in-out infinite; }
+@keyframes support-typing-pulse { 50% { opacity: 0.4; } }
+@media (prefers-reduced-motion: reduce) { .support-typing-dots { animation: none; } }
+
 .landing-support-message.is-own .landing-support-message-bubble {
     color: var(--landing-primary-foreground);
     background: var(--landing-primary);
