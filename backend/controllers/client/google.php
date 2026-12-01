@@ -23,6 +23,7 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
 }
 $linkProof=$_SESSION['google_link_proof']??null;
 $returnPath=is_array($linkProof)?'/customer/security#google-account':'/login';
+$loginReturnTo = null;
 try {
 // VYNX-FEATURE: AUTH_GOOGLE | Chuẩn bị OAuth với callback server và scope email/profile, chưa tạo phiên Vynx.
 $client = new Google_Client();
@@ -36,6 +37,8 @@ if (isset($_GET['code']) || isset($_GET['error'])) {
     // VYNX-FEATURE: AUTH_GOOGLE | Tiêu thụ state một lần và đối chiếu với phiên đã khởi tạo OAuth để chống tráo callback.
     $expectedState = (string)($_SESSION['google_oauth_state'] ?? '');
     $receivedState = is_string($_GET['state'] ?? null) ? $_GET['state'] : '';
+    $loginReturnRecord = $_SESSION['google_login_return'] ?? null;
+    unset($_SESSION['google_login_return']);
     // [Google quay về web] state là mã nối lượt rời Vynx với lượt quay lại, không phải access token của Google.
     // Xóa ngay để cùng callback không dùng state này lặp lần nữa; sai state thì dừng trước đổi code lấy token.
     unset($_SESSION['google_oauth_state']);
@@ -43,6 +46,7 @@ if (isset($_GET['code']) || isset($_GET['error'])) {
         unset($_SESSION['google_link_proof']);
         vynx_google_finish('Phiên đăng nhập Google đã hết hạn. Vui lòng bắt đầu lại.',$returnPath);
     }
+    if (!is_array($linkProof)) $loginReturnTo = vynx_login_return_from_record($loginReturnRecord);
     if (isset($_GET['error'])) {
         unset($_SESSION['google_link_proof']);
         vynx_google_finish('Bạn đã hủy đăng nhập Google. Có thể thử lại khi sẵn sàng.',$returnPath);
@@ -109,7 +113,7 @@ if (isset($_GET['code']) || isset($_GET['error'])) {
                 vynx_profile_mark_email_verified($db,$createdUser,$userEmail);
                 $createdUser['email_verified_hash']=vynx_profile_email_hash($userEmail);$createdUser['email_verified_at']=date('Y-m-d H:i:s');
                 vynx_establish_authenticated_session($db, $createdUser, 'google', true);
-                header('Location: '.vynx_url(vynx_profile_login_redirect($createdUser)),true,303);exit;
+                header('Location: '.vynx_url(vynx_profile_login_redirect($createdUser, $loginReturnTo)),true,303);exit;
             } else {
                 vynx_google_finish('Chưa thể tạo tài khoản. Vui lòng thử lại hoặc liên hệ hỗ trợ.');
             }
@@ -131,6 +135,7 @@ if (isset($_GET['code']) || isset($_GET['error'])) {
                     'user_id' => (int)$user['id'],
                     'remember' => true,
                     'created_at' => time(),
+                    'login_return' => vynx_login_return_record($loginReturnTo),
                 ];
                 header('Location: '.vynx_url('/verify/' . rawurlencode((string)$user['token'])),true,303);
                 exit;
@@ -141,7 +146,7 @@ if (isset($_GET['code']) || isset($_GET['error'])) {
             ), ' `id` = ?', [(int)$user['id']]);
             insert_log($user['id'], "Đăng nhập vào hệ thống bằng phương thức google");
             vynx_establish_authenticated_session($db, $user, 'google', true);
-            header('Location: '.vynx_url(vynx_profile_login_redirect($user)),true,303);exit;
+            header('Location: '.vynx_url(vynx_profile_login_redirect($user, $loginReturnTo)),true,303);exit;
         }
     } else {
         unset($_SESSION['google_link_proof']);
@@ -151,6 +156,7 @@ if (isset($_GET['code']) || isset($_GET['error'])) {
     // VYNX-FEATURE: AUTH_GOOGLE | Lượt bắt đầu lưu state ngẫu nhiên vào session rồi chuyển trình duyệt sang Google.
     $oauthState = bin2hex(random_bytes(24));
     $_SESSION['google_oauth_state'] = $oauthState;
+    $_SESSION['google_login_return'] = is_array($linkProof) ? null : vynx_login_return_record($_GET['next'] ?? null);
     $client->setState($oauthState);
     if(is_array($linkProof))$client->setPrompt('select_account');
     header('Location: '.$client->createAuthUrl(),true,302);exit;

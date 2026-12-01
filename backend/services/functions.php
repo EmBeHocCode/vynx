@@ -1,5 +1,6 @@
 <?php
 // VYNX-FEATURE: COMMON_UTILITIES | Helper dùng chung cho UI, dữ liệu đầu vào và tiện ích legacy; không tự cấp quyền nghiệp vụ.
+require_once __DIR__ . '/auth_navigation.php';
 class Redirect
 {
     public function __construct($url = null)
@@ -9,10 +10,20 @@ class Redirect
         // vynx_url bổ sung tên thư mục khi chạy XAMPP. Lớp này không tự exit; code PHP phía sau vẫn có thể chạy.
         // Vì URL được ghép vào script, bên gọi chỉ nên truyền đường dẫn do ứng dụng tự chọn, không ghép input chưa kiểm.
         if ($url) {
+            if ($url === '/login' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
+                $returnTo = vynx_login_return_target($_SERVER['REQUEST_URI'] ?? null);
+                if ($returnTo !== null) {
+                    $login = function_exists('vynx_url') ? vynx_url('/login') : '/login';
+                    // Fragments never reach PHP: carry the browser's fragment in the encoded next value.
+                    echo '<script>location.href=' . json_encode($login, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)
+                        . '+"?next="+encodeURIComponent(' . json_encode($returnTo) . '+location.hash);</script>';
+                    return;
+                }
+            }
             if (function_exists('vynx_url')) {
                 $url = vynx_url($url);
             }
-            echo '<script>location.href="' . $url . '";</script>';
+            echo '<script>location.href=' . json_encode($url, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';</script>';
         }
     }
 }

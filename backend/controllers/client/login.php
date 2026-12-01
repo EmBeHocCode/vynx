@@ -31,6 +31,7 @@ if (!is_string($_POST['csrf_token'] ?? null)
     die(jsonMsg('error', 'Phiên đăng nhập đã hết hạn. Vui lòng tải lại trang và thử lại.'));
 }
 // $_POST là dữ liệu form gửi lên, không phải dữ liệu đã được kiểm chứng trong database.
+$loginReturnTo = vynx_login_return_target($_POST['return_to'] ?? null);
 // Tên đăng nhập đi qua bộ lọc cũ Anti_xss; mật khẩu giữ nguyên để không làm khác chuỗi khách đã đặt.
 // Dấu ?? '' lấy chuỗi rỗng nếu request thiếu password, giúp nhánh bên dưới báo thiếu mật khẩu.
 $username = Anti_xss($_POST['username']);
@@ -124,6 +125,7 @@ if (empty($username)) {
             'user_id' => (int)$users['id'],
             'remember' => $remember,
             'created_at' => time(),
+            'login_return' => vynx_login_return_record($loginReturnTo),
         ];
         die(json_encode([
             'status'    => 'verify',
@@ -150,7 +152,7 @@ if (empty($username)) {
     echo json_encode([
         'status' => 'success',
         'msg' => 'Đăng nhập thành công!',
-        'redirect' => vynx_profile_login_redirect($users),
+        'redirect' => vynx_profile_login_redirect($users, $loginReturnTo),
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     
 }

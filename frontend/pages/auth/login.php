@@ -17,9 +17,10 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 }
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
+$loginReturnTo = vynx_login_return_target($_GET['next'] ?? null);
 
 if (!empty($user)) {
-    new Redirect(vynx_profile_login_redirect($data_user));
+    new Redirect(vynx_profile_login_redirect($data_user, $loginReturnTo));
     exit;
 }
 
@@ -229,7 +230,7 @@ function showMessage(message, type = 'info') {
 
             <div class="divider">Hoặc đăng nhập với</div>
 
-            <a href="/login/google" class="google-login">
+            <a href="<?= htmlspecialchars(vynx_url('/login/google') . ($loginReturnTo !== null ? '?next=' . rawurlencode($loginReturnTo) : ''), ENT_QUOTES, 'UTF-8') ?>" class="google-login">
                 <span class="google-icon"></span>
                 Đăng nhập với Google
             </a>
@@ -322,6 +323,7 @@ $(document).ready(function() {
                 csrf_token: csrf_token,
                 username: $("#username").val().trim(),
                 password: $("#password").val(),
+                return_to: <?= json_encode($loginReturnTo, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
                 // remember: $('#remember').is(':checked'),   // bật nếu muốn thêm remember me
                 captcha: getCaptchaResponse()
             },

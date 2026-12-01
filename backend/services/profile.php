@@ -3,6 +3,7 @@
  * VYNX-FEATURE: ACCOUNT_PROFILE | Hồ sơ cá nhân và điều kiện mua
  * VYNX-FEATURE: PUBLIC_PROFILE | Hồ sơ công khai và riêng tư
  */
+require_once __DIR__ . '/auth_navigation.php';
 
 function vynx_profile_public_url($userId): string
 {
@@ -105,11 +106,15 @@ function vynx_profile_needs_onboarding(array $userData): bool
         && vynx_profile_missing_required_fields($userData) !== [];
 }
 
-function vynx_profile_login_redirect(array $userData): string
+function vynx_profile_login_redirect(array $userData, $returnTo = null): string
 {
     // Dùng chung cho mật khẩu, Google và sau 2FA. Chỉ chọn đích sau khi đăng nhập đã thành công.
     // Không lưu dấu "đã hoàn tất" giả: khách bỏ qua thì lần đăng nhập sau vẫn được nhắc nếu còn thiếu.
     $path = vynx_profile_needs_onboarding($userData) ? '/customer/profile?complete=1' : '/home';
+    // An explicit customer-view link takes precedence over the optional reminder, not checkout gates.
+    if (!empty($userData['id']) && empty($userData['banned'])) {
+        $path = vynx_login_return_target($returnTo) ?? $path;
+    }
     return function_exists('vynx_url') ? vynx_url($path) : $path;
 }
 

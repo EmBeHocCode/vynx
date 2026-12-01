@@ -109,7 +109,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         die(json_encode([
             'status' => 'success',
             'msg' => 'Đăng nhập thành công',
-            'redirect' => vynx_profile_login_redirect($getUser),
+            'redirect' => vynx_profile_login_redirect($getUser, vynx_login_return_from_record($pending['login_return'] ?? null)),
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
 }
