@@ -1,5 +1,7 @@
 # VynxCloud
 
+**Điều chỉnh 01/12/2026**
+
 **Nền tảng thương mại dịch vụ VPS và Hosting, quản lý vận hành và trợ lý Meow-AI.**
 
 > **Đề tài:** Xây dựng website thương mại điện tử cung cấp dịch vụ CloudVPS có trợ lý thông minh hỗ trợ tư vấn khách hàng và quản lý vận hành dịch vụ.
