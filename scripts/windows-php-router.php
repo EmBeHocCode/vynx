@@ -1,8 +1,4 @@
 <?php
-/*
- * VYNX-FEATURE: ROUTING_LIMITS | Route tồn tại nhưng thiếu file xử lý
- * Lưu ý: Route có mapping chưa chứng minh target tồn tại hoặc runtime đã đạt.
- */
 $root = __DIR__;
 if (basename($root) === 'scripts') {
     $root = dirname($root);
@@ -19,7 +15,7 @@ if (is_file($root . '/storage/maintenance.flag')) {
 $requestPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
 $path = trim(rawurldecode($requestPath), '/');
 
-// Server PHP tích hợp không tự áp dụng quy tắc chặn file riêng của Apache.
+// The built-in server does not enforce Apache's private-file rules.
 if (preg_match('~(?:^|/)[.]|[\\\\\x00]|^(?:backend|database|db|db-backups|sql-export|scripts|tests|logs|vendor)(?:/|$)|[.](?:sql|ini|env|log|cmd|bat|ps1|bak|zip|gz)$|^sepay-note[.]txt$~i', $path)) {
     http_response_code(403);
     return true;
@@ -183,12 +179,14 @@ $rules = [
     '#^model/admin/hosting/add$#' => 'backend/controllers/admin/addhost.php',
     '#^model/admin/hosting/handmade$#' => 'backend/controllers/admin/addhandmadehost.php',
     '#^cpanel/home$#' => 'frontend/pages/admin/index.php',
+    '#^cpanel/search$#' => 'frontend/pages/admin/search.php',
     '#^model/admin/presentation-data$#' => 'backend/controllers/admin/presentation_data.php',
     '#^cpanel/meow-ai$#' => 'frontend/pages/admin/meow-ai.php',
     '#^model/admin/meow-ai$#' => 'backend/controllers/admin/meow_ai.php',
     '#^cpanel/meow-finance$#' => 'frontend/pages/admin/meow-finance.php',
     '#^model/admin/meow-finance$#' => 'backend/controllers/admin/meow_finance.php',
     '#^model/admin/server-metrics$#' => 'backend/controllers/admin/server_metrics.php',
+    '#^model/admin/finance-stats$#' => 'backend/controllers/admin/finance_stats.php',
     '#^cpanel/database/export$#' => 'backend/controllers/admin/database_export.php',
     '#^cpanel/logs$#' => 'frontend/pages/admin/history/logs.php',
     '#^cpanel/transactions$#' => 'frontend/pages/admin/history/transactions.php',

@@ -1,5 +1,12 @@
 /* VYNX-FEATURE: PRESENTATION_REPORT | Chỉ áp dụng dashboard demo, không đổi dashboard live. */
 .presentation-dashboard{color:var(--foreground);min-width:0}
+.finance-dashboard{border-block:1px solid var(--border);padding-block:12px;margin-block:16px;overflow-wrap:anywhere}
+.finance-dashboard .finance-update-status{min-height:40px;margin:0}
+.finance-dashboard dd{min-height:32px}
+.finance-dashboard .finance-bounded-list{max-height:400px;overflow:auto}
+.finance-dashboard small{font-size:12px;color:var(--muted-foreground)}
+.finance-dashboard .table{color:var(--foreground)}
+.finance-dashboard [data-stale=true]{color:var(--warning,#b7791f)}
 .presentation-heading{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:22px 0}
 .presentation-dashboard h2{font-size:18px;line-height:1.5;margin:0}
 .presentation-dashboard header p{font-size:13px;color:var(--muted-foreground);line-height:1.6;margin:6px 0 0}

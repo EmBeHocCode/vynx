@@ -71,7 +71,7 @@ $recent_deposits = $isPresentationDashboard ? [] : $db->get_list("SELECT * FROM 
             <article class="vynx-admin-metric">
                 <span class="vynx-admin-metric-icon is-positive"><i class="ri-wallet-3-line" aria-hidden="true"></i></span>
                 <span class="vynx-admin-metric-content">
-                    <span class="vynx-admin-metric-label">Tổng tiền vào</span>
+                    <span class="vynx-admin-metric-label">Lịch sử nạp ví</span>
                     <strong><?= revenueTotal() ?>đ</strong>
                     <span class="vynx-admin-metric-note">Toàn thời gian</span>
                 </span>
@@ -90,7 +90,7 @@ $recent_deposits = $isPresentationDashboard ? [] : $db->get_list("SELECT * FROM 
             <article class="vynx-admin-metric">
                 <span class="vynx-admin-metric-icon is-positive"><i class="ri-line-chart-line" aria-hidden="true"></i></span>
                 <span class="vynx-admin-metric-content">
-                    <span class="vynx-admin-metric-label">Tiền vào hôm nay</span>
+                    <span class="vynx-admin-metric-label">Nạp ví hôm nay</span>
                     <strong><?= revenueDayTotal() ?>đ</strong>
                     <span class="vynx-admin-metric-note">Trong ngày</span>
                 </span>
@@ -98,6 +98,7 @@ $recent_deposits = $isPresentationDashboard ? [] : $db->get_list("SELECT * FROM 
         </section>
 
         <?php require $root . '/frontend/components/admin-vps-health.php'; ?>
+        <?php require $root . '/frontend/components/admin-finance-dashboard.php'; ?>
         <?php require $root . '/frontend/components/admin-monthly-sales.php'; ?>
         <?php endif; ?>
 
@@ -108,7 +109,7 @@ $recent_deposits = $isPresentationDashboard ? [] : $db->get_list("SELECT * FROM 
             <section class="vynx-admin-panel" aria-labelledby="recent-deposits-title">
                 <header class="vynx-admin-panel-header">
                     <div>
-                        <h2 id="recent-deposits-title">Giao dịch tiền vào gần đây</h2>
+                        <h2 id="recent-deposits-title">Giao dịch nạp ví gần đây</h2>
                         <p>10 giao dịch mới nhất trong hệ thống</p>
                     </div>
                     <a class="vynx-admin-panel-link" href="/cpanel/transactions">Xem lịch sử <i class="ri-arrow-right-line" aria-hidden="true"></i></a>

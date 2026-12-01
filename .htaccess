@@ -2,10 +2,10 @@ RewriteEngine On
 ErrorDocument 404 /error-404.html
 ErrorDocument 403 /error-403.html
 
-# Tài nguyên công khai nằm cùng frontend nhưng vẫn truy cập bằng đường dẫn /assets như trước.
+# Public assets live with the frontend while keeping the original /assets URL.
 RewriteRule ^assets/(.*)$ frontend/public/assets/$1 [L]
 
-# Các thư mục chứa mã xử lý chỉ dùng nội bộ; những route chuẩn bên dưới vẫn cho phép truy cập công khai.
+# Implementation folders are internal; canonical routes below remain public.
 RewriteCond %{THE_REQUEST} \s/+backend/ [NC]
 RewriteRule ^ - [F]
 RewriteCond %{THE_REQUEST} \s/+frontend/(?!public/assets/) [NC]
@@ -65,7 +65,6 @@ RewriteRule ^customer/ticket/view/(.*)$ frontend/pages/support/view.php?id=$1 [L
 RewriteRule ^model/ticket/action$ backend/controllers/client/ticket.php [L]
 RewriteRule ^model/notifications$ backend/controllers/client/notifications.php [L]
 RewriteRule ^model/support-chat$ backend/controllers/public/support_chat.php [L]
-RewriteRule ^api/meow-read/(consume|read)$ backend/controllers/public/meow_read.php?meow_read_operation=$1 [L]
 RewriteRule ^model/forum/action$ backend/controllers/forum/action.php [L]
 RewriteRule ^customer/profile$ frontend/pages/account/index.php [L]
 RewriteRule ^customer/payments$ frontend/pages/account/payments.php [L]
@@ -144,12 +143,14 @@ RewriteRule ^model/admin/hosting/add$ backend/controllers/admin/addhost.php [L]
 RewriteRule ^model/admin/hosting/handmade$ backend/controllers/admin/addhandmadehost.php [L]
 
 RewriteRule ^cpanel/home$ frontend/pages/admin/index.php [L]
+RewriteRule ^cpanel/search$ frontend/pages/admin/search.php [L,QSA]
 RewriteRule ^model/admin/presentation-data$ backend/controllers/admin/presentation_data.php [L]
 RewriteRule ^cpanel/meow-ai$ frontend/pages/admin/meow-ai.php [L]
 RewriteRule ^model/admin/meow-ai$ backend/controllers/admin/meow_ai.php [L]
 RewriteRule ^cpanel/meow-finance$ frontend/pages/admin/meow-finance.php [L]
 RewriteRule ^model/admin/meow-finance$ backend/controllers/admin/meow_finance.php [L]
 RewriteRule ^model/admin/server-metrics$ backend/controllers/admin/server_metrics.php [L]
+RewriteRule ^model/admin/finance-stats$ backend/controllers/admin/finance_stats.php [L]
 RewriteRule ^cpanel/database/export$ backend/controllers/admin/database_export.php [L]
 RewriteRule ^cpanel/logs$ frontend/pages/admin/history/logs.php [L]
 RewriteRule ^cpanel/transactions$ frontend/pages/admin/history/transactions.php [L]
