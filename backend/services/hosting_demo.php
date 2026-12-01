@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/profile.php';
 /*
  * VYNX-FEATURE: HOSTING_DEMO | Hosting đồ án không gọi nhà cung cấp
  * Không tạo máy chủ thật. Web đồ án công khai thanh toán bằng users.money;
@@ -107,6 +108,7 @@ function vynx_hosting_demo_buy($db, array $actor, array $request): array
                 if (!hash_equals($existing['payload_hash'],$payloadHash)) throw new InvalidArgumentException('Mã đặt đơn không khớp nội dung trước đó.');
                 return json_decode($existing['response_json'],true,512,JSON_THROW_ON_ERROR);
             }
+            vynx_profile_assert_checkout($db,(int)$actor['id']);
             // VYNX-FEATURE: HOSTING_DEMO | Đọc lại gói còn bán từ DB rồi tính phí = giá tháng × số tháng.
             // Không nhận tổng tiền từ form. Domain đã có trong hosting_demo_services thì từ chối để không tạo trùng dịch vụ demo.
             vynx_catalog_stock_lock($db,'hosting',$id);
@@ -147,8 +149,9 @@ function vynx_hosting_demo_buy($db, array $actor, array $request): array
         // VYNX-FEATURE: HOSTING_DEMO | Lỗi form trả terminal=true để giao diện biết lượt này đã bị từ chối.
         // Lỗi hệ thống trả terminal=false: chưa xác nhận chắc kết quả nhận được phía khách, nên kiểm lại cùng mã.
         // Không yêu cầu khách tạo mã mới để thử mua lần nữa khi còn chưa biết lượt cũ đã lưu được hay chưa.
-        if (!$error instanceof InvalidArgumentException) error_log('Hosting demo checkout failed (' . get_class($error) . ')');
-        return ['status'=>'error','terminal'=>$error instanceof InvalidArgumentException,'msg'=>$error instanceof InvalidArgumentException?$error->getMessage():'Không xác nhận được đơn mô phỏng. Vui lòng kiểm tra lại cùng mã giao dịch.'];
+        $rejected=$error instanceof InvalidArgumentException||$error instanceof VynxProfileIncompleteException;
+        if (!$rejected) error_log('Hosting demo checkout failed (' . get_class($error) . ')');
+        return ['status'=>'error','terminal'=>$rejected,'msg'=>$rejected?$error->getMessage():'Không xác nhận được đơn mô phỏng. Vui lòng kiểm tra lại cùng mã giao dịch.'];
     }
 }
 

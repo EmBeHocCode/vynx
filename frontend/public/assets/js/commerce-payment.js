@@ -9,7 +9,7 @@
     const setText=(selector,text)=>{root.querySelector(selector).textContent=text;};
     const call=async(action,extra={})=>{
         const response=await fetch(shell.dataset.endpoint,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({...extra,action,public_id:root.dataset.publicId,csrf_token:shell.dataset.token}),signal:AbortSignal.timeout(15000)});
-        const payload=await response.json();if(!response.ok||payload.status!=='success')throw new Error(payload.msg||'Chưa kiểm tra được thanh toán.');return payload.data;
+        const payload=await response.json();if(payload.code==='profile_required'&&!root.querySelector('[data-profile-fix]')){const a=document.createElement('a');a.dataset.profileFix='1';a.className='d-block mt-2';a.textContent='Hoàn thiện hồ sơ';a.href=window.vynxUrl?window.vynxUrl('/customer/profile?complete=1'):'/customer/profile?complete=1';result.after(a);}if(!response.ok||payload.status!=='success')throw new Error(payload.msg||'Chưa kiểm tra được thanh toán.');return payload.data;
     };
     const render=state=>{
         const pending=state.payments.find(p=>p.method==='sepay'&&p.status==='pending'&&p.qr_url);

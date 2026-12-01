@@ -104,6 +104,7 @@ function admin_user_save($db, int $userId, array $changes, string $newPassword, 
         throw new DomainException('Authenticated actor is required');
     }
     $newPassword = admin_user_password($newPassword);
+    if(array_key_exists('email',$changes))$changes+=['email_verified_hash'=>null,'email_verified_at'=>null];
     if ($newPassword !== '') {
         // VYNX-FEATURE: AUTH_PASSWORD | Thêm vào changes chuỗi băm mật khẩu mới, không thêm mật khẩu gốc.
         // Đồng thời xóa OTP/mã reset cũ để yêu cầu lấy lại mật khẩu trước đó không còn dùng tiếp sau lần đổi này.

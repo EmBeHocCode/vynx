@@ -106,6 +106,8 @@ if (isset($_GET['code']) || isset($_GET['error'])) {
                 vynx_customer_welcome_enqueue($db,(int)$user_id);
                 insert_log($user_id, "Tham gia hệ thống bằng phương thức google");
                 $createdUser = $db->get_row_safe('SELECT * FROM `users` WHERE `id` = ? LIMIT 1', [(int)$user_id]);
+                vynx_profile_mark_email_verified($db,$createdUser,$userEmail);
+                $createdUser['email_verified_hash']=vynx_profile_email_hash($userEmail);$createdUser['email_verified_at']=date('Y-m-d H:i:s');
                 vynx_establish_authenticated_session($db, $createdUser, 'google', true);
                 header('Location: '.vynx_url(vynx_profile_login_redirect($createdUser)),true,303);exit;
             } else {
@@ -120,6 +122,8 @@ if (isset($_GET['code']) || isset($_GET['error'])) {
             if ($loginDecision === 'banned') {
                 vynx_google_finish('Tài khoản đang bị tạm khóa. Vui lòng liên hệ hỗ trợ.');
             }
+            vynx_profile_mark_email_verified($db,$user,$userEmail);
+            $user['email_verified_hash']=vynx_profile_email_hash($userEmail);$user['email_verified_at']=date('Y-m-d H:i:s');
             // [Google vẫn có 2FA] Google xác minh danh tính nhưng không bỏ qua thiết lập bảo mật của tài khoản Vynx.
             // pending_2fa đưa về cùng màn hình OTP như đăng nhập bằng mật khẩu; chưa tạo phiên xác thực tại nhánh này.
             if ($loginDecision === '2fa') {

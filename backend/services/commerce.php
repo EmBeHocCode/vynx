@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/profile.php';
 require_once __DIR__.'/sales_mode.php';
 require_once __DIR__.'/commerce_stock.php';
 // VYNX-FEATURE: COMMERCE_PHASE1 | Giỏ -> báo giá -> đơn chưa thanh toán. Không gọi ví hay cấp dịch vụ.
@@ -273,6 +274,7 @@ final class VynxCommerce
             $cart=$this->cartLocked($uid,$id);
             $existing=$this->db->get_row_safe('SELECT * FROM commerce_orders WHERE user_id=? AND checkout_key=?',[$uid,$key]);
             if($existing)return $this->replay($existing,$requestHash);
+            vynx_profile_assert_checkout($this->db,$uid);
             $this->revision($cart,$revision);
             $stored=json_decode($cart['quote_json']??'null',true);
             if(!$stored||strtotime($cart['quoted_at'])<time()-300||!hash_equals($stored['hash'],$hash)||!hash_equals($fresh['hash'],$hash))throw new VynxCommerceException('Giá, cấu hình hoặc nguồn cấp đã thay đổi. Vui lòng lấy báo giá mới.',409);

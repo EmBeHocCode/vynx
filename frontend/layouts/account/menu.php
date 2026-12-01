@@ -8,12 +8,14 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 }
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
+require_once $__vynxRoot . '/backend/services/account_identity.php';
 
 if (!@$user) {
     new Redirect('/login');
     exit;
 }
 
+$accountDisplayLabel = vynx_account_display_label($data_user);
 $current_url = $_SERVER['REQUEST_URI'];
 function check_active($path) {
     global $current_url;
@@ -34,6 +36,10 @@ function check_active($path) {
     .account-sidebar .card-body {
         padding: 1.5rem !important;
     }
+    .account-sidebar .account-sidebar-identity{min-width:0;width:100%;gap:12px}
+    .account-sidebar .account-sidebar-identity .sidebar-avatar-container{flex:0 0 44px;width:44px;height:44px;margin-right:0}
+    .account-sidebar .account-sidebar-name{flex:1;min-width:0;max-width:100%}
+    .account-sidebar .account-sidebar-name h6{white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.5;max-width:100%;font-size:14px!important}
     .account-menu-toggle {
         display: none;
         width: 100%;
@@ -258,13 +264,13 @@ function check_active($path) {
                     <div class="col-lg-4 col-md-4 account-sidebar-column" data-account-owner="<?= (int)$data_user['id'] ?>" data-account-base="<?= htmlspecialchars(vynx_url('/'),ENT_QUOTES,'UTF-8') ?>">
                         <div class="card shadow-sm border-0 dashboard-card account-sidebar">
                             <div class="card-body">
-                                <div class="d-flex align-items-center mb-2">
+                                <div class="d-flex align-items-center mb-2 account-sidebar-identity">
                                     <div class="sidebar-avatar-container avatar-frame-host<?= user_avatar_has_frame($data_user) ? ' has-avatar-frame' : '' ?>">
-                                        <img src="<?= htmlspecialchars(user_avatar_url($data_user), ENT_QUOTES, 'UTF-8') ?>" class="js-user-avatar<?= user_avatar_has_frame($data_user) ? ' avatar-with-frame' : '' ?>" alt="Ảnh đại diện của <?= htmlspecialchars($data_user['username'], ENT_QUOTES, 'UTF-8') ?>">
+                                        <img src="<?= htmlspecialchars(user_avatar_url($data_user), ENT_QUOTES, 'UTF-8') ?>" class="js-user-avatar<?= user_avatar_has_frame($data_user) ? ' avatar-with-frame' : '' ?>" alt="Ảnh đại diện của <?= htmlspecialchars($accountDisplayLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
                                         <img src="<?= htmlspecialchars(user_avatar_frame_url($data_user), ENT_QUOTES, 'UTF-8') ?>" class="avatar-frame-layer js-avatar-frame" alt="" aria-hidden="true"<?= user_avatar_has_frame($data_user) ? '' : ' hidden' ?>>
                                     </div>
-                                    <div>
-                                        <h6 class="fw-bold mb-0 text-dark fs-5"><?= htmlspecialchars($data_user['username']) ?></h6>
+                                    <div class="account-sidebar-name">
+                                        <h6 class="fw-bold mb-0 text-dark fs-5"><?= htmlspecialchars($accountDisplayLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></h6>
                                         <div class="badge bg-light text-muted mt-1 px-2 border">ID: <?= $data_user['id'] ?></div>
                                     </div>
                                 </div>

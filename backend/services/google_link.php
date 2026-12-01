@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/profile.php';
 require_once __DIR__.'/google_auth_security.php';
 
 function vynx_google_link_proof(array $actor,array $input,array &$session,callable $passwordCheck,callable $otpCheck,int $now):array
@@ -32,6 +33,7 @@ function vynx_google_link_account($db,array $actor,array $proof,array $profile,i
         $others=$db->get_list_safe('SELECT id FROM users WHERE email=? OR (provider=? AND provider_id=?)',[$profile['email'],'google',$profile['id']]);
         foreach($others as $other)if((int)$other['id']!==(int)$owner['id'])throw new DomainException('Danh tính này đang thuộc tài khoản khác. Vui lòng liên hệ hỗ trợ.');
         if(!$db->update_safe('users',['provider'=>'google','provider_id'=>$profile['id']],'id=? AND (provider_id IS NULL OR provider_id=?)',[(int)$owner['id'],'']))throw new RuntimeException('Cannot link Google account');
+        vynx_profile_mark_email_verified($db,$owner,(string)$profile['email']);
         if(function_exists('insert_log'))insert_log((int)$owner['id'],'Liên kết đăng nhập Google sau khi xác minh tài khoản');
     });
 }

@@ -146,6 +146,7 @@ final class VynxCommercePayment {
             if(!$actor)throw new VynxCommerceException('Tài khoản không còn hoạt động.',403);$this->actor($actor);
             $old=$this->db->get_row_safe('SELECT * FROM commerce_payments WHERE user_id=? AND request_key=?',[$uid,$key]);
             if($old){if((int)$old['order_id']!==(int)$order['id']||$old['method']!==$method)throw new VynxCommerceException('Mã yêu cầu đã được dùng cho thanh toán khác.',409);return;}
+            if($order['payment_status']!=='paid')vynx_profile_assert_checkout($this->db,$uid);
             // Retry của yêu cầu đã chốt vẫn đọc được kết quả khi cửa hàng tạm ngưng thu mới.
             if(!vynx_payment_new_enabled($this->db,$method))throw new VynxCommerceException('Phương thức này đang tạm ngưng tạo thanh toán mới. Nếu đã chuyển tiền, không chuyển lại; hãy kiểm tra trạng thái đơn.',503);
             if($this->db->site('commerce_golive_enforced')==='1'){require_once __DIR__.'/commerce_fulfillment.php';vynx_commerce_accepting($this->db);}

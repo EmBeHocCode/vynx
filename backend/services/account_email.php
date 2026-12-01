@@ -34,6 +34,7 @@ function vynx_render_email_code(string $siteTitle, string $code, string $purpose
 {
     if (!preg_match('/^[0-9]{6}$/D', $code)) throw new InvalidArgumentException('Invalid email code');
     $labels = [
+        'verify_email' => ['Mã xác minh email', 'Xác minh email đang liên kết với tài khoản Vynx để tiếp tục thanh toán dịch vụ.'],
         'reset_password' => ['Mã đặt lại mật khẩu', 'Bạn vừa yêu cầu đặt lại mật khẩu tài khoản Vynx.'],
         'recover_username' => ['Mã khôi phục tên đăng nhập', 'Bạn vừa yêu cầu tìm lại tên đăng nhập tài khoản Vynx.'],
         'profile_change' => ['Mã xác nhận thay đổi hồ sơ', 'Bạn vừa yêu cầu thay đổi thông tin cá nhân. Mã được gửi tới email đang liên kết trước khi thay đổi.'],

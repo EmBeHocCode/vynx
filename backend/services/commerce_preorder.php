@@ -77,6 +77,7 @@ final class VynxCommercePreorder {
         return $this->db->transaction(function()use($uid,$key,$requestHash,$hash,$user,$input,$cart){
             $this->actor($uid);$this->db->get_row_safe('SELECT id FROM commerce_carts WHERE id=? FOR UPDATE',[$cart['id']]);
             $old=$this->db->get_row_safe('SELECT p.request_hash,o.public_id FROM commerce_preorders p JOIN commerce_orders o ON o.id=p.order_id WHERE p.user_id=? AND p.request_key=?',[$uid,$key]);if($old){if(!hash_equals($old['request_hash'],$requestHash))throw new VynxCommerceException('Mã yêu cầu đã được sử dụng.',409);return ['public_id'=>$old['public_id'],'replayed'=>true];}
+            vynx_profile_assert_checkout($this->db,$uid);
             $item=vynx_commerce_item($input);vynx_catalog_stock_lock($this->db,$item['product_kind'],$item['product_id']);
             // Kiểm lại tồn hàng và giá sau khi khóa; hai tab hoặc shop vừa báo có hàng không vượt qua quote cũ.
             $quote=$this->quote($user,$input);if(!hash_equals($quote['hash'],$hash))throw new VynxCommerceException('Giá, trạng thái hàng hoặc ngày hẹn đã đổi; cần xác nhận báo giá mới.',409);

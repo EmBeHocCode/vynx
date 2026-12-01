@@ -38,5 +38,6 @@ try{
         default=>throw new VynxCommerceException('Thao tác không hợp lệ.',400)
     };
     echo vynx_commerce_json(['status'=>'success','data'=>$result]);
-}catch(VynxCommerceException $e){http_response_code(in_array($e->getCode(),[400,401,403,404,405,409,429,503],true)?$e->getCode():400);echo vynx_commerce_json(['status'=>'error','msg'=>$e->getMessage()]);}
+}catch(VynxProfileIncompleteException $e){http_response_code(409);echo vynx_commerce_json(['status'=>'error','code'=>'profile_required','msg'=>$e->getMessage(),'profile_url'=>vynx_url('/customer/profile?complete=1')]);}
+catch(VynxCommerceException $e){http_response_code(in_array($e->getCode(),[400,401,403,404,405,409,429,503],true)?$e->getCode():400);echo vynx_commerce_json(['status'=>'error','msg'=>$e->getMessage()]);}
 catch(Throwable $e){http_response_code(503);error_log('Commerce unavailable: '.get_class($e));echo vynx_commerce_json(['status'=>'error','msg'=>'Chưa xác nhận được kết quả. Hãy kiểm tra trạng thái đơn trước khi thử lại.']);}

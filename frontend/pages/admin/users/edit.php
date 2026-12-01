@@ -8,6 +8,7 @@ require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/head
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
 require_once(realpath($_SERVER['DOCUMENT_ROOT']) . '/backend/services/admin_user_security.php');
 require_once(realpath($_SERVER['DOCUMENT_ROOT']) . '/backend/services/account_wallet.php');
+require_once(realpath($_SERVER['DOCUMENT_ROOT']) . '/backend/services/admin_profile.php');
 
 if (!vynx_admin_can($data_user, 'users.view')) {
     new Redirect('/cpanel/home');
@@ -36,6 +37,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !admin_user_csrf_valid($
     vynx_admin_feedback_redirect('Phiên xác thực không hợp lệ. Vui lòng tải lại trang.', 'error');
 }
 
+if (isset($_POST['btnSaveProfile'])) {
+    try {
+        $result = vynx_admin_profile_save($db, $data_user, (int)$user['id'], $_POST, $_FILES['profile_avatar'] ?? null, $_SERVER['DOCUMENT_ROOT']);
+        vynx_admin_feedback_redirect($result['changed'] ? 'Đã cập nhật hồ sơ thành viên và lưu nhật ký.' : 'Hồ sơ không có thay đổi.', 'success');
+    } catch (Throwable $error) {
+        vynx_admin_feedback_redirect($error instanceof DomainException || $error instanceof InvalidArgumentException ? $error->getMessage() : 'Chưa thể lưu hồ sơ. Không có thay đổi nào được hoàn tất.', 'error');
+    }
+}
+
 if (vynx_is_ai_account($user) && (isset($_POST['btnCongTien']) || isset($_POST['btnTruTien']))) {
     vynx_admin_feedback_redirect('Tài khoản bot không sử dụng ví hoặc số dư.', 'error');
 }
@@ -62,7 +72,6 @@ if (isset($_POST['btnSaveUser'])) {
         'level' => Anti_xss($_POST['level']),
         'banned' => Anti_xss($_POST['banned']),
         'token' => Anti_xss($_POST['token']),
-        'email' => Anti_xss($_POST['email']),
         'status_2fa' => Anti_xss($_POST['status_2fa']),
         'chietkhau' => Anti_xss($_POST['chietkhau']),
         'login_attempts' => 0
@@ -150,7 +159,7 @@ if (isset($_POST['btnSaveUser'])) {
                     </a>
                     Chỉnh sửa thành viên: <span class="text-primary"><?= htmlspecialchars($user['username']) ?></span>
                 </h4>
-                <p class="text-muted mb-0 small">Quản lý số dư ví, đổi thông tin đăng nhập, phân quyền và khóa tài khoản thành viên.</p>
+                <p class="text-muted mb-0 small">Hồ sơ khách hàng, thông tin đăng nhập, phân quyền và số dư ví.</p>
             </div>
             <div class="ms-md-1 ms-0">
                 <nav>
@@ -190,6 +199,8 @@ if (isset($_POST['btnSaveUser'])) {
             </div>
         </div>
 
+        <?php require $_SERVER['DOCUMENT_ROOT'].'/frontend/components/admin-user-profile.php'; ?>
+
         <form action="" method="POST">
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
             <div class="row">
@@ -223,7 +234,7 @@ if (isset($_POST['btnSaveUser'])) {
                                     <label>Địa chỉ Email <span class="text-danger">*</span></label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-light"><i class="bx bx-envelope"></i></span>
-                                        <input type="email" class="form-control" value="<?= $user['email'] ?>" name="email" <?= vynx_is_ai_account($user) ? 'readonly' : 'required' ?> <?= $userEditDisabled ?>>
+                                        <input type="email" class="form-control" value="<?= htmlspecialchars((string)$user['email'], ENT_QUOTES, 'UTF-8') ?>" readonly aria-label="Email trong hồ sơ khách hàng">
                                     </div>
                                 </div>
                                 <div class="col-12 form-group-custom">

@@ -15,7 +15,7 @@ const base=args['--url'],output=path.join(require('node:os').tmpdir(),'vynx-sett
    await page.waitForFunction(()=>!document.querySelector('[data-policy-checkbox]')?.disabled);await page.locator('[data-policy-checkbox]').check();await page.locator('[data-policy-submit]').click();await page.locator('[data-console-policy-gate]').waitFor({state:'detached'});
   }
   await page.goto(base+'/customer/security');
-  assert.equal(await page.locator('details.settings-disclosure').count(),4);assert.equal(await page.locator('details.settings-disclosure[open]').count(),0);
+  assert.equal(await page.locator('details.settings-disclosure').count(),5);assert.equal(await page.locator('details.settings-disclosure[open]').count(),0);
   await page.locator('#account-password>summary').focus();await page.keyboard.press('Enter');await page.locator('#input_old_password').waitFor({state:'visible'});
   assert.equal(await page.getByRole('link',{name:'Quên mật khẩu?'}).getAttribute('href'),'/forgot-password');
   const forgot=await page.request.get(base+'/forgot-password');assert.equal(forgot.status(),200);

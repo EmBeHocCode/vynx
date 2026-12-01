@@ -229,17 +229,17 @@ function showMessage(message, type = 'info') {
 
                     <div class="form-group">
                         <label>CCCD</label>
-                        <input type="text" id="cccd" name="cccd" placeholder="12 số CCCD" required autocomplete="off" inputmode="numeric" maxlength="12">
+                        <input type="text" id="cccd" name="cccd" placeholder="Không bắt buộc · 12 số nếu bổ sung" autocomplete="off" inputmode="numeric" maxlength="12">
                     </div>
 
                     <div class="form-group">
                         <label>Địa chỉ liên hệ</label>
-                        <input type="text" id="address" name="address" placeholder="Số nhà, phường/xã, tỉnh/thành" required autocomplete="street-address" maxlength="255">
+                        <input type="text" id="address" name="address" placeholder="Không bắt buộc" autocomplete="street-address" maxlength="255">
                     </div>
 
                     <div class="form-group">
                         <label>Địa chỉ thường trú</label>
-                        <input type="text" id="permanent_address" name="permanent_address" placeholder="Nơi thường trú theo giấy tờ" required autocomplete="street-address" maxlength="255">
+                        <input type="text" id="permanent_address" name="permanent_address" placeholder="Không bắt buộc" autocomplete="street-address" maxlength="255">
                     </div>
                 </div>
 

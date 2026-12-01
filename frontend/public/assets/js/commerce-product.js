@@ -13,6 +13,7 @@
     const post=async(action,values={})=>{
         const response=await fetch(root.dataset.endpoint,{method:'POST',credentials:'same-origin',signal:AbortSignal.timeout(20000),body:new URLSearchParams({...values,action,csrf_token:root.dataset.token})});
         const data=await response.json();
+        if(data.code==='profile_required')for(const target of [notice,purchase.querySelector('[data-purchase-error]'),preorder.querySelector('[data-preorder-error]')]){let link=target.parentElement.querySelector('[data-profile-fix]');if(!link){link=document.createElement('a');link.dataset.profileFix='1';link.textContent='Hoàn thiện hồ sơ';link.className='d-block mt-2';link.href=window.vynxUrl?window.vynxUrl('/customer/profile?complete=1'):'/customer/profile?complete=1';target.after(link);}link.hidden=false;}
         if(!response.ok||data.status!=='success')throw new Error(data.msg||'Chưa xác nhận được kết quả. Vui lòng kiểm tra đơn hàng.');
         return data.data;
     };

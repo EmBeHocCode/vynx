@@ -30,7 +30,7 @@ $name = trim(Anti_xss($_POST['name'] ?? ''));
 $phone = normalize_phone_number(Anti_xss($_POST['phone'] ?? ''));
 // [Chuẩn hóa CCCD] Bỏ ký tự không phải số để kiểm định dạng/kiểm trùng cùng một cách.
 // Kiểm đủ 12 số phía dưới không phải xác minh CCCD thật với cơ quan cấp.
-$cccd = preg_replace('/\D+/', '', Anti_xss($_POST['cccd'] ?? ''));
+$cccd = trim(Anti_xss($_POST['cccd'] ?? ''));
 $address = trim(Anti_xss($_POST['address'] ?? ''));
 $permanentAddress = trim(Anti_xss($_POST['permanent_address'] ?? ''));
 // Với chữ có dấu, mb_strlen đếm ký tự thay vì đếm từng byte lưu trữ như strlen.
@@ -85,15 +85,13 @@ if ($acceptPolicies !== '1') {
     echo JsonMsg('error', 'Số điện thoại không đúng định dạng');
 } elseif ($db->num_rows_safe("SELECT * FROM `users` WHERE `phone` = ?", [$phone]) > 0) {
     echo JsonMsg('error', 'Số điện thoại này đã tồn tại trên hệ thống');
-} elseif (empty($cccd)) {
-    echo JsonMsg('error', 'Vui lòng nhập CCCD');
-} elseif (!preg_match('/^[0-9]{12}$/', $cccd)) {
+} elseif ($cccd !== '' && !preg_match('/^[0-9]{12}$/', $cccd)) {
     echo JsonMsg('error', 'CCCD phải gồm 12 chữ số');
-} elseif ($db->num_rows_safe("SELECT * FROM `users` WHERE `cccd` = ?", [$cccd]) > 0) {
+} elseif ($cccd !== '' && $db->num_rows_safe("SELECT * FROM `users` WHERE `cccd` = ?", [$cccd]) > 0) {
     echo JsonMsg('error', 'CCCD này đã tồn tại trên hệ thống');
-} elseif ($address === '' || $addressLength < 5 || $addressLength > 255) {
+} elseif ($address !== '' && ($addressLength < 5 || $addressLength > 255)) {
     echo JsonMsg('error', 'Vui lòng nhập địa chỉ liên hệ hợp lệ');
-} elseif ($permanentAddress === '' || $permanentAddressLength < 5 || $permanentAddressLength > 255) {
+} elseif ($permanentAddress !== '' && ($permanentAddressLength < 5 || $permanentAddressLength > 255)) {
     echo JsonMsg('error', 'Vui lòng nhập địa chỉ thường trú hợp lệ');
 } elseif (empty($username)) {
     echo JsonMsg('error', 'Vui lòng điền tên đăng nhập');

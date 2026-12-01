@@ -30,9 +30,6 @@ function vynx_profile_required_fields(): array
         'name' => 'Họ tên',
         'email' => 'Email',
         'phone' => 'Số điện thoại',
-        'cccd' => 'CCCD',
-        'address' => 'Địa chỉ liên hệ',
-        'permanent_address' => 'Địa chỉ thường trú',
     ];
 }
 
@@ -51,11 +48,44 @@ function vynx_profile_missing_required_fields(array $userData): array
     if (!empty($userData['email']) && check_email((string)$userData['email']) !== true) {
         $missing['email'] = 'Email hợp lệ';
     }
-    if (!empty($userData['cccd']) && !preg_match('/^[0-9]{12}$/', (string)$userData['cccd'])) {
-        $missing['cccd'] = 'CCCD hợp lệ';
-    }
+    if (!empty($userData['name']) && mb_strlen(trim((string)$userData['name']),'UTF-8') < 2) $missing['name']='Họ tên hợp lệ';
+    if (!empty($userData['phone']) && !preg_match('/^(?:0[0-9]{8,10}|\+[1-9][0-9]{7,14})$/D',trim((string)$userData['phone']))) $missing['phone']='Số điện thoại hợp lệ';
+    if (!isset($missing['email']) && !vynx_profile_email_verified($userData)) $missing['email_verification']='Email đã xác minh';
 
     return $missing;
+}
+
+function vynx_profile_email_hash(string $email): string
+{
+    return hash('sha256',strtolower(trim($email)));
+}
+
+function vynx_profile_email_verified(array $owner): bool
+{
+    return !empty($owner['email_verified_at']) && is_string($owner['email_verified_hash']??null)
+        && filter_var($owner['email']??'',FILTER_VALIDATE_EMAIL)
+        && hash_equals(vynx_profile_email_hash($owner['email']),$owner['email_verified_hash']);
+}
+
+function vynx_profile_mark_email_verified($db,array $owner,string $email): void
+{
+    if (empty($owner['id']) || strcasecmp(trim((string)$owner['email']),trim($email))!==0) throw new DomainException('Email tài khoản đã thay đổi.');
+    if(vynx_profile_email_verified($owner))return;
+    if (!$db->update_safe('users',['email_verified_hash'=>vynx_profile_email_hash($email),'email_verified_at'=>date('Y-m-d H:i:s')],'id=? AND email=? AND banned=0',[(int)$owner['id'],$owner['email']])) {
+        $current=$db->get_row_safe('SELECT * FROM users WHERE id=?',[(int)$owner['id']]);
+        if(!$current||!empty($current['banned'])||strcasecmp((string)$current['email'],$email)!==0||!vynx_profile_email_verified($current))throw new RuntimeException('Cannot persist email verification');
+    }
+}
+
+class VynxProfileIncompleteException extends DomainException {}
+
+// Call under the existing checkout/payment transaction; never trust a submitted profile.
+function vynx_profile_assert_checkout($db,int $userId): void
+{
+    $owner=$db->get_row_safe('SELECT * FROM users WHERE id=? FOR UPDATE',[$userId]);
+    if (!$owner || !empty($owner['banned']) || ($owner['level']??'')==='ai_bot') throw new VynxProfileIncompleteException('Tài khoản không thể đặt mua dịch vụ.');
+    $missing=vynx_profile_missing_required_fields($owner);
+    if ($missing) throw new VynxProfileIncompleteException(vynx_profile_completion_message($missing));
 }
 
 function vynx_profile_completion_message(array $missing): string

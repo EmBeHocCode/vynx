@@ -29,6 +29,7 @@
         });
         let result;
         try{result=await response.json();}catch{throw new Error('Chưa nhận được phản hồi. Hãy kiểm tra kết nối rồi thử lại.');}
+        if(result.code==='profile_required'&&!root.querySelector('[data-profile-fix]')){const a=document.createElement('a');a.dataset.profileFix='1';a.className='d-block mt-2';a.textContent='Hoàn thiện hồ sơ';a.href=window.vynxUrl?window.vynxUrl('/customer/profile?complete=1'):'/customer/profile?complete=1';(status||message).after(a);}
         if(!response.ok||result.status!=='success'){const error=new Error(result.msg||'Không thể xử lý yêu cầu.');error.status=response.status;throw error;}
         return result.data;
     };

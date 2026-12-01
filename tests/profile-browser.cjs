@@ -73,7 +73,7 @@ const {chromium} = require(args['--module'] || 'playwright');
         }
         await page.goto(args['--url']+'/user/9');
         await page.waitForURL('**/customer/profile');
-        await page.locator('#input_profile_visibility').waitFor();
+        await page.locator('[data-profile-privacy]').waitFor();
         assert.deepEqual(errors,[]);
         console.log('PASS: Own profile redirects and visibility control exists without JS errors');
         await page.locator('#input_real_name').fill('UI Email Fixture');

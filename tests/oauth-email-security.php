@@ -75,8 +75,8 @@ $checks['OAuth token is installed before expiry validation'] = $setTokenPosition
 $checks['OAuth state, email collision and 2FA are enforced'] = str_contains($googleController, 'hash_equals($expectedState, $receivedState)')
     && str_contains($googleController, "WHERE `email` = ? LIMIT 1")
     && str_contains($googleController, "\$loginDecision === '2fa'")
-    && str_contains($googleController, "new Redirect('/verify/'")
-    && preg_match("/new Redirect\('\/verify\/'[^;]+;\s*exit;/s", $googleController);
+    && str_contains($googleController, "vynx_url('/verify/'")
+    && preg_match("/header\('Location: '\.vynx_url\('\/verify\/'[^;]+;\s*exit;/s", $googleController);
 $checks['reset response does not disclose account existence'] = !str_contains($forgotController, 'Email này không tồn tại') && str_contains($forgotController, '$genericSuccess');
 $checks['reset email is rendered locally and failed delivery revokes only its digest'] = !str_contains($forgotController, "file_get_contents(DOMAIN")
     && str_contains($forgotController, 'vynx_render_password_reset_email')

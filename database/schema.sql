@@ -431,6 +431,8 @@ CREATE TABLE `users` (
   `password` text DEFAULT NULL,
   `name` text DEFAULT NULL,
   `email` text DEFAULT NULL,
+  `email_verified_hash` char(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  `email_verified_at` datetime DEFAULT NULL,
   `phone` varchar(20) DEFAULT NULL,
   `cccd` varchar(20) DEFAULT NULL,
   `address` varchar(255) DEFAULT NULL,

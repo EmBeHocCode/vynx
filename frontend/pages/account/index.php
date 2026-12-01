@@ -8,12 +8,14 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 }
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
+require_once $__vynxRoot . '/backend/services/account_identity.php';
 
 if (!@$user) {
     new Redirect('/login');
     exit;
 }
 
+$accountDisplayLabel = vynx_account_display_label($data_user);
 $profileOnboardingMissing = vynx_profile_needs_onboarding($data_user)
     ? vynx_profile_missing_required_fields($data_user) : [];
 
@@ -56,6 +58,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
         transition: transform 0.3s ease, box-shadow 0.3s ease;
         background: #fff;
     }
+    .profile-card h5.text-center{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.5}
     .profile-card:hover {
         transform: translateY(-5px);
         box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
@@ -491,10 +494,11 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                         <aside class="profile-completion-notice" role="note" aria-labelledby="profile-completion-title">
                             <h2 id="profile-completion-title">Hoàn thiện hồ sơ của bạn</h2>
                             <p>Tài khoản của bạn đã dùng được. Hãy bổ sung các thông tin còn thiếu trước khi thanh toán dịch vụ.</p>
-                            <p><strong>Còn thiếu:</strong> <?= htmlspecialchars(implode(', ', $profileOnboardingMissing), ENT_QUOTES, 'UTF-8') ?>.</p>
+                            <p data-profile-missing-summary data-fields="<?= htmlspecialchars(json_encode($profileOnboardingMissing,JSON_UNESCAPED_UNICODE),ENT_QUOTES,'UTF-8') ?>"><strong>Còn thiếu:</strong> <?= htmlspecialchars(implode(', ', $profileOnboardingMissing), ENT_QUOTES, 'UTF-8') ?>.</p>
                             <a href="<?= htmlspecialchars(vynx_url('/home'), ENT_QUOTES, 'UTF-8') ?>">Để sau, vào Console</a>
                         </aside>
                         <?php endif; ?>
+                        <?php if(!$isBotProfile)require $_SERVER['DOCUMENT_ROOT'].'/frontend/components/account-email-verification.php'; ?>
                         <div class="profile-card mb-4">
                             <div class="profile-header">
                                 <h4 class="text-white fw-bold mb-1">Thông tin tài khoản</h4>
@@ -503,7 +507,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                             <div class="card-body px-4 pb-4 pt-0">
                                 <form id="formAvatar" data-current-frame="<?= htmlspecialchars($currentAvatarFrameId, ENT_QUOTES, 'UTF-8') ?>" enctype="multipart/form-data" novalidate>
                                     <div class="avatar-container avatar-frame-host<?= user_avatar_has_frame($data_user) ? ' has-avatar-frame' : '' ?>">
-                                        <img id="profileAvatar" src="<?= htmlspecialchars(user_avatar_url($data_user), ENT_QUOTES, 'UTF-8') ?>" class="js-user-avatar<?= user_avatar_has_frame($data_user) ? ' avatar-with-frame' : '' ?>" alt="Ảnh đại diện của <?= htmlspecialchars($data_user['username'], ENT_QUOTES, 'UTF-8') ?>">
+                                        <img id="profileAvatar" src="<?= htmlspecialchars(user_avatar_url($data_user), ENT_QUOTES, 'UTF-8') ?>" class="js-user-avatar<?= user_avatar_has_frame($data_user) ? ' avatar-with-frame' : '' ?>" alt="Ảnh đại diện của <?= htmlspecialchars($accountDisplayLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
                                         <img src="<?= htmlspecialchars($currentAvatarFrameUrl, ENT_QUOTES, 'UTF-8') ?>" class="avatar-frame-layer js-avatar-frame" alt="" aria-hidden="true"<?= $currentAvatarFrameUrl === '' ? ' hidden' : '' ?>>
                                         <div class="dropdown avatar-edit-control">
                                             <button type="button" id="avatarChooseButton" class="avatar-edit-button" data-bs-toggle="dropdown" data-bs-offset="0,6" aria-expanded="false" aria-label="Mở tùy chọn avatar" title="Tùy chọn avatar">
@@ -522,7 +526,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                         </div>
                                     </div>
                                     <input type="file" id="avatarInput" name="avatar_source" accept="image/jpeg,image/png,image/webp" hidden>
-                                    <h5 class="text-center fw-bold text-dark mb-1"><?= htmlspecialchars($data_user['username']) ?></h5>
+                                    <h5 class="text-center fw-bold text-dark mb-1"><?= htmlspecialchars($accountDisplayLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></h5>
                                     <p class="text-center text-muted mb-2">
                                         <?= $data_user['level'] === 'admin' ? '<span class="badge bg-danger rounded-pill px-3">Quản trị viên</span>' : '<span class="badge bg-primary rounded-pill px-3">' . ($isBotProfile ? 'AI Bot' : 'Thành viên') . '</span>' ?>
                                     </p>
@@ -569,8 +573,8 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                                 <span class="fw-semibold text-dark text-end"><?= htmlspecialchars($data_user['permanent_address'] ?? 'Chưa cập nhật') ?></span>
                                             </div>
                                             <div class="info-list-item profile-visibility-item">
-                                                <span class="text-muted">Hồ sơ công khai</span>
-                                                <span class="fw-semibold"><?= ($data_user['profile_visibility'] ?? 'public') === 'private' ? 'Riêng tư' : 'Công khai' ?></span>
+                                                <span class="text-muted">Hiển thị hồ sơ</span>
+                                                <?php require $_SERVER['DOCUMENT_ROOT'].'/frontend/components/account-profile-privacy.php'; ?>
                                             </div>
                                             <?php endif; ?>
                                             <div class="info-list-item">
@@ -599,23 +603,15 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                             </div>
                                             <div class="mb-3">
                                                 <label class="form-label text-muted small fw-semibold">CCCD</label>
-                                                <input type="text" id="input_cccd" name="cccd" class="form-control modern-input" value="<?= htmlspecialchars($data_user['cccd'] ?? '') ?>" required placeholder="12 số CCCD" inputmode="numeric" maxlength="12">
+                                                <input type="text" id="input_cccd" name="cccd" class="form-control modern-input" value="<?= htmlspecialchars($data_user['cccd'] ?? '') ?>" placeholder="Không bắt buộc · 12 số nếu bổ sung" inputmode="numeric" maxlength="12">
                                             </div>
                                             <div class="mb-3">
                                                 <label class="form-label text-muted small fw-semibold">Địa chỉ liên hệ</label>
-                                                <input type="text" id="input_address" name="address" class="form-control modern-input" value="<?= htmlspecialchars($data_user['address'] ?? '') ?>" required placeholder="Số nhà, phường/xã, tỉnh/thành" maxlength="255">
+                                                <input type="text" id="input_address" name="address" class="form-control modern-input" value="<?= htmlspecialchars($data_user['address'] ?? '') ?>" placeholder="Không bắt buộc" maxlength="255">
                                             </div>
                                             <div class="mb-3">
                                                 <label class="form-label text-muted small fw-semibold">Địa chỉ thường trú</label>
-                                                <input type="text" id="input_permanent_address" name="permanent_address" class="form-control modern-input" value="<?= htmlspecialchars($data_user['permanent_address'] ?? '') ?>" required placeholder="Nơi thường trú theo giấy tờ" maxlength="255">
-                                            </div>
-                                            <div class="mb-3">
-                                                <label for="input_profile_visibility" class="form-label">Hồ sơ công khai</label>
-                                                <select id="input_profile_visibility" name="profile_visibility" class="form-select modern-input">
-                                                    <option value="public"<?= (($data_user['profile_visibility'] ?? 'public') !== 'private') ? ' selected' : '' ?>>Công khai</option>
-                                                    <option value="private"<?= (($data_user['profile_visibility'] ?? 'public') === 'private') ? ' selected' : '' ?>>Riêng tư</option>
-                                                </select>
-                                                <p class="small text-muted mt-2">Email, số điện thoại, CCCD, địa chỉ, số dư và đơn hàng luôn được ẩn khỏi hồ sơ công khai.</p>
+                                                <input type="text" id="input_permanent_address" name="permanent_address" class="form-control modern-input" value="<?= htmlspecialchars($data_user['permanent_address'] ?? '') ?>" placeholder="Không bắt buộc" maxlength="255">
                                             </div>
                                             <div class="mb-3">
                                                 <label for="profileEmailCode" class="form-label text-muted small fw-semibold">Mã xác nhận qua email</label>
@@ -1185,7 +1181,7 @@ $(document).ready(function() {
     function profileFields() {
         const fields = {csrf_token:csrf_token,action:'changeInfo',name:$('#input_real_name').val().trim()};
         <?php if (!$isBotProfile): ?>
-        Object.assign(fields,{email:$('#input_new_email').val().trim(),phone:$('#input_phone').val().trim(),cccd:$('#input_cccd').val().trim(),address:$('#input_address').val().trim(),permanent_address:$('#input_permanent_address').val().trim(),profile_visibility:$('#input_profile_visibility').val()});
+        Object.assign(fields,{email:$('#input_new_email').val().trim(),phone:$('#input_phone').val().trim(),cccd:$('#input_cccd').val().trim(),address:$('#input_address').val().trim(),permanent_address:$('#input_permanent_address').val().trim()});
         <?php endif; ?>
         return fields;
     }

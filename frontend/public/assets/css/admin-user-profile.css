@@ -1,0 +1,26 @@
+.admin-user-profile{color:var(--foreground);border-block:1px solid var(--border);padding:24px 0;margin-bottom:28px;min-width:0}
+.admin-profile-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.admin-profile-heading h2{font-size:18px;line-height:1.5;margin:0}
+.admin-profile-heading p{margin:6px 0 0;overflow-wrap:anywhere}
+.admin-profile-heading span,.admin-profile-completion,.admin-profile-notice{color:var(--muted-foreground);font-size:13px}
+.admin-profile-completion{margin:12px 0;line-height:1.6}
+.admin-profile-form fieldset{min-width:0;margin:0;padding:0;border:0}
+.admin-profile-form details{border-bottom:1px solid var(--border);padding:14px 0}
+.admin-profile-form summary{font-weight:600;cursor:pointer;line-height:1.6}
+.admin-profile-form summary:focus-visible{outline:2px solid var(--primary);outline-offset:4px}
+.admin-profile-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;padding-top:18px}
+.admin-profile-fields>div{min-width:0}
+.admin-profile-form label{display:block;font-size:13px;font-weight:500;margin-bottom:7px}
+.admin-profile-form .form-control,.admin-profile-form .form-select{color:var(--foreground);background-color:var(--card);border-color:var(--border);min-height:40px;width:100%;max-width:100%;border-radius:6px}
+.admin-profile-form input:disabled,.admin-profile-form select:disabled{opacity:1;color:var(--muted-foreground)}
+.admin-profile-appearance{display:flex;gap:24px;align-items:flex-start;padding-top:18px}
+.admin-profile-avatar{position:relative;flex:none;width:96px;height:96px}
+.admin-profile-avatar img{width:96px;height:96px;object-fit:cover;border-radius:50%}
+.admin-profile-avatar .admin-profile-frame{position:absolute;inset:0;object-fit:contain;pointer-events:none;border-radius:0}
+.admin-profile-avatar-fields{max-width:520px;min-width:0;flex:1}
+.admin-profile-avatar-fields small{display:block;color:var(--muted-foreground);font-size:12px;margin:6px 0 14px}
+.admin-profile-form .admin-profile-check{display:flex;gap:8px;align-items:center;margin:14px 0 0}
+.admin-profile-privacy{max-width:360px;padding-top:16px}
+.admin-profile-save{max-width:700px;padding-top:18px}
+.admin-profile-save button{margin-top:12px;min-height:40px}
+@media(max-width:640px){.admin-profile-fields{grid-template-columns:minmax(0,1fr);gap:16px}.admin-profile-appearance{flex-direction:column}.admin-profile-heading .btn{white-space:normal}.admin-profile-avatar-fields{width:100%}}
