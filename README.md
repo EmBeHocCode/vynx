@@ -1,5 +1,14 @@
 # VynxCloud
 
+### Theo Dõi Deployment
+
+[Deployments](https://github.com/EmBeHocCode/vynx/deployments) ghi các release VPS
+đã được đối chiếu SHA, manifest và health, phân biệt `production`/`staging`.
+Workflow [Record verified deployment](https://github.com/EmBeHocCode/vynx/actions/workflows/record-deployment.yml)
+chỉ ghi nhận kết quả do người vận hành xác minh, không SSH và không tự deploy khi
+push. Log workflow là biên nhận, không tự chứng minh website đang chạy commit đó.
+Không đánh dấu thành công hoặc khôi phục lịch sử cũ nếu chưa đủ bằng chứng.
+
 **Điều chỉnh 01/12/2026**
 
 **Nền tảng thương mại dịch vụ VPS và Hosting, quản lý vận hành và trợ lý Meow-AI.**
