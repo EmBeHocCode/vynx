@@ -70,6 +70,11 @@ html[data-theme=dark] .meow-connection[data-state=connected] { color: #6ed6ac; }
 .meow-message strong { display: block; font-size: var(--meow-name, 12px); font-weight: 600; margin: 3px 0 7px; color: var(--meow-chat-foreground); }
 .meow-workspace .meow-message strong a { color: inherit !important; overflow-wrap: anywhere; }
 .meow-message p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; font-size: var(--meow-text, 14px); line-height: 1.75; color: var(--meow-chat-foreground); }
+.meow-workspace .meow-message a.meow-message-shortcut { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; max-width: 100%; min-height: 32px; padding: 3px 8px; border: 1px solid var(--meow-border); border-radius: 6px; background: var(--surface); color: var(--meow-chat-foreground); font: inherit; font-size: 13px; font-weight: 600; line-height: 1.4; white-space: normal; vertical-align: middle; text-decoration: none; }
+.meow-message-shortcut span { min-width: 0; overflow-wrap: anywhere; }
+.meow-message-shortcut i { flex-shrink: 0; color: var(--meow-accent); font-size: 16px; }
+.meow-workspace .meow-message a.meow-message-shortcut:hover { background: var(--surface-hover); border-color: color-mix(in srgb, var(--meow-accent) 55%, var(--meow-border)); }
+.meow-workspace .meow-message a.meow-message-shortcut:focus-visible { outline: 2px solid var(--meow-accent); outline-offset: 3px; }
 .meow-message[data-speaker=user] { justify-content: flex-end; }
 .meow-message[data-speaker=user] .meow-message-avatar { order: 1; }
 .meow-message[data-speaker=user] .meow-message-body { max-width: min(82%, calc(100% - var(--meow-avatar, 32px) - 10px)); padding: 12px 16px 9px; border-radius: 8px; background: var(--surface, #f3f4f6); }

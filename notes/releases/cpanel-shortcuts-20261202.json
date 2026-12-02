@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "release_id": "cpanel-shortcuts-20261202-1acf3bb878e5",
+  "date": "2026-12-02",
+  "environment": "production",
+  "scope": "admin-guidance",
+  "provenance": "verified_scoped_files_not_whole_site",
+  "files": [
+    {
+      "path": "frontend/public/assets/js/meow-ai-admin.js",
+      "runtime_sha256": "b24893d82b754445541275e50b9903215d6f10b8298db5eb5e52f74d0fcfb1ca",
+      "source_lf_sha256": "1d1eea00e7d80b4b8a9d2afeb3aadf7ba821e1656e7a821cffcc404db4f5390e"
+    },
+    {
+      "path": "frontend/public/assets/css/meow-ai-admin.css",
+      "runtime_sha256": "5dd52ca1993863ead1e43d39a004e0865a0902a3a60c367356061ab0a37df1fe",
+      "source_lf_sha256": "f15e49f72013ba31665702da567a4f30a4f85e58661d372b0393b1e3b8393e77"
+    },
+    {
+      "path": "frontend/pages/admin/meow-ai.php",
+      "runtime_sha256": "80c35f849df9502f7a149e7238ea5e27854df9b9f0eb8db6c226bf76080b3749",
+      "source_lf_sha256": "bc97ecc7e5672804708becd35014b29cc194e922054d43bd81acc30421396a27"
+    }
+  ],
+  "behavior": {
+    "assistant_only": true,
+    "approved_exact_https_view_paths": 32,
+    "new_tab": true,
+    "link_rel": "noopener noreferrer",
+    "copy_preserves_original_content": true,
+    "production_server_search_preserved": true,
+    "asset_version": 8
+  },
+  "verification": {
+    "mocked_browser_groups": 22,
+    "unsafe_url_and_html_cases": 34,
+    "viewports_px": [1440, 390, 320],
+    "themes": ["light", "dark"],
+    "screenshots_visually_inspected": true,
+    "operator_test_groups": 3,
+    "server_runtime_hashes": "PASS",
+    "public_asset_http_hashes": "PASS",
+    "server_guide_records": 35,
+    "refresh_task_exit_code": 0,
+    "browser_authenticated_production_chat": "NOT_RUN",
+    "real_customer_data_used": false,
+    "real_database_queries": 0,
+    "model_calls": 0,
+    "service_restarts": 0
+  },
+  "refresh": {
+    "approved_source_manifest_updated": true,
+    "receipt_renewed": true,
+    "existing_task_manifest_pin_updated": true,
+    "immutable_guidance_content_changed": false
+  },
+  "rollback": "Private byte-exact backups of the three runtime files, prior metadata and owned task action retained; hash-guarded restore required.",
+  "private_config_in_git": false,
+  "production_read_tools_enabled": false,
+  "whole_site_release_sha": "NOT_PROVEN"
+}

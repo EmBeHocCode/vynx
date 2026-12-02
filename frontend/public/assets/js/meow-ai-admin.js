@@ -1,6 +1,6 @@
 /*
- * VYNX-FEATURE: CHAT_RENDERING | Renderer hội thoại và Markdown
- * Lưu ý: Tin nhắn dùng textContent, không mặc định có trình dựng Markdown.
+ * VYNX-FEATURE: CHAT_RENDERING | Văn bản hội thoại và lối tắt quản trị được cho phép
+ * Chỉ câu trả lời bot có liên kết trang xem cố định; không dựng HTML từ nội dung chat.
  */
 (() => {
     'use strict';
@@ -15,6 +15,8 @@
     let viewVersion = 0;
     let listVersion = 0;
     let conversations = [];
+    let loadedSearch = '';
+    let searchTimer;
     let archivedView = false;
     let selectedArchived = false;
     let memoryStatus = 'none';
@@ -53,6 +55,77 @@
         const text = document.createElement('p'); text.textContent = selected ? 'Chưa có tin nhắn' : 'Chưa chọn hội thoại';
         empty.append(icon, title, text); el('messages').replaceChildren(empty);
     }
+    const shortcuts = Object.freeze({
+        '/cpanel/home': 'Tổng quan',
+        '/cpanel/search': 'Tìm kiếm',
+        '/cpanel/logs': 'Nhật ký hoạt động',
+        '/cpanel/transactions': 'Biến động số dư',
+        '/cpanel/users/list': 'Thành viên',
+        '/cpanel/services/mode': 'Chế độ kinh doanh',
+        '/cpanel/hosting/server': 'Máy chủ Hosting',
+        '/cpanel/hosting/package': 'Gói Hosting',
+        '/cpanel/hosting/history': 'Hosting đã mua',
+        '/cpanel/vps/plan': 'Gói VPS',
+        '/cpanel/vps/addon': 'Tùy chọn VPS',
+        '/cpanel/vps/history': 'VPS đã mua',
+        '/cpanel/vps/config': 'Cấu hình VPS',
+        '/cpanel/vps/reconciliation': 'Đối soát VPS',
+        '/cpanel/cronjob/history': 'Lịch sử Cronjob',
+        '/cpanel/cronjob/config': 'Cấu hình Cronjob',
+        '/cpanel/orders': 'Đơn hàng dịch vụ',
+        '/cpanel/recharge': 'Lịch sử tiền vào',
+        '/cpanel/recharge/bank/config': 'Cấu hình ngân hàng',
+        '/cpanel/coupons': 'Mã giảm giá',
+        '/cpanel/promotions': 'Khuyến mãi',
+        '/cpanel/affiliate/history': 'Lịch sử hoa hồng',
+        '/cpanel/affiliate/withdraw': 'Lịch sử rút hoa hồng',
+        '/cpanel/affiliate/config': 'Tiếp thị liên kết',
+        '/cpanel/reviews': 'Đánh giá khách hàng',
+        '/cpanel/forum/posts': 'Diễn đàn',
+        '/cpanel/email-campaigns': 'Chiến dịch email',
+        '/cpanel/theme': 'Giao diện website',
+        '/cpanel/settings': 'Cài đặt website',
+        '/cpanel/ticket': 'Hỗ trợ và ticket',
+        '/cpanel/meow-ai': 'Chat quản trị',
+        '/cpanel/meow-finance': 'Đề xuất tài chính'
+    });
+    function shortcutNode(value) {
+        let url;
+        try { url = new URL(value); } catch { return null; }
+        if (value !== 'https://vynxcloud.me' + url.pathname || url.origin !== 'https://vynxcloud.me'
+            || url.username || url.password || url.search || url.hash
+            || !Object.prototype.hasOwnProperty.call(shortcuts, url.pathname)) return null;
+        const link = document.createElement('a'); link.className = 'meow-message-shortcut';
+        link.href = value; link.target = '_blank'; link.rel = 'noopener noreferrer';
+        link.title = shortcuts[url.pathname] + ' (mở tab mới)';
+        link.setAttribute('aria-label', link.title);
+        const label = document.createElement('span'); label.textContent = shortcuts[url.pathname];
+        const icon = document.createElement('i'); icon.className = 'ri-arrow-right-up-line'; icon.setAttribute('aria-hidden', 'true');
+        link.append(label, icon); return link;
+    }
+    function messageContent(node, content, speaker) {
+        content = String(content ?? '');
+        if (speaker !== 'assistant') { node.append(document.createTextNode(content)); return; }
+        const tokens = /\[[^\]\r\n]*\]\([^\r\n)]*\)|(?:https?:\/\/|javascript:|data:|\/\/)[^\s<>"']*/gi;
+        let cursor = 0;
+        for (const match of content.matchAll(tokens)) {
+            node.append(document.createTextNode(content.slice(cursor, match.index)));
+            const token = match[0];
+            const markdown = token.match(/^\[[^\]\r\n]*\]\(([^\r\n)]*)\)$/);
+            let value = markdown ? markdown[1] : token;
+            let suffix = '';
+            if (!markdown && /[.,;!]$/.test(value)) { suffix = value.slice(-1); value = value.slice(0, -1); }
+            if (!markdown && content[match.index - 1] === '(' && value.endsWith(')')) {
+                suffix = ')' + suffix; value = value.slice(0, -1);
+            }
+            const boundary = match.index === 0 || /[\s([{]/.test(content[match.index - 1]);
+            const link = boundary ? shortcutNode(value) : null;
+            if (link) { node.append(link); node.append(document.createTextNode(suffix)); }
+            else node.append(document.createTextNode(token));
+            cursor = match.index + token.length;
+        }
+        node.append(document.createTextNode(content.slice(cursor)));
+    }
     function messageNode(item) {
         const article = document.createElement('article'); article.className = 'meow-message'; article.dataset.speaker = item.speaker;
         const identity = participants[item.speaker];
@@ -71,10 +144,7 @@
         const name = document.createElement('strong');
         const label = document.createElement(profileUrl ? 'a' : 'span'); label.textContent = identity?.name || (item.speaker === 'assistant' ? 'Meow-AI' : 'Bạn');
         if (profileUrl) label.href = profileUrl; name.append(label);
-        /* VYNX-FEATURE: CHAT_RENDERING
-         * Hiển thị nội dung dạng văn bản an toàn; dấu Markdown không tự chuyển thành HTML.
-         */
-        const text = document.createElement('p'); text.textContent = item.content;
+        const text = document.createElement('p'); messageContent(text, item.content, item.speaker);
         const meta = document.createElement('div'); meta.className = 'meow-message-meta';
         const timestamp = document.createElement('time'); timestamp.dateTime = new Date(Number(item.timestamp) * 1000).toISOString(); timestamp.textContent = shortTime(Number(item.timestamp)); timestamp.title = time(Number(item.timestamp));
         meta.append(timestamp);
@@ -109,7 +179,10 @@
             options.body = new URLSearchParams({ ...fields, action, csrf_token: root.dataset.csrf });
         } else {
             url.searchParams.set('action', action);
-            if (action === 'list') url.searchParams.set('archived', archivedView ? '1' : '0');
+            if (action === 'list') {
+                url.searchParams.set('archived', archivedView ? '1' : '0');
+                url.searchParams.set('q', el('search').value.trim());
+            }
             if (id) url.searchParams.set('id', id);
         }
         const controller = new AbortController();
@@ -162,7 +235,7 @@
     }
     function renderList() {
         const query = el('search').value.trim().toLocaleLowerCase('vi-VN');
-        const visible = conversations.filter(item => item.title.toLocaleLowerCase('vi-VN').includes(query));
+        const visible = query === loadedSearch ? conversations : conversations.filter(item => item.title.toLocaleLowerCase('vi-VN').includes(query));
         el('count').textContent = String(conversations.length);
         el('list').replaceChildren();
         if (!visible.length) {
@@ -184,9 +257,11 @@
     async function list() {
         if (!storageReady) return;
         const version = ++listVersion;
+        const query = el('search').value.trim().toLocaleLowerCase('vi-VN');
         const rows = (await request('list')).conversations;
         if (version !== listVersion) return;
         conversations = rows;
+        loadedSearch = query;
         renderList();
     }
     async function loadMessages(id = selected) {
@@ -236,7 +311,12 @@
         try { return await request(action, fields); }
         finally { sending = false; controls(); }
     }
-    el('search').addEventListener('input', renderList);
+    el('search').addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        ++listVersion;
+        renderList();
+        searchTimer = setTimeout(() => list().catch(error => notice(error.message, true)), 300);
+    });
     el('message').addEventListener('input', controls);
     el('message').addEventListener('keydown', event => {
         if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {
