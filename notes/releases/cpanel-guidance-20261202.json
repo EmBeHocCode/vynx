@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "release_id": "cpanel-guidance-20261202-0a0de758576dfc6b",
+  "environment": "production",
+  "scope": "admin-guidance",
+  "provenance": "verified_scoped_files_not_whole_site",
+  "date": "2026-12-02",
+  "files": [
+    {
+      "path": "backend/services/meow_readonly.php",
+      "runtime_sha256": "b10ca6974b10b958751ddf7a1e3c3bf53b3d993f195190bb82ab14d7cee8a0d8",
+      "source_lf_sha256": "b10ca6974b10b958751ddf7a1e3c3bf53b3d993f195190bb82ab14d7cee8a0d8"
+    },
+    {
+      "path": "backend/services/ai_finance.php",
+      "runtime_sha256": "c6adefe00fc20699132b718eac39fb712e6b6f5a1d2b9a8ede37c859eb4fe887",
+      "source_lf_sha256": "9cb6e3a320dd7ac694d8d68cfbccbc6fde54e19ed64388f68d2737a9751ab4e9"
+    },
+    {
+      "path": "backend/services/financial-boundary.php",
+      "runtime_sha256": "3abe6dfbe8a4c37ace2765537220c3b48a506c6e585ceb73f8c2c5fc5ccd663d",
+      "source_lf_sha256": "3abe6dfbe8a4c37ace2765537220c3b48a506c6e585ceb73f8c2c5fc5ccd663d"
+    },
+    {
+      "path": "backend/services/admin-reference.php",
+      "runtime_sha256": "8e6bf8068991a7c7dc44eefa39c93e6450e0acaf8b211629fd32c7e5e837b054",
+      "source_lf_sha256": "8e6bf8068991a7c7dc44eefa39c93e6450e0acaf8b211629fd32c7e5e837b054"
+    }
+  ],
+  "guidance_records": 35,
+  "verification": {
+    "source_pins": 106,
+    "server_synthetic_checks": 74,
+    "local_source_checks": 452,
+    "browser_authenticated_chat": "NOT_RUN",
+    "real_customer_data_used": false,
+    "model_calls": 0,
+    "service_restarts": 0
+  },
+  "refresh": {
+    "task": "VynxAdminReferenceRefresh",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "daily_time": "03:15",
+    "memory_limit_mib": 16,
+    "execution_limit_seconds": 60,
+    "first_run_exit_code": 0,
+    "changed_source_requires_review": true
+  },
+  "private_config_in_git": false,
+  "production_read_tools_enabled": false,
+  "whole_site_release_sha": "NOT_PROVEN"
+}

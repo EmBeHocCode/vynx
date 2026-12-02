@@ -341,16 +341,14 @@ function vynx_ai_finance_view($db, array $actor): array
 function vynx_ai_finance_context($db, array $actor): array
 {
     if (!vynx_ai_finance_ready($db)) return ['available'=>false];
-    try {
-        $view = vynx_ai_finance_view($db,$actor);
-    } catch (VynxAiFinanceDenied $error) { return ['available'=>false]; }
-    // VYNX-FEATURE: AI_FINANCE | Context gửi AI có nguồn/thời điểm/scope, policy và 5 giao dịch mới; câu trả lời chat không phải lệnh đã thực thi.
-    return ['available'=>true,'source'=>'Vynx backend / finance_policy_v1','collected_at'=>date(DATE_ATOM),
-        'scope'=>'finance_only','auto_enabled'=>(bool)(int)$view['policy']['auto_enabled'],
-        'limits'=>['per_order'=>(int)$view['policy']['per_order_limit'],'daily'=>(int)$view['policy']['daily_limit']],
-        'daily_used'=>$view['daily_used'],'day'=>$view['day'],'currency'=>'VND',
-        'recent_transactions'=>array_slice($view['transactions'],0,5),
-        'execution'=>'Only the verified Vynx backend can execute. A chat response never changes money.'];
+    try { vynx_ai_finance_actor($db,$actor); }
+    catch (VynxAiFinanceDenied $error) { return ['available'=>false]; }
+    // No period-bound aggregate is supplied to this legacy chat integration.
+    // Do NOT send raw TOPUP samples, amounts or policy budgets for model summation.
+    return ['available'=>false,'source'=>'Vynx backend / finance_context_boundary_v2',
+        'scope'=>'financial_report_unavailable','reason'=>'NO_PERIOD_BOUND_AGGREGATE',
+        'currency'=>'VND','collected_at'=>date(DATE_ATOM),
+        'execution'=>'Chat cannot execute financial actions. Use only a separately verified period-bound backend report.'];
 }
 
 // VYNX-FEATURE: AI_FINANCE | Luồng worker backend dùng nguồn/policy thật, không nhận SQL/số tiền/proof từ model; hàm không tự chặn HTTP bằng PHP_SAPI.

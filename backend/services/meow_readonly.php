@@ -218,6 +218,13 @@ function vynx_ai_readonly_reply($db, string $message, string $audience, array $u
 {
     $text = vynx_ai_readonly_normalize($message);
     if (preg_match('/\b(giai nghia|dich cau|viet lai|trich dan|vi du cau|prompt injection)\b/', $text)) return null;
+    require_once __DIR__ . '/financial-boundary.php';
+    $financialBoundary = vynx_ai_financial_boundary($message,$audience,$user,$history,
+        static fn($id) => $db->get_row_safe('SELECT id,level,banned FROM users WHERE id=?',[$id]));
+    if ($financialBoundary !== null) return $financialBoundary;
+    require_once __DIR__ . '/admin-reference.php';
+    $adminReference = vynx_ai_admin_reference_reply($db,$message,$audience,$user,$history);
+    if ($adminReference !== null) return $adminReference;
     $report = preg_match('/\b(doanh thu|loi nhuan|hang cho|don can doi soat|bao cao (?:hom nay|van hanh|tong quan)|thong ke (?:hom nay|van hanh|tong quan)|(?:bao cao|thong ke).*(?:hoa don|nguoi dung|khach hang|so du|tien nap|ticket|hosting|ten mien|coupon|ton kho|cpu|ram|thang|tuan|nam))\b/', $text)
         && preg_match('/\b(xem|cho|giup|bao cao|thong ke|bao nhieu|the nao|ra sao|tinh|tom tat)\b/', $text);
     if (preg_match('/\b(buon|tam su|ap luc|stress|met moi)\b/', $text) && !preg_match('/\b(xem|tinh|lay|cho (?:anh|chi|minh|toi)|bao cao (?:hom nay|doanh thu|so lieu))\b/', $text)) return null;
