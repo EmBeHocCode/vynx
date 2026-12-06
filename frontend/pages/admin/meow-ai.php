@@ -1,7 +1,7 @@
 <?php
 // VYNX-FEATURE: AI_ADMIN_CHAT | Trang phòng chat riêng yêu cầu ai.chat; nút cấu hình chỉ hiện khi có system.write.
 $title = 'Meow-AI';
-$pageStyles = ['/assets/css/meow-ai-admin.css?v=8'];
+$pageStyles = ['/assets/css/meow-ai-admin.css?v=8', '/assets/css/meow-ai-tickets.css?v=1', '/assets/css/customer-message-links.css?v=1'];
 require_once dirname(__DIR__, 3) . '/backend/bootstrap/init.php';
 require_once dirname(__DIR__, 3) . '/backend/services/meow_ai.php';
 $canManage = vynx_ai_can($data_user, 'system.write');
@@ -74,5 +74,7 @@ $escape = static function ($value) { return htmlspecialchars((string)$value, ENT
     </section>
 </div></main>
 <script src="/assets/js/meow-ai-appearance.js?v=1" defer></script>
-<script src="/assets/js/meow-ai-admin.js?v=8" defer></script>
+<script src="/assets/js/customer-message-links.js?v=1" defer></script>
+<script src="/assets/js/meow-ai-tickets.js?v=2" defer></script>
+<script src="/assets/js/meow-ai-admin.js?v=9" defer></script>
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/admin/footer.php'; ?>

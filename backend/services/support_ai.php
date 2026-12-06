@@ -2,6 +2,7 @@
 require_once __DIR__ . '/meow_ai.php';
 require_once __DIR__ . '/admin_permissions.php';
 require_once __DIR__ . '/basjoo_trial.php';
+require_once __DIR__ . '/chat_identity.php';
 
 function vynx_support_ai_ready($db): bool
 {
@@ -85,6 +86,7 @@ function vynx_support_ai_reserve($db, ?array $ticket, array $visit, $replyId): a
     if (!$source || (int)$replyId <= 0) throw new DomainException('Tin nhắn không thuộc hội thoại này.');
     $latest = $db->get_row_safe('SELECT id FROM tbl_ticket_replies WHERE ticket_id=? ORDER BY id DESC LIMIT 1', [(int)$ticket['id']]);
     if ((int)($latest['id'] ?? 0) !== (int)$source['id']) return [];
+    $chatCapture = vynx_chat_identity_enabled(dirname(__DIR__,2)) ? vynx_chat_support_capture($db,$ticket,$visit,(int)$source['id']) : null;
     $job = $db->get_row_safe('SELECT status FROM vynx_support_ai_jobs WHERE source_reply_id=?', [(int)$source['id']]);
     if ($job) return [];
     $pending = $db->get_row_safe("SELECT source_reply_id FROM vynx_support_ai_jobs WHERE ticket_id=? AND status='pending' AND created_at >= DATE_SUB(NOW(), INTERVAL 90 SECOND)", [(int)$ticket['id']]);
@@ -95,12 +97,16 @@ function vynx_support_ai_reserve($db, ?array $ticket, array $visit, $replyId): a
     $history = $db->get_list_safe('SELECT message,is_admin FROM tbl_ticket_replies WHERE ticket_id=? AND id<? ORDER BY id DESC LIMIT 12', [(int)$ticket['id'],(int)$source['id']]);
     $context = [];
     foreach (array_reverse($history) as $row) $context[] = ['speaker'=>(int)$row['is_admin'] ? 'support' : 'customer','message'=>mb_substr(strip_tags(html_entity_decode((string)$row['message'], ENT_QUOTES, 'UTF-8')),0,500,'UTF-8')];
-    return ['id'=>(int)$source['id'],'ticket_id'=>(int)$ticket['id'],'revision'=>(int)$dispatch['revision'],'session'=>'vynx-support-'.$visit['token_hash'],'message'=>strip_tags(html_entity_decode($source['message'],ENT_QUOTES,'UTF-8')),'history'=>$context];
+    return ['id'=>(int)$source['id'],'ticket_id'=>(int)$ticket['id'],'revision'=>(int)$dispatch['revision'],'session'=>'vynx-support-'.$visit['token_hash'],'message'=>strip_tags(html_entity_decode($source['message'],ENT_QUOTES,'UTF-8')),'history'=>$context] + ($chatCapture === null ? [] : ['chat_actor'=>$chatCapture['actor'],'chat_identity'=>$chatCapture['context']]);
 }
 
 function vynx_support_ai_response(array $job, array $settings, $db = null): string
 {
-    $trialReply = vynx_basjoo_trial_reply($job, $settings);
+    if (isset($job['chat_identity'])) {
+        $identityReply = vynx_chat_identity_reply($job['chat_identity'],$job['message']);
+        if ($identityReply !== null) return $identityReply;
+    }
+    $trialReply = isset($job['chat_identity']) ? vynx_chat_basjoo_reply($job,$settings) : vynx_basjoo_trial_reply($job, $settings);
     if ($trialReply !== null) return $trialReply;
     $config = vynx_ai_bridge_config();
     $caps = vynx_ai_bridge_request($config,'GET','/capabilities',null,5);
@@ -112,7 +118,7 @@ function vynx_support_ai_response(array $job, array $settings, $db = null): stri
     $response = vynx_ai_bridge_request($config,'POST','',[
         'integration'=>'vynx_support_v1','sessionId'=>$job['session'],'actor'=>'customer','role'=>'staff','responseMode'=>'chat',
         'message'=>$job['message'],'fast'=>$settings['fast'],
-        'context'=>['site'=>'VynxCloud','surface'=>'public-support','permissions'=>['public_support_only'],'live_data_available'=>false,'conversation'=>$job['history']],
+        'context'=>['site'=>'VynxCloud','surface'=>'public-support','permissions'=>['public_support_only'],'live_data_available'=>false,'conversation'=>$job['history']] + (isset($job['chat_identity']) ? ['address_style'=>vynx_chat_identity_style($job['chat_identity'])] : []),
     ],$settings['timeout']);
     if (($response['sessionId'] ?? '') !== $job['session'] || ($response['role'] ?? '') !== 'staff') throw new RuntimeException('Invalid support scope');
     return vynx_ai_text($response['reply'] ?? null,12000);
@@ -126,7 +132,8 @@ function vynx_support_ai_commit($db, ?array $ticket, array $visit, array $job, ?
     if (!$stored || $stored['status'] !== 'pending' || !hash_equals($stored['visit_hash'],$visit['token_hash'])) return false;
     $latest = $db->get_row_safe('SELECT id FROM tbl_ticket_replies WHERE ticket_id=? ORDER BY id DESC LIMIT 1', [$job['ticket_id']]);
     $bot = vynx_ai_account_identity($db);
-    $deliver = $bot !== null && $text !== null && (int)$stored['started'] >= time()-90 && (int)$dispatch['revision'] === $job['revision'] && vynx_support_duty($db)['mode'] === 'ai' && (int)($latest['id'] ?? 0) === $job['id'];
+    $identityMatches = !isset($job['chat_identity']) || vynx_chat_support_matches($db,$ticket,$job);
+    $deliver = $identityMatches && $bot !== null && $text !== null && (int)$stored['started'] >= time()-90 && (int)$dispatch['revision'] === $job['revision'] && vynx_support_duty($db)['mode'] === 'ai' && (int)($latest['id'] ?? 0) === $job['id'];
     $db->query_safe('UPDATE vynx_support_ai_jobs SET status=?,updated_at=NOW() WHERE source_reply_id=?', [$deliver?'done':($text===null?'failed':'cancelled'),$job['id']]);
     if (!$deliver) return false;
     $db->query_safe("INSERT INTO tbl_ticket_replies (ticket_id,user_id,message,is_admin,created_at) VALUES (?,?,?,1,NOW())", [$job['ticket_id'],(int)$bot['id'],$text]);

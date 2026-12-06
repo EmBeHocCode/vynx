@@ -95,3 +95,6 @@ $supportChatConfig = [
 <script>
 window.vynxSupportChatConfig = <?= json_encode($supportChatConfig, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
 </script>
+
+<link rel="stylesheet" href="<?= htmlspecialchars(vynx_url('/assets/css/customer-message-links.css'), ENT_QUOTES, 'UTF-8') ?>?v=1">
+<script src="<?= htmlspecialchars(vynx_url('/assets/js/customer-message-links.js'), ENT_QUOTES, 'UTF-8') ?>?v=1"></script>

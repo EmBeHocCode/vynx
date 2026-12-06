@@ -3,6 +3,7 @@
  * VYNX-FEATURE: AI_PRIVATE_MEMORY | Đồng bộ bộ nhớ riêng có hàng chờ
  */
 require_once __DIR__ . '/meow_ai.php';
+require_once __DIR__ . '/inline-monthly-read.php';
 
 function vynx_ai_memory_ready($db): bool
 {
@@ -46,6 +47,7 @@ function vynx_ai_memory_bound(array $payload): array
 
 function vynx_ai_memory_text(string $text): string
 {
+    if (vynx_inline_has_marker($text)) return '[Báo cáo tài chính nội bộ không được đưa vào bộ nhớ AI]';
     // VYNX-FEATURE: AI_PRIVATE_MEMORY | Loại cả tin nếu phát hiện nhãn bí mật, số định danh hoặc giá trị secret từ môi trường.
     // Đây là bộ lọc theo mẫu, không bảo đảm nhận diện mọi dữ liệu mật; không dùng như thay thế kiểm soát dữ liệu đầu vào.
     $label = mb_strtolower($text, 'UTF-8');

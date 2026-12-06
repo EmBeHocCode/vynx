@@ -1,0 +1,43 @@
+.meow-ticket-workflow { box-sizing: border-box; width: min(980px, calc(100vw - 32px)); max-width: calc(100vw - 32px); height: min(800px, calc(100dvh - 40px)); max-height: calc(100dvh - 40px); padding: 0; border: 1px solid var(--meow-border, #d8dce2); border-radius: 8px; color: var(--foreground, #25282e); background: var(--card, #fff); font: inherit; }
+.meow-ticket-workflow[open] { display: flex; flex-direction: column; }
+.meow-ticket-workflow::backdrop { background: rgb(0 0 0 / 46%); }
+.meow-ticket-workflow * { box-sizing: border-box; min-width: 0; letter-spacing: 0; }
+.meow-ticket-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--meow-border, #d8dce2); flex-shrink: 0; }
+.meow-ticket-header h2 { margin: 0; font-size: 17px; }
+.meow-ticket-workflow button { color: inherit; background: transparent; border: 1px solid var(--meow-border, #d8dce2); border-radius: 6px; padding: 7px 10px; min-height: 36px; font: inherit; font-size: 13px; cursor: pointer; }
+.meow-ticket-workflow button:disabled { opacity: .55; cursor: default; }
+.meow-ticket-header button, .meow-ticket-lookup button { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 36px; padding: 0; font-size: 18px; }
+.meow-ticket-notice { margin: 0; padding: 10px 18px; font-size: 13px; overflow-wrap: anywhere; background: var(--surface, #f4f6f8); flex-shrink: 0; }
+.meow-ticket-notice[data-error=true] { border-left: 3px solid #bc3344; }
+.meow-ticket-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 0; flex: 1; }
+.meow-ticket-index { padding: 16px; border-right: 1px solid var(--meow-border, #d8dce2); overflow-y: auto; }
+.meow-ticket-workflow label { display: block; margin: 0 0 6px; font-size: 12px; font-weight: 600; }
+.meow-ticket-workflow input, .meow-ticket-workflow select, .meow-ticket-workflow textarea { width: 100%; min-height: 36px; padding: 8px; border: 1px solid var(--meow-border, #d8dce2); border-radius: 6px; font: inherit; font-size: 13px; background: var(--card, #fff); color: inherit; }
+.meow-ticket-lookup { display: flex; gap: 6px; margin-bottom: 14px; }
+.meow-ticket-index > select { width: calc(100% - 42px); margin-bottom: 12px; }
+.meow-ticket-index > button { width: 36px; padding: 0; margin-left: 6px; }
+.meow-ticket-list { display: flex; flex-direction: column; gap: 4px; }
+.meow-ticket-list > button { text-align: left; display: flex; flex-direction: column; gap: 4px; min-height: 64px; border-color: transparent; }
+.meow-ticket-list > button:hover { background: var(--surface, #f1f4f6); border-color: var(--meow-border, #d8dce2); }
+.meow-ticket-list strong { font-size: 12px; color: var(--meow-accent, #be2850); }
+.meow-ticket-list span, .meow-ticket-list > p { font-size: 13px; overflow-wrap: anywhere; }
+.meow-ticket-detail { min-height: 0; padding: 16px 18px; overflow-y: auto; }
+.meow-ticket-detail-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+.meow-ticket-detail h3 { font-size: 14px; margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.meow-ticket-detail-heading a { color: inherit; font-size: 12px; white-space: nowrap; }
+.meow-ticket-messages { border-bottom: 1px solid var(--meow-border, #d8dce2); margin-bottom: 16px; max-height: 260px; overflow-y: auto; }
+.meow-ticket-message { padding: 0 0 14px; }
+.meow-ticket-message strong { font-size: 12px; }
+.meow-ticket-message p { font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; margin: 5px 0 0; }
+.meow-ticket-draft textarea { display: block; resize: vertical; min-height: 140px; max-height: 280px; line-height: 1.6; }
+.meow-ticket-body-count { display: block; text-align: right; font-size: 12px; margin-top: 6px; color: var(--muted-foreground, #6b7079); }
+.meow-ticket-body-count[data-invalid=true] { color: #bc3344; font-weight: 600; }
+.meow-ticket-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding-top: 10px; }
+.meow-ticket-approval { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--meow-border, #d8dce2); }
+.meow-ticket-approval > p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; font-size: 14px; }
+.meow-ticket-approval time { display: block; font-size: 12px; color: var(--muted-foreground, #6b7079); }
+.meow-ticket-approval button[data-ticket=confirm] { background: var(--meow-accent, #bd2850); border-color: transparent; color: #fff; }
+.meow-ticket-check-result { margin-top: 14px; }
+.meow-ticket-workflow :focus-visible { outline: 2px solid var(--meow-accent, #bd2850); outline-offset: 3px; }
+.meow-ticket-workflow [hidden] { display: none !important; }
+@media (max-width: 650px) { .meow-ticket-workflow { width: calc(100vw - 16px); max-width: calc(100vw - 16px); height: calc(100dvh - 20px); max-height: calc(100dvh - 20px); } .meow-ticket-layout { grid-template-columns: minmax(0, 1fr); overflow-y: auto; display: block; } .meow-ticket-index { border-right: 0; border-bottom: 1px solid var(--meow-border, #d8dce2); overflow: visible; padding: 12px; } .meow-ticket-list { max-height: 150px; overflow-y: auto; } .meow-ticket-detail { overflow: visible; padding: 14px 12px; } .meow-ticket-messages { max-height: 190px; } }

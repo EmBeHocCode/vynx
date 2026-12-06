@@ -319,26 +319,9 @@
         });
     }
 
-    function renderTrialLinks(element, message) {
-        var pattern = /\[([^\]\r\n]{1,100})\]\((https:\/\/vynxcloud\.me\/[^\s)]+)\)/g;
-        var cursor = 0;
-        var match;
-        while ((match = pattern.exec(message))) {
-            var url;
-            try { url = new URL(match[2]); } catch (error) { continue; }
-            if (url.origin !== 'https://vynxcloud.me' || url.href !== match[2] ||
-                /%|\.\.|\\/.test(match[2]) ||
-                !/^\/(?:customer(?:\/|$)|policies(?:\/|$)|home$|login$|forgot-password$|hosting(?:\/|$)|cronjob$|vps$|register$|forum$|reviews$)/.test(url.pathname)) continue;
-            element.appendChild(document.createTextNode(message.slice(cursor, match.index)));
-            var link = document.createElement('a');
-            link.textContent = match[1];
-            link.href = url.href;
-            link.target = '_blank';
-            link.rel = 'noopener noreferrer';
-            element.appendChild(link);
-            cursor = pattern.lastIndex;
-        }
-        element.appendChild(document.createTextNode(message.slice(cursor)));
+    function renderMessageLinks(element, message) {
+        if (window.VynxCustomerMessageLinks) window.VynxCustomerMessageLinks.render(element, message);
+        else element.textContent = message;
     }
 
     function renderAvatar(avatar, profile) {
@@ -484,8 +467,7 @@
         /* VYNX-FEATURE: CHAT_RENDERING
          * Lớp hiển thị chat hỗ trợ nhận câu PHP/model như văn bản, không tự thực thi HTML.
          */
-        if (aiNavigation && reply.is_ai && !reply.is_own) renderTrialLinks(text, String(reply.message || ''));
-        else text.textContent = reply.message || '';
+        renderMessageLinks(text, String(reply.message || ''));
         bubble.appendChild(meta);
         bubble.appendChild(text);
         content.appendChild(bubble);

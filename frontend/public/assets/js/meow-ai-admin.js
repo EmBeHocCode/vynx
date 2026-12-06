@@ -21,6 +21,7 @@
     let selectedArchived = false;
     let memoryStatus = 'none';
     let participants = {};
+    const ticketTools = window.VynxMeowTickets?.create(root, { request: (action, fields) => request(action, fields), getRoom: () => selected, isRoomReady: () => !!selected && !selectedArchived && !sending && !loadingConversation && storageReady && settings.enabled });
     const time = (value) => new Date(value * 1000).toLocaleString('vi-VN');
     const day = (value) => new Date(value * 1000).toLocaleDateString('vi-VN');
     const shortTime = (value) => new Date(value * 1000).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
@@ -215,6 +216,7 @@
         el('active-tab').setAttribute('aria-pressed', String(!archivedView)); el('archived-tab').setAttribute('aria-pressed', String(archivedView));
         el('message').maxLength = settings.max_message;
         el('chat-status').textContent = sending ? 'Đang xử lý…' : !storageReady ? 'Hội thoại chưa sẵn sàng' : selectedArchived ? 'Đã lưu trữ' : !settings.enabled ? 'Meow-AI đang tắt' : !selected ? 'Chưa chọn hội thoại' : 'Meow-AI';
+        ticketTools?.update();
         composerSize();
     }
     async function state() {
@@ -222,6 +224,7 @@
         settings = data.settings;
         storageReady = data.storage_ready;
         participants = data.participants || {};
+        ticketTools?.setEnabled(data.ticket_workflow_enabled === true);
         if (data.can_manage) {
         el('enabled').checked = settings.enabled;
         el('fast').checked = settings.fast;
@@ -285,6 +288,7 @@
     }
     async function select(id) {
         if (sending) return;
+        ticketTools?.reset();
         selected = id; selectedArchived = archivedView; loadingConversation = true; el('rename-form').hidden = true;
         el('title').textContent = 'Đang tải hội thoại…'; emptyChat(); controls();
         historyOpen(false, true);
@@ -292,6 +296,7 @@
         finally { if (selected === id) { loadingConversation = false; controls(); } }
     }
     function clearSelection() {
+        ticketTools?.reset();
         selected = null; selectedArchived = false; loadingConversation = false; memoryStatus = 'none'; ++viewVersion;
         el('rename-form').hidden = true; emptyChat(); el('title').textContent = 'Chọn hội thoại'; controls();
     }
@@ -378,6 +383,7 @@
     handle('composer', 'submit', async () => {
         if (sending || loadingConversation || !selected || selectedArchived || !storageReady || !settings.enabled) return;
         const message = el('message').value.trim(); if (!message) return;
+        if (ticketTools?.canHandle(message) && await ticketTools.handleMessage(message)) { el('message').value = ''; controls(); return; }
         const id = selected;
         el('message').value = '';
         sending = true; controls();

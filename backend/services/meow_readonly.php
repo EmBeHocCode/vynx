@@ -214,8 +214,9 @@ function vynx_ai_readonly_report($db, array $user, string $message): string
 /* VYNX-FEATURE: AI_PHP_DIRECT
  * Điểm chọn nhánh trả lời trực tiếp: report, điều hướng, tư vấn gói; null nghĩa là để luồng khác xử lý.
  */
-function vynx_ai_readonly_reply($db, string $message, string $audience, array $user = [], array $history = [], ?callable $catalogReader = null): ?string
+function vynx_ai_readonly_reply($db, string $message, string $audience, array $user = [], array $history = [], ?callable $catalogReader = null, ?array $inlineContext = null): ?string
 {
+    if ($audience === 'admin' && $inlineContext !== null) return vynx_inline_reply($db, $inlineContext);
     $text = vynx_ai_readonly_normalize($message);
     if (preg_match('/\b(giai nghia|dich cau|viet lai|trich dan|vi du cau|prompt injection)\b/', $text)) return null;
     require_once __DIR__ . '/financial-boundary.php';

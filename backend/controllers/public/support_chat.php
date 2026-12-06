@@ -179,7 +179,7 @@ try {
     });
     if ($action === 'ai_reply' && !empty($result['job'])) {
         $job = $result['job'];
-        $job['basjoo_trial_actor'] = $isAuthenticated ? array_intersect_key($data_user, array_flip(['id', 'username', 'level', 'banned'])) : ['id'=>0, 'is_guest'=>true, 'guest_key'=>$guestTokenHash];
+        $job['basjoo_trial_actor'] = $job['chat_actor'] ?? ($isAuthenticated ? array_intersect_key($data_user, array_flip(['id', 'username', 'level', 'banned'])) : ['id'=>0, 'is_guest'=>true, 'guest_key'=>$guestTokenHash]);
         $settings = vynx_ai_settings($db);
         if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
         $text = null;

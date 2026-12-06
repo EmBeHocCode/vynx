@@ -146,10 +146,13 @@ if (!function_exists('ticket_reply_avatar_url')) {
     </div>
 </div>
 
+<link rel="stylesheet" href="<?= htmlspecialchars(vynx_url('/assets/css/customer-message-links.css'), ENT_QUOTES, 'UTF-8') ?>?v=1">
+<script src="<?= htmlspecialchars(vynx_url('/assets/js/customer-message-links.js'), ENT_QUOTES, 'UTF-8') ?>?v=1"></script>
 <script>
 const ticketId = <?= $ticket['id'] ?>;
 const ticketEndpoint = '/model/ticket/action';
 const ticketThread = document.getElementById('ticketThread');
+if (window.VynxCustomerMessageLinks) window.VynxCustomerMessageLinks.hydrate(ticketThread);
 let lastReplyId = Number(ticketThread?.dataset.lastReplyId || 0);
 let ticketSendInFlight = false;
 let ticketPolling = null;
@@ -217,6 +220,7 @@ function appendTicketReply(reply) {
         return;
     }
     ticketThread.insertAdjacentHTML('beforeend', ticketReplyHtml(reply));
+    if (window.VynxCustomerMessageLinks) window.VynxCustomerMessageLinks.render(ticketThread.lastElementChild.querySelector('.ticket-bubble-text'), String(reply.message || ''));
     lastReplyId = Math.max(lastReplyId, Number(reply.id));
     ticketThread.dataset.lastReplyId = String(lastReplyId);
     ticketThread.scrollTop = ticketThread.scrollHeight;
