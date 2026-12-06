@@ -1,11 +1,11 @@
 <?php
-// VYNX-FEATURE: FORUM | Trang quản trị liệt kê/sửa bài từ DB, tách composer và bộ lọc; thao tác ghi gửi controller forum/action qua JS.
 $title = 'Bài viết diễn đàn';
 require_once dirname(__DIR__, 3) . '/layouts/admin/header.php';
 require_once dirname(__DIR__, 3) . '/layouts/admin/sidebar.php';
+require_once dirname(__DIR__, 4) . '/backend/services/search_filters.php';
 $escape = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $statuses = ['published' => 'Đang hiển thị', 'solved' => 'Đã giải quyết', 'hidden' => 'Đã ẩn'];
-$query = is_string($_GET['q'] ?? null) ? $_GET['q'] : '';
+$query = vynx_search_input($_GET, 'q');
 $status = is_string($_GET['status'] ?? null) && isset($statuses[$_GET['status']]) ? $_GET['status'] : '';
 $page = max(1, filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT) ?: 1);
 $editId = max(0, filter_var($_GET['id'] ?? 0, FILTER_VALIDATE_INT) ?: 0);
@@ -13,11 +13,10 @@ $isComposer = $editId > 0 || ($_GET['mode'] ?? '') === 'add';
 $categories = $db->get_list_safe('SELECT `id`, `name` FROM `forum_categories` WHERE `is_active` = 1 ORDER BY `id`');
 $post = $editId ? $db->get_row_safe('SELECT * FROM `forum_posts` WHERE `id` = ? LIMIT 1', [$editId]) : null;
 $where = ['1=1']; $params = [];
-if ($query !== '') { $where[] = '(p.title LIKE ? OR u.username LIKE ?)'; array_push($params, '%' . $query . '%', '%' . $query . '%'); }
+vynx_search_text_filter($where, $params, ['p.title','p.content','u.username','u.name','c.name','CAST(p.id AS CHAR)'], $query);
 if ($status !== '') { $where[] = 'p.status = ?'; $params[] = $status; }
 $whereSql = implode(' AND ', $where);
-// VYNX-FEATURE: SEARCH_FILTERS | Đếm cùng điều kiện rồi chặn page trước offset; giá trị tìm kiếm/status bind, trạng thái giới hạn allowlist.
-$count = $db->get_row_safe('SELECT COUNT(*) AS total FROM forum_posts p JOIN users u ON u.id = p.user_id WHERE ' . $whereSql, $params);
+$count = $db->get_row_safe('SELECT COUNT(*) AS total FROM forum_posts p JOIN users u ON u.id = p.user_id JOIN forum_categories c ON c.id=p.category_id WHERE ' . $whereSql, $params);
 $total = (int)($count['total'] ?? 0);
 $page = min($page, max(1, (int)ceil($total / 25)));
 $offset = ($page - 1) * 25;
@@ -54,7 +53,7 @@ $posts = $db->get_list_safe('SELECT p.*, u.username, c.name AS category_name FRO
         <?php endif; ?>
         <?php endif; ?>
         <form class="row g-2 mb-3" method="get" action="/cpanel/forum/posts">
-            <div class="col-md-6"><input class="form-control" name="q" value="<?= $escape($query) ?>" placeholder="Tiêu đề hoặc tác giả" aria-label="Tìm bài viết"></div>
+            <div class="col-md-6"><input class="form-control" name="q" value="<?= $escape($query) ?>" placeholder="Tiêu đề, nội dung hoặc tác giả" aria-label="Tìm bài viết"></div>
             <div class="col-md-4"><select class="form-select" name="status" aria-label="Lọc trạng thái"><option value="">Tất cả trạng thái</option><?php foreach ($statuses as $value => $label): ?><option value="<?= $value ?>" <?= $status === $value ? 'selected' : '' ?>><?= $label ?></option><?php endforeach; ?></select></div>
             <div class="col-md-2 d-flex gap-2"><button class="btn btn-primary" type="submit" aria-label="Lọc bài viết" title="Lọc bài viết"><i class="ri-filter-line" aria-hidden="true"></i></button><a class="btn btn-outline-secondary" href="/cpanel/forum/posts" aria-label="Xóa bộ lọc" title="Xóa bộ lọc"><i class="ri-filter-off-line" aria-hidden="true"></i></a></div>
         </form>

@@ -1,5 +1,4 @@
 <?php
-// VYNX-FEATURE: FORUM | Điểm vào danh sách diễn đàn; chỉ người đăng nhập được nạp dữ liệu cộng đồng và chat riêng.
 $__vynxRoot = __DIR__;
 while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/bootstrap/init.php')) {
     $__vynxRoot = dirname($__vynxRoot);
@@ -7,13 +6,13 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
 require_once realpath($_SERVER['DOCUMENT_ROOT']) . '/backend/services/forum.php';
+require_once $__vynxRoot . '/backend/services/search_filters.php';
 
 if (!$user || empty($data_user)) {
     new Redirect('/login');
     exit;
 }
 
-// VYNX-FEATURE: FORUM_CHAT | Mở từ thông báo: chỉ đánh dấu thông báo thuộc tài khoản hiện tại, không đổi quyền truy cập phòng.
 $requestedConversationId = max(0, (int)($_GET['conversation'] ?? 0));
 $initialForumNotificationId = 0;
 if ($requestedConversationId > 0) {
@@ -24,26 +23,18 @@ if ($requestedConversationId > 0) {
     notification_mark_related_read($db, (int)$data_user['id'], 'conversation', $requestedConversationId, ['chat']);
 }
 
-$page = max(1, (int)($_GET['page'] ?? 1));
-$limit = 10;
-$offset = ($page - 1) * $limit;
-$search = trim((string)($_GET['q'] ?? ''));
-$categoryId = max(0, (int)($_GET['category'] ?? 0));
-$filter = (string)($_GET['filter'] ?? 'all');
+$search = vynx_search_input($_GET, 'q');
+$categoryInput = vynx_search_input($_GET, 'category');
+$categoryId = ctype_digit($categoryInput) ? max(0, (int)$categoryInput) : 0;
+$filter = vynx_search_input($_GET, 'filter');
 $allowedFilters = ['all', 'pinned', 'unanswered', 'solved'];
 if (!in_array($filter, $allowedFilters, true)) {
     $filter = 'all';
 }
 
-// VYNX-FEATURE: FORUM | Tìm kiếm/danh mục dùng tham số SQL; bộ lọc chỉ nhận allowlist và không hiển thị bài hidden.
 $where = ["p.status IN ('published', 'solved')"];
 $whereParams = [];
-if ($search !== '') {
-    $where[] = '(p.title LIKE ? OR p.content LIKE ?)';
-    $searchLike = '%' . $search . '%';
-    $whereParams[] = $searchLike;
-    $whereParams[] = $searchLike;
-}
+vynx_search_text_filter($where, $whereParams, ['p.title', 'p.content', 'u.username', 'u.name', 'c.name', 'CAST(p.id AS CHAR)'], $search);
 if ($categoryId > 0) {
     $where[] = 'p.category_id = ?';
     $whereParams[] = $categoryId;
@@ -55,11 +46,15 @@ if ($filter === 'pinned') {
 } elseif ($filter === 'solved') {
     $where[] = "p.status = 'solved'";
 }
-// [Ghép bộ lọc danh sách] Các điều kiện kết hợp AND: bài vừa công khai, vừa đúng tìm kiếm/danh mục/trạng thái đã chọn.
-// Giá trị tìm kiếm đi whereParams, không ghép nguyên câu người dùng thành mã SQL.
 $whereSql = implode(' AND ', $where);
+$totalRow = $db->get_row_safe("SELECT COUNT(*) AS total FROM forum_posts p JOIN users u ON u.id=p.user_id JOIN forum_categories c ON c.id=p.category_id WHERE $whereSql", $whereParams);
+$totalPosts = (int)($totalRow['total'] ?? 0);
+$paging = vynx_search_paging($_GET, $totalPosts, [10], 10);
+$page = $paging['page'];
+$limit = $paging['limit'];
+$offset = $paging['offset'];
+$totalPages = max(1, (int)ceil($totalPosts / $limit));
 
-// VYNX-FEATURE: FORUM | Phân trang 10 bài, ưu tiên bài ghim; truy vấn kèm số tương tác và reaction của chính người xem.
 $postSql = "SELECT p.*, c.name AS category_name, c.slug AS category_slug,
                    u.username, u.name, u.avatar, u.level,
                    (SELECT COUNT(*) FROM forum_comments fc WHERE fc.post_id = p.id AND fc.is_deleted = 0) AS comment_count,
@@ -82,17 +77,6 @@ foreach ($posts as &$post) {
 }
 unset($post);
 
-// VYNX-FEATURE: FORUM | Đếm tổng bằng cùng điều kiện lọc; lưu ý page được chặn sau truy vấn danh sách, không truy vấn lại offset.
-$totalRow = $db->get_row_safe("SELECT COUNT(*) AS total FROM forum_posts p WHERE $whereSql", $whereParams);
-$totalPosts = (int)($totalRow['total'] ?? 0);
-// [Số trang] Chia tổng bài cho 10 rồi làm tròn lên; ít nhất một trang để giao diện không có trang số 0.
-// Code hiện chặn page sau truy vấn rows, nên không mô tả như đã tự tải lại rows khi page nhập quá lớn.
-$totalPages = max(1, (int)ceil($totalPosts / $limit));
-if ($page > $totalPages) {
-    $page = $totalPages;
-}
-
-// VYNX-FEATURE: FORUM | Danh mục đang bật và thống kê cộng đồng lấy từ DB; online dựa vào hoạt động trong 5 phút.
 $categories = $db->get_list_safe(
     "SELECT c.*,
             (SELECT COUNT(*) FROM forum_posts p WHERE p.category_id = c.id AND p.status IN ('published', 'solved')) AS post_count

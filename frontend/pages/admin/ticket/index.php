@@ -3,18 +3,29 @@ $title = "Quản lý Hỗ trợ (Tickets)";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
 
-$limit = 20;
-$page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
-$from = ($page - 1) * $limit;
-
-$where = ' 1=1 ';
-$status = isset($_GET['status']) ? Anti_xss($_GET['status']) : '';
+require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/search_filters.php');
+$status = vynx_search_input($_GET, 'status');
+$q = vynx_search_input($_GET, 'q');
+$clauses = ['1=1'];
+$params = [];
+vynx_search_text_filter($clauses, $params, ['CAST(t.id AS CHAR)', 't.subject', 'u.username', 'u.name', 't.status'], $q);
 if ($status !== '') {
-    $where .= " AND t.`status` = '$status' ";
+    if (in_array($status, ['open', 'answered', 'closed'], true)) {
+        $clauses[] = 't.status = ?';
+        $params[] = $status;
+    } else {
+        $clauses[] = '0=1';
+    }
 }
-
-$listTickets = $db->get_list("SELECT t.*, u.username FROM `tbl_tickets` t LEFT JOIN `users` u ON u.id = t.user_id WHERE $where ORDER BY t.`updated_at` DESC LIMIT $from,$limit ");
-$total = $db->num_rows("SELECT t.id FROM `tbl_tickets` t WHERE $where");
+$where = implode(' AND ', $clauses);
+$ticketSource = '`tbl_tickets` t LEFT JOIN `users` u ON u.id = t.user_id';
+$total = (int)($db->get_row_safe("SELECT COUNT(*) AS total FROM $ticketSource WHERE $where", $params)['total'] ?? 0);
+$paging = vynx_search_paging($_GET, $total, [20], 20);
+$limit = $paging['limit'];
+$page = $paging['page'];
+$from = $paging['offset'];
+$listTickets = $db->get_list_safe("SELECT t.*, u.username FROM $ticketSource WHERE $where ORDER BY t.updated_at DESC LIMIT $from,$limit", $params);
+$searchUrl = htmlspecialchars(vynx_search_url('/cpanel/ticket', compact('status', 'q')), ENT_QUOTES, 'UTF-8');
 
 $total_open = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `status` = 'open'");
 $total_answered = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `status` = 'answered'");
@@ -58,7 +69,7 @@ $total_closed = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `status` = 'cl
 
 <div class="main-content app-content">
     <div class="container-fluid">
-        <!-- Đường dẫn điều hướng và tiêu đề -->
+        <!-- Breadcrumb & Header -->
         <div class="d-md-flex d-block align-items-center justify-content-between my-4 page-header-breadcrumb">
             <div>
                 <h4 class="page-title fw-semibold fs-18 mb-1"><i class="bx bx-headset me-1"></i> Quản lý Ticket Hỗ trợ</h4>
@@ -74,9 +85,9 @@ $total_closed = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `status` = 'cl
             </div>
         </div>
         
-        <!-- Hàng thẻ thống kê -->
+        <!-- Stats Cards Row -->
         <div class="row g-3 mb-4">
-            <!-- Yêu cầu hỗ trợ đang mở -->
+            <!-- Open Tickets -->
             <div class="col-xl-4 col-md-6 col-12">
                 <div class="card stats-card mb-0">
                     <div class="card-body p-4">
@@ -90,7 +101,7 @@ $total_closed = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `status` = 'cl
                     </div>
                 </div>
             </div>
-            <!-- Yêu cầu hỗ trợ đã trả lời -->
+            <!-- Answered Tickets -->
             <div class="col-xl-4 col-md-6 col-12">
                 <div class="card stats-card mb-0">
                     <div class="card-body p-4">
@@ -104,7 +115,7 @@ $total_closed = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `status` = 'cl
                     </div>
                 </div>
             </div>
-            <!-- Yêu cầu hỗ trợ đã đóng -->
+            <!-- Closed Tickets -->
             <div class="col-xl-4 col-md-6 col-12">
                 <div class="card stats-card mb-0">
                     <div class="card-body p-4">
@@ -120,15 +131,19 @@ $total_closed = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `status` = 'cl
             </div>
         </div>
 
-        <!-- Thẻ danh sách yêu cầu hỗ trợ -->
+        <!-- Tickets List Card -->
         <div class="card custom-card">
             <div class="card-header">
                 <div class="card-title text-uppercase"><i class="bx bx-list-ul me-1"></i>Danh sách yêu cầu hỗ trợ</div>
             </div>
             <div class="card-body">
-                <!-- Các bộ lọc -->
+                <!-- Filters -->
                 <form action="" class="search-card" name="formSearch" method="GET">
                     <div class="row g-3 align-items-end">
+                        <div class="col-md-4 col-12">
+                            <label class="form-label small fw-semibold text-muted mb-1">Tìm kiếm</label>
+                            <input class="form-control" value="<?= htmlspecialchars($q, ENT_QUOTES, 'UTF-8') ?>" name="q" placeholder="ID, chủ đề, khách hàng, trạng thái">
+                        </div>
                         <div class="col-md-4 col-12">
                             <label class="form-label small fw-semibold text-muted mb-1">Trạng thái xử lý</label>
                             <select name="status" class="form-select">
@@ -145,7 +160,7 @@ $total_closed = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `status` = 'cl
                     </div>
                 </form>
 
-                <!-- Bảng dữ liệu -->
+                <!-- Table -->
                 <div class="table-responsive">
                     <table class="table text-nowrap table-striped table-hover table-bordered align-middle">
                         <thead>
@@ -219,10 +234,10 @@ $total_closed = $db->num_rows("SELECT id FROM `tbl_tickets` WHERE `status` = 'cl
                     </table>
                 </div>
 
-                <!-- Điều khiển phân trang -->
+                <!-- Pagination -->
                 <?php if ($total > $limit): ?>
                     <div class="d-flex justify-content-end mt-4">
-                        <?= pagination("/cpanel/ticket?status=$status&", $from, $total, $limit) ?>
+                        <?= pagination($searchUrl, $from, $total, $limit) ?>
                     </div>
                 <?php endif; ?>
             </div>

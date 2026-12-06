@@ -16,25 +16,22 @@ if (isset($_POST['AddPromotion']) && vynx_admin_can($data_user, 'coupon.write'))
         vynx_admin_feedback_redirect('Thêm thất bại !', 'error');
     }
 }
-$sotin1trang = 10;
-if (isset($_GET['page'])) {
-    $page = Anti_xss(intval($_GET['page']));
-} else {
-    $page = 1;
-}
-
-$from = ($page - 1) * $sotin1trang;
-$where = ' `id` > 0 ';
-$order_by = 'ORDER BY id DESC';
-$limit = '';
-
-if (!empty($_GET['limit'])) {
-    $limit = Anti_xss($_GET['limit']);
-    $sotin1trang = $limit;
-}
-
-
-$promotions = $db->get_list("SELECT * FROM `promotions` WHERE $where $order_by LIMIT $from,$sotin1trang ");
+require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/search_filters.php');
+$q = vynx_search_input($_GET, 'q');
+$shortByDate = vynx_search_input($_GET, 'shortByDate');
+$clauses = ['`id` > 0'];
+$params = [];
+vynx_search_text_filter($clauses, $params, ['CAST(`id` AS CHAR)', 'CAST(`amount` AS CHAR)', 'CAST(`discount` AS CHAR)'], $q);
+vynx_search_date_filter($clauses, $params, '`create_date`', '', $shortByDate);
+$where = implode(' AND ', $clauses);
+$total = (int)($db->get_row_safe("SELECT COUNT(*) AS total FROM `promotions` WHERE $where", $params)['total'] ?? 0);
+$paging = vynx_search_paging($_GET, $total);
+$limit = $paging['limit'];
+$sotin1trang = $limit;
+$page = $paging['page'];
+$from = $paging['offset'];
+$promotions = $db->get_list_safe("SELECT * FROM `promotions` WHERE $where ORDER BY id DESC LIMIT $from,$sotin1trang", $params);
+$searchUrl = htmlspecialchars(vynx_search_url('/cpanel/promotions', compact('q', 'shortByDate', 'limit')), ENT_QUOTES, 'UTF-8');
 ?>
 <div class="main-content app-content">
     <div class="container-fluid">
@@ -60,26 +57,32 @@ $promotions = $db->get_list("SELECT * FROM `promotions` WHERE $where $order_by L
                     </div>
                     <div class="card-body">
                         <form action="" class="align-items-center mb-3" name="formSearch" method="GET">
+                            <div class="row g-3 align-items-end mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label" for="promotion-search">Tìm kiếm</label>
+                                    <input id="promotion-search" class="form-control" name="q" value="<?= htmlspecialchars($q, ENT_QUOTES, 'UTF-8') ?>" placeholder="ID, số tiền, chiết khấu">
+                                </div>
+                                <div class="col-md-6 d-flex gap-2">
+                                    <button type="submit" class="btn btn-primary"><i class="fa fa-search me-1"></i> Tìm kiếm</button>
+                                    <a href="/cpanel/promotions" class="btn btn-outline-secondary vynx-filter-reset" title="Bỏ lọc"><i class="ri-filter-off-line"></i></a>
+                                </div>
+                            </div>
                             <div class="top-filter">
                                 <div class="filter-show">
                                     <label class="filter-label">Show :</label>
                                     <select name="limit" onchange="this.form.submit()" class="form-select filter-select">
-                                        <option selected value="5">5</option>
-                                        <option value="10">10</option>
-                                        <option value="20">20</option>
-                                        <option value="50">50</option>
-                                        <option value="100">100</option>
-                                        <option value="500">500</option>
-                                        <option value="1000">1000</option>
+                                        <?php foreach ([5, 10, 20, 50, 100, 500, 1000] as $size): ?>
+                                            <option value="<?= $size ?>" <?= $limit === $size ? 'selected' : '' ?>><?= $size ?></option>
+                                        <?php endforeach; ?>
                                     </select>
                                 </div>
                                 <div class="filter-short">
                                     <label class="filter-label">Short by Date:</label>
                                     <select name="shortByDate" onchange="this.form.submit()" class="form-select filter-select">
-                                        <option value="">Tất cả</option>
-                                        <option value="1">Hôm nay </option>
-                                        <option value="2">Tuần này </option>
-                                        <option value="3">
+                                        <option value="" <?= $shortByDate === '' ? 'selected' : '' ?>>Tất cả</option>
+                                        <option value="1" <?= $shortByDate === '1' ? 'selected' : '' ?>>Hôm nay </option>
+                                        <option value="2" <?= $shortByDate === '2' ? 'selected' : '' ?>>Tuần này </option>
+                                        <option value="3" <?= $shortByDate === '3' ? 'selected' : '' ?>>
                                             Tháng này </option>
                                     </select>
                                 </div>
@@ -101,6 +104,9 @@ $promotions = $db->get_list("SELECT * FROM `promotions` WHERE $where $order_by L
                                     </tr>
                                 </thead>
                                 <tbody>
+                                    <?php if (empty($promotions)): ?>
+                                        <tr><td colspan="5" class="text-center py-4 text-muted">Không tìm thấy mốc khuyến mãi nào.</td></tr>
+                                    <?php endif; ?>
                                     <?php foreach ($promotions as $row) : ?>
                                         <tr>
                                             <td class="text-center">
@@ -135,9 +141,8 @@ $promotions = $db->get_list("SELECT * FROM `promotions` WHERE $where $order_by L
                                 <div class="pagination-style-1">
                                     <div class="d-flex justify-content-center">
                                         <?php
-                                        $total = $db->num_rows("SELECT * FROM `promotions` WHERE $where");
                                         if ($total > $sotin1trang) {
-                                            echo '<center>' . pagination("/cpanel/promotions?limit=$limit&shortByDate=&", $from, $total, $sotin1trang) . '</center>';
+                                            echo '<center>' . pagination($searchUrl, $from, $total, $sotin1trang) . '</center>';
                                         } ?>
                                     </div>
                                 </div>
@@ -150,7 +155,7 @@ $promotions = $db->get_list("SELECT * FROM `promotions` WHERE $where $order_by L
     </div>
 </div>
 <div class="modal fade" id="exampleModalScrollable2" tabindex="-1" aria-labelledby="exampleModalScrollable2" data-bs-keyboard="false" aria-hidden="true">
-    <!-- Hộp thoại có vùng nội dung cuộn -->
+    <!-- Scrollable modal -->
     <div class="modal-dialog modal-dialog-centered modal-lg dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">

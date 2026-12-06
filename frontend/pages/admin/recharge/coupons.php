@@ -1,7 +1,4 @@
 <?php
-/*
- * VYNX-FEATURE: COUPONS | Coupon VPS và khuyến mại
- */
 $title = "Quản lý Mã giảm giá";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
@@ -25,41 +22,25 @@ if (isset($_POST['AddCoupon']) && vynx_admin_can($data_user, 'coupon.write')) {
     }
 }
 
-$sotin1trang = 10;
-if (isset($_GET['page'])) {
-    $page = Anti_xss(intval($_GET['page']));
-} else {
-    $page = 1;
-}
-
-$from = ($page - 1) * $sotin1trang;
-$where = ' `id` > 0 ';
-$order_by = 'ORDER BY id DESC';
-$limit = '';
-$code = '';
-if (!empty($_GET['limit'])) {
-    $limit = Anti_xss($_GET['limit']);
-    $sotin1trang = $limit;
-}
-if (!empty($_GET['code'])) {
-    $code = Anti_xss($_GET['code']);
-    $where .= ' AND `code` LIKE "%' . $code . '%" ';
-}
-
-$createdate = '';
-if (!empty($_GET['createdate'])) {
-    $createdate = Anti_xss($_GET['createdate']);
-    $create_date_1 = $createdate;
-    $create_date_1 = explode(' to ', $create_date_1);
-    if (isset($create_date_1[0]) && isset($create_date_1[1]) && $create_date_1[0] != $create_date_1[1]) {
-        $create_date_1 = [$create_date_1[0] . ' 00:00:00', $create_date_1[1] . ' 23:59:59'];
-        $where .= " AND `createdate` >= '" . $create_date_1[0] . "' AND `createdate` <= '" . $create_date_1[1] . "' ";
-    }
-}
-
-$shortByDate = isset($_GET['shortByDate']) ? Anti_xss($_GET['shortByDate']) : '';
-
-$coupons = $db->get_list("SELECT * FROM `tbl_coupons` WHERE $where $order_by LIMIT $from,$sotin1trang ");
+require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/search_filters.php');
+$code = vynx_search_input($_GET, 'code');
+$q = vynx_search_input($_GET, 'q');
+$createdate = vynx_search_input($_GET, 'createdate');
+$shortByDate = vynx_search_input($_GET, 'shortByDate');
+$clauses = ['`id` > 0'];
+$params = [];
+vynx_search_text_filter($clauses, $params, ['`code`'], $code);
+vynx_search_text_filter($clauses, $params, ['CAST(`id` AS CHAR)', '`code`'], $q);
+vynx_search_date_filter($clauses, $params, '`createdate`', $createdate, $shortByDate);
+$where = implode(' AND ', $clauses);
+$total = (int)($db->get_row_safe("SELECT COUNT(*) AS total FROM `tbl_coupons` WHERE $where", $params)['total'] ?? 0);
+$paging = vynx_search_paging($_GET, $total, [5, 10, 20, 50, 100], 10);
+$limit = $paging['limit'];
+$sotin1trang = $limit;
+$page = $paging['page'];
+$from = $paging['offset'];
+$coupons = $db->get_list_safe("SELECT * FROM `tbl_coupons` WHERE $where ORDER BY id DESC LIMIT $from,$sotin1trang", $params);
+$searchUrl = htmlspecialchars(vynx_search_url('/cpanel/coupons', compact('q', 'code', 'createdate', 'limit', 'shortByDate')), ENT_QUOTES, 'UTF-8');
 ?>
 
 <style>
@@ -106,7 +87,7 @@ $coupons = $db->get_list("SELECT * FROM `tbl_coupons` WHERE $where $order_by LIM
 
 <div class="main-content app-content">
     <div class="container-fluid">
-        <!-- Đường dẫn điều hướng và tiêu đề -->
+        <!-- Breadcrumb & Header -->
         <div class="d-md-flex d-block align-items-center justify-content-between my-4 page-header-breadcrumb">
             <div>
                 <h4 class="page-title fw-semibold fs-18 mb-1"><i class="bx bx-purchase-tag-alt me-1"></i> Quản lý mã giảm giá</h4>
@@ -122,7 +103,7 @@ $coupons = $db->get_list("SELECT * FROM `tbl_coupons` WHERE $where $order_by LIM
             </div>
         </div>
 
-        <!-- Hàng chứa nội dung -->
+        <!-- Content Row -->
         <div class="row">
             <div class="col-xl-12">
                 <div class="card custom-card">
@@ -133,16 +114,22 @@ $coupons = $db->get_list("SELECT * FROM `tbl_coupons` WHERE $where $order_by LIM
                         </button>
                     </div>
                     <div class="card-body">
-                        <!-- Thanh tìm kiếm và lọc dữ liệu -->
+                        <!-- Search & Filter Bar -->
                         <form action="" class="search-card" name="formSearch" method="GET">
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold text-muted mb-1" for="coupon-query">Tìm kiếm</label>
+                                    <input id="coupon-query" class="form-control" name="q" value="<?= htmlspecialchars($q, ENT_QUOTES, 'UTF-8') ?>" placeholder="ID, mã giảm giá">
+                                </div>
+                            </div>
                             <div class="row g-3 align-items-end">
                                 <div class="col-lg-3 col-md-6 col-12">
                                     <label class="form-label small fw-semibold text-muted mb-1">Mã giảm giá</label>
-                                    <input class="form-control" value="<?=$code?>" name="code" placeholder="Nhập mã cần tìm...">
+                                    <input class="form-control" value="<?= htmlspecialchars($code, ENT_QUOTES, 'UTF-8') ?>" name="code" placeholder="Nhập mã cần tìm...">
                                 </div>
                                 <div class="col-lg-3 col-md-6 col-12">
                                     <label class="form-label small fw-semibold text-muted mb-1">Thời gian tạo</label>
-                                    <input type="text" name="createdate" class="form-control" id="daterange" value="<?=$createdate?>" placeholder="Chọn khoảng ngày...">
+                                    <input type="text" name="createdate" class="form-control" id="daterange" value="<?= htmlspecialchars($createdate, ENT_QUOTES, 'UTF-8') ?>" placeholder="Chọn khoảng ngày...">
                                 </div>
                                 <div class="col-lg-2 col-md-4 col-6">
                                     <label class="form-label small fw-semibold text-muted mb-1">Hiển thị</label>
@@ -170,7 +157,7 @@ $coupons = $db->get_list("SELECT * FROM `tbl_coupons` WHERE $where $order_by LIM
                             </div>
                         </form>
 
-                        <!-- Bảng dữ liệu -->
+                        <!-- Table -->
                         <div class="table-responsive">
                             <table class="table text-nowrap table-striped table-hover table-bordered align-middle">
                                 <thead>
@@ -250,12 +237,11 @@ $coupons = $db->get_list("SELECT * FROM `tbl_coupons` WHERE $where $order_by LIM
                             </table>
                         </div>
 
-                        <!-- Điều khiển phân trang -->
+                        <!-- Pagination -->
                         <?php
-                        $total = $db->num_rows("SELECT id FROM `tbl_coupons` WHERE $where");
                         if ($total > $sotin1trang): ?>
                             <div class="d-flex justify-content-end mt-4">
-                                <?= pagination("/cpanel/coupons?code=$code&createdate=$createdate&limit=$limit&shortByDate=$shortByDate&", $from, $total, $sotin1trang) ?>
+                                <?= pagination($searchUrl, $from, $total, $sotin1trang) ?>
                             </div>
                         <?php endif; ?>
                     </div>
@@ -265,7 +251,7 @@ $coupons = $db->get_list("SELECT * FROM `tbl_coupons` WHERE $where $order_by LIM
     </div>
 </div>
 
-<!-- Hộp thoại tạo mã giảm giá -->
+<!-- Modal: Create Coupon -->
 <div class="modal fade" id="exampleModalScrollable2" tabindex="-1" aria-labelledby="exampleModalScrollable2" data-bs-keyboard="false" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg dialog-scrollable">
         <div class="modal-content">
@@ -275,7 +261,7 @@ $coupons = $db->get_list("SELECT * FROM `tbl_coupons` WHERE $where $order_by LIM
             </div>
             <form action="" method="POST" enctype="multipart/form-data">
                 <div class="modal-body p-4">
-                    <!-- Mã giảm giá -->
+                    <!-- Code -->
                     <div class="row mb-3">
                         <label class="col-sm-4 col-form-label fw-semibold text-dark">Mã giảm giá <span class="text-danger">*</span></label>
                         <div class="col-sm-8">
@@ -286,7 +272,7 @@ $coupons = $db->get_list("SELECT * FROM `tbl_coupons` WHERE $where $order_by LIM
                             <small class="text-muted d-block mt-1">Nhập mã tự chọn hoặc nhấn tạo ngẫu nhiên mã 8 ký tự.</small>
                         </div>
                     </div>
-                    <!-- Số lượng mã được dùng -->
+                    <!-- Amount -->
                     <div class="row mb-3">
                         <label class="col-sm-4 col-form-label fw-semibold text-dark">Số lượng sử dụng <span class="text-danger">*</span></label>
                         <div class="col-sm-8">
@@ -320,7 +306,7 @@ $coupons = $db->get_list("SELECT * FROM `tbl_coupons` WHERE $where $order_by LIM
                             </script>
                         </div>
                     </div>
-                    <!-- Phần trăm giảm giá -->
+                    <!-- Discount -->
                     <div class="row mb-3">
                         <label class="col-sm-4 col-form-label fw-semibold text-dark">Phần trăm chiết khấu <span class="text-danger">*</span></label>
                         <div class="col-sm-8">
@@ -331,7 +317,7 @@ $coupons = $db->get_list("SELECT * FROM `tbl_coupons` WHERE $where $order_by LIM
                             <small class="text-muted d-block mt-1">Mức giảm giá tính theo tỷ lệ phần trăm của tổng đơn hàng (ví dụ: 10%).</small>
                         </div>
                     </div>
-                    <!-- Giá trị đơn tối thiểu -->
+                    <!-- Min Value -->
                     <div class="row mb-3">
                         <label class="col-sm-4 col-form-label fw-semibold text-dark">Giá trị đơn tối thiểu <span class="text-danger">*</span></label>
                         <div class="col-sm-8">
@@ -342,7 +328,7 @@ $coupons = $db->get_list("SELECT * FROM `tbl_coupons` WHERE $where $order_by LIM
                             <small class="text-muted d-block mt-1">Yêu cầu giá trị đơn hàng đạt mức tối thiểu này để sử dụng coupon.</small>
                         </div>
                     </div>
-                    <!-- Giá trị đơn tối đa -->
+                    <!-- Max Value -->
                     <div class="row mb-3">
                         <label class="col-sm-4 col-form-label fw-semibold text-dark">Giá trị giảm tối đa <span class="text-danger">*</span></label>
                         <div class="col-sm-8">

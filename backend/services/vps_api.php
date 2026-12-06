@@ -106,13 +106,15 @@ class TdhostAPI {
      * Lấy danh mục qua adapter đang dùng; nhánh live và demo không có cùng ý nghĩa cấp máy thật.
      */
     // Commerce cần giá vừa kiểm tra; fresh=true không đọc cache cũ khi API lỗi. Luồng cũ giữ mặc định false.
-    public function getProducts($type = 'vps', bool $fresh = false) {
+    public function getProducts($type = 'vps', bool $fresh = false, bool $writeCache = true) {
         if ($this->demo) return $this->demo->getProducts($type);
         global $db;
+        // Public catalog export can observe the provider without reading/writing cache.
+        if (!$writeCache) $fresh = true;
         if(vynx_sales_mode($db)==='provider')$fresh=true;
         $root_dir = realpath(($_SERVER['DOCUMENT_ROOT'] ?? '') ?: __DIR__ . '/../..');
         $cache_dir = $root_dir . '/upload';
-        if (!is_dir($cache_dir)) {
+        if ($writeCache && !is_dir($cache_dir)) {
             @mkdir($cache_dir, 0755, true);
         }
         // VYNX-FEATURE: VPS_CATALOG | Cache catalog live 5 phút để giảm gọi API; đây là danh mục/giá, không phải dữ liệu trạng thái máy.
@@ -129,6 +131,19 @@ class TdhostAPI {
         $response = $this->request('plans', 'GET');
         
         if (isset($response['status']) && $response['status'] == 'success') {
+            if (!$writeCache) {
+                // Export must not turn malformed provider data into a verified empty shop.
+                if (!is_array($response['data'] ?? null) || !array_is_list($response['data'])) {
+                    return ['error'=>1, 'msg'=>'Catalog unavailable'];
+                }
+                foreach ($response['data'] as $server) {
+                    if (!is_array($server) || !isset($server['server_id']) || !is_array($server['plans'] ?? null)
+                        || !array_is_list($server['plans'])) return ['error'=>1, 'msg'=>'Catalog unavailable'];
+                    foreach ($server['plans'] as $plan) {
+                        if (!is_array($plan)) return ['error'=>1, 'msg'=>'Catalog unavailable'];
+                    }
+                }
+            }
             // VYNX-FEATURE: VPS_CATALOG | Làm phẳng plans từ từng server và giữ server_id để chọn đúng danh sách hệ điều hành.
             $flat_plans = [];
             foreach ($response['data'] as $server) {
@@ -138,7 +153,7 @@ class TdhostAPI {
                 }
             }
             $flat_plans=vynx_sales_vps_plans($db,$flat_plans);
-            @file_put_contents($cache_file, json_encode($flat_plans));
+            if ($writeCache) @file_put_contents($cache_file, json_encode($flat_plans));
             return ['error' => 0, 'data' => $flat_plans];
         }
         

@@ -1,11 +1,9 @@
 <?php
-// VYNX-FEATURE: VPS_RECONCILIATION | Danh sách checkout và form căn cứ đối soát; trạng thái chờ chưa đủ kết luận cấp máy thất bại.
 $title = 'Đối soát thanh toán VPS';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/admin/header.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/admin/sidebar.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/backend/services/vps_reconciliation.php';
 $history = vps_reconciliation_history($db, $_GET);
-// VYNX-FEATURE: VPS_RECONCILIATION | UI yêu cầu evidence/xác nhận và field bàn giao khi live buy; endpoint mới quyết định chốt paid/refunded.
 $escape = static function ($value) { return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); };
 $labels = ['reserved'=>'Đã giữ tiền','sending'=>'Đang gửi','review'=>'Chờ đối soát','paid'=>'Thành công','refunded'=>'Đã hoàn tiền'];
 $operations = ['buy'=>'Mua mới','renew'=>'Gia hạn','upgrade'=>'Nâng cấp'];
@@ -13,11 +11,12 @@ $operations = ['buy'=>'Mua mới','renew'=>'Gia hạn','upgrade'=>'Nâng cấp']
 <div class="main-content app-content"><div class="container-fluid">
     <div class="d-flex align-items-center justify-content-between my-4"><h1 class="page-title fs-18 mb-0">Đối soát thanh toán VPS</h1><span class="text-muted"><?= $history['total'] ?> giao dịch</span></div>
     <form method="GET" class="row g-2 mb-4">
-        <div class="col-md-4"><label for="resolution-status" class="form-label">Trạng thái</label><select id="resolution-status" name="status" class="form-select">
+        <div class="col-md-3"><label for="resolution-status" class="form-label">Trạng thái</label><select id="resolution-status" name="status" class="form-select">
             <?php foreach (['pending'=>'Cần xử lý','paid'=>'Thành công','refunded'=>'Đã hoàn tiền'] as $key=>$label): ?><option value="<?= $key ?>" <?= $history['status']===$key?'selected':'' ?>><?= $label ?></option><?php endforeach; ?>
         </select></div>
-        <div class="col-md-5"><label for="resolution-user" class="form-label">Tài khoản</label><input id="resolution-user" name="username" class="form-control" value="<?= $escape($history['user']) ?>"></div>
-        <div class="col-md-3 d-flex align-items-end"><button class="btn btn-primary" type="submit"><i class="ri-filter-line me-1"></i>Lọc giao dịch</button></div>
+        <div class="col-md-3"><label for="resolution-user" class="form-label">Tài khoản</label><input id="resolution-user" name="username" class="form-control" value="<?= $escape($history['user']) ?>"></div>
+        <div class="col-md-4"><label for="resolution-search" class="form-label">Tìm giao dịch</label><input id="resolution-search" name="q" type="search" class="form-control" value="<?= $escape($history['search']) ?>"></div>
+        <div class="col-md-2 d-flex align-items-end"><button class="btn btn-primary" type="submit"><i class="ri-filter-line me-1"></i>Lọc giao dịch</button></div>
     </form>
     <div class="table-responsive"><table class="table table-hover align-middle">
         <thead><tr><th>Hóa đơn / Tài khoản</th><th>Thao tác</th><th>Số tiền giữ</th><th>Trạng thái</th><th>Thời điểm</th><th>Kết quả đối soát</th><th></th></tr></thead>
@@ -34,7 +33,7 @@ $operations = ['buy'=>'Mua mới','renew'=>'Gia hạn','upgrade'=>'Nâng cấp']
         <?php if(!$history['rows']): ?><tr><td colspan="7" class="text-center text-muted py-5">Không có giao dịch trong bộ lọc này.</td></tr><?php endif; ?>
         </tbody>
     </table></div>
-    <?php $paginationUrl='/cpanel/vps/reconciliation?'.http_build_query(['status'=>$history['status'],'username'=>$history['user']]); echo pagination($paginationUrl.'&',($history['page']-1)*$history['limit'],$history['total'],$history['limit']); ?>
+    <?php $paginationUrl=vynx_search_url('/cpanel/vps/reconciliation', ['status'=>$history['status'],'username'=>$history['user'],'q'=>$history['search']]); echo pagination($paginationUrl,($history['page']-1)*$history['limit'],$history['total'],$history['limit']); ?>
 </div></div>
 <div class="modal fade" id="resolution-modal" tabindex="-1" aria-labelledby="resolution-title" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form id="resolution-form">

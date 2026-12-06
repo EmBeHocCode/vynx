@@ -1,7 +1,4 @@
 <?php
-/*
- * VYNX-FEATURE: WALLET_HISTORY | Số dư, lịch sử nạp và biến động ví
- */
 $__vynxRoot = dirname(__DIR__, 3);
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
@@ -32,6 +29,10 @@ require_once $__vynxRoot . '/frontend/layouts/app/header.php';
                         <div class="card-header"><h5 class="card-title mb-0"><?= $escape($title) ?></h5></div>
                         <div class="card-body">
                             <form method="get" action="<?= $escape(vynx_url($historyPath)) ?>" class="row g-3 mb-4">
+                                <div class="col-12">
+                                    <label for="history-query" class="form-label">Tìm giao dịch</label>
+                                    <input class="form-control" type="search" id="history-query" name="q" value="<?= $escape($history['filters']['q']) ?>">
+                                </div>
                                 <?php foreach ($searchFields as $key => $label): ?>
                                     <div class="col-sm-6">
                                         <label for="history-<?= $key ?>" class="form-label"><?= $label ?></label>
@@ -94,7 +95,7 @@ require_once $__vynxRoot . '/frontend/layouts/app/header.php';
                             </div>
                             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3">
                                 <span class="text-muted small"><?= $history['total'] ?> giao dịch</span>
-                                <?= pagination_client($historyPath . '?' . http_build_query($history['filters']), $history['offset'], $history['total'], $history['limit']) ?>
+                                <?= pagination_client(vynx_search_url($historyPath, array_merge($history['filters'], ['limit'=>$history['limit']])), $history['offset'], $history['total'], $history['limit']) ?>
                             </div>
                         </div>
                     </div>

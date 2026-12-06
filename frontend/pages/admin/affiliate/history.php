@@ -1,58 +1,36 @@
 <?php
-/*
- * VYNX-FEATURE: ADMIN_AFFILIATE | Cấu hình và lịch sử hoa hồng quản trị
- */
 $title = "Nhật ký hoa hồng";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
 
-$sotin1trang = 10;
-if (isset($_GET['page'])) {
-    $page = Anti_xss(intval($_GET['page']));
-} else {
-    $page = 1;
+require_once dirname(__DIR__, 4) . '/backend/services/search_filters.php';
+$q = vynx_search_input($_GET, 'q');
+$userid = vynx_search_input($_GET, 'user_id');
+$username = vynx_search_input($_GET, 'username');
+$reason = vynx_search_input($_GET, 'reason');
+$createdate = vynx_search_input($_GET, 'createdate');
+$clauses = ['l.`id` > 0'];
+$params = [];
+$qClauses = [];
+$qParams = [];
+vynx_search_text_filter($qClauses, $qParams, ['CAST(l.`id` AS CHAR)', 'CAST(l.`user_id` AS CHAR)', 'l.`reason`', 'CAST(l.`sotientruoc` AS CHAR)', 'CAST(l.`sotienthaydoi` AS CHAR)', 'CAST(l.`sotienhientai` AS CHAR)', 'CAST(l.`created_at` AS CHAR)'], $q);
+vynx_search_user_filter($qClauses, $qParams, 'l.`user_id`', $q);
+if ($qClauses) {
+    $clauses[] = '(' . implode(' OR ', $qClauses) . ')';
+    array_push($params, ...$qParams);
 }
-
-$from = ($page - 1) * $sotin1trang;
-$where = ' `id` > 0 ';
-$order_by = 'ORDER BY id DESC';
-$username = '';
-$reason = '';
-$limit = '';
-
-if (!empty($_GET['user_id'])) {
-    $userid = Anti_xss($_GET['user_id']);
-    $where .= ' AND `user_id` = ' . $userid . ' ';
-}
-if (!empty($_GET['username'])) {
-    $username = Anti_xss($_GET['username']);
-    $dataUser = $db->get_row("SELECT * FROM `users` WHERE `username` = '$username'");
-    if ($dataUser) {
-        $where .= ' AND `user_id` = "' . $dataUser['id'] . '" ';
-    }
-}
-if (!empty($_GET['reason'])) {
-    $reason = Anti_xss($_GET['reason']);
-    $where .= ' AND `reason` LIKE "%' . $reason . '%" ';
-}
-
-if (!empty($_GET['limit'])) {
-    $limit = Anti_xss($_GET['limit']);
-    $sotin1trang =$limit; 
-}
-
-$createdate = '';
-if(!empty($_GET['createdate'])){
-    $createdate = Anti_xss($_GET['createdate']);
-    $create_date_1 = $createdate;
-    $create_date_1 = explode(' to ', $create_date_1);
-    if($create_date_1[0] != $create_date_1[1]){
-        $create_date_1 = [$create_date_1[0].' 00:00:00', $create_date_1[1].' 23:59:59'];
-        $where .= " AND `create_date` >= '".$create_date_1[0]."' AND `create_date` <= '".$create_date_1[1]."' ";
-    }
-}
-
-$listLogs = $db->get_list("SELECT * FROM `log_ref` WHERE $where $order_by LIMIT $from,$sotin1trang ");
+vynx_search_text_filter($clauses, $params, ['CAST(l.`user_id` AS CHAR)'], $userid);
+vynx_search_user_filter($clauses, $params, 'l.`user_id`', $username);
+vynx_search_text_filter($clauses, $params, ['l.`reason`'], $reason);
+vynx_search_date_filter($clauses, $params, 'l.`created_at`', $createdate);
+$where = implode(' AND ', $clauses);
+$total = (int)($db->get_row_safe("SELECT COUNT(*) AS total FROM `log_ref` l WHERE $where", $params)['total'] ?? 0);
+$paging = vynx_search_paging($_GET, $total, [5, 10, 20, 50, 100, 500]);
+$sotin1trang = $limit = $paging['limit'];
+$page = $paging['page'];
+$from = $paging['offset'];
+$listLogs = $db->get_list_safe("SELECT l.* FROM `log_ref` l WHERE $where ORDER BY l.id DESC LIMIT $from,$limit", $params);
+$filterUrl = htmlspecialchars(vynx_search_url('/cpanel/affiliate/history', compact('q', 'username', 'createdate', 'limit', 'reason') + ['user_id' => $userid]), ENT_QUOTES, 'UTF-8');
 ?>
 <div class="main-content app-content">
     <div class="container-fluid">
@@ -79,16 +57,19 @@ $listLogs = $db->get_list("SELECT * FROM `log_ref` WHERE $where $order_by LIMIT 
                         <form action="" class="align-items-center mb-3" name="formSearch" method="GET">
                             <div class="row row-cols-lg-auto g-3 mb-3">
                                 <div class="col-lg col-md-4 col-6">
-                                    <input class="form-control form-control-sm" value="<?=isset($userid)?$userid:''?>" name="user_id" placeholder="ID User">
+                                    <input class="form-control form-control-sm" value="<?= htmlspecialchars($q, ENT_QUOTES, 'UTF-8') ?>" name="q" placeholder="Tìm kiếm...">
                                 </div>
                                 <div class="col-lg col-md-4 col-6">
-                                    <input class="form-control form-control-sm" value="<?=$username?>" name="username" placeholder="Username nhận thưởng">
+                                    <input class="form-control form-control-sm" value="<?= htmlspecialchars($userid, ENT_QUOTES, 'UTF-8') ?>" name="user_id" placeholder="ID User">
                                 </div>
                                 <div class="col-lg col-md-4 col-6">
-                                    <input class="form-control form-control-sm" value="<?=$reason?>" name="reason" placeholder="Lý do cộng/trừ">
+                                    <input class="form-control form-control-sm" value="<?= htmlspecialchars($username, ENT_QUOTES, 'UTF-8') ?>" name="username" placeholder="Username nhận thưởng">
                                 </div>
                                 <div class="col-lg col-md-4 col-6">
-                                    <input type="text" name="createdate" class="form-control form-control-sm" id="daterange" value="<?=$createdate?>" placeholder="Chọn thời gian">
+                                    <input class="form-control form-control-sm" value="<?= htmlspecialchars($reason, ENT_QUOTES, 'UTF-8') ?>" name="reason" placeholder="Lý do cộng/trừ">
+                                </div>
+                                <div class="col-lg col-md-4 col-6">
+                                    <input type="text" name="createdate" class="form-control form-control-sm" id="daterange" value="<?= htmlspecialchars($createdate, ENT_QUOTES, 'UTF-8') ?>" placeholder="Chọn thời gian">
                                 </div>
                                 <div class="col-12">
                                     <button class="btn btn-hero btn-sm btn-primary"><i class="fa fa-search"></i> Search</button>
@@ -99,12 +80,12 @@ $listLogs = $db->get_list("SELECT * FROM `log_ref` WHERE $where $order_by LIMIT 
                                 <div class="filter-show">
                                     <label class="filter-label">Show :</label>
                                     <select name="limit" onchange="this.form.submit()" class="form-select filter-select">
-                                        <option value="5">5</option>
-                                        <option selected value="10">10</option>
-                                        <option value="20">20</option>
-                                        <option value="50">50</option>
-                                        <option value="100">100</option>
-                                        <option value="500">500</option>
+                                        <option <?= $limit === 5 ? "selected" : "" ?> value="5">5</option>
+                                        <option <?= $limit === 10 ? "selected" : "" ?> value="10">10</option>
+                                        <option <?= $limit === 20 ? "selected" : "" ?> value="20">20</option>
+                                        <option <?= $limit === 50 ? "selected" : "" ?> value="50">50</option>
+                                        <option <?= $limit === 100 ? "selected" : "" ?> value="100">100</option>
+                                        <option <?= $limit === 500 ? "selected" : "" ?> value="500">500</option>
                                     </select>
                                 </div>
                             </div>
@@ -122,9 +103,12 @@ $listLogs = $db->get_list("SELECT * FROM `log_ref` WHERE $where $order_by LIMIT 
                                     </tr>
                                 </thead>
                                 <tbody>
+                                    <?php if (!$listLogs): ?>
+                                        <tr><td colspan="6" class="text-center text-muted">Không tìm thấy kết quả phù hợp.</td></tr>
+                                    <?php endif; ?>
                                     <?php foreach ($listLogs as $row) : ?>
                                         <tr>
-                                            <td><span class="badge bg-light text-dark"><?= $row['create_date'] ?></span></td>
+                                            <td><span class="badge bg-light text-dark"><?= $row['created_at'] ?></span></td>
                                             <td><a class="text-primary" href="/cpanel/user/edit/<?= $row['user_id'] ?>"><?= getRowUser($row['user_id'], 'username') ?> [ID <?= $row['user_id'] ?>]</a></td>
                                             <td><b class="text-secondary"><?= format_currency($row['sotientruoc']) ?></b></td>
                                             <td>
@@ -134,7 +118,7 @@ $listLogs = $db->get_list("SELECT * FROM `log_ref` WHERE $where $order_by LIMIT 
                                                     <b class="text-danger"><?= format_currency($row['sotienthaydoi']) ?></b>
                                                 <?php endif; ?>
                                             </td>
-                                            <td><b class="text-primary"><?= format_currency($row['sotiensau']) ?></b></td>
+                                            <td><b class="text-primary"><?= format_currency($row['sotienhientai']) ?></b></td>
                                             <td><?= $row['reason'] ?></td>
                                         </tr>
                                     <?php endforeach; ?>
@@ -146,9 +130,8 @@ $listLogs = $db->get_list("SELECT * FROM `log_ref` WHERE $where $order_by LIMIT 
                                 <div class="pagination-style-1">
                                     <div class="d-flex justify-content-center">
                                         <?php
-                                        $total = $db->num_rows("SELECT * FROM `log_ref` WHERE $where");
                                         if ($total > $sotin1trang) {
-                                            echo '<center>' . pagination("/cpanel/affiliate/history?user_id=".(isset($userid)?$userid:'')."&username=$username&reason=$reason&createdate=$createdate&limit=$limit&", $from, $total, $sotin1trang) . '</center>';
+                                            echo '<center>' . pagination($filterUrl, $from, $total, $sotin1trang) . '</center>';
                                         } ?>
                                     </div>
                                 </div>

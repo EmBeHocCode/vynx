@@ -3,6 +3,7 @@ $title = "Dashboard";
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
 require_once(realpath($_SERVER['DOCUMENT_ROOT']) . '/backend/services/admin_user_security.php');
+require_once(realpath($_SERVER['DOCUMENT_ROOT']) . '/backend/services/admin_user_search.php');
 $canAddUser = vynx_admin_can($data_user, 'users.write');
 $canDeleteUsers = vynx_admin_can($data_user, 'users.delete');
 if (isset($_POST['AddUser'])) {
@@ -27,87 +28,20 @@ if (isset($_POST['AddUser'])) {
     vynx_admin_feedback_redirect('Đã tạo tài khoản. Khách sẽ được nhắc bổ sung hồ sơ khi đăng nhập.', 'success');
 }
 
-$sotin1trang = 10;
-if (isset($_GET['page'])) {
-    $page = Anti_xss(intval($_GET['page']));
-} else {
-    $page = 1;
-}
-
-$from = ($page - 1) * $sotin1trang;
-$where = ' `id` > 0 ';
-$order_by = 'ORDER BY id DESC';
-$username = '';
-$email = '';
-$content = '';
-$money = '';
-$limit = '';
-$ip = '';
-$userid = '';
-$device = '';
-$createdate = '';
-$money = '';
-$status = '';
-if (!empty($_GET['user_id'])) {
-    $userid = Anti_xss($_GET['user_id']);
-    $where .= ' AND `id` = ' . $userid . ' ';
-}
-if (!empty($_GET['username'])) {
-    $username = Anti_xss($_GET['username']);
-    $dataUser = $db->get_row("SELECT * FROM `users` WHERE `username` = '$username'");
-    $where .= ' AND `id` LIKE "' . $dataUser['id'] . '" ';
-}
-if (!empty($_GET['email'])) {
-    $email = Anti_xss($_GET['email']);
-    $where .= ' AND `email` LIKE "%' . $email . '%" ';
-}
-if (!empty($_GET['ip'])) {
-    $ip = Anti_xss($_GET['ip']);
-    $where .= ' AND `ip` LIKE "%' . $ip . '%" ';
-}
-if (!empty($_GET['content'])) {
-    $content = Anti_xss($_GET['content']);
-    $where .= ' AND `action` LIKE "%' . $content . '%" ';
-}
-if (!empty($_GET['device'])) {
-    $device = Anti_xss($_GET['device']);
-    $where .= ' AND `device` LIKE "%' . $content . '%" ';
-}
-if (!empty($_GET['limit'])) {
-    $limit = Anti_xss($_GET['limit']);
-    $sotin1trang = $limit;
-}
-
-if (!empty($_GET['createdate'])) {
-    $createdate = Anti_xss($_GET['createdate']);
-    $create_date_1 = $createdate;
-    $create_date_1 = explode(' to ', $create_date_1);
-    if ($create_date_1[0] != $create_date_1[1]) {
-        $create_date_1 = [$create_date_1[0] . ' 00:00:00', $create_date_1[1] . ' 23:59:59'];
-        $where .= " AND `create_date` >= '" . $create_date_1[0] . "' AND `create_date` <= '" . $create_date_1[1] . "' ";
-    }
-}
-
-
-if (!empty($_GET['status'])) {
-    $status = Anti_xss($_GET['status']);
-    if ($status == 1) {
-        $where .= ' AND `banned` = 0 ';
-    } else if ($status == 2) {
-        $where .= ' AND `banned` = 1 ';
-    }
-}
-
-if (!empty($_GET['money'])) {
-    $money = Anti_xss($_GET['money']);
-    if ($money == 1) {
-        $order_by = ' ORDER BY `money` ASC ';
-    } else if ($money == 2) {
-        $order_by = ' ORDER BY `money` DESC ';
-    }
-}
-
-$listUsers = $db->get_list("SELECT * FROM `users` WHERE $where $order_by LIMIT $from,$sotin1trang ");
+$history = admin_user_search_load($db, $_GET);
+$listUsers = $history['rows'];
+$total = $history['total'];
+$sotin1trang = $limit = $history['limit'];
+$page = $history['page'];
+$from = $history['offset'];
+$escape = static fn($value) => htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$username = $escape($history['filters']['username']);
+$email = $escape($history['filters']['email']);
+$ip = $escape($history['filters']['ip']);
+$userid = $escape($history['filters']['user_id']);
+$status = $history['filters']['status'];
+$money = $history['filters']['money'];
+$shortByDate = $history['filters']['shortByDate'];
 ?>
 <div class="main-content app-content">
     <div class="container-fluid">
@@ -130,6 +64,9 @@ $listUsers = $db->get_list("SELECT * FROM `users` WHERE $where $order_by LIMIT $
                     <div class="card-body">
                         <form action="" class="align-items-center mb-3" name="formSearch" method="GET">
                             <div class="row row-cols-lg-auto g-3 mb-3">
+                                <div class="col-lg col-md-4 col-6">
+                                    <input class="form-control" type="search" value="<?= $escape($history['filters']['q']) ?>" name="q" placeholder="Tìm thành viên..." aria-label="Tìm thành viên">
+                                </div>
                                 <div class="col-lg col-md-4 col-6">
                                     <input class="form-control" type="number" value="<?= $userid ?>" name="user_id" placeholder="ID Khách hàng">
                                 </div>
@@ -166,22 +103,18 @@ $listUsers = $db->get_list("SELECT * FROM `users` WHERE $where $order_by LIMIT $
                                 <div class="filter-show">
                                     <label class="filter-label">Show :</label>
                                     <select name="limit" onchange="this.form.submit()" class="form-select filter-select">
-                                        <option value="5">5</option>
-                                        <option selected value="10">10</option>
-                                        <option value="20">20</option>
-                                        <option value="50">50</option>
-                                        <option value="100">100</option>
-                                        <option value="500">500</option>
-                                        <option value="1000">1000</option>
+                                        <?php foreach ([5,10,20,50,100,500,1000] as $size): ?>
+                                        <option value="<?= $size ?>" <?= $limit === $size ? 'selected' : '' ?>><?= $size ?></option>
+                                        <?php endforeach; ?>
                                     </select>
                                 </div>
                                 <div class="filter-short">
                                     <label class="filter-label">Short by Date:</label>
                                     <select name="shortByDate" onchange="this.form.submit()" class="form-select filter-select">
                                         <option value="">Tất cả</option>
-                                        <option value="1">Hôm nay </option>
-                                        <option value="2">Tuần này </option>
-                                        <option value="3">
+                                        <option value="1" <?= $shortByDate === '1' ? 'selected' : '' ?>>Hôm nay </option>
+                                        <option value="2" <?= $shortByDate === '2' ? 'selected' : '' ?>>Tuần này </option>
+                                        <option value="3" <?= $shortByDate === '3' ? 'selected' : '' ?>>
                                             Tháng này </option>
                                     </select>
                                 </div>
@@ -207,6 +140,9 @@ $listUsers = $db->get_list("SELECT * FROM `users` WHERE $where $order_by LIMIT $
                                     </tr>
                                 </thead>
                                 <tbody>
+                                    <?php if (!$listUsers): ?>
+                                    <tr><td colspan="9" class="text-center text-muted py-4">Không có thành viên phù hợp.</td></tr>
+                                    <?php endif; ?>
                                     <?php $i = 0;
                                     foreach ($listUsers as $row) : ?>
                                         <?php $canDeleteThisUser = $canDeleteUsers && vynx_admin_can_manage_user($data_user, $row, ['delete' => true]); ?>
@@ -220,10 +156,10 @@ $listUsers = $db->get_list("SELECT * FROM `users` WHERE $where $order_by LIMIT $
                                                     <?php endif; ?>
                                                 </div>
                                             </td>
-                                            <td><a class="text-primary" href="/cpanel/user/edit/<?= $row['id'] ?>"><?= $row['username'] ?> [ID <?= $row['id'] ?>]</a>
+                                            <td><a class="text-primary" href="/cpanel/user/edit/<?= (int)$row['id'] ?>"><?= $escape($row['username']) ?> [ID <?= (int)$row['id'] ?>]</a>
                                             </td>
                                             <td>
-                                                <i class="ri-mail-line align-middle me-1"></i> <?= $row['email'] ?>
+                                                <i class="ri-mail-line align-middle me-1"></i> <?= $escape($row['email'] ?? '') ?>
                                             </td>
                                             <td class="text-end">
                                                 <span class="badge bg-primary-gradient"><?= format_cash($row['money'] ?? 0) ?>đ</span>
@@ -242,8 +178,8 @@ $listUsers = $db->get_list("SELECT * FROM `users` WHERE $where $order_by LIMIT $
                                                 <?php endif; ?>
                                             </td>
                                             <td class="text-center"><?=$row['banned'] == 1 ?'<span class="badge bg-danger">Banned</span>':'<span class="badge bg-success">Active</span>'?></td>
-                                            <td class="text-center"><?= $row['provider'] == "google" ? 'Google' : 'Tài khoản' ?></td>
-                                            <td><span><?= $row['create_date'] ?></span></td>
+                                            <td class="text-center"><?= ($row['provider'] ?? '') === "google" ? 'Google' : 'Tài khoản' ?></td>
+                                            <td><span><?= $escape($row['create_date'] ?? '') ?></span></td>
                                             <td class="text-center fs-base">
                                                 <a href="/cpanel/user/edit/<?= $row['id'] ?>" class="btn btn-sm btn-primary shadow-primary btn-wave me-1" data-bs-toggle="tooltip" title="Edit">
                                                     <i class="ri-edit-2-line align-middle me-1"></i> Edit
@@ -274,9 +210,8 @@ $listUsers = $db->get_list("SELECT * FROM `users` WHERE $where $order_by LIMIT $
                                 <div class="pagination-style-1">
                                     <div class="d-flex justify-content-center">
                                         <?php
-                                        $total = $db->num_rows("SELECT * FROM `users` WHERE $where");
                                         if ($total > $sotin1trang) {
-                                            echo '<center>' . pagination("/cpanel/users/list?user_id=$userid&username=$username&email=$email&ip=$ip&status=$status&money=$money&limit=$limit&shortByDate=&", $from, $total, $sotin1trang) . '</center>';
+                                            echo '<center>' . pagination(vynx_search_url('/cpanel/users/list', array_merge($history['filters'], ['limit'=>$limit])), $from, $total, $sotin1trang) . '</center>';
                                         } ?>
                                     </div>
                                 </div>
@@ -292,7 +227,7 @@ $listUsers = $db->get_list("SELECT * FROM `users` WHERE $where $order_by LIMIT $
 
 <div class="modal fade" id="exampleModalScrollable2" tabindex="-1" aria-labelledby="exampleModalScrollable2"
     data-bs-keyboard="false" aria-hidden="true">
-    <!-- Hộp thoại có vùng nội dung cuộn -->
+    <!-- Scrollable modal -->
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">

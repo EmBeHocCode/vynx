@@ -39,8 +39,7 @@ $listOrder = $db->get_list_safe("SELECT * FROM `purchased_hosting` WHERE $where 
 $total_hosting_active = $db->get_row("SELECT COUNT(id) as total FROM purchased_hosting WHERE `status` = 'active'")['total'] ?? 0;
 $total_hosting_expired = $db->get_row("SELECT COUNT(id) as total FROM purchased_hosting WHERE `status` = 'expired'")['total'] ?? 0;
 $total_hosting_suspended = $db->get_row("SELECT COUNT(id) as total FROM purchased_hosting WHERE `status`='suspended'")['total'] ?? 0;
-$hasHostingProvider = (bool)$db->get_row_safe("SHOW COLUMNS FROM purchased_hosting LIKE 'provider'");
-$total_amount = $db->get_row('SELECT SUM(total) as total FROM purchased_hosting' . ($hasHostingProvider ? " WHERE provider='live'" : ''))['total'] ?? 0;
+$total_amount = $db->get_row("SELECT SUM(total) as total FROM purchased_hosting")['total'] ?? 0;
 $activeWhm = $db->get_row_safe('SELECT id FROM whm_info WHERE status = 1 ORDER BY id ASC LIMIT 1');
 $activeWhmId = (int)($activeWhm['id'] ?? 0);
 ?>
@@ -50,7 +49,7 @@ $activeWhmId = (int)($activeWhm['id'] ?? 0);
             <h1 class="page-name fw-semibold fs-18 mb-0"><i class="fa fa-shopping-cart text-primary me-2"></i>Lịch sử mua hosting</h1>
         </div>
         
-        <!-- Các thẻ thống kê -->
+        <!-- Statistics Cards -->
         <div class="row g-4 mb-4">
             <div class="col-md-3">
                 <div class="block block-rounded block-link-pop border-start border-success border-4 mb-0 shadow-sm">
@@ -95,7 +94,7 @@ $activeWhmId = (int)($activeWhm['id'] ?? 0);
                 <div class="block block-rounded block-link-pop border-start border-primary border-4 mb-0 shadow-sm">
                     <div class="block-content block-content-full d-flex align-items-center justify-content-between p-4">
                         <div>
-                            <div class="fs-sm fw-semibold text-uppercase text-muted">Doanh thu<?= $hasHostingProvider ? ' (không gồm demo)' : '' ?></div>
+                            <div class="fs-sm fw-semibold text-uppercase text-muted">Doanh thu</div>
                             <div class="fs-2 fw-bold text-dark mt-1"><?= format_cash($total_amount) ?>đ</div>
                         </div>
                         <div class="avatar text-bg-primary">
@@ -106,7 +105,7 @@ $activeWhmId = (int)($activeWhm['id'] ?? 0);
             </div>
         </div>
 
-        <!-- Vùng tìm kiếm và bộ lọc -->
+        <!-- Search / Filter Card -->
         <div class="block block-rounded mb-4 shadow-sm border">
             <div class="block-content block-content-full bg-body-light">
                 <form action="" method="GET">
@@ -183,7 +182,7 @@ $activeWhmId = (int)($activeWhm['id'] ?? 0);
             </div>
         </div>
 
-        <!-- Khối danh sách dữ liệu -->
+        <!-- Data List Block -->
         <div class="block block-rounded shadow-sm border">
             <div class="block-header block-header-default border-bottom p-3">
                 <h3 class="block-title fw-bold text-dark"><i class="fa fa-list me-2 text-primary"></i>DANH SÁCH ĐƠN HÀNG HOSTING</h3>
@@ -305,7 +304,7 @@ $activeWhmId = (int)($activeWhm['id'] ?? 0);
                     </table>
                 </div>
                 
-                <!-- Điều khiển phân trang -->
+                <!-- Pagination -->
                 <div class="p-3 d-flex justify-content-center border-top">
                     <?php
                     if ($total > $limit) {
@@ -318,7 +317,7 @@ $activeWhmId = (int)($activeWhm['id'] ?? 0);
 </main>
 
 <script>
-// Bật/tắt hiển thị mật khẩu
+// Toggle Password Visibility
 $(document).on('click', '.btn-toggle-pw', function() {
     let input = $(this).siblings('.vps-pw-input');
     let icon = $(this).find('i');
@@ -331,7 +330,7 @@ $(document).on('click', '.btn-toggle-pw', function() {
     }
 });
 
-// Sao chép tên đăng nhập hoặc địa chỉ IP
+// Copy Text (Username/IP)
 $(document).on('click', '.btn-copy-txt', function() {
     let txt = $(this).data('txt');
     navigator.clipboard.writeText(txt).then(() => {
@@ -339,7 +338,7 @@ $(document).on('click', '.btn-copy-txt', function() {
     });
 });
 
-// Sao chép mật khẩu
+// Copy Password
 $(document).on('click', '.btn-copy-pw', function() {
     let pw = $(this).data('pw');
     navigator.clipboard.writeText(pw).then(() => {
@@ -356,7 +355,7 @@ $(document).on('click', '.btn-copy-pw', function() {
 </script>
 
 <div class="modal fade" id="exampleModalScrollable2" tabindex="-1" aria-labelledby="exampleModalScrollable2" data-bs-keyboard="false" aria-hidden="true">
-    <!-- Hộp thoại có vùng nội dung cuộn -->
+    <!-- Scrollable modal -->
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
@@ -410,7 +409,7 @@ $(document).on('click', '.btn-copy-pw', function() {
     </div>
 </div>
 <div class="modal fade" id="thucong" tabindex="-1" aria-labelledby="thucong" data-bs-keyboard="false" aria-hidden="true">
-    <!-- Hộp thoại có vùng nội dung cuộn -->
+    <!-- Scrollable modal -->
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
             <div class="modal-header">

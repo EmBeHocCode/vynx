@@ -10,25 +10,29 @@ if (!vynx_admin_can($data_user, 'services.write')) {
     exit;
 }
 
-$sotin1trang = 10;
-if (isset($_GET['page'])) {
-    $page = Anti_xss(intval($_GET['page']));
-} else {
-    $page = 1;
-}
-
-$from = ($page - 1) * $sotin1trang;
-$order_by = "ORDER BY id DESC";
-
-$listCronjobs = $db->get_list("SELECT tbl_cronjobs.*, users.username FROM `tbl_cronjobs` JOIN users ON tbl_cronjobs.user_id = users.id $order_by LIMIT $from,$sotin1trang ");
+require_once $__vynxRoot . '/backend/services/search_filters.php';
+$q = vynx_search_input($_GET, 'q');
+$clauses = ['1=1'];
+$params = [];
+vynx_search_text_filter($clauses, $params, ['CAST(c.id AS CHAR)', 'c.trans_id', "SUBSTRING_INDEX(SUBSTRING_INDEX(SUBSTRING_INDEX(c.url,'?',1),'#',1),'@',-1)", 'u.username', 'u.name', 'u.email', 'c.status', 'CAST(c.price AS CHAR)'], $q);
+$where = implode(' AND ', $clauses);
+$cronjobSource = '`tbl_cronjobs` c JOIN `users` u ON c.user_id = u.id';
+$total = (int)($db->get_row_safe("SELECT COUNT(*) AS total FROM $cronjobSource WHERE $where", $params)['total'] ?? 0);
+$paging = vynx_search_paging($_GET, $total);
+$limit = $paging['limit'];
+$sotin1trang = $limit;
+$page = $paging['page'];
+$from = $paging['offset'];
+$listCronjobs = $db->get_list_safe("SELECT c.*, u.username FROM $cronjobSource WHERE $where ORDER BY c.id DESC LIMIT $from,$sotin1trang", $params);
+$searchUrl = htmlspecialchars(vynx_search_url('/cpanel/cronjob/history', compact('q', 'limit')), ENT_QUOTES, 'UTF-8');
 
 $title = "Quản lý thuê Cronjob - " . $db->site('title');
 require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/admin/header.php');
 require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/admin/sidebar.php');
 ?>
-<!-- Vùng chứa nội dung chính -->
+<!-- Main Container -->
 <main id="main-container">
-    <!-- Phần tiêu đề đầu trang -->
+    <!-- Hero -->
     <div class="bg-body-light">
         <div class="content content-full">
             <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center">
@@ -46,17 +50,37 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/admin/sideb
             </div>
         </div>
     </div>
-    <!-- Kết thúc phần tiêu đề đầu trang -->
+    <!-- END Hero -->
 
-    <!-- Nội dung trang -->
+    <!-- Page Content -->
     <div class="content">
-        <!-- Bảng dữ liệu có tìm kiếm và phân trang -->
+        <!-- Dynamic Table Full -->
         <div class="block block-rounded">
             <div class="block-header">
                 <h3 class="block-title">Lịch sử giao dịch Thuê Cronjob <small>của khách hàng</small></h3>
             </div>
             <div class="block-content block-content-full">
-                <!-- Thêm lớp .js-dataTable-full để DataTables khởi tạo bảng; mã xử lý nằm ở js/pages/be_tables_datatables.min.js, được biên dịch từ _es6/pages/be_tables_datatables.js -->
+                <form action="" method="GET" name="formSearch" class="mb-3">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-6">
+                            <label class="form-label" for="cronjob-search">Tìm kiếm</label>
+                            <input id="cronjob-search" class="form-control" name="q" value="<?= htmlspecialchars($q, ENT_QUOTES, 'UTF-8') ?>" placeholder="ID, mã giao dịch, URL, khách hàng, trạng thái, giá">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label" for="cronjob-limit">Hiển thị</label>
+                            <select id="cronjob-limit" name="limit" class="form-select" onchange="this.form.submit()">
+                                <?php foreach ([5, 10, 20, 50, 100, 500, 1000] as $size): ?>
+                                    <option value="<?= $size ?>" <?= $limit === $size ? 'selected' : '' ?>><?= $size ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="col-md-4 d-flex gap-2">
+                            <button type="submit" class="btn btn-primary"><i class="fa fa-search me-1"></i> Tìm kiếm</button>
+                            <a href="/cpanel/cronjob/history" class="btn btn-outline-secondary vynx-filter-reset" title="Bỏ lọc"><i class="ri-filter-off-line"></i></a>
+                        </div>
+                    </div>
+                </form>
+                <!-- DataTables init on table by adding .js-dataTable-full class, functionality is initialized in js/pages/be_tables_datatables.min.js which was auto compiled from _es6/pages/be_tables_datatables.js -->
                 <table class="table table-bordered table-striped table-vcenter">
                     <thead>
                         <tr>
@@ -73,7 +97,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/admin/sideb
                     <tbody>
                         <?php if (empty($listCronjobs)) { ?>
                             <tr>
-                                <td colspan="8" class="text-center">Chưa có giao dịch thuê Cronjob nào.</td>
+                                <td colspan="8" class="text-center">Không tìm thấy giao dịch thuê Cronjob nào.</td>
                             </tr>
                         <?php } else {
                             foreach ($listCronjobs as $row) { ?>
@@ -112,20 +136,19 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/admin/sideb
                 <div class="mt-3">
                     <div class="d-flex justify-content-center">
                         <?php
-                        $total = $db->num_rows("SELECT * FROM `tbl_cronjobs`");
                         if ($total > $sotin1trang) {
-                            echo pagination("/cpanel/cronjob/history?", $from, $total, $sotin1trang);
+                            echo pagination($searchUrl, $from, $total, $sotin1trang);
                         }
                         ?>
                     </div>
                 </div>
             </div>
         </div>
-        <!-- Kết thúc bảng dữ liệu có tìm kiếm và phân trang -->
+        <!-- END Dynamic Table Full -->
     </div>
-    <!-- Kết thúc nội dung trang -->
+    <!-- END Page Content -->
 </main>
-<!-- Kết thúc vùng nội dung chính -->
+<!-- END Main Container -->
 <script>
     function delCron(id) {
         Swal.fire({
