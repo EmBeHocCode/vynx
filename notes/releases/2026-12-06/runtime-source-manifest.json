@@ -1,0 +1,277 @@
+{
+  "schemaVersion": 1,
+  "scope": "Comparison of 391 application source paths; sourceFiles below are the 66 imported deltas only. Excludes secrets, user uploads, databases, dependencies and private workers.",
+  "comparisonFiles": 391,
+  "capturedAt": "2026-12-06T09:09:19.333Z",
+  "sourceFiles": [
+    {
+      "path": "backend/controllers/admin/meow_ai.php",
+      "sha256": "f566ddd204b73c9a3a138adfc0915dfb149d1d10714abd6b8c9d0dca3bc1944a"
+    },
+    {
+      "path": "backend/controllers/client/authenticator.php",
+      "sha256": "6fb9a416ad31bf2ae955a489bda74f5480e9bd9df99d9e977b61d1c74bf5ba3e"
+    },
+    {
+      "path": "backend/controllers/client/google.php",
+      "sha256": "537ea0ef6c79b8ff0c89d1b370b67c0737fa772651dc37b2b893d5dfaa9fa184"
+    },
+    {
+      "path": "backend/controllers/client/login.php",
+      "sha256": "d8e5c3364325741af7e8527904f7659e061def72332c0c7481cf842e2a21e203"
+    },
+    {
+      "path": "backend/controllers/client/ticket.php",
+      "sha256": "1c70a88a20439b35570994aefdb163c7f09915fe610dda9ef773bf73d4c213df"
+    },
+    {
+      "path": "backend/controllers/forum/action.php",
+      "sha256": "2503ec083f1e0f369129b51346668728e0274ee21768de3a1533f786796d428e"
+    },
+    {
+      "path": "backend/controllers/forum/index.php",
+      "sha256": "60bf4ac5f985e1ab15c7518e542a5d7a8842324ca1eae497cbe67c6d0b3553cf"
+    },
+    {
+      "path": "backend/controllers/public/support_chat.php",
+      "sha256": "8643c08aa159caa3ff544c4ace55a5f2e0e17cb78c21b32bde3c5d8e8e24fb86"
+    },
+    {
+      "path": "backend/services/admin_bank_history.php",
+      "sha256": "b00f3b895a45f86bbe3bc5ba36521a9088e2632b6e00cff3b82ef66ab132cb1a"
+    },
+    {
+      "path": "backend/services/admin_search.php",
+      "sha256": "2606cc65e15653523e92b40955d12827506b38e10ab443f5a7b2b44ec248ac44"
+    },
+    {
+      "path": "backend/services/admin_user_search.php",
+      "sha256": "b0085c44ac05a5716091757d542fca4c5941cb8d650b58e36773432357a41a14"
+    },
+    {
+      "path": "backend/services/admin-ticket-approval.php",
+      "sha256": "eae1ac6a243a301da2e02932e0e95b6b58ba79e62b77ed3129fda547e79401bf"
+    },
+    {
+      "path": "backend/services/admin-ticket-draft.php",
+      "sha256": "7d6d3591784c5cff5ffceb577528954ac483372c40672676b9637f87e0a1a781"
+    },
+    {
+      "path": "backend/services/admin-ticket-workflow.php",
+      "sha256": "7400472b9175012608e151e2a1e8f7b5fed3042a495d193eb0b9c54b1cdbd0ed"
+    },
+    {
+      "path": "backend/services/ai_private_memory.php",
+      "sha256": "459d9ee1e3e3e39bdd239c3aeb3c64de6a489cf7713b0c97d7d44e29aa99a768"
+    },
+    {
+      "path": "backend/services/auth_security.php",
+      "sha256": "bd68377a6952592df2f246421bea43ed8efe30689efab5912607c9b9ec1ad4e9"
+    },
+    {
+      "path": "backend/services/bot_public_catalog.php",
+      "sha256": "5759bfb68bf9e00d41ae141724433741fa9610376ead1c5c8555dea7e12b11de"
+    },
+    {
+      "path": "backend/services/chat_identity.php",
+      "sha256": "d689617890484f3bf6694318d06c017467289698b4f8ea11218d86f2ea6067b7"
+    },
+    {
+      "path": "backend/services/classdb.php",
+      "sha256": "63cbcffabf973efd98fe641d3a5c7c7b2aa28ae219b5426b1c2c1ac40fe6ddad"
+    },
+    {
+      "path": "backend/services/email_codes.php",
+      "sha256": "4a0ea48d88ef18655f2a2821dbe12b7a9c12bd61cbfa467dad84b4f3289ee934"
+    },
+    {
+      "path": "backend/services/functions.php",
+      "sha256": "6509facabf94d2a83fcf73f96e0bd725bb18d36c67019275716164a29ea47df5"
+    },
+    {
+      "path": "backend/services/home_announcement.php",
+      "sha256": "b799a0e5c2368a55ea03349ca103b9d0d4daaf750600d996bca8757e7ea3f27e"
+    },
+    {
+      "path": "backend/services/inline-monthly-read.php",
+      "sha256": "ccf3dca59e1c4d838d1bc71e0459c3eab4b01f3300411e661cd4fc89d36dbe2b"
+    },
+    {
+      "path": "backend/services/legal.php",
+      "sha256": "6db6e1f7f1eb08293f6327258a3f0aa63d8e958a90c3f31f2a078a3a9c7e8f94"
+    },
+    {
+      "path": "backend/services/login_throttle.php",
+      "sha256": "629d3064ad85c7d4fb9405ef83ab13df5275e7b5f3f068a86aa9921dbeba87f8"
+    },
+    {
+      "path": "backend/services/meow_ai.php",
+      "sha256": "d8165d58d32059954841dccf8b3f3eaf425d48755f8d0d191105630d70410be9"
+    },
+    {
+      "path": "backend/services/meow_readonly.php",
+      "sha256": "1719e038d0d1dce6343851ac58654a7eaf2d17e2bad31c8a1dfb576504ba5ef2"
+    },
+    {
+      "path": "backend/services/recharge_history.php",
+      "sha256": "314590a0fe42d515338f525281481acf73ecf8c59975c9a4232740733cfe3f95"
+    },
+    {
+      "path": "backend/services/request_ip.php",
+      "sha256": "5a703e19f3fd1f0461934717ae1af0585497aa33cd9b8613b531260a30cf2839"
+    },
+    {
+      "path": "backend/services/support_ai.php",
+      "sha256": "cfd2a91b082a5f8f5845d5b43f1044eac72e288db50e32631e12856e6f42fd2f"
+    },
+    {
+      "path": "backend/services/ticket_console_reply.php",
+      "sha256": "cc1be66a2739d8c6ffd4bee1bafd50b280db41e987bfcb42ddc044f632e9ffdc"
+    },
+    {
+      "path": "backend/services/ticket_reply.php",
+      "sha256": "3530115d0890b97bd9bdb8ddf3a526084d6c0e1de9e7233c1d57221ab2efe413"
+    },
+    {
+      "path": "backend/services/ticket_workflow_business.php",
+      "sha256": "6b626af883591cba1b963c5eef41b18a418dda660ca605cdefc96d990fcaccb5"
+    },
+    {
+      "path": "backend/services/vps_api.php",
+      "sha256": "656308cc3f718259a41dbe81c129749651eba07f2ed0379a0f5b95b2fa1eb55f"
+    },
+    {
+      "path": "backend/services/vps_order_workflow.php",
+      "sha256": "c705150e93dba12873de10be53fb5225c4bee9b096112663da806f6cc39f49aa"
+    },
+    {
+      "path": "backend/services/vps_reconciliation.php",
+      "sha256": "37908e45a8e45dc20106f2ab8aac13d8fcd47a405ab04e232ac8d9fd3b104942"
+    },
+    {
+      "path": "frontend/components/commerce-payment.php",
+      "sha256": "e322060ede05ef579dd309b63e3a28afb573590aa66d39c38efe9c2caaba8b82"
+    },
+    {
+      "path": "frontend/layouts/landing/support-chat.php",
+      "sha256": "6f7b52e762939e5b0c8f56f471785a65a4d7dedbc14d8c97a404e47b81377526"
+    },
+    {
+      "path": "frontend/pages/account/index.php",
+      "sha256": "e9629170990a946c16962c9b0c10db1dd8102902c3220a325ff02ed82d5ae33c"
+    },
+    {
+      "path": "frontend/pages/account/recharge-history.php",
+      "sha256": "7fe427ac4dfef74ca5bf5deae12365a6ecab5e0c2d58e92917b41ea52073e2cf"
+    },
+    {
+      "path": "frontend/pages/admin/affiliate/history.php",
+      "sha256": "f5c0a3fba7830f9716d425753147944206236f89e37c9a77a586da3d14d9f7c9"
+    },
+    {
+      "path": "frontend/pages/admin/affiliate/withdraw.php",
+      "sha256": "6fa58329cac90ca721320d47fccc568f1511f2111038f567101e8ccaca96ddb1"
+    },
+    {
+      "path": "frontend/pages/admin/cronjob/history.php",
+      "sha256": "42ba29d9d37f76bae225948509f32c87a7b210308d7214aa1531606f94239f8f"
+    },
+    {
+      "path": "frontend/pages/admin/forum/index.php",
+      "sha256": "2ac6726c48006500da5ab069caad447ab83237d40d0ce26fb4867fb7b8621024"
+    },
+    {
+      "path": "frontend/pages/admin/history/logs.php",
+      "sha256": "e5928a40911dc1c7e93bc5db25bf62a2a2e4ac567ad0a657615273325b47bb86"
+    },
+    {
+      "path": "frontend/pages/admin/history/transactions.php",
+      "sha256": "3b8f2bf84583ec003c156071ff8ae8bcd8c1542c0dddee5364b177d61dabf11e"
+    },
+    {
+      "path": "frontend/pages/admin/hosting/history.php",
+      "sha256": "fc61e8f7e7624fb9a1aece2daf54532ccdf9cd71dcc45ff44d932e7bd7d29b54"
+    },
+    {
+      "path": "frontend/pages/admin/hosting/whm-list.php",
+      "sha256": "c06ecb7d0a98bbe3335c458b7da5e63e6c721614f4d695d22300f3021ca1982f"
+    },
+    {
+      "path": "frontend/pages/admin/meow-ai.php",
+      "sha256": "178b9e9f32f0612590b9e6335d66950ef823554a1a7a18b223c5a90fd81188a5"
+    },
+    {
+      "path": "frontend/pages/admin/recharge/bank.php",
+      "sha256": "6441c1ed0ac861a1b502acdb927e8d1225880e7518e32f5f29f4e985a073086a"
+    },
+    {
+      "path": "frontend/pages/admin/recharge/coupons.php",
+      "sha256": "de6910eef8bebdc218940c446dddb28c84e5459717ccf77a6fc2bf142d25dbe9"
+    },
+    {
+      "path": "frontend/pages/admin/recharge/promotions.php",
+      "sha256": "7e18b2eeb94a4c086ece8886d051cd2707c43ec22eea5466acbf10b39ed5445c"
+    },
+    {
+      "path": "frontend/pages/admin/search.php",
+      "sha256": "806b719994363200d43aa6861c311a394b7a67e5e1f83801e9e4c61e4ad77f9c"
+    },
+    {
+      "path": "frontend/pages/admin/ticket/index.php",
+      "sha256": "5d0815e6bd07a2285b356a403c1b8668899409c5143ffb367ce73f1d120765fa"
+    },
+    {
+      "path": "frontend/pages/admin/ticket/view.php",
+      "sha256": "bbdd0d87d89d5a12c2afa5797bf5cd4bdef41467ec3e08e9067b0a2c8d7d5a0e"
+    },
+    {
+      "path": "frontend/pages/admin/users/index.php",
+      "sha256": "e2b84cbc0dc814cf4493be5b5fb13660bd1dab22b0c93f2158dd3732be2c3c0f"
+    },
+    {
+      "path": "frontend/pages/admin/vps/reconciliation.php",
+      "sha256": "c289c7a75455873c44afca3d5a867e25fc3d550bf15314c40aacef331f5c2333"
+    },
+    {
+      "path": "frontend/pages/billing/index.php",
+      "sha256": "af212ae085a1524a964580c15baa30358272af839535b27b174ea7cfdec9275b"
+    },
+    {
+      "path": "frontend/pages/support/view.php",
+      "sha256": "3485f54f6a85b35d1c618e70d3c4abc9b90674d956519940109d6c51a84e7eae"
+    },
+    {
+      "path": "frontend/public/assets/css/customer-message-links.css",
+      "sha256": "8a0bc12de2e9a065a22a7ad7c8a70001f1350a67ca6ec5dcf1d2dbdc3e94240d"
+    },
+    {
+      "path": "frontend/public/assets/css/meow-ai-tickets.css",
+      "sha256": "ede5f8e0c2cbe124237569e96b161a62718b53f4ce88cbed7cfde7dce94e03fc"
+    },
+    {
+      "path": "frontend/public/assets/js/account-navigation.js",
+      "sha256": "1160e44d6d6d3c41071da3ff42dc5f0745c437cf6710c4024061d95a1dbb92a0"
+    },
+    {
+      "path": "frontend/public/assets/js/customer-message-links.js",
+      "sha256": "1fdd4c627cba6d73937e1de215ff9bc11822b9179eff2f5a1ad0d6e0813a1856"
+    },
+    {
+      "path": "frontend/public/assets/js/landing-support-chat.js",
+      "sha256": "e3ee4f386c39db69c94e598214ae55bf1b9c0cbcb48d9e1ce6aa8cfb7b2d0f43"
+    },
+    {
+      "path": "frontend/public/assets/js/meow-ai-admin.js",
+      "sha256": "efc810abbad5a4d1fed2606fb650bb2f3fe0b4da9d410f152e96416a87b1aab2"
+    },
+    {
+      "path": "frontend/public/assets/js/meow-ai-tickets.js",
+      "sha256": "23cf97f79d2295ed1063d6df901cd3becd8bdad3e4a91b249eb73c0e1889b477"
+    }
+  ],
+  "stagedOnlyOverride": {
+    "path": "frontend/pages/account/affiliate.php",
+    "sha256": "f319bfb6439d4f40b53e7d55b74be80b4d386eb0bfdb9d8af0394d22242e7da6"
+  },
+  "productionDatabaseChanges": 0
+}

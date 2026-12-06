@@ -5,6 +5,9 @@ date_default_timezone_set('Asia/Ho_Chi_Minh');
 $source = dirname(__DIR__);
 $name = 'vynx_test_http_' . bin2hex(random_bytes(8));
 $root = sys_get_temp_dir() . '/vynx-http-' . bin2hex(random_bytes(8));
+$ticketWorkflowOnly=in_array('--admin-ticket-workflow-only',$argv,true);
+$fixtureWorkspace=$root;
+if($ticketWorkflowOnly){mkdir($fixtureWorkspace,0700);$root.='/VynxCloud';}
 $admin = null;
 $server = null;
 $meowServer = null;
@@ -25,7 +28,7 @@ $healthOnly = in_array('--vps-health-only', $argv, true);
 $serverMetrics = in_array('--server-metrics-only', $argv, true) || $salesOnly || $healthOnly;
 $privateRoomsOnly = in_array('--private-rooms-only', $argv, true);
 $meowUiOnly = in_array('--meow-ui-only', $argv, true);
-$meowOnly = in_array('--meow-only', $argv, true) || $privateRoomsOnly || $meowUiOnly;
+$meowOnly = in_array('--meow-only', $argv, true) || $privateRoomsOnly || $meowUiOnly || $ticketWorkflowOnly;
 $customerMailBrowser = in_array('--customer-mail-browser-only', $argv, true);
 $accountSettingsOnly=in_array('--account-settings-only',$argv,true);
 $accountSettingsBrowser=in_array('--account-settings-browser-only',$argv,true);
@@ -33,9 +36,10 @@ $ticketGoogleOnly=in_array('--ticket-google-only',$argv,true);
 $adminProfileOnly=in_array('--admin-profile-only',$argv,true);
 $identityOnly=in_array('--account-identity-only',$argv,true);
 $privacyOnly=in_array('--profile-privacy-only',$argv,true)||$identityOnly;
+$securityAcceptanceOnly=in_array('--security-acceptance-only',$argv,true);
 $customerMailOrders = in_array('--customer-mail-orders-only', $argv, true);
 $reviewsOnly = in_array('--reviews-only', $argv, true)||$workflowOnly;
-$profileOnly = in_array('--profile-only', $argv, true) || $customerMailBrowser || $accountSettingsOnly || $accountSettingsBrowser || $reviewsOnly || $commerceOnly || $ticketGoogleOnly || $adminProfileOnly || $privacyOnly;
+$profileOnly = in_array('--profile-only', $argv, true) || $customerMailBrowser || $accountSettingsOnly || $accountSettingsBrowser || $reviewsOnly || $commerceOnly || $ticketGoogleOnly || $adminProfileOnly || $privacyOnly || $securityAcceptanceOnly || $ticketWorkflowOnly;
 
 function fixture_copy_tree(string $from, string $to): void
 {
@@ -88,9 +92,11 @@ try {
     $created = true;
     $admin->select_db($name);
     fixture_sql($admin, $source . '/database/schema.sql');
+    fixture_sql($admin, $source . '/backend/migrations/20260912_create_legal_policies.sql');
     fixture_sql($admin,$source.'/backend/migrations/20261201_checkout_profile_verification.sql');
     if ($reviewsOnly||$customerMailOrders||$goliveOnly){fixture_sql($admin, $source.'/backend/migrations/20261121_customer_reviews.sql');fixture_sql($admin, $source.'/backend/migrations/20261121_review_showcase.sql');fixture_sql($admin,$source.'/backend/migrations/20261121_checkout_review_workflow.sql');fixture_sql($admin,$source.'/backend/migrations/20261121_review_product_links.sql');}
     fixture_sql($admin, $source . '/backend/migrations/20261007_auth_security_sessions.sql');
+    fixture_sql($admin, $source . '/backend/migrations/20261205_login_temporary_lock.sql');
     fixture_sql($admin, $source . '/backend/migrations/20261007_vps_checkout.sql');
     fixture_sql($admin, $source . '/backend/migrations/20261007_vps_demo.sql');
     fixture_sql($admin, $source . '/backend/migrations/20261013_vps_local_catalog.sql');
@@ -294,18 +300,24 @@ try {
         foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($releaseOverlay,FilesystemIterator::SKIP_DOTS)) as $item){
             $relative=str_replace('\\','/',substr($item->getPathname(),strlen($releaseOverlay)+1));
             if(!$item->isFile()||!str_ends_with($relative,'.php'))continue;
-            if($item->isLink()||!preg_match('~^(?:frontend/(?:pages|components|layouts)/[a-zA-Z0-9_/-]+|backend/(?:services/[a-z_]+|controllers/client/[a-z_]+))[.]php$~D',$relative))continue;
+            if($item->isLink()||!preg_match('~^(?:frontend/(?:pages|components|layouts)/[a-zA-Z0-9_/-]+|backend/(?:services/[a-z_-]+|controllers/(?:client/[a-z_]+|admin/meow_ai)))[.]php$~D',$relative))continue;
             if(in_array($relative,['backend/services/vps_api.php','backend/services/agency_api.php','backend/services/auth_email.php'],true))throw new RuntimeException('Release must not replace test transports');
             if(!is_dir(dirname($root.'/'.$relative)))mkdir(dirname($root.'/'.$relative),0700,true);
             if(!copy($item->getPathname(),$root.'/'.$relative))throw new RuntimeException('Cannot copy release module');
         }
     }
     if (!$demo) copy($source . '/tests/fixtures/checkout/provider.php', $root . '/backend/services/vps_api.php');
+    if($ticketWorkflowOnly){
+        $acceptance=(string)getenv('VYNX_ADMIN_TICKET_ACCEPTANCE');
+        if(!is_dir($acceptance)||!is_file($acceptance.'/setup.php'))throw new RuntimeException('Ticket acceptance source unavailable');
+        require $acceptance.'/setup.php';
+    }
     $socket = stream_socket_server('tcp://127.0.0.1:0', $errno, $error);
     if (!$socket) throw new RuntimeException('No available loopback port');
     $address = stream_socket_get_name($socket, false); fclose($socket);
     $url = 'http://' . $address;
     $env = getenv(); $env['VYNX_HTTP_TEST_DATABASE'] = $name; $env['VYNX_HTTP_TEST_ROOT'] = $root; $env['VYNX_HTTP_TEST_SOURCE'] = $source;
+    if($ticketWorkflowOnly)$env['VYNX_ADMIN_TICKET_HTTP']='1';
     if($ticketGoogleOnly)$env['VYNX_GOOGLE_HTTP_FIXTURE']='1';
     if($paymentsOnly){$env['SEPAY_WEBHOOK_SECRET']='Test-only-SePay-secret';$env['VYNX_PAYMENT_HTTP_FIXTURE']='1';}
     if($workflowOnly)$env['VYNX_HTTP_TEST_PUBLIC_PROJECT']='1';
@@ -331,7 +343,9 @@ try {
         usleep(100000);
     }
     curl_close($health);
-    if($invoiceNavOnly){
+    if($ticketWorkflowOnly){
+        require $acceptance.'/checks.php';
+    }elseif($invoiceNavOnly){
         require $source.'/tests/fixtures/checkout/invoice-navigation-checks.php';
     }elseif($profileGateOnly){
         require $source.'/tests/fixtures/checkout/profile-gate-checks.php';
@@ -388,6 +402,8 @@ try {
                 for($i=0;$i<30&&!is_file($root.'/stop-preview.flag');$i++)sleep(1);
             }
         }
+    } elseif ($securityAcceptanceOnly) {
+        require $source.'/tests/fixtures/checkout/security-acceptance-checks.php';
     } elseif ($identityOnly) {
         require $source.'/tests/fixtures/checkout/account-identity-checks.php';
     } elseif ($privacyOnly) {
@@ -538,9 +554,19 @@ try {
     if ($created && $admin && preg_match('/^vynx_test_http_[a-f0-9]{16}$/D', $name)) { $admin->query("DROP DATABASE `$name`"); echo "Đã xóa riêng database tạm của lần test.\n"; }
     $resolved = realpath($root);
     $temp = realpath(sys_get_temp_dir());
+    if($ticketWorkflowOnly&&$resolved&&basename($resolved)==='VynxCloud'){
+        $parent=realpath(dirname($resolved));
+        if($parent&&$temp&&dirname($parent)===$temp&&preg_match('/^vynx-http-[a-f0-9]{16}$/D',basename($parent))){
+            // Keep source, private synthetic approvals and HTTP logs for acceptance evidence.
+            echo 'TICKET_ACCEPTANCE_FIXTURE='.$parent.PHP_EOL;
+        }
+        $resolved=false;
+    }
     if ($resolved && $temp && dirname($resolved) === $temp && preg_match('/^vynx-http-[a-f0-9]{16}$/D', basename($resolved))) {
         $items = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($resolved, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
         foreach ($items as $item) { if ($item->isDir() && !$item->isLink()) rmdir($item->getPathname()); else unlink($item->getPathname()); }
+        // Release iterator handles before removing the root on Windows.
+        unset($items, $item);
         rmdir($resolved);
     }
 }

@@ -1,12 +1,22 @@
 <?php
 $root = realpath((string)getenv('VYNX_HTTP_TEST_ROOT'));
 $source = realpath((string)getenv('VYNX_HTTP_TEST_SOURCE'));
-if (!$root || !$source || !preg_match('/^vynx-http-[a-f0-9]{16}$/D', basename($root))) {
+$ticketAcceptance=getenv('VYNX_ADMIN_TICKET_HTTP')==='1'&&$root&&basename($root)==='VynxCloud'
+    && preg_match('/^vynx-http-[a-f0-9]{16}$/D',basename(dirname($root)));
+if (!$root || !$source || (!preg_match('/^vynx-http-[a-f0-9]{16}$/D', basename($root))&&!$ticketAcceptance)) {
     http_response_code(500);
     exit('Invalid test root');
 }
 $_SERVER['DOCUMENT_ROOT'] = $root;
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+if($ticketAcceptance){
+    if($path==='/model/ticket/action'){require $root.'/backend/controllers/client/ticket.php';exit;}
+    if(preg_match('~^/customer/ticket/view/([1-9][0-9]*)$~D',$path,$ticketMatch)){$_GET['id']=$ticketMatch[1];require $root.'/frontend/pages/support/view.php';exit;}
+    if($path==='/__ticket_acceptance'){
+        if(($_SERVER['HTTP_X_VYNX_TEST_CONTROL']??'')!=='fixture'){http_response_code(403);exit;}
+        require getenv('VYNX_ADMIN_TICKET_ACCEPTANCE').'/control.php';exit;
+    }
+}
 if($path==='/model/admin/finance-stats'&&is_file($root.'/backend/controllers/admin/finance_stats.php')){require $root.'/backend/controllers/admin/finance_stats.php';exit;}
 if(getenv('VYNX_GOOGLE_HTTP_FIXTURE')==='1'){
     if($path==='/login/google'){require $root.'/backend/controllers/client/google.php';exit;}
@@ -95,6 +105,14 @@ if ($path === '/__control' && ($_SERVER['HTTP_X_VYNX_TEST_CONTROL'] ?? '') === '
     header('Content-Type: application/json; charset=UTF-8'); echo json_encode($state); exit;
 }
 if (str_starts_with($path, '/assets/')) {
+    if($ticketAcceptance){
+        $fixtureAssets=realpath($root.'/frontend/public/assets');
+        $fixtureFile=realpath($root.'/frontend/public'.rawurldecode($path));
+        if($fixtureAssets&&$fixtureFile&&str_starts_with(str_replace('\\','/',$fixtureFile),str_replace('\\','/',$fixtureAssets).'/')
+            && is_file($fixtureFile)&&in_array(strtolower(pathinfo($fixtureFile,PATHINFO_EXTENSION)),['js','css'],true)){
+            header('Content-Type: '.(str_ends_with($fixtureFile,'.js')?'application/javascript':'text/css'));readfile($fixtureFile);exit;
+        }
+    }
     $assets = realpath($source . '/frontend/public/assets');
     $file = realpath($source . '/frontend/public' . rawurldecode($path));
     if ($file && str_starts_with(str_replace('\\', '/', $file), str_replace('\\', '/', $assets) . '/') && is_file($file) && strtolower(pathinfo($file, PATHINFO_EXTENSION)) !== 'php') {

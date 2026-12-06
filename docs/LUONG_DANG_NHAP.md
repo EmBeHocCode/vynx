@@ -79,35 +79,35 @@ Mở controller trên, tìm `BƯỚC 3`. Thứ tự thực tế:
 
 1. Đối chiếu CSRF trong request với CSRF lưu trong session; thiếu/sai thì báo lỗi.
 2. Nếu CAPTCHA bật, gọi Google xác minh phía server; không chỉ tin việc widget đã được bấm.
-3. Kiểm tra ô trống, truy vấn bảng `users` theo username qua `get_row_safe` với tham số `?`.
-4. Gọi `vynx_password_verify_user(..., false)` trong [auth_security.php](../backend/services/auth_security.php) để kiểm mật khẩu; sai thì tăng bộ đếm hoặc khóa tài khoản theo nhánh hiện có.
-5. Nếu đúng, kiểm tài khoản có bị khóa không, cho phép nâng cấp hash cũ rồi rẽ nhánh 2FA.
+3. Kiểm tra ô trống rồi gọi `vynx_login_throttle_attempt` trong [login_throttle.php](../backend/services/login_throttle.php). Trong transaction, tìm ID theo username mà không khóa toàn bộ lượt quét; sau đó khóa đúng hàng theo ID và username, vẫn dùng quy tắc so sánh của database.
+4. Kiểm tra trạng thái ban của Admin, khóa tạm và mật khẩu trên hàng vừa khóa. Sai lần thứ 5 trong cửa sổ 15 phút thì khóa tạm 15 phút; yêu cầu bị chặn không kéo dài thời gian khóa.
+5. Nếu đúng, cho phép nâng cấp hash cũ, xóa trạng thái sai/khóa tạm rồi rẽ nhánh 2FA. Không dùng trường `banned` để xử lý nhập sai mật khẩu và không tự mở ban đã có từ trước.
 
-**Lưu ý khi bảo vệ:** code kiểm `login_attempts >= 5` trước khi tăng ở nhánh sai mật khẩu. Không nói "khóa ngay lần sai thứ 5". Controller được giao diện gọi bằng POST nhưng bản thân `login.php` không có guard `REQUEST_METHOD` riêng.
+**Lưu ý khi bảo vệ:** chính sách hiện tại là 5 lần sai trong 15 phút, khóa tạm 15 phút; không còn nhánh ban vĩnh viễn do nhập sai. Hai cột mới lưu thời điểm bắt đầu cửa sổ và thời điểm hết khóa. Controller được giao diện gọi bằng POST nhưng bản thân `login.php` không có guard `REQUEST_METHOD` riêng; CSRF vẫn bắt buộc.
 
 Hàm kiểm mật khẩu chỉ trả đúng/sai. Hash cũ có nhánh tương thích SHA-1; hash mới dùng `password_verify`. Nâng cấp hash không phải đổi mật khẩu và chưa phải tạo phiên đăng nhập.
 
 ## Bước 4: Đúng mật khẩu rồi, tại sao vẫn phải nhập mã?
 
-**Không bật 2FA:** controller reset số lần nhập sai, ghi lịch sử rồi gọi `vynx_establish_authenticated_session` với nguồn `password`.
+**Không bật 2FA:** service dùng các primitive tạo phiên hiện có trong transaction đang giữ khóa tài khoản. Chỉ gắn danh tính PHP session sau khi commit; cảnh báo trình duyệt mới và lịch sử được xử lý sau đó, không biến lỗi ghi cảnh báo phụ thành lỗi đăng nhập.
 
-**Có bật 2FA:** controller chỉ lưu `$_SESSION['pending_2fa']` chứa user ID, tùy chọn remember và thời điểm. Nó trả JSON `status=verify`, chưa gắn danh tính đăng nhập cho lần xác minh này.
+**Có bật 2FA:** controller chỉ lưu `$_SESSION['pending_2fa']`, chưa gắn danh tính đăng nhập. Ngoài user ID, remember và thời điểm, luồng mật khẩu còn có dấu băm ràng buộc thông tin xác thực và phiên hiện tại; không lưu mật khẩu rõ. Luồng Google có dấu nguồn riêng. Phiên chờ cũ chưa có dấu nguồn phải đăng nhập lại một lần.
 
 Mở [giao diện verify](../frontend/pages/auth/verify.php), tìm `BƯỚC 4B`: người dùng nhập sáu chữ số, JavaScript gộp thành OTP rồi gửi `POST /model/authenticator`, với `type=VerifyGoogle2FA`.
 
-Mở [controller authenticator](../backend/controllers/client/authenticator.php), tìm `4B.2`: backend kiểm CAPTCHA nếu bật, tài khoản chưa khóa, `pending_2fa` cùng user và chưa quá 300 giây, rồi `Google2FA::verifyKey` đối chiếu OTP. Đúng mã mới gọi dịch vụ lập phiên với nguồn `password-2fa`.
+Mở [controller authenticator](../backend/controllers/client/authenticator.php), tìm `4B.2`: backend kiểm CAPTCHA nếu bật rồi gọi `vynx_login_throttle_complete_2fa`. Service khóa và đọc lại tài khoản, kiểm tra ban, token, phiên chờ tối đa 300 giây và ràng buộc xác thực trước khi đối chiếu OTP. Đổi mật khẩu trong lúc chờ làm bằng chứng mật khẩu cũ mất hiệu lực. Đúng mã mới tạo và commit phiên theo dõi.
 
 **Phải phân biệt:** trường request tên `secret` là OTP người dùng nhập, không phải khóa tạo OTP `users.secretkey`. Token trong URL chỉ xác định tài khoản cần kiểm tra, không thay thế mật khẩu hoặc OTP. Nhánh `ChangeGoogle2FA` là thay đổi cài đặt bảo mật, không phải bước đăng nhập.
 
 ## Bước 5: Thế nào là tạo phiên và đăng nhập thành công?
 
-Mở [auth_security.php](../backend/services/auth_security.php), tìm `BƯỚC 4` và hàm `vynx_establish_authenticated_session`:
+Với luồng mật khẩu/OTP, mở [login_throttle.php](../backend/services/login_throttle.php), tìm `vynx_login_throttle_issue_locked` và `vynx_login_throttle_publish`. Các primitive vẫn nằm trong [auth_security.php](../backend/services/auth_security.php); luồng Google không OTP vẫn dùng wrapper `vynx_establish_authenticated_session` hiện có:
 
 1. Đổi PHP session ID bằng `vynx_rotate_php_session` để không giữ nguyên ID trước đăng nhập.
 2. Tạo bản ghi `auth_sessions` gắn user ID, dấu băm session ID, thiết bị và thời hạn.
 3. Nếu có yêu cầu remember, cấp token ghi nhớ và liên kết với phiên theo dõi. **Form login hiện không gửi tùy chọn này vì đang bị comment.**
-4. Ghi tên tài khoản và các ID theo dõi vào `$_SESSION`, xóa `pending_2fa`.
-5. Controller trả JSON `status=success`; frontend hiện thông báo rồi chuyển `/home`.
+4. Với luồng mật khẩu/OTP, commit thành công trước khi ghi tên tài khoản và các ID theo dõi vào `$_SESSION`, xóa `pending_2fa`. Lỗi trước commit phải rollback và xóa cookie/trạng thái xác thực chưa hoàn tất.
+5. Controller trả JSON `status=success`; frontend dùng đích chuyển hướng do backend kiểm tra, có thể là Console, đích quay lại hợp lệ hoặc trang hoàn thiện hồ sơ.
 
 | Nơi lưu | Giữ cái gì? | Dùng để làm gì? |
 | --- | --- | --- |
@@ -130,9 +130,9 @@ Mở [bootstrap/init.php](../backend/bootstrap/init.php), tìm `BƯỚC 6`. Mỗ
 | Giảng viên hỏi | Mở và tìm |
 | --- | --- |
 | Bấm nút thì chạy vào đâu? | `frontend/pages/auth/login.php`: `BƯỚC 2`; router: `model/login`. |
-| Kiểm mật khẩu và đọc DB ở đâu? | `backend/controllers/client/login.php`: `3.2`; service: `vynx_password_verify_user`. |
+| Kiểm mật khẩu và khóa tạm ở đâu? | `backend/controllers/client/login.php`: `3.2`; `backend/services/login_throttle.php`: `vynx_login_throttle_attempt`. |
 | Xác thực hai bước ở đâu? | `frontend/pages/auth/verify.php`: `4B.1`; `authenticator.php`: `4B.2`. |
-| Ghi nhận đăng nhập ở đâu? | `backend/services/auth_security.php`: `vynx_establish_authenticated_session`. |
+| Ghi nhận đăng nhập ở đâu? | `backend/services/login_throttle.php`: `vynx_login_throttle_issue_locked` và `vynx_login_throttle_publish`; primitive trong `auth_security.php`. |
 | Sang trang mới biết là ai bằng gì? | `backend/bootstrap/init.php`: `BƯỚC 6`; service: `vynx_validate_auth_session`. |
 
 Mẫu này giải thích luồng hiện có, không khẳng định mọi nhánh lỗi đã được kiểm thử runtime hoặc hệ thống không còn vấn đề bảo mật. Không cần mở `.env`, config chứa bí mật hoặc dữ liệu tài khoản thật khi trình bày.

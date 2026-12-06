@@ -16,6 +16,7 @@ const check = (name, value) => { report.checks.push({ name, pass: !!value }); as
 const php = spawnSync(process.env.VYNX_PHP || 'C:/xampp/php/php.exe', ['-r', `
 function vynx_payment_new_enabled($db,$method){return true;}
 function vynx_payment_sepay_enabled($db){return true;}
+function vynx_url($path){return $path;}
 $db=null;$order=['public_id'=>str_repeat('a',32),'total'=>78000];
 $e=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');
 require ${JSON.stringify(root.replaceAll('\\', '/') + '/frontend/components/commerce-payment.php')};
