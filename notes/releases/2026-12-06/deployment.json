@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "status": "UI_DEPLOYED_VERIFIED",
+  "observedAt": "2026-12-06T09:27:24.417Z",
+  "sourceCommit": "286007656329232078a6a9a84ad3a33c1feb3ba0",
+  "scope": [
+    "frontend/pages/account/affiliate.php"
+  ],
+  "installedSha256": "f319bfb6439d4f40b53e7d55b74be80b4d386eb0bfdb9d8af0394d22242e7da6",
+  "operatorSha256": "8f854f88ca74c9370107b2676a95f2086ed5a029f3980ab800411818fce1056c",
+  "packetSha256": "3183295c1327c15c16c6f258c1a7b1f8c8405c8ccc9d7115d00dd31c097bf3f4",
+  "preflight": "PASS_WRITES_0",
+  "apply": "PASS",
+  "verify": "PASS",
+  "guideManifestUnchanged": true,
+  "coreProcessesUnchanged": true,
+  "operatorDatabaseWrites": 0,
+  "serviceRestarts": 0,
+  "modelCalls": 0,
+  "publicHttpCases": [
+    {
+      "path": "/",
+      "status": 200,
+      "mime": "text/html; charset=UTF-8",
+      "cloudflare": true,
+      "loginRedirect": null
+    },
+    {
+      "path": "/login",
+      "status": 200,
+      "mime": "text/html; charset=UTF-8",
+      "cloudflare": true,
+      "loginRedirect": null
+    },
+    {
+      "path": "/customer/affiliate",
+      "status": 200,
+      "mime": "text/html; charset=UTF-8",
+      "cloudflare": true,
+      "loginRedirect": true
+    },
+    {
+      "path": "/assets/js/account-navigation.js?v=1796546911",
+      "status": 200,
+      "mime": "application/javascript; charset=UTF-8",
+      "cloudflare": true,
+      "loginRedirect": null
+    },
+    {
+      "path": "/assets/css/commerce.css",
+      "status": 200,
+      "mime": "text/css; charset=UTF-8",
+      "cloudflare": true,
+      "loginRedirect": null
+    }
+  ],
+  "authenticatedProductionE2E": "NOT_RUN",
+  "financialBackendFix": "NOT_IN_SCOPE"
+}

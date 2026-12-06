@@ -12,7 +12,11 @@ Các nhóm công bố gồm khóa đăng nhập/IP/timeout, ticket/xưng hô/lin
 
 Chỉ `frontend/pages/account/affiliate.php`: bỏ các ô gradient, dùng nền trung tính, giữ số dư/tiêu đề/nút chính rõ ràng, chỉnh bố cục mobile và phản hồi sao chép. Vẫn hiển thị chính sách ngay, giữ endpoint/POST/CSRF và truy vấn theo chủ tài khoản. Không thay cách chuyển hoa hồng.
 
-Trạng thái deploy được ghi riêng sau bước vận hành; công bố source không tự chứng minh toàn website đã chạy một commit. Không deploy lại 66 file vừa đồng bộ, chạy lại migration, bật worker/cờ AI, đổi webhook/SMTP hoặc tác động lịch sử tiền.
+**Đã deploy và xác minh ngày 06/12/2026:** preflight ghi ứng dụng 0 file, apply đúng 1 file và verify đều đạt. GitHub `main` tại `28600765` chứa source được dùng cho lần deploy UI; file Affiliate cài trên server khớp SHA256 `f319bfb6439d4f40b53e7d55b74be80b4d386eb0bfdb9d8af0394d22242e7da6`. Backup riêng đã lưu. Guide manifest và PID/thời điểm tạo của tiến trình web/Caddy/database giữ nguyên; không restart dịch vụ.
+
+Kiểm tra công khai sau deploy: trang chủ/login 200 và giữ bốn header HTML; CSS/JS 200 đúng MIME; Affiliate khi chưa đăng nhập vẫn dẫn về login. **Chưa nghiệm thu trang Affiliate bằng phiên khách thật**, không bấm chuyển hoa hồng hoặc tạo giao dịch thật. [Biên nhận đã lược bỏ thông tin riêng](deployment.json) chỉ áp dụng cho file UI này.
+
+Công bố source không tự chứng minh toàn website đã chạy một commit. Không deploy lại 66 file vừa đồng bộ, chạy lại migration, bật worker/cờ AI, đổi webhook/SMTP hoặc tác động lịch sử tiền.
 
 ## Kiểm thử của lần công bố
 
