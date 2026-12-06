@@ -70,7 +70,8 @@
             const previousStyles=[...document.querySelectorAll('[data-account-view-style]')],retained=new Set(),newStyles=[];
             const styles=[];doc.querySelectorAll('style[data-account-view-style],link[rel=stylesheet]').forEach(node=>{
                 const href=node.tagName==='LINK'?new URL(node.getAttribute('href'),response.url).href:null;
-                const existing=href?[...document.querySelectorAll('link[rel=stylesheet]')].find(s=>s.href===href):null;
+                // Styles inside the outgoing view disappear when its container is replaced.
+                const existing=href?[...document.querySelectorAll('link[rel=stylesheet]')].find(s=>!current.contains(s)&&s.href===href):null;
                 if(existing){retained.add(existing);return;}
                 const copy=document.importNode(node,true);if(href)copy.href=href;copy.dataset.accountViewStyle='';
                 // Tải CSS mới trước, chỉ bật lúc thay nội dung để trang cũ không nháy mất style.

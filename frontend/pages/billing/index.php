@@ -185,9 +185,11 @@ $bankFormConfig = vynx_bank_form_config($db);
                                     <div class="alert alert-warning border-0 p-3 mb-0 text-dark-50" style="border-radius: 12px; background-color: rgba(255, 193, 7, 0.1);">
                                         <div class="d-flex gap-2">
                                     <i class="ri-error-warning-line text-warning fs-18 mt-0.5"></i>
-                                            <div class="small">
+                                            <div class="small" data-transfer-wait-notice>
                                                 <strong class="text-warning">Lưu ý quan trọng:</strong><br>
-                                                QR đã điền sẵn số tiền và nội dung. Kiểm tra thông tin trong app ngân hàng trước khi xác nhận chuyển khoản. Tiền được cộng khi giao dịch được ghi nhận.
+                                                <p class="mb-2">QR đã điền sẵn số tiền và nội dung. Kiểm tra thông tin trong app ngân hàng trước khi xác nhận chuyển khoản.</p>
+                                                <p class="mb-2">Sau khi chuyển khoản thành công, việc tự động ghi nhận có thể mất khoảng <strong>5–10 phút</strong>. Vui lòng chờ và không chuyển khoản lại.</p>
+                                                <p class="mb-0">Nếu quá <strong>15 phút</strong> kể từ khi chuyển khoản thành công mà số dư ví chưa được cộng, vui lòng <a href="<?= htmlspecialchars(vynx_url('/customer/ticket'), ENT_QUOTES, 'UTF-8') ?>">gửi ticket hỗ trợ</a> để được kiểm tra.</p>
                                             </div>
                                         </div>
                                     </div>

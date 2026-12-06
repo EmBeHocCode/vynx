@@ -22,6 +22,10 @@
         </dl>
         <p data-qr-expiry></p>
         <p>Quét mã và chuyển đúng số tiền, nội dung. Trang tự cập nhật khi ngân hàng xác nhận. Nếu đã chuyển, không thanh toán lại bằng ví hoặc chuyển thêm.</p>
+        <div class="commerce-payment-note" data-transfer-wait-notice role="note">
+            <p><b>Lưu ý:</b> Sau khi chuyển khoản thành công, việc tự động ghi nhận có thể mất khoảng <b>5–10 phút</b>. Vui lòng chờ và không thanh toán lại.</p>
+            <p>Nếu quá <b>15 phút</b> kể từ khi chuyển khoản thành công mà đơn hàng hoặc khoản trả trước chưa được ghi nhận thanh toán, vui lòng <a href="<?= $e(vynx_url('/customer/ticket')) ?>">gửi ticket hỗ trợ</a> để được kiểm tra.</p>
+        </div>
     </div>
 </div>
 <button class="btn btn-outline-primary" type="button" data-payment-refresh><i class="ri-refresh-line" aria-hidden="true"></i> Kiểm tra trạng thái</button>

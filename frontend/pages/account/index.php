@@ -554,7 +554,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                             <?php if (!$isBotProfile): ?>
                                             <div class="info-list-item">
                                                 <span class="text-muted">Email hiện tại</span>
-                                                <span class="fw-semibold text-dark"><?= htmlspecialchars($data_user['email']) ?></span>
+                                                <span class="fw-semibold text-dark"><!--email_off--><?= htmlspecialchars($data_user['email'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?><!--/email_off--></span>
                                             </div>
                                             <div class="info-list-item">
                                                 <span class="text-muted">Số điện thoại</span>
