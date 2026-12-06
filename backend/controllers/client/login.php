@@ -18,6 +18,7 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 }
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
+require_once $__vynxRoot . '/backend/services/login_throttle.php';
 // VYNX-FLOW: AUTH_LOGIN | 3.1 - Kiểm tra yêu cầu có đi kèm mã của phiên mở form hay không.
 // Khi dựng trang login, server tạo csrf_token và giữ một bản trong $_SESSION.
 // Form gửi bản còn lại qua $_POST. Dấu || nghĩa là "hoặc": chỉ cần một trường hợp không hợp lệ xảy ra là từ chối yêu cầu.
@@ -34,11 +35,11 @@ if (!is_string($_POST['csrf_token'] ?? null)
 $loginReturnTo = vynx_login_return_target($_POST['return_to'] ?? null);
 // Tên đăng nhập đi qua bộ lọc cũ Anti_xss; mật khẩu giữ nguyên để không làm khác chuỗi khách đã đặt.
 // Dấu ?? '' lấy chuỗi rỗng nếu request thiếu password, giúp nhánh bên dưới báo thiếu mật khẩu.
-$username = Anti_xss($_POST['username']);
-$password = (string)($_POST['password'] ?? '');
+$username = is_string($_POST['username'] ?? null) ? Anti_xss($_POST['username']) : '';
+$password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
 // $remember chỉ nhận true nếu form gửi một trong ba giá trị được liệt kê.
 // Dấu true cuối in_array yêu cầu so đúng kiểu dữ liệu. Form login hiện không gửi trường này, nên ở đây thường là false.
-$remember = isset($_POST['remember']) && in_array((string)$_POST['remember'], ['1', 'true', 'on'], true);
+$remember = is_string($_POST['remember'] ?? null) && in_array($_POST['remember'], ['1', 'true', 'on'], true);
 // VYNX-FEATURE: AUTH_LOGIN | Khi bật CAPTCHA, kết quả xác minh phải do Google trả về phía server.
 if ($db->site('status_captcha') == 1) {
     // Chỉ vào khối này khi quản trị bật CAPTCHA. Khách chưa làm widget thì báo lỗi ngay.
@@ -54,7 +55,7 @@ if ($db->site('status_captcha') == 1) {
     // json_decode đổi chuỗi đó thành object để đọc $data->success. Google báo false thì vẫn không cho đăng nhập.
     $fire = curl_get($url);
     $data = json_decode($fire);
-    if ($data->success == false) {
+    if (!is_object($data) || ($data->success ?? false) !== true) {
         die(JsonMsg('error', 'Vui lòng xác thực captcha'));
     }
 }
@@ -71,88 +72,21 @@ if (empty($username)) {
     echo JsonMsg('error', 'Vui lòng nhập tên đăng nhập');
 } elseif ($password === '') {
     echo JsonMsg('error', 'Vui lòng nhập mật khẩu');
-} elseif (!$getUser = $db->get_row_safe(" SELECT * FROM `users` WHERE `username` = ? ", [$username])) {
-    die(JsonMsg('error', 'Tài khoản hoặc mật khẩu không chính xác'));
-} elseif (!vynx_password_verify_user($db, $getUser, $password, false)) {
-    // VYNX-FEATURE: ACCOUNT_SECURITY | Nhánh sai mật khẩu kiểm tra bộ đếm hiện tại để khóa hoặc tăng số lần thử.
-    // login_attempts là số lần sai đã lưu từ trước lượt này.
-    // Nếu đang là 5 rồi khách còn nhập sai, code đặt banned=1 và lưu trình duyệt đã dùng vào device.
-    // Nếu đang là 4, lượt sai này chỉ tăng lên 5 ở đoạn dưới; chưa vào nhánh khóa ngay trong lượt đó.
-    if ($getUser['login_attempts'] >= 5) {
-        $db->update_safe("users", array(
-            'banned' => 1,
-            'device' => (string)($_SERVER['HTTP_USER_AGENT'] ?? '')
-        ), " `id` = ? ", [$getUser['id']]);
-        // Lưu một dòng lịch sử để sau này biết tài khoản nào bị khóa, từ IP/thiết bị nào và lúc nào.
-        // Dòng lịch sử không phải lệnh khóa; lệnh đặt banned=1 đã thực hiện ở UPDATE ngay phía trên.
-        $db->insert_safe("logs", [
-            'user_id' => $getUser['id'],
-            'ip' => myip(),
-            'device' => (string)($_SERVER['HTTP_USER_AGENT'] ?? ''),
-            'create_date' => gettime(),
-            'action' => "Tài khoản của bạn đã bị tạm khoá do đang nhập sai nhiều lần",
-        ]);
-        vynx_security_alert($db, $getUser, 'login_failures');
-        die(JsonMsg('error', 'Tài khoản của bạn đã bị tạm khoá do đang nhập sai nhiều lần'));
-    }
-    // VYNX-FEATURE: AUTH_LOGIN | Sai mật khẩu nhưng chưa vào nhánh khóa thì tăng bộ đếm; không cấp session ở nhánh lỗi này.
-    $db->query_safe("UPDATE `users` SET `login_attempts` = `login_attempts` + 1 WHERE `id` = ?", [$getUser['id']]);
-    $failedLoginState = $db->get_row_safe('SELECT login_attempts FROM users WHERE id=?', [(int)$getUser['id']]);
-    if ((int)($failedLoginState['login_attempts'] ?? 0) >= 5) vynx_security_alert($db, $getUser, 'login_failures');
-    die(JsonMsg('error', 'Tài khoản hoặc mật khẩu không chính xác'));
 } else {
-    // Tới else này là đã tìm thấy tài khoản và mật khẩu đã khớp.
-    // $users chỉ là tên biến khác trỏ dữ liệu tài khoản vừa đọc, không phải truy vấn tìm thêm người dùng.
-    $users = $getUser;
-    if ($users['banned'] == 1) {
-        die(JsonMsg('error', 'Tài khoản của bạn đã bị tạm khoá, liên hệ admin để hỗ trợ'));
+    $decision = vynx_login_throttle_attempt($db, $username, $password, $remember);
+    if ($decision['status'] === 'unavailable') {
+        http_response_code(503);
+        die(JsonMsg('error', 'Chưa thể đăng nhập. Vui lòng thử lại sau.'));
     }
-    // VYNX-FEATURE: AUTH_LOGIN | Đúng mật khẩu và không bị khóa mới cho phép nâng cấp hash cũ.
-    // [Nâng cấp cách lưu mật khẩu] Giữ nguyên mật khẩu người dùng biết, chỉ thay hash cũ bằng thuật toán hiện tại nếu cần.
-    // Việc này diễn ra sau kiểm khóa, không coi tài khoản bị khóa là đăng nhập thành công chỉ vì mật khẩu đúng.
-    vynx_password_verify_user($db, $users, $password, true);
-    /* VYNX-FEATURE: ACCOUNT_SECURITY
-     * Đăng nhập chưa hoàn tất nếu bật 2FA: lưu trạng thái chờ để bước xác minh xử lý.
-     */
-    // VYNX-FLOW: AUTH_LOGIN | 3.3 - Rẽ nhánh theo cài đặt xác thực hai bước của tài khoản.
-    // Khi status_2fa=1, khách phải nhập thêm mã trong ứng dụng xác thực.
-    // Server ghi người vừa qua bước mật khẩu và thời điểm vào pending_2fa để bước OTP kiểm lại trong 5 phút.
-    // Chưa ghi $_SESSION['user'] ở nhánh này. JSON status=verify yêu cầu JavaScript chuyển sang trang nhập OTP.
-    // Muốn xem bước tiếp theo, mở frontend/pages/auth/verify.php rồi nhánh VerifyGoogle2FA của authenticator.php.
-    if ($users['status_2fa'] == 1) {
-        // VYNX-FEATURE: ACCOUNT_SECURITY | Lưu user, tùy chọn ghi nhớ và thời điểm để bước 2FA ràng buộc cùng phiên trong 5 phút.
-        $_SESSION['pending_2fa'] = [
-            'user_id' => (int)$users['id'],
-            'remember' => $remember,
-            'created_at' => time(),
-            'login_return' => vynx_login_return_record($loginReturnTo),
-        ];
-        die(json_encode([
-            'status'    => 'verify',
-            'url'       => '/verify/' . ($users['token']),
-            'msg'       => 'Vui lòng xác minh 2FA để hoàn thành đăng nhập'
-        ]));
+    if (!in_array($decision['status'], ['verify','success'], true)) {
+        die(JsonMsg('error', 'Không thể đăng nhập. Vui lòng kiểm tra tài khoản, mật khẩu hoặc thử lại sau 15 phút.'));
     }
-    // VYNX-FEATURE: AUTH_LOGIN | Không cần 2FA thì xóa bộ đếm sai, lưu thiết bị/mốc hoạt động rồi mới lập phiên ở dưới.
-    $db->update_safe("users", array(
-        'login_attempts' => 0,
-        'device' => (string)($_SERVER['HTTP_USER_AGENT'] ?? ''),
-        'time_session' => time()
-    ), " `id` = ? ", [$getUser['id']]);
-    insert_log($users['id'], "Đăng nhập vào hệ thống bằng phương thức tài khoản");
-    /* VYNX-FEATURE: AUTH_LOGIN
-     * Hoàn tất đăng nhập bằng phiên theo dõi; frontend nhận đích chuyển về Console.
-     */
-    // VYNX-FLOW: AUTH_LOGIN | BƯỚC 4A - KHÔNG BẬT 2FA, LẬP PHIÊN NGAY
-    // vynx_establish_authenticated_session ở services/auth_security.php mới thực sự ghi nhận lượt đăng nhập.
-    // Hàm tạo bản ghi auth_sessions và ghi username/ID theo dõi vào $_SESSION để những trang sau nhận ra khách.
-    // Khi hàm chạy xong, JSON báo success; JavaScript đọc redirect để mở hồ sơ hoặc Console.
-    // PHP không tự vẽ Console trong request này: nó chỉ gửi kết quả để trình duyệt thực hiện lần tải trang tiếp theo.
-    vynx_establish_authenticated_session($db, $users, 'password', $remember);
-    echo json_encode([
-        'status' => 'success',
-        'msg' => 'Đăng nhập thành công!',
-        'redirect' => vynx_profile_login_redirect($users, $loginReturnTo),
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    
+    $users = $decision['user'];
+    if ($decision['status'] === 'verify') {
+        $_SESSION['pending_2fa'] = $decision['pending'] + ['login_return'=>vynx_login_return_record($loginReturnTo)];
+        die(json_encode(['status'=>'verify','url'=>'/verify/' . $users['token'],
+            'msg'=>'Vui lòng xác minh 2FA để hoàn thành đăng nhập']));
+    }
+    echo json_encode(['status'=>'success','msg'=>'Đăng nhập thành công!',
+        'redirect'=>vynx_profile_login_redirect($users, $loginReturnTo)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 }

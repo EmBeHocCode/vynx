@@ -132,6 +132,7 @@ if (isset($_GET['code']) || isset($_GET['error'])) {
             // pending_2fa đưa về cùng màn hình OTP như đăng nhập bằng mật khẩu; chưa tạo phiên xác thực tại nhánh này.
             if ($loginDecision === '2fa') {
                 $_SESSION['pending_2fa'] = [
+                    'login_source' => 'google',
                     'user_id' => (int)$user['id'],
                     'remember' => true,
                     'created_at' => time(),

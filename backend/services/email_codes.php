@@ -143,6 +143,7 @@ function vynx_email_code_recover($db, string $id, string $code, string $purpose,
         if ($purpose === 'reset_password') {
             $updated = $db->update_safe('users', [
                 'password'=>vynx_password_hash($newPassword),'otp'=>null,'token_password'=>null,
+                'login_attempts'=>0,'login_failure_window_started_at'=>null,'login_locked_until'=>null,
                 'password_reset_digest'=>null,'password_reset_requested_at'=>null,'password_reset_expires_at'=>null,
             ], 'id=?', [(int)$owner['id']]);
             if (!$updated) throw new RuntimeException('Password reset failed');

@@ -8,6 +8,7 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 }
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
+require_once $__vynxRoot . '/backend/services/login_throttle.php';
 
 use PragmaRX\Google2FA\Google2FA;
 
@@ -66,50 +67,30 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $url = "https://www.google.com/recaptcha/api/siteverify?secret=$secret&response=$response&remoteip=$ip";
             $fire = curl_get($url);
             $data = json_decode($fire);
-            if ($data->success == false) {
+            if (!is_object($data) || ($data->success ?? false) !== true) {
                 die(JsonMsg('error', 'Vui lòng xác thực captcha'));
             }
         }
         if (empty($_POST['token'])) {
             die(JsonMsg('error', 'Vui lòng đăng nhập !'));
         }
-        $token = Anti_xss(($_POST['token']));
-        if (!$getUser = $db->get_row_safe('SELECT * FROM `users` WHERE `token` = ? AND `banned` = 0 LIMIT 1', [$token])) {
-            die(JsonMsg('error', 'Vui lòng đăng nhập!'));
-        }
+        $token = is_string($_POST['token'] ?? null) ? Anti_xss($_POST['token']) : '';
         // VYNX-FEATURE: ACCOUNT_SECURITY | $getUser vừa tìm qua token chỉ xác định tài khoản cần kiểm, chưa chứng minh đã qua mật khẩu.
         // pending_2fa được login.php đặt trong phiên sau khi mật khẩu đúng. Phải có mảng này, đúng user_id
         // và chưa quá 300 giây mới nhận bước OTP. Không tạo pending_2fa từ chính form OTP để bỏ qua mật khẩu.
         $pending = $_SESSION['pending_2fa'] ?? null;
-        if (!is_array($pending) || (int)($pending['user_id'] ?? 0) !== (int)$getUser['id'] || time() - (int)($pending['created_at'] ?? 0) > 300) {
-            unset($_SESSION['pending_2fa']);
-            die(JsonMsg('error', 'Phiên xác minh đã hết hạn, vui lòng đăng nhập lại'));
-        }
-        if (empty($_POST['secret'])) {
-            die(JsonMsg('error', 'Vui lòng nhập mã xác minh!'));
-        }
-        // VYNX-FEATURE: ACCOUNT_SECURITY | Mã khách gõ nằm trong $_POST['secret']; khóa để kiểm nằm ở $getUser['secretkey'].
-        // verifyKey kiểm hai giá trị theo thuật toán mã theo thời gian. Sai thì ghi cảnh báo và die trước bước tạo phiên.
-        // Đúng mới xóa bộ đếm đăng nhập sai và gọi vynx_establish_authenticated_session giống nhánh không dùng 2FA.
+        if (!is_array($pending)) die(JsonMsg('error', 'Phiên xác minh đã hết hạn, vui lòng đăng nhập lại'));
+        if (!is_string($_POST['secret'] ?? null) || $_POST['secret'] === '') die(JsonMsg('error', 'Vui lòng nhập mã xác minh'));
         $google2fa = new Google2FA();
-        if ($google2fa->verifyKey($getUser['secretkey'], Anti_xss($_POST['secret'])) != true) {
-            insert_log($getUser['id'], "[Warning] Phát hiện có người đang cố gắng nhập mã xác minh");
-            die(JsonMsg('error', 'Mã xác minh không chính xác!'));
+        $decision = vynx_login_throttle_complete_2fa($db, $pending, $token, Anti_xss($_POST['secret']),
+            static fn(string $secret, string $code): bool => $google2fa->verifyKey($secret, $code) === true);
+        if ($decision['status'] === 'unavailable') {
+            http_response_code(503);
+            die(JsonMsg('error', 'Chưa thể đăng nhập. Vui lòng thử lại sau.'));
         }
-
-        insert_log($getUser['id'], "Đã xác mình 2 bước thành công và đăng nhập vào hệ thống bằng phương thức tài khoản");
-        $db->update("users", array(
-            'login_attempts' => 0,
-        ), " `id` = '" . $getUser['id'] . "' ");
-        // VYNX-FEATURE: AUTH_LOGIN | Đúng mã TOTP mới tạo auth_session và áp tùy chọn ghi nhớ từ bước nhập mật khẩu.
-        // VYNX-FLOW: AUTH_LOGIN | 4B.3 - OTP đúng: dùng cùng dịch vụ lập phiên như nhánh không 2FA.
-        // source=password-2fa chỉ ghi nhận cách đăng nhập, không tự cấp quyền quản trị.
-        // Dịch vụ cũng xóa pending_2fa; sau đó mới chọn trang hồ sơ hoặc Console theo dữ liệu của tài khoản.
-        vynx_establish_authenticated_session($db, $getUser, 'password-2fa', !empty($pending['remember']));
-        die(json_encode([
-            'status' => 'success',
-            'msg' => 'Đăng nhập thành công',
-            'redirect' => vynx_profile_login_redirect($getUser, vynx_login_return_from_record($pending['login_return'] ?? null)),
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        if ($decision['status'] !== 'success') die(JsonMsg('error', 'Mã hoặc phiên xác minh không hợp lệ. Vui lòng đăng nhập lại nếu cần.'));
+        die(json_encode(['status'=>'success','msg'=>'Đăng nhập thành công',
+            'redirect'=>vynx_profile_login_redirect($decision['user'], vynx_login_return_from_record($pending['login_return'] ?? null))],
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
 }

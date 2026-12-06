@@ -1,6 +1,7 @@
 <?php
 // VYNX-FEATURE: COMMON_UTILITIES | Helper dùng chung cho UI, dữ liệu đầu vào và tiện ích legacy; không tự cấp quyền nghiệp vụ.
 require_once __DIR__ . '/auth_navigation.php';
+require_once __DIR__ . '/request_ip.php';
 class Redirect
 {
     public function __construct($url = null)
@@ -206,25 +207,19 @@ function pagination($url, $start, $total, $kmess)
 }
 function myip()
 {
-    // VYNX-FEATURE: INPUT_VALIDATION | Ưu tiên Client-IP/X-Forwarded-For như dữ liệu log, chưa kiểm proxy tin cậy hoặc chọn IP hợp lệ trong chuỗi.
-    // Không dùng riêng giá trị này làm căn cứ xác thực hay kết luận chống gian lận chắc chắn.
-    if (!empty($_SERVER['HTTP_CLIENT_IP'])) {
-        $ip = $_SERVER['HTTP_CLIENT_IP'];
-    } elseif (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-        $ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
-    } else {
-        $ip = $_SERVER['REMOTE_ADDR'];
-    }
-    return $ip;
+    // VYNX-FEATURE: INPUT_VALIDATION | Cùng resolver với phiên đăng nhập; không tin Client-IP hoặc XFF tùy ý.
+    return vynx_client_ip();
 }
 function curl_get($url)
 {
-    // VYNX-FEATURE: EXTERNAL_HTTP | GET legacy trả body thô; không kiểm status, schema, timeout hoặc allowlist URL trong helper này.
+    // VYNX-FEATURE: EXTERNAL_HTTP | Giữ body thô/false, giới hạn thời gian và không tự retry.
     $ch = curl_init();
     curl_setopt($ch, CURLOPT_URL, $url);
     // Yêu cầu cURL trả nội dung về biến $data thay vì in thẳng lên trang.
     // Hàm chỉ tải nội dung; nơi gọi phải giải mã JSON và kiểm kết quả nghiệp vụ nếu API trả JSON.
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 3);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 8);
     $data = curl_exec($ch);
 
     curl_close($ch);

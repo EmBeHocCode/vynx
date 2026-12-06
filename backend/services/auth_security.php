@@ -7,6 +7,8 @@
  * VYNX-FEATURE: AUTH_LOGOUT | Đăng xuất và kết thúc phiên đăng nhập
  */
 
+require_once __DIR__ . '/request_ip.php';
+
 // VYNX-FEATURE: ACCOUNT_SECURITY | Hạn tuyệt đối remember/session là 30 ngày; idle remember 14 ngày, idle session 12 giờ.
 // Gia hạn hoạt động không tự kéo dài hạn tuyệt đối của bản ghi đã cấp.
 const VYNX_REMEMBER_TTL = 2592000;
@@ -145,17 +147,10 @@ function vynx_clear_remember_cookie(): void
     unset($_COOKIE[vynx_remember_cookie_name()]);
 }
 
-// VYNX-FEATURE: ACCOUNT_SECURITY | IP dùng ghi lịch sử: mặc định REMOTE_ADDR, chỉ dùng forwarded hợp lệ từ proxy tin cậy.
+// VYNX-FEATURE: ACCOUNT_SECURITY | IP được xác định cùng chính sách ingress với log legacy.
 function vynx_request_ip(): string
 {
-    $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
-    if (vynx_trusted_proxy_request()) {
-        $forwarded = trim(explode(',', (string)($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''))[0]);
-        if (filter_var($forwarded, FILTER_VALIDATE_IP)) {
-            $ip = $forwarded;
-        }
-    }
-    return filter_var($ip, FILTER_VALIDATE_IP) ? $ip : '';
+    return vynx_client_ip();
 }
 
 // VYNX-FEATURE: ACCOUNT_SECURITY | Tạo nhãn trình duyệt/hệ điều hành từ User-Agent để hiển thị thiết bị, không dùng làm bằng chứng xác thực.
@@ -460,6 +455,9 @@ function vynx_consume_password_reset($db, string $token, string $newPassword): a
             'password_reset_requested_at' => null,
             'password_reset_expires_at' => null,
             'password' => vynx_password_hash($newPassword),
+            'login_attempts' => 0,
+            'login_failure_window_started_at' => null,
+            'login_locked_until' => null,
         ], $where, [(int)$user['id'], $selector]);
         if (!$updated) {
             return ['status' => 'invalid'];
@@ -504,6 +502,9 @@ function vynx_change_password_atomic($db, int $userId, string $expectedHash, str
     return (bool)$db->transaction(function ($db) use ($userId, $expectedHash, $newPassword): bool {
         $updated = $db->update_safe('users', [
             'password' => vynx_password_hash($newPassword),
+            'login_attempts' => 0,
+            'login_failure_window_started_at' => null,
+            'login_locked_until' => null,
             'time_session' => time(),
             'otp' => null,
             'token_password' => null,

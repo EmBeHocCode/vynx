@@ -252,7 +252,18 @@ $checks['owned auth controllers no longer create SHA-1 passwords'] = !str_contai
 $checks['2FA and Google login establish rotated tracked sessions'] = str_contains($ownedSource, 'vynx_establish_authenticated_session') && str_contains($ownedSource, 'google_oauth_state') && str_contains($ownedSource, 'pending_2fa');
 $checks['password reset and change revoke existing authentication'] = substr_count($sessionSource, 'vynx_revoke_user_auth') >= 3;
 $checks['password reset stores a digest rather than the emailed token'] = str_contains($ownedSource, 'vynx_issue_password_reset') && str_contains($sessionSource, "hash('sha256', \$token)") && str_contains($sessionSource, '`password_reset_digest` = ?');
-$checks['existing login and reset rate limits remain enforced'] = str_contains($ownedSource, "['login_attempts'] >= 5") && str_contains($sessionSource, '$now - 300');
+require_once dirname(__DIR__) . '/backend/services/login_throttle.php';
+$loginClock = 1796450000;
+$temporaryLock = [
+    'login_attempts' => 5,
+    'login_failure_window_started_at' => date('Y-m-d H:i:s', $loginClock),
+    'login_locked_until' => date('Y-m-d H:i:s', $loginClock + 900),
+];
+$checks['temporary login lock and reset rate limits remain enforced'] =
+    str_contains($ownedSource, 'vynx_login_throttle_attempt(')
+    && vynx_login_throttle_state($temporaryLock, $loginClock + 1)['locked']
+    && !vynx_login_throttle_state($temporaryLock, $loginClock + 900)['locked']
+    && str_contains($sessionSource, '$now - 300');
 $checks['reset links have a one-hour expiry check'] = str_contains($sessionSource, '$now + 3600') && str_contains($sessionSource, '$expiresAt <= time()');
 
 $oldSessionId = session_id();
