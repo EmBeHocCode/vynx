@@ -1,9 +1,11 @@
 <?php
 $root = realpath((string)getenv('VYNX_HTTP_TEST_ROOT'));
 $source = realpath((string)getenv('VYNX_HTTP_TEST_SOURCE'));
-$ticketAcceptance=getenv('VYNX_ADMIN_TICKET_HTTP')==='1'&&$root&&basename($root)==='VynxCloud'
+$nestedFixture=$root&&basename($root)==='VynxCloud'
     && preg_match('/^vynx-http-[a-f0-9]{16}$/D',basename(dirname($root)));
-if (!$root || !$source || (!preg_match('/^vynx-http-[a-f0-9]{16}$/D', basename($root))&&!$ticketAcceptance)) {
+$ticketAcceptance=$nestedFixture&&getenv('VYNX_ADMIN_TICKET_HTTP')==='1';
+$reviewAcceptance=$nestedFixture&&getenv('VYNX_ADMIN_REVIEW_HTTP')==='1';
+if (!$root || !$source || (!preg_match('/^vynx-http-[a-f0-9]{16}$/D', basename($root))&&!$ticketAcceptance&&!$reviewAcceptance)) {
     http_response_code(500);
     exit('Invalid test root');
 }

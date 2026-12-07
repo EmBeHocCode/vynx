@@ -128,7 +128,7 @@ function vynx_reviews_withdraw($db, array $actor, $revision,int $purchaseId=0): 
     });
 }
 
-function vynx_reviews_moderate($db, array $actor, array $input): void
+function vynx_reviews_moderate($db, array $actor, array $input, ?callable $authorizeLocked = null): ?array
 {
     if (!vynx_admin_can($actor,'content.write')) throw new DomainException('Bạn không có quyền duyệt đánh giá.',403);
     if (!vynx_reviews_ready($db)) throw new DomainException('Tính năng đánh giá chưa sẵn sàng.',503);
@@ -138,7 +138,7 @@ function vynx_reviews_moderate($db, array $actor, array $input): void
     $newBody=$action==='edit'?vynx_reviews_text($input['body']??null,20,600,'Nội dung chỉnh sửa'):null;
     if($newBody!==null&&vynx_reviews_private_text($newBody))throw new DomainException('Không công khai thông tin liên hệ hoặc dữ liệu nhạy cảm.',400);
     vynx_reviews_setup_connection($db);
-    $db->transaction(static function($db)use($actor,$id,$version,$action,$reason,$newBody):void{
+    return $db->transaction(static function($db)use($actor,$id,$version,$action,$reason,$newBody,$authorizeLocked):?array{
         $moderator=$db->get_row_safe('SELECT * FROM users WHERE id=? FOR UPDATE',[(int)$actor['id']]);
         if (!$moderator||!vynx_admin_can($moderator,'content.write')) throw new DomainException('Quyền duyệt đã thay đổi.',403);
         $review=$db->get_row_safe('SELECT * FROM customer_reviews WHERE id=? FOR UPDATE',[$id]);
@@ -149,11 +149,17 @@ function vynx_reviews_moderate($db, array $actor, array $input): void
             $eligible=$review['review_scope']==='general'?vynx_reviews_eligible($db,(int)$review['user_id']):vynx_review_purchase_request($db,$owner?:[],(int)substr($review['review_scope'],9))!==null;
             if (!$owner||!vynx_reviews_customer($owner)||!$eligible) throw new DomainException('Tài khoản hoặc đơn dịch vụ không còn đủ điều kiện công khai.',409);
         }
+        // The optional caller guard runs with both business rows locked, immediately before mutation.
+        if ($authorizeLocked !== null) $authorizeLocked($db, $moderator);
         $to=['approve'=>'approved','reject'=>'rejected','hide'=>'hidden','delete'=>'deleted','edit'=>$review['status']][$action];$now=date('Y-m-d H:i:s');
         $changes=['status'=>$to,'revision'=>$version+1,'moderated_by'=>(int)$moderator['id'],'moderation_note'=>$reason?:null,'updated_at'=>$now,'published_at'=>$to==='approved'?($action==='edit'?$review['published_at']:$now):null];
         if($action==='edit'){$changes['body']=$newBody;$changes['edited_by_admin']=1;}
         if(!$db->update_safe('customer_reviews',$changes,'id=? AND revision=?',[$id,$version]))throw new RuntimeException('Review moderation failed');
         vynx_reviews_event($db,$id,(int)$moderator['id'],$review['status'],$to,$version+1,$reason,$review,array_replace($review,$changes));
+        if ($authorizeLocked === null) return null;
+        $auditId = (string)$db->get_id_insert();
+        if (!preg_match('/^[1-9][0-9]{0,19}$/D', $auditId)) throw new RuntimeException('Review audit receipt unavailable');
+        return ['id'=>$id, 'status'=>$to, 'revision'=>$version+1, 'audit_id'=>$auditId];
     });
 }
 
@@ -224,15 +230,21 @@ function vynx_reviews_feed($db,int $page=1,int $limit=12):array
     return ['available'=>true,'rows'=>array_map('vynx_reviews_public_identity',$rows),'total'=>$total,'average'=>$total?round((float)$summary['average'],1):null,'page'=>$page,'offset'=>$offset,'limit'=>$limit,'has_project_data'=>(int)$summary['project_count']>0];
 }
 
-function vynx_reviews_admin($db, array $actor, string $status='pending', int $page=1): array
+function vynx_reviews_admin($db, array $actor, string $status='pending', int $page=1, int $focusId=0): array
 {
     if (!vynx_admin_can($actor,'content.write')) throw new DomainException('Bạn không có quyền xem hàng chờ đánh giá.',403);
     if (!in_array($status,['pending','approved','rejected','hidden','withdrawn','deleted'],true)) throw new DomainException('Bộ lọc đánh giá không hợp lệ.',400);
+    if ($focusId !== 0) vynx_reviews_number($focusId,1,2147483647);
     if (!vynx_reviews_ready($db)) return ['available'=>false,'rows'=>[],'total'=>0,'offset'=>0,'status'=>$status];
     vynx_reviews_setup_connection($db);
+    $select='SELECT r.*,u.username,i.status invoice_status FROM customer_reviews r LEFT JOIN users u ON u.id=r.user_id LEFT JOIN tbl_invoices i ON i.id=r.invoice_id';
+    if ($focusId > 0) {
+        $row=$db->get_row_safe($select.' WHERE r.id=? LIMIT 1',[$focusId]);
+        return ['available'=>true,'rows'=>$row?[$row]:[],'total'=>$row?1:0,'offset'=>0,'status'=>$row?$row['status']:$status];
+    }
     $total=(int)$db->get_row_safe('SELECT COUNT(*) n FROM customer_reviews WHERE status=?',[$status])['n'];
     $offset=(max(1,min(max(1,(int)ceil($total/10)),$page))-1)*10;
-    $rows=$db->get_list_safe('SELECT r.*,u.username,i.status invoice_status FROM customer_reviews r LEFT JOIN users u ON u.id=r.user_id LEFT JOIN tbl_invoices i ON i.id=r.invoice_id WHERE r.status=? ORDER BY r.updated_at DESC,r.id DESC LIMIT ?,10',[$status,$offset]);
+    $rows=$db->get_list_safe($select.' WHERE r.status=? ORDER BY r.updated_at DESC,r.id DESC LIMIT ?,10',[$status,$offset]);
     return ['available'=>true,'rows'=>$rows,'total'=>$total,'offset'=>$offset,'status'=>$status];
 }
 

@@ -22,6 +22,7 @@
     let memoryStatus = 'none';
     let participants = {};
     const ticketTools = window.VynxMeowTickets?.create(root, { request: (action, fields) => request(action, fields), getRoom: () => selected, isRoomReady: () => !!selected && !selectedArchived && !sending && !loadingConversation && storageReady && settings.enabled });
+    const reviewTools = createReviewTools();
     const time = (value) => new Date(value * 1000).toLocaleString('vi-VN');
     const day = (value) => new Date(value * 1000).toLocaleDateString('vi-VN');
     const shortTime = (value) => new Date(value * 1000).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
@@ -188,17 +189,269 @@
         }
         const controller = new AbortController();
         options.signal = controller.signal;
-        const timeout = setTimeout(() => controller.abort(), 75000);
+        const timeout = setTimeout(() => controller.abort(), action.startsWith('review_') ? 10000 : 75000);
         try {
             const response = await fetch(url, options);
             const data = await response.json();
-            if (!response.ok || data.status !== 'success') throw new Error(data.message || 'Yêu cầu thất bại.');
+            if (!response.ok || data.status !== 'success') {
+                const error = new Error(data.message || 'Yêu cầu thất bại.');
+                if (!response.ok && data.status === 'error') error.httpStatus = response.status;
+                throw error;
+            }
             return data;
         } catch (error) {
             if (error.name === 'AbortError') throw new Error('Hết thời gian chờ. Kiểm tra lịch sử trước khi gửi lại.');
             if (error instanceof SyntaxError || error instanceof TypeError) throw new Error('Mất kết nối hoặc phiên đăng nhập hết hạn.');
             throw error;
         } finally { clearTimeout(timeout); }
+    }
+    function createReviewTools() {
+        const launcher = el('review-open');
+        const dialog = el('review-workflow');
+        if (!launcher || !dialog) return null;
+        const field = name => dialog.querySelector('[data-review-tool="' + name + '"]');
+        const filter = field('filter');
+        const reason = field('reason');
+        const labels = Object.freeze({pending: 'Chờ duyệt', approved: 'Đã duyệt', hidden: 'Đã ẩn'});
+        const validId = id => Number.isSafeInteger(id) && id > 0 && id <= 2147483647;
+        const operation = status => status === 'pending' ? 'approve' : 'hide';
+        let enabled = false;
+        let busy = false;
+        let selection = null;
+        let approval = null;
+        let expiresTimer;
+        let nextPage = null;
+        let uncertain = false;
+
+        function feedback(message, error = false) {
+            const status = field('notice');
+            status.textContent = message;
+            status.hidden = !message;
+            status.dataset.error = String(error);
+        }
+        function reviewLink(id, check = false) {
+            const link = field('link');
+            const url = new URL(link.dataset.reviewPath, location.origin);
+            if (!validId(id) || url.origin !== location.origin
+                || !url.pathname.endsWith('/cpanel/reviews') || url.username || url.password || url.search || url.hash) {
+                link.removeAttribute('href');
+                link.hidden = true;
+                return;
+            }
+            url.searchParams.set('review_id', String(id));
+            url.hash = 'review-' + id;
+            link.href = url.href;
+            link.querySelector('span').textContent = check ? 'Kiểm tra kết quả' : 'Mở trang đánh giá';
+            link.hidden = false;
+        }
+        function invalidate() {
+            clearTimeout(expiresTimer);
+            approval = null;
+            field('approval').hidden = true;
+        }
+        function update() {
+            const canUse = enabled && !busy && !uncertain;
+            const hiding = selection?.status === 'approved';
+            dialog.setAttribute('aria-busy', String(busy));
+            filter.disabled = !canUse;
+            field('close').disabled = busy;
+            field('refresh').disabled = !canUse;
+            field('more').hidden = nextPage === null;
+            field('more').disabled = !canUse;
+            for (const button of field('list').querySelectorAll('button')) button.disabled = !canUse;
+            field('reason-field').hidden = !hiding;
+            reason.disabled = !canUse || !hiding;
+            field('preview').disabled = !canUse || !selection || (hiding && Array.from(reason.value.trim()).length < 5);
+            field('confirm').disabled = !canUse || !approval || approval.deadline <= Date.now();
+            field('cancel').disabled = !canUse || !approval;
+        }
+        async function run(work) {
+            if (busy || !enabled || uncertain) return;
+            busy = true;
+            update();
+            try { await work(); }
+            catch (error) { feedback(error.message || 'Chưa hoàn tất thao tác đánh giá.', true); }
+            finally { busy = false; update(); }
+        }
+        function selectReview(review) {
+            invalidate();
+            selection = review;
+            reason.value = '';
+            field('selected').textContent = review
+                ? 'Đánh giá #' + review.id + ' · ' + labels[review.status] + ' · Bản ' + review.revision
+                : 'Chưa chọn đánh giá';
+            reviewLink(review?.id);
+            update();
+        }
+        function clearList() {
+            selectReview(null);
+            field('list').replaceChildren();
+            nextPage = null;
+            update();
+        }
+        async function list({ target = null, more = false } = {}) {
+            if (!more) clearList();
+            const cursor = more ? nextPage : target !== null && target < 2147483647 ? target + 1 : null;
+            const status = filter.value;
+            const params = {review_status: status};
+            if (cursor !== null) params.before_id = String(cursor);
+            const data = await request('review_list', params);
+            const reviews = data.reviews;
+            if (!Array.isArray(reviews) || reviews.length > 20 || !reviews.every((row, index) =>
+                row?.status === status && validId(row.id) && validId(row.revision)
+                && (cursor === null || row.id < cursor) && (index === 0 || row.id < reviews[index - 1].id))
+                || (data.next_before_id !== null && (reviews.length !== 20 || data.next_before_id !== reviews[19].id))) {
+                throw new Error('Danh sách đánh giá không hợp lệ.');
+            }
+            nextPage = data.next_before_id;
+            for (const review of reviews) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                const heading = document.createElement('strong');
+                heading.textContent = '#' + review.id;
+                const detail = document.createElement('span');
+                detail.textContent = labels[review.status] + ' · Bản ' + review.revision;
+                button.append(heading, detail);
+                button.addEventListener('click', () => {
+                    if (!busy && !uncertain && enabled) { feedback(''); selectReview(review); }
+                });
+                field('list').append(button);
+            }
+            if (!more && !reviews.length) {
+                const empty = document.createElement('p');
+                empty.textContent = 'Không có đánh giá trong danh sách.';
+                field('list').append(empty);
+            }
+            const match = reviews.find(row => row.id === target);
+            if (match) selectReview(match);
+            return Boolean(match);
+        }
+        async function preview() {
+            if (!selection) return;
+            invalidate();
+            const row = selection;
+            const kind = operation(row.status);
+            const to = kind === 'approve' ? 'approved' : 'hidden';
+            const note = kind === 'hide' ? reason.value.trim() : '';
+            if (kind === 'hide' && (Array.from(note).length < 5 || Array.from(note).length > 300)) {
+                throw new Error('Nhập lý do ẩn từ 5 đến 300 ký tự.');
+            }
+            let data;
+            try {
+                data = await request('review_preview', {review_id: String(row.id), revision: String(row.revision), operation: kind, reason: note});
+            } catch (error) {
+                if (error.httpStatus === 409) clearList();
+                throw error;
+            }
+            const item = data.preview;
+            const now = Date.now();
+            const deadline = Math.min(item?.expires_at * 1000, now + 120000);
+            if (item?.id !== row.id || item.revision !== row.revision || item.operation !== kind
+                || item.from_status !== row.status || item.to_status !== to
+                || typeof item.token !== 'string' || !/^[a-f0-9]{64}$/.test(item.token)
+                || !Number.isSafeInteger(item.expires_at) || deadline <= now) {
+                clearList();
+                throw new Error('Bản xem trước không hợp lệ hoặc đã hết hạn. Hãy tải lại danh sách.');
+            }
+            approval = {...item, deadline};
+            field('approval-title').textContent = (kind === 'approve' ? 'Duyệt đánh giá #' : 'Ẩn đánh giá #') + item.id;
+            field('approval-detail').textContent = labels[item.from_status] + ' → ' + labels[item.to_status]
+                + ' · Bản ' + item.revision
+                + (note ? '\nLý do ẩn: ' + note : '\nTrang công khai vẫn kiểm tra điều kiện hiển thị.');
+            const expiry = new Date(deadline);
+            field('expires').dateTime = expiry.toISOString();
+            field('expires').textContent = 'Xác nhận hết hạn lúc ' + expiry.toLocaleTimeString('vi-VN');
+            field('confirm').textContent = 'Xác nhận ' + (kind === 'approve' ? 'duyệt' : 'ẩn');
+            field('approval').hidden = false;
+            feedback('Chưa lưu thao tác kiểm duyệt.');
+            field('approval').scrollIntoView({block: 'nearest'});
+            expiresTimer = setTimeout(() => {
+                clearList();
+                feedback('Bản xem trước đã hết hạn. Hãy tải lại danh sách.', true);
+            }, deadline - now);
+        }
+        async function confirmReview() {
+            if (!approval || approval.deadline <= Date.now()) {
+                clearList();
+                throw new Error('Bản xem trước đã hết hạn. Hãy tải lại danh sách.');
+            }
+            const confirmed = approval;
+            invalidate();
+            try {
+                const data = await request('review_confirm', {token: confirmed.token, confirmed: '1'});
+                const receipt = data.receipt;
+                if (receipt?.id !== confirmed.id || receipt.status !== confirmed.to_status || receipt.revision !== confirmed.revision + 1
+                    || typeof receipt.audit_id !== 'string' || !/^[1-9][0-9]{0,19}$/.test(receipt.audit_id)) {
+                    throw new Error('Biên nhận không hợp lệ.');
+                }
+                clearList();
+                reviewLink(receipt.id);
+                feedback('Đã lưu đánh giá #' + receipt.id + ' · ' + labels[receipt.status] + ' · Bản ' + receipt.revision + ' · Nhật ký #' + receipt.audit_id + '.');
+            } catch (error) {
+                clearList();
+                if ([400, 401, 403, 404, 405, 409].includes(error.httpStatus)) {
+                    reviewLink(confirmed.id);
+                    feedback(error.message + ' Hãy tải lại danh sách trước khi xem trước mới.', true);
+                } else {
+                    uncertain = true;
+                    reviewLink(confirmed.id, true);
+                    feedback('Chưa xác định được kết quả của đánh giá #' + confirmed.id + '. Mở trang đánh giá để kiểm tra trước khi thao tác tiếp.', true);
+                }
+            }
+        }
+        async function open(command = null) {
+            if (!enabled) { notice('Công cụ kiểm duyệt đánh giá chưa khả dụng.', true); return; }
+            if (!dialog.open) dialog.showModal();
+            if (uncertain) return;
+            await run(async () => {
+                feedback('');
+                const target = command?.id ?? null;
+                if (command) filter.value = command.verb === 'an' ? 'approved' : 'pending';
+                const found = await list({target});
+                if (target !== null && !found) {
+                    if (['xem', 'mo'].includes(command.verb)) {
+                        filter.value = 'approved';
+                        if (await list({target})) return;
+                    }
+                    feedback('Không tìm thấy đánh giá #' + target + ' trong trạng thái đã chọn.', true);
+                }
+            });
+        }
+        launcher.addEventListener('click', () => open());
+        field('close').addEventListener('click', () => { if (!busy) dialog.close(); });
+        dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
+        dialog.addEventListener('close', () => { invalidate(); update(); });
+        function reload() { run(async () => { feedback(''); await list(); }); }
+        filter.addEventListener('change', reload);
+        field('refresh').addEventListener('click', reload);
+        field('more').addEventListener('click', () => run(() => list({more: true})));
+        reason.addEventListener('input', () => { invalidate(); update(); });
+        field('form').addEventListener('submit', event => { event.preventDefault(); run(preview); });
+        field('confirm').addEventListener('click', () => run(confirmReview));
+        field('cancel').addEventListener('click', () => run(async () => {
+            if (!approval) return;
+            const token = approval.token;
+            invalidate();
+            await request('review_cancel', {token});
+            feedback('Đã hủy bản xem trước.');
+        }));
+        return {
+            enable(value) {
+                enabled = value === true;
+                launcher.hidden = !enabled;
+                launcher.classList.toggle('d-none', !enabled);
+                if (!enabled && dialog.open) dialog.close();
+            },
+            async handle(message) {
+                const normalized = message.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
+                const match = normalized.match(/^(mo|xem|duyet|an) danh gia(?:\s+#?([1-9][0-9]{0,9}))?[.!?]?$/);
+                if (!match) return false;
+                const id = match[2] ? Number(match[2]) : null;
+                if (id !== null && !validId(id)) notice('Mã đánh giá không hợp lệ.', true);
+                else await open({verb: match[1], id});
+                return true;
+            }
+        };
     }
     function controls() {
         el('message').disabled = sending || loadingConversation || !selected || selectedArchived || !settings.enabled || !storageReady;
@@ -224,6 +477,7 @@
         settings = data.settings;
         storageReady = data.storage_ready;
         participants = data.participants || {};
+        reviewTools?.enable(data.review_workflow_enabled === true);
         ticketTools?.setEnabled(data.ticket_workflow_enabled === true);
         if (data.can_manage) {
         el('enabled').checked = settings.enabled;
@@ -381,8 +635,9 @@
         notice(memoryStatus === 'synced' ? 'Đã đồng bộ bộ nhớ riêng.' : 'Chưa đồng bộ được bộ nhớ. Nội dung lưu trữ vẫn được giữ tại web.', memoryStatus !== 'synced');
     });
     handle('composer', 'submit', async () => {
-        if (sending || loadingConversation || !selected || selectedArchived || !storageReady || !settings.enabled) return;
         const message = el('message').value.trim(); if (!message) return;
+        if (await reviewTools?.handle(message)) { el('message').value = ''; controls(); return; }
+        if (sending || loadingConversation || !selected || selectedArchived || !storageReady || !settings.enabled) return;
         if (ticketTools?.canHandle(message) && await ticketTools.handleMessage(message)) { el('message').value = ''; controls(); return; }
         const id = selected;
         el('message').value = '';

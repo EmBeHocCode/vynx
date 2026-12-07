@@ -5,6 +5,7 @@ $pageStyles = ['/assets/css/meow-ai-admin.css?v=8', '/assets/css/meow-ai-tickets
 require_once dirname(__DIR__, 3) . '/backend/bootstrap/init.php';
 require_once dirname(__DIR__, 3) . '/backend/services/meow_ai.php';
 $canManage = vynx_ai_can($data_user, 'system.write');
+$canReview = vynx_admin_can($data_user, 'content.write');
 // VYNX-FEATURE: AI_ADMIN_CHAT | Browser nhận endpoint/CSRF và chủ tùy chọn giao diện; API key/model và quyền dữ liệu không lấy từ DOM.
 if (!vynx_ai_can($data_user, 'ai.chat')) { http_response_code(403); exit; }
 require_once dirname(__DIR__, 2) . '/layouts/admin/header.php';
@@ -18,6 +19,9 @@ $escape = static function ($value) { return htmlspecialchars((string)$value, ENT
             <button id="meow-check" class="btn btn-alt-secondary meow-icon-button" type="button" title="Kiểm tra kết nối" aria-label="Kiểm tra kết nối"><i class="ri-refresh-line" aria-hidden="true"></i></button>
             <button id="meow-appearance-open" class="btn btn-alt-secondary meow-icon-button" type="button" title="Giao diện chat" aria-label="Giao diện chat"><i class="ri-palette-line" aria-hidden="true"></i></button>
             <a class="btn btn-alt-secondary meow-finance-link" href="<?= $escape(vynx_url('/cpanel/meow-finance')) ?>"><i class="ri-bank-card-line" aria-hidden="true"></i><span>Tài chính</span></a>
+            <?php if ($canReview): ?>
+            <button id="meow-review-open" type="button" class="btn btn-alt-secondary meow-finance-link d-none" aria-controls="meow-review-workflow" hidden><i class="ri-star-half-line" aria-hidden="true"></i><span>Kiểm duyệt đánh giá</span></button>
+            <?php endif; ?>
         </div>
     </div>
     <section id="meow-admin" data-preference-owner="<?= (int)$data_user['id'] ?>" data-endpoint="<?= $escape(vynx_url('/model/admin/meow-ai')) ?>" data-csrf="<?= $escape(generate_csrf_token()) ?>">
@@ -55,6 +59,51 @@ $escape = static function ($value) { return htmlspecialchars((string)$value, ENT
                 </div>
             </section>
         </div>
+        <?php if ($canReview): ?>
+        <dialog id="meow-review-workflow" class="meow-ticket-workflow" aria-labelledby="meow-review-title">
+            <header class="meow-ticket-header">
+                <h2 id="meow-review-title">Kiểm duyệt đánh giá</h2>
+                <button type="button" data-review-tool="close" aria-label="Đóng" title="Đóng"><i class="ri-close-line" aria-hidden="true"></i></button>
+            </header>
+            <p data-review-tool="notice" class="meow-ticket-notice" role="status" hidden></p>
+            <div class="meow-ticket-layout">
+                <aside class="meow-ticket-index" aria-label="Danh sách đánh giá">
+                    <label for="meow-review-filter">Trạng thái</label>
+                    <select id="meow-review-filter" data-review-tool="filter">
+                        <option value="pending">Chờ duyệt</option>
+                        <option value="approved">Đã duyệt</option>
+                    </select>
+                    <button type="button" data-review-tool="refresh" aria-label="Tải lại danh sách" title="Tải lại danh sách"><i class="ri-refresh-line" aria-hidden="true"></i></button>
+                    <div data-review-tool="list" class="meow-ticket-list"></div>
+                    <div class="meow-ticket-actions"><button type="button" data-review-tool="more" hidden>Xem thêm</button></div>
+                </aside>
+                <section class="meow-ticket-detail" aria-label="Xử lý đánh giá">
+                    <div class="meow-ticket-detail-heading">
+                        <h3 data-review-tool="selected">Chưa chọn đánh giá</h3>
+                        <a data-review-tool="link" data-review-path="<?= $escape(vynx_url('/cpanel/reviews')) ?>" target="_blank" rel="noopener noreferrer" hidden><span>Mở trang đánh giá</span> <i class="ri-arrow-right-up-line" aria-hidden="true"></i></a>
+                    </div>
+                    <form data-review-tool="form">
+                        <div data-review-tool="reason-field" hidden>
+                            <label for="meow-review-reason">Lý do</label>
+                            <input id="meow-review-reason" data-review-tool="reason" type="text" maxlength="300">
+                        </div>
+                        <div class="meow-ticket-actions">
+                            <button type="submit" data-review-tool="preview" disabled><i class="ri-eye-line" aria-hidden="true"></i> Xem trước</button>
+                        </div>
+                    </form>
+                    <section data-review-tool="approval" class="meow-ticket-approval" aria-label="Xác nhận kiểm duyệt" hidden>
+                        <h3 data-review-tool="approval-title"></h3>
+                        <p data-review-tool="approval-detail"></p>
+                        <time data-review-tool="expires"></time>
+                        <div class="meow-ticket-actions">
+                            <button type="button" data-review-tool="cancel">Hủy</button>
+                            <button type="button" class="btn btn-primary" data-review-tool="confirm" disabled>Xác nhận</button>
+                        </div>
+                    </section>
+                </section>
+            </div>
+        </dialog>
+        <?php endif; ?>
         <dialog id="meow-appearance" class="meow-appearance" aria-labelledby="meow-appearance-title">
             <div class="meow-appearance-heading"><h2 id="meow-appearance-title">Giao diện chat</h2><div>
                 <button id="meow-appearance-reset" type="button" title="Khôi phục mặc định" aria-label="Khôi phục mặc định"><i class="ri-restart-line" aria-hidden="true"></i></button>
@@ -76,5 +125,5 @@ $escape = static function ($value) { return htmlspecialchars((string)$value, ENT
 <script src="/assets/js/meow-ai-appearance.js?v=1" defer></script>
 <script src="/assets/js/customer-message-links.js?v=1" defer></script>
 <script src="/assets/js/meow-ai-tickets.js?v=2" defer></script>
-<script src="/assets/js/meow-ai-admin.js?v=9" defer></script>
+<script src="/assets/js/meow-ai-admin.js?v=10" defer></script>
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/admin/footer.php'; ?>

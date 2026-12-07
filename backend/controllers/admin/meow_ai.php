@@ -6,6 +6,7 @@ require_once $root . '/backend/services/meow_ai.php';
 require_once $root . '/backend/services/support_ai.php';
 require_once $root . '/backend/services/ai_private_memory.php';
 require_once $root . '/backend/services/admin-ticket-workflow.php';
+require_once $root . '/backend/services/admin-review-workflow.php';
 ini_set('display_errors', '0');
 while (ob_get_level() > 0) ob_end_clean();
 header('Content-Type: application/json; charset=UTF-8');
@@ -25,6 +26,20 @@ $action = $method === 'GET' ? (string)($_GET['action'] ?? 'state') : (string)($_
 if (!vynx_ai_action_access($actor, $action, $method)) {
     http_response_code(403);
     echo json_encode(['status'=>'error','message'=>'Quyền Meow-AI không cho phép thao tác này.'], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+if (str_starts_with($action, 'review_')) {
+    if ($method !== 'POST') { http_response_code(405); header('Allow: POST'); exit; }
+    $input = array_diff_key($_POST, ['action' => true, 'csrf_token' => true]);
+    try {
+        $result = vynx_admin_review_handle($db, $root, $actor, $action, $input);
+        echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    } catch (Throwable $error) {
+        $expected = $error instanceof DomainException && in_array($error->getCode(), [400, 403, 404, 409, 503], true);
+        http_response_code($expected ? $error->getCode() : 503);
+        $message = $expected ? $error->getMessage() : 'Chưa xác minh được thao tác đánh giá. Hãy kiểm tra lại trạng thái đánh giá.';
+        echo json_encode(['status' => 'error', 'message' => $message], JSON_UNESCAPED_UNICODE);
+    }
     exit;
 }
 $inlineBinding = vynx_inline_binding($owner);
@@ -55,6 +70,7 @@ try {
         $settings = vynx_ai_settings($db);
         $manage = vynx_ai_can($actor, 'system.write');
         $result = ['status' => 'success', 'can_manage'=>$manage, 'settings' => $manage ? $settings : array_intersect_key($settings, array_flip(['enabled','max_message'])), 'configured' => vynx_ai_bridge_config()['ready'], 'storage_ready' => $ready, 'ticket_workflow_enabled'=>vynx_ticket_workflow_enabled($root, $actor), 'participants' => vynx_ai_participants($db, $actor)];
+        $result['review_workflow_enabled'] = vynx_admin_review_enabled($root, $actor);
         if ($manage) $result['duty'] = vynx_support_duty($db,$owner);
     } elseif (in_array($action,['check_in','check_out'],true) && $method === 'POST') {
         vynx_support_shift($db,$owner,$action);

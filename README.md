@@ -11,7 +11,7 @@ VynxCloud gồm Landing công khai, Console khách hàng và Admin Dashboard. We
 | Website | [vynxcloud.me](https://vynxcloud.me) |
 | Source website | [EmBeHocCode/vynx](https://github.com/EmBeHocCode/vynx) |
 | Source trợ lý | [Meow-AI](https://github.com/EmBeHocCode/Meow-AI) và [Bot-MeowBibi](https://github.com/EmBeHocCode/Bot-MeowBibi) |
-| Cập nhật README | **07/12/2026, 18:50 UTC+07**; bổ sung bản sửa giao diện ticket, không phải audit lại toàn hệ thống |
+| Cập nhật README | **07/12/2026, 20:40 UTC+07**; cập nhật ticket UI và nghiệm thu skill đánh giá cách ly, không phải audit lại toàn hệ thống |
 | Baseline source đã đối chiếu | `2c1911c530d22ca272bce4ea601057b50088fc48` của repository website |
 | Backend / database | PHP page/controller/service, MySQLi, MariaDB/InnoDB |
 | Triển khai đã ghi nhận | Website và DB trên **Azure**. Backend Bot-MeowBibi chạy riêng trên **AWS** và trao đổi server-to-server qua tailnet. |
@@ -941,7 +941,40 @@ Trước đó, ba yêu cầu tổng hợp đã lược dữ liệu nhạy cảm 
 
 **Bản sửa UI ngày 07/12:** fixture tái hiện hai lỗi cập nhật phía khách: quay lại tab chưa đọc ngay tin mới; xác nhận gửi tin đẩy cursor qua một phản hồi bot chưa đọc. Source mới chỉ tiến cursor từ batch đọc hợp lệ, chèn tin theo ID và chống trùng; đồng bộ ngay khi quay lại tab, có focus, online hoặc khôi phục BFCache. Mỗi view chỉ có một lượt đọc đang chạy; rời trang hủy lượt đọc. Lỗi đọc có backoff tối đa 30 giây; gửi tin chưa nhận xác nhận không tự gửi lại. Giữ vị trí đang đọc, nội dung sao chép và liên kết an toàn. Không đổi API, DB, quyền hay worker B13.
 
-[Bộ kiểm thử UI](tests/ui/ticket-live-refresh.cjs) chạy bảy tình huống bằng Edge/Playwright với request bị chặn và dữ liệu giả. Kiểm tra độc lập 19 ca và ảnh 1440/390/320 px bổ sung bằng chứng về lifecycle, tranh chấp cursor và giao diện; không cộng các ca chồng nhau. Chạy bằng `VYNX_TEST_PLAYWRIGHT=<đường dẫn module playwright>` và `node --test tests/ui/ticket-live-refresh.cjs`. Đây chưa phải kiểm thử đăng nhập và hội thoại thực tế trên production. Trạng thái rollout được xác nhận riêng sau kiểm tra deploy/rollback và pin nguồn.
+[Bộ kiểm thử UI](tests/ui/ticket-live-refresh.cjs) chạy bảy tình huống bằng Edge/Playwright với request bị chặn và dữ liệu giả. Kiểm tra độc lập 19 ca và ảnh 1440/390/320 px bổ sung bằng chứng về lifecycle, tranh chấp cursor và giao diện; không cộng các ca chồng nhau. Chạy bằng `VYNX_TEST_PLAYWRIGHT=<đường dẫn module playwright>` và `node --test tests/ui/ticket-live-refresh.cjs`. Đây chưa phải kiểm thử đăng nhập và hội thoại thực tế trên production. Bản UI thuộc commit `579071c6` đã được triển khai có phạm vi lúc **19:24 ngày 07/12 UTC+07**: hash source và ACL gốc khớp, 123 pin/35 tài liệu được kiểm lại, trang chủ và đăng nhập trả HTTP 200. Không đổi DB, worker hay restart dịch vụ. Bộ rollout đạt 38 tình huống/214 kiểm tra cục bộ; fixture ACL khác thư mục cha và qua hai phiên SSH đã được kiểm trên Azure trước lần áp dụng cuối. Lần áp dụng đầu gặp lỗi ACL đã được khôi phục về đúng baseline trước khi phát hành lại; không coi lần lỗi là pass.
+
+Repository Bot-MeowBibi hiện ở chế độ **private** theo chủ dự án. Liên kết source bot trong tài liệu cần quyền truy cập; repository website công khai không chứa source bot private, cấu hình runtime, dữ liệu khách hàng hoặc bằng chứng triển khai nội bộ.
+
+<a id="admin-review-skill"></a>
+### Skill quản trị đánh giá
+
+Skill này thực hiện **duyệt đánh giá đang chờ** và **ẩn đánh giá đã duyệt** ngay trong cPanel Meow-AI. Đây là thao tác PHP có kiểm soát, **không cần gọi Gemini** và không để model quyết định quyền, ID hay dữ liệu ghi. Không mở quyền xóa, sửa nội dung, thay số sao, duyệt hàng loạt hoặc thay đổi giao dịch. Quản trị có thể nhập `Mở đánh giá`, `Duyệt đánh giá #42`, `Ẩn đánh giá #42` hoặc dùng nút Đánh giá. Câu lệnh chỉ mở công cụ và chọn bản ghi, chưa thực hiện ghi.
+
+1. Danh sách chỉ gửi ID, trạng thái, số phiên bản và số sao; đọc tối đa 20 mục mỗi trang. Muốn xem nội dung, mở liên kết tới đúng bản ghi trong trang kiểm duyệt gốc, vẫn kiểm tra quyền như trước.
+2. Chọn thao tác, nhập lý do nếu ẩn, rồi xem trước chuyển trạng thái. Server giữ kế hoạch trong phiên và phát token một lần, hiệu lực 120 giây. Không ghi đánh giá hoặc audit ở bước xem trước.
+3. Bấm xác nhận riêng. Server kiểm tra lại phiên đăng nhập được theo dõi, quyền `ai.chat` + `content.write`, vai trò gốc, cờ triển khai và phiên bản đánh giá trong transaction. Token khác phiên, đã dùng, quá hạn hoặc bản ghi thay đổi đều không được ghi.
+4. Service kiểm duyệt gốc lưu trạng thái và sự kiện audit trong cùng transaction, trả biên nhận gồm ID, trạng thái, phiên bản mới và ID audit. Không sửa nội dung/số sao; duyệt không bảo đảm luôn xuất hiện công khai nếu điều kiện hiển thị khác không đạt.
+5. Nếu mất phản hồi xác nhận, UI báo **chưa xác định kết quả**, khóa thao tác tiếp và dẫn tới đúng đánh giá để kiểm tra. Không tự gửi lại hay đoán đã thành công. Cờ private mặc định OFF; sau khi từng bật chỉ tắt cờ khi cần xử lý sự cố, không đảo ngược dữ liệu đã ghi.
+
+```mermaid
+sequenceDiagram
+    participant A as Quản trị
+    participant U as Công cụ cPanel
+    participant P as PHP xác thực
+    participant D as MariaDB
+    A->>U: Chọn đánh giá và thao tác
+    U->>P: Yêu cầu xem trước kèm CSRF
+    P-->>U: Kế hoạch và token 120 giây
+    Note over P,D: Chưa thay đổi đánh giá
+    A->>U: Xác nhận riêng
+    U->>P: Token dùng một lần
+    P->>D: Khóa và kiểm lại actor, phiên, revision
+    D-->>P: Trạng thái mới và audit cùng transaction
+    P-->>U: Biên nhận đã lưu
+    U-->>A: Kết quả và link đúng bản ghi
+```
+
+Source: [workflow](backend/services/admin-review-workflow.php), [service kiểm duyệt](backend/services/customer_reviews.php), [controller](backend/controllers/admin/meow_ai.php), [UI](frontend/public/assets/js/meow-ai-admin.js). Kiểm thử: [96 kiểm tra session/FakeDB](tests/admin-review-workflow.php), [25 kiểm tra MariaDB cách ly](tests/admin-review-workflow-mysql.php), [10 tình huống UI](tests/ui/meow-review-workflow.cjs), [harness HTTP](tests/checkout-http.php). HTTP với ba phiên đăng nhập được theo dõi đạt **29/29**: ghi duyệt/ẩn, đối chiếu audit/receipt, chặn CSRF/khác phiên/replay/đổi vai trò/stale và mở đúng bản ghi ngoài trang đầu. Môi trường network-none dùng Composer vendor thật, mail trap và DB tổng hợp; không truy cập khách thật hoặc gọi provider. Các bộ có phần chồng nhau, không cộng thành một tổng. SQL fixture riêng có autoload thay thế rõ ràng. Cả hai fixture dùng PHP 8.2.34/MariaDB 11.4.14, không phải bằng chứng full website trên MariaDB 11.4.9 production. Hai lỗi khởi tạo fixture và một ca seed lệch múi giờ đã được lưu riêng; không tính lại các lần lỗi thành pass. Trạng thái phát hành skill: **nghiệm thu cách ly đạt, chưa bật production**.
 
 Chỉnh source/prompt/history/knowledge/guard **không phải fine-tuning trọng số**. Chi tiết pipeline và memory xem [README Meow-AI](https://github.com/EmBeHocCode/Meow-AI#readme); repository riêng có vòng đời phát hành riêng. Source read-gateway/staging/telemetry còn được giữ làm phần phát triển, không quảng bá mọi endpoint hay quyền đọc đó là đã bật trên web chính.
 

@@ -6,8 +6,37 @@ $source = dirname(__DIR__);
 $name = 'vynx_test_http_' . bin2hex(random_bytes(8));
 $root = sys_get_temp_dir() . '/vynx-http-' . bin2hex(random_bytes(8));
 $ticketWorkflowOnly=in_array('--admin-ticket-workflow-only',$argv,true);
+$adminReviewWorkflowOnly=in_array('--admin-review-workflow-only',$argv,true);
+if ($adminReviewWorkflowOnly && (!in_array('--demo', $argv, true)
+    || array_diff(array_slice($argv, 1), ['--demo', '--admin-review-workflow-only'])
+    || (string)getenv('VYNX_TEST_RUNTIME_OVERLAY') !== '' || (string)getenv('VYNX_TEST_RELEASE_OVERLAY') !== '')) {
+    fwrite(STDERR, "The isolated admin review fixture requires --demo --admin-review-workflow-only with no overlays.\n");
+    exit(2);
+}
+if ($adminReviewWorkflowOnly) {
+    $reviewDbRoot = (string)getenv('VYNX_REVIEW_HTTP_FIXTURE_ROOT');
+    if (PHP_SAPI !== 'cli' || PHP_OS_FAMILY !== 'Linux'
+        || !preg_match('~^/tmp/vynx-review-db-([a-f0-9]{32})$~D', $reviewDbRoot, $reviewMarker)
+        || realpath($reviewDbRoot) !== $reviewDbRoot || is_link($reviewDbRoot) || !is_dir($reviewDbRoot)) {
+        throw new RuntimeException('Set VYNX_REVIEW_HTTP_FIXTURE_ROOT to a canonical dedicated Linux fixture directory.');
+    }
+    $reviewDbSocket = $reviewDbRoot . '/mysql.sock';
+    $reviewDbData = $reviewDbRoot . '/data';
+    $reviewDbMarker = $reviewDbRoot . '/LOCAL_ONLY';
+    foreach ([$reviewDbSocket, $reviewDbData, $reviewDbMarker] as $path) {
+        if (is_link($path) || realpath($path) !== $path) throw new RuntimeException('Review database fixture path identity changed.');
+    }
+    $markerBytes = is_file($reviewDbMarker) ? file_get_contents($reviewDbMarker, false, null, 0, 35) : false;
+    if (filetype($reviewDbSocket) !== 'socket' || !is_dir($reviewDbData)
+        || !in_array($markerBytes, [$reviewMarker[1], $reviewMarker[1]."\n", $reviewMarker[1]."\r\n"], true)) {
+        throw new RuntimeException('Review database fixture socket, data directory or marker is invalid.');
+    }
+}
 $fixtureWorkspace=$root;
-if($ticketWorkflowOnly){mkdir($fixtureWorkspace,0700);$root.='/VynxCloud';}
+if($ticketWorkflowOnly || $adminReviewWorkflowOnly){
+    if (!mkdir($fixtureWorkspace,0700)) throw new RuntimeException('Cannot create isolated fixture workspace');
+    $root.='/VynxCloud';
+}
 $admin = null;
 $server = null;
 $meowServer = null;
@@ -38,7 +67,7 @@ $identityOnly=in_array('--account-identity-only',$argv,true);
 $privacyOnly=in_array('--profile-privacy-only',$argv,true)||$identityOnly;
 $securityAcceptanceOnly=in_array('--security-acceptance-only',$argv,true);
 $customerMailOrders = in_array('--customer-mail-orders-only', $argv, true);
-$reviewsOnly = in_array('--reviews-only', $argv, true)||$workflowOnly;
+$reviewsOnly = in_array('--reviews-only', $argv, true)||$workflowOnly||$adminReviewWorkflowOnly;
 $profileOnly = in_array('--profile-only', $argv, true) || $customerMailBrowser || $accountSettingsOnly || $accountSettingsBrowser || $reviewsOnly || $commerceOnly || $ticketGoogleOnly || $adminProfileOnly || $privacyOnly || $securityAcceptanceOnly || $ticketWorkflowOnly;
 
 function fixture_copy_tree(string $from, string $to): void
@@ -86,7 +115,18 @@ function fixture_check(string $label, bool $passed): void
 }
 
 try {
-    $admin = new mysqli('localhost', getenv('VYNX_TEST_DB_USER') ?: 'root', getenv('VYNX_TEST_DB_PASSWORD') ?: '');
+    if ($adminReviewWorkflowOnly) {
+        $admin = new mysqli('localhost', getenv('VYNX_TEST_DB_USER') ?: 'root', getenv('VYNX_TEST_DB_PASSWORD') ?: '', null, 0, $reviewDbSocket);
+        if (!str_contains(strtolower($admin->host_info), 'unix socket')) throw new RuntimeException('Review HTTP fixture requires a Unix socket.');
+        $reviewDbServer = fixture_row($admin, 'SELECT @@datadir AS dir, @@socket AS socket, @@skip_networking AS networking_off, DATABASE() AS current_db');
+        if (rtrim((string)($reviewDbServer['dir'] ?? ''), '/') !== $reviewDbData
+            || ($reviewDbServer['socket'] ?? '') !== $reviewDbSocket || (int)($reviewDbServer['networking_off'] ?? 0) !== 1
+            || !array_key_exists('current_db', $reviewDbServer) || $reviewDbServer['current_db'] !== null) {
+            throw new RuntimeException('Refusing to write outside the isolated review database server.');
+        }
+    } else {
+        $admin = new mysqli('localhost', getenv('VYNX_TEST_DB_USER') ?: 'root', getenv('VYNX_TEST_DB_PASSWORD') ?: '');
+    }
     $admin->set_charset('utf8mb4');
     $admin->query("CREATE DATABASE `$name` CHARACTER SET utf8mb4 COLLATE utf8mb4_vietnamese_ci");
     $created = true;
@@ -204,6 +244,10 @@ try {
         mkdir($root . '/backend/controllers/admin', 0700, true);
         copy($source . '/backend/controllers/admin/actionvps.php', $root . '/backend/controllers/admin/actionvps.php');
         copy($source . '/backend/controllers/admin/vps_reconcile.php', $root . '/backend/controllers/admin/vps_reconcile.php');
+        if ($adminReviewWorkflowOnly) {
+            copy($source . '/frontend/pages/admin/meow-ai.php', $root . '/frontend/pages/admin/meow-ai.php');
+            copy($source . '/backend/controllers/admin/meow_ai.php', $root . '/backend/controllers/admin/meow_ai.php');
+        }
         if ($meowOnly) {
             fixture_copy_tree($source . '/frontend/pages/landing', $root . '/frontend/pages/landing');
             copy($source . '/frontend/pages/admin/index.php', $root . '/frontend/pages/admin/index.php');
@@ -317,6 +361,11 @@ try {
     $address = stream_socket_get_name($socket, false); fclose($socket);
     $url = 'http://' . $address;
     $env = getenv(); $env['VYNX_HTTP_TEST_DATABASE'] = $name; $env['VYNX_HTTP_TEST_ROOT'] = $root; $env['VYNX_HTTP_TEST_SOURCE'] = $source;
+    unset($env['VYNX_ADMIN_REVIEW_HTTP']);
+    if ($adminReviewWorkflowOnly) {
+        unset($env['VYNX_MEOW_API_URL'], $env['VYNX_MEOW_API_KEY'], $env['VYNX_ADMIN_TICKET_HTTP']);
+        $env['VYNX_ADMIN_REVIEW_HTTP'] = '1';
+    }
     if($ticketWorkflowOnly)$env['VYNX_ADMIN_TICKET_HTTP']='1';
     if($ticketGoogleOnly)$env['VYNX_GOOGLE_HTTP_FIXTURE']='1';
     if($paymentsOnly){$env['SEPAY_WEBHOOK_SECRET']='Test-only-SePay-secret';$env['VYNX_PAYMENT_HTTP_FIXTURE']='1';}
@@ -333,7 +382,10 @@ try {
     }
     // Phiên của bộ thử tách riêng khỏi phiên PHP của XAMPP và production.
     mkdir($root . '/sessions', 0700);
-    $server = proc_open([PHP_BINARY, '-d', 'session.save_path=' . $root . '/sessions', '-S', $address, '-t', $root, $source . '/tests/fixtures/checkout/router.php'], [0 => ['pipe', 'r'], 1 => ['file', $root . '/http-stdout.log', 'w'], 2 => ['file', $root . '/http-stderr.log', 'w']], $pipes, $root, $env, ['bypass_shell' => true]);
+    $serverCommand = [PHP_BINARY, '-d', 'session.save_path=' . $root . '/sessions'];
+    if ($adminReviewWorkflowOnly) array_push($serverCommand, '-d', 'mysqli.default_socket=' . $reviewDbSocket);
+    array_push($serverCommand, '-S', $address, '-t', $root, $source . '/tests/fixtures/checkout/router.php');
+    $server = proc_open($serverCommand, [0 => ['pipe', 'r'], 1 => ['file', $root . '/http-stdout.log', 'w'], 2 => ['file', $root . '/http-stderr.log', 'w']], $pipes, $root, $env, ['bypass_shell' => true]);
     if (!is_resource($server)) throw new RuntimeException('Cannot start isolated HTTP server');
     fclose($pipes[0]);
     $health = curl_init();
@@ -343,7 +395,9 @@ try {
         usleep(100000);
     }
     curl_close($health);
-    if($ticketWorkflowOnly){
+    if($adminReviewWorkflowOnly){
+        require $source.'/tests/fixtures/checkout/admin-review-checks.php';
+    }elseif($ticketWorkflowOnly){
         require $acceptance.'/checks.php';
     }elseif($invoiceNavOnly){
         require $source.'/tests/fixtures/checkout/invoice-navigation-checks.php';
@@ -552,7 +606,7 @@ try {
     foreach ($clients as $client) curl_close($client);
     if (is_resource($server)) { proc_terminate($server); proc_close($server); }
     if ($created && $admin && preg_match('/^vynx_test_http_[a-f0-9]{16}$/D', $name)) { $admin->query("DROP DATABASE `$name`"); echo "Đã xóa riêng database tạm của lần test.\n"; }
-    $resolved = realpath($root);
+    $resolved = realpath($adminReviewWorkflowOnly ? $fixtureWorkspace : $root);
     $temp = realpath(sys_get_temp_dir());
     if($ticketWorkflowOnly&&$resolved&&basename($resolved)==='VynxCloud'){
         $parent=realpath(dirname($resolved));

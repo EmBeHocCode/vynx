@@ -15,7 +15,13 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
     }catch(DomainException $e){http_response_code(in_array($e->getCode(),[400,403,409,503],true)?$e->getCode():400);$error=$e->getMessage();}
     catch(Throwable $e){http_response_code(503);error_log('Review moderation unavailable: '.get_class($e));$error='Chưa thể lưu kết quả duyệt.';}
 }elseif($_SERVER['REQUEST_METHOD']!=='GET'){http_response_code(405);header('Allow: GET, POST');exit;}
-try{$page=vynx_reviews_number($_GET['page']??1,1,2147483647);$result=vynx_reviews_admin($db,$data_user,$status,$page);}
+try{
+    $focusId=$_SERVER['REQUEST_METHOD']==='GET' && array_key_exists('review_id',$_GET)
+        ? vynx_reviews_number($_GET['review_id'],1,2147483647) : 0;
+    $page=$focusId===0 ? vynx_reviews_number($_GET['page']??1,1,2147483647) : 1;
+    $result=vynx_reviews_admin($db,$data_user,$status,$page,$focusId);
+    $status=$result['status'];
+}
 catch(DomainException $e){http_response_code(400);$error=$e->getMessage();$status='pending';$result=vynx_reviews_admin($db,$data_user,$status);}
 $escape=static fn($value)=>htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 $title='Duyệt đánh giá';$pageStyles=['/assets/css/reviews.css?v='.filemtime($root.'/frontend/public/assets/css/reviews.css')];
@@ -29,8 +35,8 @@ require $root.'/frontend/layouts/admin/header.php';require $root.'/frontend/layo
     <?php if(!$result['available']): ?><p class="review-empty" role="status">Cần triển khai cấu trúc lưu đánh giá trước khi sử dụng.</p>
     <?php elseif(!$result['rows']): ?><p class="review-empty">Chưa có đánh giá ở trạng thái này.</p>
     <?php else: ?><div class="review-moderation-list">
-        <?php foreach($result['rows'] as $row): ?><article class="review-moderation-item">
-            <header><div><h2><?= $escape($row['display_name']) ?></h2><p>Tài khoản <?= $escape($row['username']?:'đã được xóa') ?> · <?= $escape($row['product_label']?:'Đánh giá chung') ?><?= $row['invoice_id']?' · Hóa đơn #'.(int)$row['invoice_id']:'' ?> · Bản <?= (int)$row['revision'] ?></p></div><span class="review-status review-status--<?= $escape($row['status']) ?>"><?= $escape(vynx_reviews_status($row['status'])) ?></span></header>
+        <?php foreach($result['rows'] as $row): ?><article class="review-moderation-item" id="review-<?= (int)$row['id'] ?>">
+            <header><div><h2><?= $escape($row['display_name']) ?></h2><p>Đánh giá #<?= (int)$row['id'] ?> · Tài khoản <?= $escape($row['username']?:'đã được xóa') ?> · <?= $escape($row['product_label']?:'Đánh giá chung') ?><?= $row['invoice_id']?' · Hóa đơn #'.(int)$row['invoice_id']:'' ?> · Bản <?= (int)$row['revision'] ?></p></div><span class="review-status review-status--<?= $escape($row['status']) ?>"><?= $escape(vynx_reviews_status($row['status'])) ?></span></header>
             <div class="review-stars" aria-label="<?= (int)$row['rating'] ?> trên 5 sao"><?php for($star=1;$star<=5;$star++): ?><i class="<?= $star<=(int)$row['rating']?'ri-star-fill':'ri-star-line' ?>" aria-hidden="true"></i><?php endfor; ?></div>
             <p class="review-body"><?= $escape($row['body']) ?></p>
             <?php if($row['moderation_note']): ?><p class="review-hint"><strong>Lý do:</strong> <?= $escape($row['moderation_note']) ?></p><?php endif; ?>
