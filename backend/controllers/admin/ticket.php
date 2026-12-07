@@ -29,6 +29,11 @@ if (!@$user || !vynx_admin_can($data_user, 'ticket.write')) {
 $action = isset($_POST['action']) ? $_POST['action'] : '';
 $ticket_id = isset($_POST['ticket_id']) ? (int)$_POST['ticket_id'] : 0;
 
+if (in_array($action, ['ops_state', 'ops_update'], true)) {
+    require_once $__vynxRoot . '/backend/services/ticket_operations_http.php';
+    vynx_ticket_ops_dispatch($db, $__vynxRoot, $data_user, $action, $_POST, true);
+}
+
 if (!function_exists('ticket_reply_payload')) {
     function ticket_reply_payload($reply)
     {

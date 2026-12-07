@@ -2,14 +2,15 @@
     'use strict';
     window.VynxMeowTickets = Object.freeze({ create(root, api) {
         let enabled = false, busy = false, version = 0, detail = null, approval = null, blocked = false;
+        let operations = null, operationsHost = null;
         const launcher = document.createElement('button');
         launcher.type = 'button'; launcher.className = 'btn btn-alt-secondary'; launcher.hidden = true;
-        launcher.title = 'Phản hồi ticket'; launcher.setAttribute('aria-label', launcher.title);
+        launcher.title = 'Điều phối ticket'; launcher.setAttribute('aria-label', launcher.title);
         launcher.innerHTML = '<i class="ri-customer-service-2-line" aria-hidden="true"></i>';
         root.querySelector('.meow-chat-toolbar > div:last-child').prepend(launcher);
         const dialog = document.createElement('dialog'); dialog.className = 'meow-ticket-workflow';
         dialog.setAttribute('aria-labelledby', 'meow-ticket-heading');
-        dialog.innerHTML = `<header class="meow-ticket-header"><h2 id="meow-ticket-heading">Phản hồi ticket</h2><button type="button" data-ticket="close" title="Đóng" aria-label="Đóng"><i class="ri-close-line" aria-hidden="true"></i></button></header>
+        dialog.innerHTML = `<header class="meow-ticket-header"><h2 id="meow-ticket-heading">Điều phối ticket</h2><button type="button" data-ticket="close" title="Đóng" aria-label="Đóng"><i class="ri-close-line" aria-hidden="true"></i></button></header>
             <p data-ticket="notice" class="meow-ticket-notice" role="status" hidden></p>
             <div class="meow-ticket-layout"><aside class="meow-ticket-index" aria-label="Danh sách ticket"><form data-ticket="lookup"><label for="meow-ticket-id">Mã ticket</label><div class="meow-ticket-lookup"><input id="meow-ticket-id" type="number" min="1" max="2147483647" step="1" required><button type="submit" title="Mở ticket" aria-label="Mở ticket"><i class="ri-search-line" aria-hidden="true"></i></button></div></form>
             <label for="meow-ticket-filter">Trạng thái</label><select id="meow-ticket-filter"><option value="open">Chờ hỗ trợ</option><option value="answered">Đã phản hồi</option></select><button type="button" data-ticket="refresh" title="Tải lại danh sách" aria-label="Tải lại danh sách"><i class="ri-refresh-line" aria-hidden="true"></i></button><div data-ticket="list" class="meow-ticket-list"></div></aside>
@@ -24,6 +25,22 @@
         const ticketId = dialog.querySelector('#meow-ticket-id');
         function notice(text, error = false) { el('notice').hidden = !text; el('notice').textContent = text; el('notice').dataset.error = String(error); }
         function invalidate() { approval = null; el('approval').hidden = true; el('preview-body').textContent = ''; }
+        function clearOperations() {
+            operations?.dispose(); operations = null;
+            operationsHost?.remove(); operationsHost = null;
+        }
+        function mountOperations(id) {
+            clearOperations();
+            if (!window.VynxTicketOperations) return;
+            operationsHost = document.createElement('div'); operationsHost.className = 'ticket-conversation-card';
+            const panel = document.createElement('div'); panel.className = 'ticket-ops';
+            panel.dataset.ticketOps = 'admin'; panel.dataset.ticketId = String(id); panel.hidden = true;
+            operationsHost.append(panel); el('messages').before(operationsHost);
+            operations = window.VynxTicketOperations.mount(panel, {
+                composer: body, csrfToken: root.dataset.csrf,
+                endpoint: new URL('/model/admin/ticket/action', location.origin).href
+            });
+        }
         function update() {
             launcher.hidden = !enabled; launcher.disabled = !api.isRoomReady() || busy;
             const writable = detail?.canReply === true && !busy && !blocked && api.isRoomReady();
@@ -77,6 +94,7 @@
             if (current !== version || !dialog.open) return;
             if (data.ticket?.id !== id || !/^[a-f0-9]{64}$/.test(data.snapshot) || !Array.isArray(data.messages) || data.messages.length > 20) throw new Error('Chi tiết ticket không hợp lệ.');
             detail = data; ticketId.value = String(id); body.value = '';
+            mountOperations(id);
             el('title').textContent = '#' + id + ' · ' + String(data.ticket.subject ?? ''); setLink(id);
             const messages = el('messages'); messages.replaceChildren();
             for (const item of data.messages) {
@@ -152,7 +170,7 @@
         launcher.addEventListener('click', () => open());
         el('close').addEventListener('click', () => { if (!busy) dialog.close(); });
         dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
-        dialog.addEventListener('close', () => { ++version; launcher.focus(); });
+        dialog.addEventListener('close', () => { ++version; clearOperations(); launcher.focus(); });
         el('lookup').addEventListener('submit', event => { event.preventDefault(); run(() => read(Number(ticketId.value))); });
         filter.addEventListener('change', () => run(list)); el('refresh').addEventListener('click', () => run(list));
         el('suggest').addEventListener('click', () => run(suggest));
@@ -163,13 +181,13 @@
         el('check-result').addEventListener('click', () => run(checkResult));
         function command(message) {
             const value = message.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').trim().toLowerCase();
-            return value.match(/^(xem|mo|kiem tra|soan phan hoi) ticket(?:\s*#?\s*([1-9][0-9]{0,9}))?[.!?]?$/);
+            return value.match(/^(xem|mo|kiem tra|soan phan hoi|phan loai|uu tien|giao|tiep nhan|dieu phoi|quan ly) ticket(?:\s*#?\s*([1-9][0-9]{0,9}))?[.!?]?$/);
         }
         return Object.freeze({
             setEnabled(value) { enabled = value === true; if (!enabled && dialog.open) dialog.close(); update(); },
             update,
             canHandle(message) { return enabled && command(message) !== null; },
-            reset() { ++version; detail = null; invalidate(); body.value = ''; blocked = false; el('messages').replaceChildren(); if (dialog.open) dialog.close(); update(); },
+            reset() { ++version; clearOperations(); detail = null; invalidate(); body.value = ''; blocked = false; el('messages').replaceChildren(); if (dialog.open) dialog.close(); update(); },
             async handleMessage(message) {
                 const match = command(message);
                 if (!match || !enabled) return false;

@@ -81,6 +81,11 @@ if (!function_exists('ticket_json_response')) {
  * $subject là tiêu đề yêu cầu, $message là câu đầu khách viết. Chủ yêu cầu lấy từ người đang đăng nhập,
  * không nhận user_id khác từ form. Nội dung "hoàn tiền" trong message chỉ là lời yêu cầu, chưa thực hiện hoàn tiền.
  */
+if (in_array($action, ['ops_state', 'ops_update'], true)) {
+    require_once $__vynxRoot . '/backend/services/ticket_operations_http.php';
+    vynx_ticket_ops_dispatch($db, $__vynxRoot, $data_user, $action, $_POST, false);
+}
+
 if ($action == 'create') {
     $subject = Anti_xss($_POST['subject'] ?? '');
     $message = Anti_xss($_POST['message'] ?? '');

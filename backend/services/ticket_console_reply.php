@@ -7,6 +7,17 @@ function vynx_ticket_console_reply_locked($db,array $actor,array $ticket,string 
     if($strict && (($ticket['channel']??'')!=='console' || !in_array($ticket['status']??'', ['open','answered'],true))) throw new DomainException('Console ticket unavailable');
     if($admin){if(!vynx_admin_can($actor,'ticket.write'))throw new DomainException('Forbidden');}
     elseif(empty($actor['id']) || !empty($actor['banned']) || (int)$ticket['user_id']!==(int)$actor['id'])throw new DomainException('Not ticket owner');
+    if($admin && ($ticket['channel']??'')==='console' && is_file(__DIR__.'/ticket_operations_http.php')){
+        require_once __DIR__.'/ticket_operations_http.php';
+        $root=dirname(__DIR__,2);
+        if(vynx_ticket_ops_enabled($root)){
+            $db->query_safe('SET NAMES utf8mb4');
+            $guard=vynx_ticket_ops_session_guard(['owner'=>(int)$actor['id'],
+                'sessionId'=>(int)($_SESSION['auth_session_id']??0),'digest'=>hash('sha256',session_id())]);
+            vynx_ticket_operations_human_locked($db,$actor,$id,$guard,
+                static fn():array=>['enabled'=>vynx_ticket_ops_enabled($root),'revision'=>1]);
+        }
+    }
     if(!$db->insert_safe('tbl_ticket_replies',['ticket_id'=>$id,'user_id'=>(int)$actor['id'],'message'=>$message,'is_admin'=>$admin?1:0,'created_at'=>date('Y-m-d H:i:s')]))throw new RuntimeException('Cannot save ticket reply');
     $replyId=(int)$db->get_id_insert();
     if($replyId<1)throw new RuntimeException('Cannot identify saved reply');

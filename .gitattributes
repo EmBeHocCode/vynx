@@ -1,5 +1,6 @@
 # Preserve exact reviewed runtime bytes for source-hash verification.
 backend/controllers/admin/meow_ai.php -text
+backend/controllers/admin/ticket.php -text
 backend/controllers/client/authenticator.php -text
 backend/controllers/client/google.php -text
 backend/controllers/client/login.php -text
@@ -30,6 +31,8 @@ backend/services/recharge_history.php -text
 backend/services/request_ip.php -text
 backend/services/support_ai.php -text
 backend/services/ticket_console_reply.php -text
+backend/services/ticket_operations.php -text
+backend/services/ticket_operations_http.php -text
 backend/services/ticket_reply.php -text
 backend/services/ticket_workflow_business.php -text
 backend/services/vps_api.php -text
@@ -60,9 +63,11 @@ frontend/pages/billing/index.php -text
 frontend/pages/support/view.php -text
 frontend/public/assets/css/customer-message-links.css -text
 frontend/public/assets/css/meow-ai-tickets.css -text
+frontend/public/assets/css/ticket-operations.css -text
 frontend/public/assets/js/account-navigation.js -text
 frontend/public/assets/js/customer-message-links.js -text
 frontend/public/assets/js/landing-support-chat.js -text
 frontend/public/assets/js/meow-ai-admin.js -text
 frontend/public/assets/js/meow-ai-tickets.js -text
+frontend/public/assets/js/ticket-operations.js -text
 frontend/pages/account/affiliate.php -text

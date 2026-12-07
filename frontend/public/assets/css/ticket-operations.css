@@ -1,0 +1,95 @@
+.ticket-ops {
+    --ops-surface: #f6f8fb;
+    --ops-ink: #202b3d;
+    --ops-muted: #526078;
+    --ops-border: #ccd5e1;
+    --ops-accent: #176b55;
+    --ops-selected: #ddf3ea;
+    color: var(--ops-ink);
+    background: var(--ops-surface);
+    border-block: 1px solid var(--ops-border);
+    padding: 8px 12px;
+    min-width: 0;
+    font-size: 14px;
+    letter-spacing: 0;
+}
+[data-pc-theme="dark"] .ticket-ops, [data-theme-mode="dark"] .ticket-ops, [data-bs-theme="dark"] .ticket-ops, [data-theme="dark"] .ticket-ops {
+    --ops-surface: #20242b;
+    --ops-ink: #f0f3f7;
+    --ops-muted: #b8c2d0;
+    --ops-border: #505a68;
+    --ops-accent: #8ce1bc;
+    --ops-selected: #25483d;
+}
+.ticket-ops[hidden], .ticket-ops-suggestions[hidden], .ticket-ops-details[hidden] { display: none !important; }
+.ticket-ops-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.ticket-ops-identity { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
+.ticket-ops-heading strong { font-size: 13px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ticket-ops-summary { color: var(--ops-muted); font-size: 12px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ticket-ops-quick { display: flex; align-items: center; flex: 0 0 auto; gap: 8px; }
+.ticket-ops [data-operation], .ticket-ops .ticket-ops-toggle, .ticket-ops .ticket-ops-refresh, .ticket-ops .ticket-ops-field select, .ticket-ops-suggestions button {
+    font: inherit;
+    letter-spacing: 0;
+    min-height: 44px;
+    border: 1px solid var(--ops-border, #aebacb);
+    border-radius: 6px;
+    padding: 8px 10px;
+    background: transparent;
+    color: inherit;
+}
+.ticket-ops button, .ticket-ops-suggestions button { cursor: pointer; }
+.ticket-ops button:hover:not(:disabled), .ticket-ops-suggestions button:hover:not(:disabled) { border-color: var(--ops-accent, #176b55); }
+.ticket-ops button:disabled, .ticket-ops select:disabled, .ticket-ops-suggestions button:disabled { opacity: .55; cursor: default; }
+.ticket-ops :focus-visible, .ticket-ops-suggestions:focus-visible, .ticket-ops-suggestions button:focus-visible { outline: 2px solid #258cbb; outline-offset: 2px; }
+.ticket-ops .ticket-ops-refresh { display: grid; place-items: center; flex: 0 0 44px; width: 44px; padding: 8px; font-size: 20px; }
+.ticket-ops .ticket-ops-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.ticket-ops-toggle i { font-size: 17px; }
+.ticket-ops-toggle[aria-expanded="true"] { border-color: var(--ops-accent); }
+.ticket-ops-quick button { font-size: 13px; white-space: nowrap; }
+.ticket-ops-details { border-top: 1px solid var(--ops-border); margin-top: 8px; padding-top: 10px; }
+.ticket-ops-controls { display: grid; gap: 10px; }
+.ticket-ops-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; gap: 8px; min-width: 0; }
+.ticket-ops[data-ticket-ops="admin"] .ticket-ops-triage-row { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto auto auto; }
+.ticket-ops[data-ticket-ops="admin"] .ticket-ops-object-row { grid-template-columns: minmax(0, 1.4fr) auto minmax(0, 1fr) auto auto; }
+.ticket-ops .ticket-ops-field { display: grid; gap: 4px; max-width: 100%; min-width: 0; margin: 0; }
+.ticket-ops-field > span { color: var(--ops-muted); font-size: 12px; }
+.ticket-ops-field select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+.ticket-ops-field option { background: var(--ops-surface); color: var(--ops-ink); }
+.ticket-ops-controls button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.ticket-ops [data-operation="request_human"], .ticket-ops [data-operation="take"] { border-color: var(--ops-accent); color: var(--ops-accent); }
+.ticket-ops-preview, .ticket-ops-notice { margin: 8px 0 0; overflow-wrap: anywhere; font-size: 13px; }
+.ticket-ops-preview:empty, .ticket-ops-notice:empty { display: none; }
+.ticket-ops-notice { color: var(--ops-muted); }
+.ticket-ops-notice[data-kind="success"] { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ticket-ops-suggestions {
+    display: flex;
+    flex-flow: row nowrap;
+    gap: 8px;
+    overflow-x: auto;
+    max-width: 100%;
+    min-width: 0;
+    padding: 4px 2px 10px;
+    margin-bottom: 8px;
+    scrollbar-width: thin;
+    touch-action: pan-x pan-y;
+    cursor: grab;
+    letter-spacing: 0;
+}
+.ticket-ops-suggestions button { flex: 0 0 auto; white-space: nowrap; font-size: 13px; user-select: none; }
+.ticket-ops-suggestions [aria-pressed="true"] { background: #ddf3ea; color: #155b47; border-color: #24755f; }
+[data-pc-theme="dark"] .ticket-ops-suggestions [aria-pressed="true"], [data-theme-mode="dark"] .ticket-ops-suggestions [aria-pressed="true"], [data-bs-theme="dark"] .ticket-ops-suggestions [aria-pressed="true"], [data-theme="dark"] .ticket-ops-suggestions [aria-pressed="true"] { background: #25483d; color: #a3edcb; border-color: #8ce1bc; }
+.ticket-ops-suggestions.is-dragging, .ticket-ops-suggestions.is-dragging button { cursor: grabbing; }
+@media (max-width: 700px) {
+    .ticket-ops[data-ticket-ops="admin"] .ticket-ops-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ticket-ops[data-ticket-ops="admin"] .ticket-ops-triage-row [data-operation="triage"] { grid-column: 1 / -1; }
+    .ticket-ops[data-ticket-ops="admin"] .ticket-ops-object-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .ticket-ops[data-ticket-ops="admin"] .ticket-ops-object-row .ticket-ops-refresh { grid-column: 2; justify-self: end; }
+}
+@media (max-width: 420px) {
+    .ticket-ops { padding: 8px 10px; }
+    .ticket-ops[data-ticket-ops="customer"] .ticket-ops-toggle { width: 44px; padding: 8px; }
+    .ticket-ops[data-ticket-ops="customer"] .ticket-ops-toggle span { display: none; }
+    .ticket-ops[data-ticket-ops="customer"] .ticket-ops-quick { gap: 6px; }
+    .ticket-ops[data-ticket-ops="customer"] .ticket-ops-object-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .ticket-ops[data-ticket-ops="customer"] .ticket-ops-object-row .ticket-ops-field { grid-column: 1 / -1; }
+}

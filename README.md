@@ -11,7 +11,7 @@ VynxCloud gồm Landing công khai, Console khách hàng và Admin Dashboard. We
 | Website | [vynxcloud.me](https://vynxcloud.me) |
 | Source website | [EmBeHocCode/vynx](https://github.com/EmBeHocCode/vynx) |
 | Source trợ lý | [Meow-AI](https://github.com/EmBeHocCode/Meow-AI) và [Bot-MeowBibi](https://github.com/EmBeHocCode/Bot-MeowBibi) |
-| Cập nhật README | **07/12/2026, 21:45 UTC+07**; cập nhật ticket UI và skill đánh giá đã bật trên Azure, không phải audit lại toàn hệ thống |
+| Cập nhật README | **08/12/2026, UTC+07**; bổ sung tiến độ điều phối ticket, giữ riêng các release đã bật ngày 07/12; không phải audit lại toàn hệ thống |
 | Baseline source đã đối chiếu | `2c1911c530d22ca272bce4ea601057b50088fc48` của repository website |
 | Backend / database | PHP page/controller/service, MySQLi, MariaDB/InnoDB |
 | Triển khai đã ghi nhận | Website và DB trên **Azure**. Backend Bot-MeowBibi chạy riêng trên **AWS** và trao đổi server-to-server qua tailnet. |
@@ -944,6 +944,44 @@ Trước đó, ba yêu cầu tổng hợp đã lược dữ liệu nhạy cảm 
 [Bộ kiểm thử UI](tests/ui/ticket-live-refresh.cjs) chạy bảy tình huống bằng Edge/Playwright với request bị chặn và dữ liệu giả. Kiểm tra độc lập 19 ca và ảnh 1440/390/320 px bổ sung bằng chứng về lifecycle, tranh chấp cursor và giao diện; không cộng các ca chồng nhau. Chạy bằng `VYNX_TEST_PLAYWRIGHT=<đường dẫn module playwright>` và `node --test tests/ui/ticket-live-refresh.cjs`. Đây chưa phải kiểm thử đăng nhập và hội thoại thực tế trên production. Bản UI thuộc commit `579071c6` đã được triển khai có phạm vi lúc **19:24 ngày 07/12 UTC+07**: hash source và ACL gốc khớp, 123 pin/35 tài liệu được kiểm lại, trang chủ và đăng nhập trả HTTP 200. Không đổi DB, worker hay restart dịch vụ. Bộ rollout đạt 38 tình huống/214 kiểm tra cục bộ; fixture ACL khác thư mục cha và qua hai phiên SSH đã được kiểm trên Azure trước lần áp dụng cuối. Lần áp dụng đầu gặp lỗi ACL đã được khôi phục về đúng baseline trước khi phát hành lại; không coi lần lỗi là pass.
 
 Repository Bot-MeowBibi hiện ở chế độ **private** theo chủ dự án. Liên kết source bot trong tài liệu cần quyền truy cập; repository website công khai không chứa source bot private, cấu hình runtime, dữ liệu khách hàng hoặc bằng chứng triển khai nội bộ.
+
+<a id="ticket-operations"></a>
+#### Điều phối ticket ngày 08/12/2026
+
+**Trạng thái: đang nghiệm thu, chưa bật trên production.** Worker B13 ở mốc lịch sử trên vẫn là bản đang chạy; không suy trạng thái phát hành từ việc có source trong repository.
+
+| Khả năng | Thao tác thực tế và ranh giới |
+| --- | --- |
+| Phân loại | Khách chọn nhóm yêu cầu hoặc nhập tự do; nhân viên điều chỉnh phân loại. Chọn gợi ý không tự gửi tin hay làm mất bản nháp. |
+| Ưu tiên | Nhân viên đặt bình thường/cao; worker chỉ dùng lý do nghiệp vụ hữu hạn và dữ kiện được phép, không tin một câu chat như bằng chứng thanh toán. |
+| Điều phối người | Người có `ticket.write` tiếp nhận, giao nhân viên đủ quyền hoặc bỏ phân công; thay đổi được kiểm lại phiên, quyền và revision. |
+| Bot hỗ trợ an toàn | Liên kết rõ đơn/VPS/Hosting thuộc chủ ticket; worker dùng context đã xác minh và kiểm lại trước khi lưu. Không đoán đơn gần nhất, không tự hủy/hoàn tiền/sửa máy. |
+| Bàn giao | Khách chủ động yêu cầu nhân viên; mode chờ/người xử lý và audit được lưu bền. Nhân viên nhận hoặc trả lời thì lượt AI đang soạn không được gửi tiếp; chỉ explicit release hợp lệ mới cho bot tiếp tục. |
+
+**Giao diện thu gọn:** phía khách có một hàng gợi ý vuốt/cuộn/kéo ngang trên composer; không xếp chồng. Liên kết đối tượng mở khi cần. Phía quản trị chỉ hiện tóm tắt và nút **Điều phối**; nhóm phân loại/ưu tiên/phân công nằm trong phần mở rộng, tự thu sau thao tác thành công. Dùng được ở trang ticket native và công cụ ticket trong cPanel Meow-AI; không dựng thêm một dashboard riêng. Chat tự do và polling hiện có được giữ nguyên.
+
+```mermaid
+flowchart TD
+    C["Khách chọn hoặc nhập vấn đề"] --> O["Chọn đúng đơn hoặc dịch vụ chính chủ"]
+    O --> G{"Phiên, ownership và revision còn hợp lệ?"}
+    G -->|Không| R["Từ chối hoặc yêu cầu làm mới; không tự thử lại"]
+    G -->|Có| M{"Bot hay người đang phụ trách?"}
+    M -->|Bot| B["Đọc context hữu hạn; hỗ trợ hoặc hỏi bổ sung"]
+    B --> V["Kiểm lại snapshot và điều phối trước khi lưu"]
+    V --> P["Reply, thông báo, job và audit trong transaction"]
+    M -->|Chờ hoặc có nhân viên| H["Nhân viên tiếp nhận và xử lý"]
+    H --> S["Chặn AI đang chờ; giữ lịch sử"]
+    S --> E["Trả về bot chỉ bằng thao tác rõ ràng, đủ điều kiện"]
+    E --> G
+```
+
+API bổ sung `ops_state`/`ops_update` vào hai endpoint ticket hiện có; đây không phải quyền thực thi SQL hay công cụ tài chính cho model. Hai bảng additive lưu trạng thái điều phối và sự kiện, không sao chép transcript/contact vào audit. Ticket và nguồn tin vẫn ở các bảng gốc; không backfill/xóa lịch sử. Thao tác có khóa ticket, CAS, request key chống lặp; kết quả UNKNOWN yêu cầu đọc lại, không tự gửi lại mutation. Đơn/dịch vụ mất ownership bị ẩn khỏi response nhưng không chặn yêu cầu gặp nhân viên; lỗi SQL không được giả thành "không có đơn".
+
+Phạm vi tự động giữ watermark ticket `>54` và nguồn tin `>263`; ticket cũ vẫn quản lý bằng người, không hiển thị lời hứa bot sẽ tự trả lời. Nhân viên bỏ phân công ticket cũ đưa về hàng chờ người. Lịch worker một phút hiện có chưa được thay bằng xử lý tức thời; tốc độ còn phụ thuộc hàng đợi, DB, model và polling.
+
+Nghiệm thu hiện có: backend FakeDB 392 kiểm tra, parser/session/ownership unit, UI thu gọn 297 kiểm tra/36 ảnh (320/390/1440, sáng/tối), SQL cách ly 169 kiểm tra/15 tình huống và private cycle 12 kiểm tra. PHP fixture 8.2.34 trùng Azure; MariaDB fixture 11.4.14 khác patch Azure 11.4.9. Các kiểm tra có phần chồng nhau, không cộng thành số hội thoại. Luồng HTTP đăng nhập bằng tài khoản synthetic đã PASS 56 kiểm tra trong môi trường network-none, không gọi provider/model thật; đây là HTTP-only, chưa nghiệm thu browser đăng nhập. Rollout chưa hoàn tất, tính năng chưa bật production; không dùng task/health 0 làm bằng chứng khách đã nhận phản hồi. Đợt này không cấp thêm ngân sách Gemini.
+
+Source: [service điều phối](backend/services/ticket_operations.php), [API/session/ownership](backend/services/ticket_operations_http.php), [migration additive](backend/migrations/20261208_ticket_operations.sql), [UI](frontend/public/assets/js/ticket-operations.js), [kiểm thử backend](tests/ticket-operations.php), [kiểm thử UI](tests/ticket-operations-ui.cjs).
 
 <a id="admin-review-skill"></a>
 ### Skill quản trị đánh giá
