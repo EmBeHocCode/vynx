@@ -11,7 +11,7 @@ VynxCloud gồm Landing công khai, Console khách hàng và Admin Dashboard. We
 | Website | [vynxcloud.me](https://vynxcloud.me) |
 | Source website | [EmBeHocCode/vynx](https://github.com/EmBeHocCode/vynx) |
 | Source trợ lý | [Meow-AI](https://github.com/EmBeHocCode/Meow-AI) và [Bot-MeowBibi](https://github.com/EmBeHocCode/Bot-MeowBibi) |
-| Cập nhật README | **07/12/2026, 02:40 UTC+07** |
+| Cập nhật README | **07/12/2026, 18:50 UTC+07**; bổ sung bản sửa giao diện ticket, không phải audit lại toàn hệ thống |
 | Baseline source đã đối chiếu | `2c1911c530d22ca272bce4ea601057b50088fc48` của repository website |
 | Backend / database | PHP page/controller/service, MySQLi, MariaDB/InnoDB |
 | Triển khai đã ghi nhận | Website và DB trên **Azure**. Backend Bot-MeowBibi chạy riêng trên **AWS** và trao đổi server-to-server qua tailnet. |
@@ -937,7 +937,11 @@ flowchart TD
 
 Worker revision **3** được triển khai trong đợt riêng lúc **18:27 ngày 06/12/2026 UTC+07**. Hồ sơ ghi nhận lượt chạy theo lịch và 33 pin source đã đối chiếu. Ba lượt kiểm tra tổng hợp riêng sau triển khai đã lưu job thành công. Hai câu đầu hỏi đúng link chi tiết qua [Đơn hàng của tôi](https://vynxcloud.me/customer/orders) và nhắc tập trung. Lượt thứ ba chuyển nhân viên theo quy tắc và ticket vẫn OPEN. Ba lượt này dùng nhánh câu hỏi do PHP kiểm soát, với 0 lượt thử model mới.
 
-Trước đó, ba yêu cầu tổng hợp đã lược dữ liệu nhạy cảm đạt kiểm thử sinh phản hồi có giới hạn. Trạng thái thanh toán/cấp dịch vụ tiếp tục do server dựng từ dữ liệu được phép. B13 không đổi suy luận xưng hô tự nhiên. Trong lần QA, lượt thứ ba cần tải lại trang để thấy phản hồi. Nguyên nhân cập nhật nền chưa xác minh. Mã worker và hồ sơ thuộc đợt phát hành riêng của trợ lý. [Source website liên quan](backend/services/ticket_workflow_business.php) · [Repository trợ lý](https://github.com/EmBeHocCode/Bot-MeowBibi)
+Trước đó, ba yêu cầu tổng hợp đã lược dữ liệu nhạy cảm đạt kiểm thử sinh phản hồi có giới hạn. Trạng thái thanh toán/cấp dịch vụ tiếp tục do server dựng từ dữ liệu được phép. B13 không đổi suy luận xưng hô tự nhiên. Trong lần QA, lượt thứ ba cần tải lại trang để thấy phản hồi. Mã worker và hồ sơ thuộc đợt phát hành riêng của trợ lý. [Source website liên quan](backend/services/ticket_workflow_business.php) · [Repository trợ lý](https://github.com/EmBeHocCode/Bot-MeowBibi)
+
+**Bản sửa UI ngày 07/12:** fixture tái hiện hai lỗi cập nhật phía khách: quay lại tab chưa đọc ngay tin mới; xác nhận gửi tin đẩy cursor qua một phản hồi bot chưa đọc. Source mới chỉ tiến cursor từ batch đọc hợp lệ, chèn tin theo ID và chống trùng; đồng bộ ngay khi quay lại tab, có focus, online hoặc khôi phục BFCache. Mỗi view chỉ có một lượt đọc đang chạy; rời trang hủy lượt đọc. Lỗi đọc có backoff tối đa 30 giây; gửi tin chưa nhận xác nhận không tự gửi lại. Giữ vị trí đang đọc, nội dung sao chép và liên kết an toàn. Không đổi API, DB, quyền hay worker B13.
+
+[Bộ kiểm thử UI](tests/ui/ticket-live-refresh.cjs) chạy bảy tình huống bằng Edge/Playwright với request bị chặn và dữ liệu giả. Kiểm tra độc lập 19 ca và ảnh 1440/390/320 px bổ sung bằng chứng về lifecycle, tranh chấp cursor và giao diện; không cộng các ca chồng nhau. Chạy bằng `VYNX_TEST_PLAYWRIGHT=<đường dẫn module playwright>` và `node --test tests/ui/ticket-live-refresh.cjs`. Đây chưa phải kiểm thử đăng nhập và hội thoại thực tế trên production. Trạng thái rollout được xác nhận riêng sau kiểm tra deploy/rollback và pin nguồn.
 
 Chỉnh source/prompt/history/knowledge/guard **không phải fine-tuning trọng số**. Chi tiết pipeline và memory xem [README Meow-AI](https://github.com/EmBeHocCode/Meow-AI#readme); repository riêng có vòng đời phát hành riêng. Source read-gateway/staging/telemetry còn được giữ làm phần phát triển, không quảng bá mọi endpoint hay quyền đọc đó là đã bật trên web chính.
 
