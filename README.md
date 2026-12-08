@@ -950,7 +950,7 @@ Repository Bot-MeowBibi hiện ở chế độ **private** theo chủ dự án. 
 
 **Trạng thái: đang nghiệm thu, chưa bật trên production.** Worker B13 ở mốc lịch sử trên vẫn là bản đang chạy; không suy trạng thái phát hành từ việc có source trong repository.
 
-**Cập nhật vận hành 08/12/2026, 11:26 UTC+07:** lần cài đặt bị dừng bởi kiểm tra quyền file Windows; khôi phục chưa được xác minh hoàn tất. Cờ tính năng vẫn OFF, worker B13 vẫn bật và lượt chạy gần nhất có kết quả 0. Trang chủ/đăng nhập trả 200, header bảo mật giữ nguyên. Bản source/test đã được push nhưng năm khả năng dưới đây **chưa phát hành hoạt động**; không dùng kết quả kiểm thử cách ly thay cho nghiệm thu production. Giữ nguyên bằng chứng và bản sao trước thay đổi, chưa thử triển khai lại.
+**Cập nhật vận hành 08/12/2026, UTC+07:** đã phục hồi và kiểm tra độc lập bản trước thay đổi sau khi lần cài bị chặn bởi quyền file Windows. Bảy file cũ khớp nội dung và Owner/Group/DACL gốc; bốn file mới được giữ trong vùng cách ly, 124 pin nguồn và metadata/tác vụ hiện có không đổi. File gốc được đưa về đúng vị trí với định danh file được giữ nguyên, không viết lại quyền. Cờ tính năng vẫn OFF, worker B13 vẫn bật/Ready với kết quả gần nhất 0; trang chủ, đăng nhập và health bot trả 200, header bảo mật giữ nguyên. Bản source/test đã push nhưng năm khả năng dưới đây **chưa phát hành hoạt động**; chưa thử triển khai lại. Hai bảng additive và bằng chứng/bản sao được giữ lại; không đọc/sửa dữ liệu khách hàng, gọi model hay restart service trong đợt phục hồi.
 
 | Khả năng | Thao tác thực tế và ranh giới |
 | --- | --- |
