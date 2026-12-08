@@ -129,7 +129,6 @@ if (!function_exists('ticket_reply_avatar_url')) {
                         </div>
                     </div>
                     
-                    <div class="ticket-ops" data-ticket-ops="admin" data-ticket-id="<?= (int)$ticket['id'] ?>" hidden></div>
                     <!-- Vùng hiển thị tin nhắn -->
                     <div class="card-body">
                         <div id="ticketThread" class="ticket-chat-panel" data-last-reply-id="<?= $last_reply_id ?>">
@@ -251,6 +250,8 @@ if (!function_exists('ticket_reply_avatar_url')) {
 
 <link rel="stylesheet" href="<?= htmlspecialchars(vynx_url('/assets/css/customer-message-links.css'), ENT_QUOTES, 'UTF-8') ?>?v=1">
 <script src="<?= htmlspecialchars(vynx_url('/assets/js/customer-message-links.js'), ENT_QUOTES, 'UTF-8') ?>?v=1"></script>
+<link rel="stylesheet" href="<?= htmlspecialchars(vynx_url('/assets/css/ticket-composer-ui.css'), ENT_QUOTES, 'UTF-8') ?>?v=20261208-1">
+<script src="<?= htmlspecialchars(vynx_url('/assets/js/ticket-composer-ui.js'), ENT_QUOTES, 'UTF-8') ?>?v=20261208-1"></script>
 <script>
 const ticketId = <?= $ticket['id'] ?>;
 const ticketEndpoint = '/model/admin/ticket/action';
@@ -476,6 +477,4 @@ window.vynxTicketPresenceConfig = {ticketId: <?= (int)$ticket['id'] ?>, endpoint
 </script>
 <script src="<?= htmlspecialchars(vynx_url('/assets/js/ticket-chat-presence.js'), ENT_QUOTES, 'UTF-8') ?>?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/frontend/public/assets/js/ticket-chat-presence.js') ?>" defer></script>
 <?php endif; ?>
-<link rel="stylesheet" href="<?= htmlspecialchars(vynx_url('/assets/css/ticket-operations.css'), ENT_QUOTES, 'UTF-8') ?>?v=1">
-<script src="<?= htmlspecialchars(vynx_url('/assets/js/ticket-operations.js'), ENT_QUOTES, 'UTF-8') ?>?v=1"></script>
 <?php require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/footer.php'); ?>

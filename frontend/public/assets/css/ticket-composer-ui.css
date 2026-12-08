@@ -1,0 +1,39 @@
+.ticket-ui-ready { min-width: 0; }
+.ticket-ui-ready .ticket-conversation-card { border-radius: 8px !important; }
+.ticket-ui-ready .ticket-conversation-header { padding: 16px 20px !important; }
+.ticket-ui-ready .ticket-conversation-header h5 { font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+.ticket-ui-ready .ticket-chat-panel { min-height: 280px; max-height: min(52vh, 560px); border: 0 !important; border-radius: 0 !important; }
+.ticket-ui-ready .ticket-bubble { border-radius: 8px !important; box-shadow: none !important; overflow-wrap: anywhere; }
+.ticket-ui-ready .ticket-bubble-text { line-height: 1.65; }
+.ticket-ui-ready .ticket-reply-footer { padding: 14px 20px !important; }
+.ticket-ui-ready .ticket-reply-input { min-height: 76px; max-height: 240px; border-radius: 6px !important; }
+.ticket-ui-ready .ticket-live-hint { font-size: 12px; }
+.ticket-composer-tools { min-width: 0; margin-bottom: 12px; }
+.ticket-suggestion-rail { display: flex; gap: 8px; width: 100%; max-width: 100%; overflow-x: auto; overflow-y: hidden; padding: 3px 1px 7px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; overscroll-behavior-x: contain; touch-action: pan-x pan-y; cursor: grab; }
+.ticket-suggestion-rail.is-dragging { cursor: grabbing; user-select: none; }
+.ticket-suggestion { flex: 0 0 auto; min-height: 36px; padding: 7px 12px; border: 1px solid var(--border, #d9dee5); border-radius: 6px; background: var(--card, #fff); color: var(--foreground, #17212b); font: inherit; font-size: 13px; line-height: 20px; white-space: nowrap; cursor: pointer; }
+.ticket-suggestion:hover { border-color: var(--primary, #3269dc); background: var(--muted, #eef2f6); }
+.ticket-suggestion:focus-visible, .ticket-related-links summary:focus-visible, .ticket-extra-info summary:focus-visible, .ticket-related-nav a:focus-visible { outline: 2px solid var(--primary, #3269dc); outline-offset: 2px; }
+.ticket-related-links { margin-top: 4px; font-size: 13px; color: var(--muted-foreground, #566272); }
+.ticket-related-links summary, .ticket-extra-info summary { cursor: pointer; min-height: 32px; padding: 5px 0; width: fit-content; }
+.ticket-related-nav { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 4px 0; }
+.ticket-related-nav a { display: inline-flex; align-items: center; min-height: 36px; color: var(--primary, #3269dc); text-decoration: underline; text-underline-offset: 3px; }
+.ticket-composer-feedback { display: block; color: var(--muted-foreground, #566272); font-size: 12px; line-height: 1.5; }
+.ticket-composer-feedback:empty { display: none; }
+.admin-ticket-detail-page.ticket-ui-ready .col-xl-8, .admin-ticket-detail-page.ticket-ui-ready .col-xl-4 { width: 100%; flex: 0 0 100%; min-width: 0; }
+.ticket-extra-info { border-top: 1px solid var(--border, #d9dee5); padding: 4px 0 16px; }
+.ticket-extra-info > summary { color: var(--muted-foreground, #566272); font-size: 13px; }
+.ticket-extra-info .card { box-shadow: none !important; }
+@media (max-width: 767.98px) {
+    .ticket-ui-ready .ticket-conversation-header { padding: 12px !important; }
+    .ticket-ui-ready .ticket-reply-footer { padding: 12px !important; }
+    .ticket-ui-ready .ticket-chat-panel { min-height: 240px; max-height: 48vh; }
+    .ticket-ui-ready .ticket-live-hint { display: none; }
+    .ticket-suggestion, .ticket-related-links summary, .ticket-extra-info summary, .ticket-related-nav a { min-height: 44px; }
+    .ticket-ui-ready .ticket-send-button { min-height: 44px; }
+    .ticket-ui-ready .ticket-reply-actions { justify-content: flex-end; }
+    .ticket-ui-ready .ticket-bubble { max-width: calc(100% - 42px); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ticket-suggestion-rail { scroll-behavior: auto; }
+}

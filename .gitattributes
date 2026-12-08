@@ -64,10 +64,12 @@ frontend/pages/support/view.php -text
 frontend/public/assets/css/customer-message-links.css -text
 frontend/public/assets/css/meow-ai-tickets.css -text
 frontend/public/assets/css/ticket-operations.css -text
+frontend/public/assets/css/ticket-composer-ui.css -text
 frontend/public/assets/js/account-navigation.js -text
 frontend/public/assets/js/customer-message-links.js -text
 frontend/public/assets/js/landing-support-chat.js -text
 frontend/public/assets/js/meow-ai-admin.js -text
 frontend/public/assets/js/meow-ai-tickets.js -text
 frontend/public/assets/js/ticket-operations.js -text
+frontend/public/assets/js/ticket-composer-ui.js -text
 frontend/pages/account/affiliate.php -text

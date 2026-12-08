@@ -90,7 +90,6 @@ if (!function_exists('ticket_reply_avatar_url')) {
                                 </div>
                             </div>
                         </div>
-                        <div class="ticket-ops" data-ticket-ops="customer" data-ticket-id="<?= (int)$ticket['id'] ?>" hidden></div>
                         <div id="ticketThread" class="card-body ticket-chat-panel" data-last-reply-id="<?= $last_reply_id ?>">
                             <?php foreach($replies as $reply): ?>
                                 <?php $isOwn = !$reply['is_admin']; ?>
@@ -149,6 +148,8 @@ if (!function_exists('ticket_reply_avatar_url')) {
 
 <link rel="stylesheet" href="<?= htmlspecialchars(vynx_url('/assets/css/customer-message-links.css'), ENT_QUOTES, 'UTF-8') ?>?v=1">
 <script data-account-script src="<?= htmlspecialchars(vynx_url('/assets/js/customer-message-links.js'), ENT_QUOTES, 'UTF-8') ?>?v=1"></script>
+<link rel="stylesheet" href="<?= htmlspecialchars(vynx_url('/assets/css/ticket-composer-ui.css'), ENT_QUOTES, 'UTF-8') ?>?v=20261208-1">
+<script data-account-script src="<?= htmlspecialchars(vynx_url('/assets/js/ticket-composer-ui.js'), ENT_QUOTES, 'UTF-8') ?>?v=20261208-1"></script>
 <script data-account-script>
 (() => {
     const ticketThread = document.getElementById('ticketThread');
@@ -431,6 +432,4 @@ if (!function_exists('ticket_reply_avatar_url')) {
 })();
 </script>
 
-<link rel="stylesheet" href="<?= htmlspecialchars(vynx_url('/assets/css/ticket-operations.css'), ENT_QUOTES, 'UTF-8') ?>?v=1">
-<script data-account-script src="<?= htmlspecialchars(vynx_url('/assets/js/ticket-operations.js'), ENT_QUOTES, 'UTF-8') ?>?v=1"></script>
 <?php require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/footer.php'); ?>
