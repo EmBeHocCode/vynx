@@ -1,0 +1,39 @@
+.ticket-service-strip {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 0 0 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--border, #d9dce1);
+    color: var(--foreground, #25282d);
+    font-size: 13px;
+}
+.ticket-service-strip[hidden] { display: none; }
+.ticket-service-label { flex: 1 1 160px; overflow-wrap: anywhere; }
+.ticket-service-actions, .ticket-service-confirm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ticket-service-actions .btn { min-height: 36px; white-space: normal; }
+.ticket-service-feedback { flex-basis: 100%; margin: 0; color: var(--muted-foreground, #626872); font-size: 12px; overflow-wrap: anywhere; }
+.ticket-service-feedback:empty { display: none; }
+.ticket-service-confirm {
+    width: min(460px, calc(100% - 24px));
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+    padding: 22px;
+    border: 1px solid var(--border, #d9dce1);
+    border-radius: 8px;
+    background: var(--card, #fff);
+    color: var(--card-foreground, #25282d);
+    box-shadow: 0 12px 40px #0003;
+    font-size: 14px;
+}
+.ticket-service-confirm::backdrop { background: #0008; }
+.ticket-service-confirm h3 { font-size: 18px; line-height: 1.4; margin: 0 0 12px; }
+.ticket-service-confirm p { line-height: 1.6; margin-bottom: 16px; overflow-wrap: anywhere; }
+.ticket-service-draft { color: var(--foreground, #25282d); font-weight: 600; }
+.ticket-service-confirm-actions { justify-content: flex-end; }
+.ticket-service-confirm-actions .btn { min-height: 42px; white-space: normal; }
+@media (max-width: 480px) {
+    .ticket-service-actions .btn, .ticket-service-confirm-actions .btn { min-height: 44px; }
+    .ticket-service-confirm { padding: 18px; }
+}

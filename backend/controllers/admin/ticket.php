@@ -29,11 +29,6 @@ if (!@$user || !vynx_admin_can($data_user, 'ticket.write')) {
 $action = isset($_POST['action']) ? $_POST['action'] : '';
 $ticket_id = isset($_POST['ticket_id']) ? (int)$_POST['ticket_id'] : 0;
 
-if (in_array($action, ['ops_state', 'ops_update'], true)) {
-    require_once $__vynxRoot . '/backend/services/ticket_operations_http.php';
-    vynx_ticket_ops_dispatch($db, $__vynxRoot, $data_user, $action, $_POST, true);
-}
-
 if (!function_exists('ticket_reply_payload')) {
     function ticket_reply_payload($reply)
     {
@@ -73,6 +68,10 @@ if (!function_exists('ticket_reply_payload')) {
 if (!function_exists('ticket_json_response')) {
     function ticket_json_response($status, $msg, $extra = [])
     {
+        global $db,$data_user,$ticket;
+        if(in_array($_POST['action']??null,['fetch','reply'],true)&&is_array($ticket??null)){
+            $extra=vynx_ticket_service_attach_response($db,$data_user,$_SESSION,session_id(),true,$ticket,$extra);
+        }
         header('Content-Type: application/json; charset=utf-8');
         die(json_encode(array_merge([
             'status' => $status,
@@ -81,6 +80,15 @@ if (!function_exists('ticket_json_response')) {
     }
 }
 
+if(str_starts_with((string)$action,'flow_')){
+    if(!vynx_ticket_service_enabled())ticket_json_response('error','Chức năng hỗ trợ đang được cập nhật.',['workflow_enabled'=>false]);
+    try{
+        $auth=vynx_ticket_service_http_auth($data_user,$_SESSION,session_id());
+        $result=vynx_ticket_service_action($db,$auth,true,(string)$action,vynx_ticket_service_int($_POST['ticket_id']??null),$_POST);
+        ticket_json_response('success','Đã cập nhật yêu cầu hỗ trợ.',$result);
+    }catch(DomainException $error){http_response_code(in_array($error->getCode(),[400,403,404,409],true)?$error->getCode():409);ticket_json_response('error','Ticket đã thay đổi hoặc đã có nhân viên khác tiếp nhận.',['retry_allowed'=>false]);}
+    catch(Throwable $error){http_response_code(503);error_log('Ticket staff workflow failed: '.get_class($error));ticket_json_response('error','Chưa xác nhận được kết quả. Không tự gửi lại thao tác.',['retry_allowed'=>false]);}
+}
 if (!$ticket_id) {
     die(JsonMsg('error', 'Thiếu ID Ticket!'));
 }
@@ -169,6 +177,9 @@ if ($action == 'reply') {
         'ticket_status' => 'answered'
     ]);
 } elseif ($action == 'close') {
+    if(($ticket['channel']??'')==='console'&&vynx_ticket_service_enabled()){
+        http_response_code(409);ticket_json_response('error','Hãy dùng xác nhận kết thúc để khách quyết định đóng và xóa ticket.',['retry_allowed'=>false]);
+    }
     // VYNX-FEATURE: ADMIN_SUPPORT | Ticket thường chỉ chuyển closed; khác end của landing chat vốn xóa cả lịch sử.
     $db->update("tbl_tickets", [
         'status' => 'closed',

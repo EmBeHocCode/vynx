@@ -73,3 +73,25 @@ frontend/public/assets/js/meow-ai-tickets.js -text
 frontend/public/assets/js/ticket-operations.js -text
 frontend/public/assets/js/ticket-composer-ui.js -text
 frontend/pages/account/affiliate.php -text
+backend/controllers/client/notifications.php -text
+backend/services/ticket_service_workflow.php -text
+backend/services/ticket_service_purge.php -text
+backend/services/cpanel-insights.php -text
+frontend/public/assets/js/notifications.js -text
+frontend/public/assets/js/ticket-service-workflow.js -text
+frontend/public/assets/css/ticket-service-workflow.css -text
+frontend/public/assets/js/meow-ai-insights.js -text
+frontend/public/assets/css/meow-ai-insights.css -text
+migrations/20261212_ticket_service_workflow.sql -text
+backend/services/basjoo_trial.php -text
+backend/services/basjoo_navigation.json -text
+backend/services/commerce.php -text
+backend/services/commerce_payment.php -text
+backend/services/commerce_fulfillment.php -text
+backend/services/commerce_provider.php -text
+backend/services/commerce_preorder.php -text
+backend/services/vps_health.php -text
+deploy/releases/20261212-ticket-service/ntfs/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+backend/services/db.php -text
+backend/services/admin_permissions.php -text
+backend/services/notifications.php -text

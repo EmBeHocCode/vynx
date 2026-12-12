@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "release": "ticket-service-20261212",
+  "verifiedAt": "2026-12-12",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "status": "DEPLOYED_VERIFIED_SCOPE_ONLY",
+  "sourceManifestSha256": "cb96f6062944879d51a1baf2f8e71439a915de7308c7b012b7680274d3d271ce",
+  "files": [
+    {
+      "path": "backend/controllers/admin/ticket.php",
+      "sha256": "08b00faf301417cf0a7d0381710e355504f80324b3743f52d33e6fbf1418398c",
+      "bytes": 12980
+    },
+    {
+      "path": "backend/controllers/client/notifications.php",
+      "sha256": "db908d82fb775648dd76bf3b9dbba769829fa18506c501c100370f8bf022c2c2",
+      "bytes": 3601
+    },
+    {
+      "path": "backend/controllers/client/ticket.php",
+      "sha256": "f27eab836f5b0dc008c69727683d07d2cb5f73c1e324a2a618fb95d44f4a6f72",
+      "bytes": 14676
+    },
+    {
+      "path": "backend/services/ticket_console_reply.php",
+      "sha256": "9b3a276b388cbb6c554568ab6a2a9a557af6f4377f8adad177b3eb16b41c5caa",
+      "bytes": 3633
+    },
+    {
+      "path": "backend/services/ticket_reply.php",
+      "sha256": "b716b7891604f26cc8d6130ba6de36ef277c9ac4599d91eeb9b94cfb553f2ed7",
+      "bytes": 1200
+    },
+    {
+      "path": "backend/services/ticket_service_workflow.php",
+      "sha256": "1b176b5204b7986aac734f9706099e10b28dda15e68bfd2a1ee8b00135c11c79",
+      "bytes": 28317
+    },
+    {
+      "path": "backend/services/ticket_service_purge.php",
+      "sha256": "16558e60c30d5219a7352bb4deda405b3b12c74a2a64d0cf75981d4818daa972",
+      "bytes": 18948
+    },
+    {
+      "path": "frontend/pages/support/view.php",
+      "sha256": "e59d7ecf1d783c76328e09a7289f962f08a631e60ed6e60845bccecfc429f37f",
+      "bytes": 23755
+    },
+    {
+      "path": "frontend/pages/admin/ticket/view.php",
+      "sha256": "1be9b2fe5281f0c2acca6b4621a61b47c3f04c87c6005a9f3c00bb6aaecf25c0",
+      "bytes": 28604
+    },
+    {
+      "path": "frontend/public/assets/js/notifications.js",
+      "sha256": "4225d839019233f288c3466e7cbf140d953ede75138af75fcccd81efdf7d2f61",
+      "bytes": 21291
+    },
+    {
+      "path": "frontend/public/assets/js/ticket-service-workflow.js",
+      "sha256": "2c8cd521305a91c0ed9ebd3ea1ea0e15fa5c94eab528b7cac8c5d36aa44f58d8",
+      "bytes": 13621
+    },
+    {
+      "path": "frontend/public/assets/css/ticket-service-workflow.css",
+      "sha256": "aabf71f09d844a26016f2d36d4668265880047f45cc7ff42e5eb2d9269fa0fa1",
+      "bytes": 1732
+    },
+    {
+      "path": "backend/controllers/admin/meow_ai.php",
+      "sha256": "df860e2d818e14057f1fa0ececcc55f783b51b349e309af76f97a3334a230552",
+      "bytes": 14354
+    },
+    {
+      "path": "backend/services/cpanel-insights.php",
+      "sha256": "edc77210322ccc6a429b9b374e96ada1fc9e026d2f57df7edad45593c1f39f2f",
+      "bytes": 17646
+    },
+    {
+      "path": "frontend/pages/admin/meow-ai.php",
+      "sha256": "00b4b49b98d8c310ad70ac76e38a125cd75c30102a57be36cd911dd82b856729",
+      "bytes": 14108
+    },
+    {
+      "path": "frontend/public/assets/css/meow-ai-insights.css",
+      "sha256": "d67a8c98926238b21849a7364d0727c499c31f8d840a29ffab81d6debb8b64dd",
+      "bytes": 4147
+    },
+    {
+      "path": "frontend/public/assets/js/meow-ai-admin.js",
+      "sha256": "842634aa553fd84d7e43b06ea6759420746e7fe4ca41d749696ad30f8fbf9ebb",
+      "bytes": 42752
+    },
+    {
+      "path": "frontend/public/assets/js/meow-ai-insights.js",
+      "sha256": "95c7190f29fb6cca9c2fd85c07e041fffa8080b1679d07cb3f9bdfd9a9a8795e",
+      "bytes": 13864
+    }
+  ],
+  "migration": {
+    "path": "migrations/20261212_ticket_service_workflow.sql",
+    "sha256": "5129b81b0f6f9448cf48ad3222b8522c714b0776e0e5b5642498f56220cb061d"
+  },
+  "acceptance": {
+    "isolatedPhp": "8.2.34",
+    "isolatedMariaDb": "11.4.14",
+    "productionMariaDb": "11.4.9",
+    "ticketSqlChecks": 76,
+    "u6HttpChecks": 33,
+    "cpanelSqlChecks": 106,
+    "cpanelSelects": 35,
+    "cpanelBusinessWrites": 0,
+    "uiBrowserChecks": 200,
+    "countsOverlap": true,
+    "azureWorkerOfflineHashesPerMode": 57,
+    "azureAtomicCompatibilityChecks": 30,
+    "actualAclShadowTargets": 10,
+    "actualInstalledAppSources": 18,
+    "preservedTargetSecurityIdentities": 10,
+    "guidePins": 133,
+    "guideRecords": 35,
+    "naturalWorkerRunAfterActivation": true,
+    "publicHeadChecks": 6,
+    "authenticatedLiveCustomerE2E": "NOT_RUN",
+    "taskIssuedModelTests": 0,
+    "taskDeletedCustomerTickets": 0
+  },
+  "limits": [
+    "Only these eighteen application paths are asserted equal to the deployed release; no whole-repository parity claim.",
+    "Permanent deletion requires explicit owner confirmation with current ticket revision and latest reply binding; no historical bulk deletion.",
+    "cPanel insight access remains selected meowadmin plus existing finance permission and owned room/session.",
+    "Reported paid line amounts are not bank cash, profit, or refund-net revenue. Live, demo and unverified sources remain separate."
+  ],
+  "workerProductionReferences": {
+    "backend/services/db.php": "583dac2d710d33858d1c897e9857d3aefa9404b88dc0e1adcffee4e2decaddfc",
+    "backend/services/basjoo_trial.php": "aa9085da93c20e95120f25adeddcfdb324c03f07ec2999e106119020d25de3c8",
+    "backend/services/basjoo_navigation.json": "cba37fc8909dabd08c60040e2a0becb90a531bc3cd68555b6c9a75bdf3872244",
+    "backend/services/ticket_console_reply.php": "9b3a276b388cbb6c554568ab6a2a9a557af6f4377f8adad177b3eb16b41c5caa",
+    "backend/services/ticket_workflow_business.php": "6b626af883591cba1b963c5eef41b18a418dda660ca605cdefc96d990fcaccb5",
+    "backend/services/admin_permissions.php": "8540d07ab7acbd543d9dfc743f5133bdbbab9e8ec8da743b6ab517e5e2eb00eb",
+    "backend/services/notifications.php": "1f6eb82be38d189a8ce650f97771036b3bc00a5694066b5cccb97fb0b421a3b9",
+    "backend/services/ticket_service_workflow.php": "1b176b5204b7986aac734f9706099e10b28dda15e68bfd2a1ee8b00135c11c79",
+    "backend/services/ticket_service_purge.php": "16558e60c30d5219a7352bb4deda405b3b12c74a2a64d0cf75981d4818daa972",
+    "backend/services/commerce.php": "b5d7687ab82258f86951df3faf4bd9aa8bfc9a055b71dce8243a76949fc78718",
+    "backend/services/commerce_payment.php": "5edb4fd58252ed7be1a92e685b6460b3186676f39b7487489b0fe7a8db747dda",
+    "backend/services/commerce_fulfillment.php": "89bd13430e3e7625f1e968c792e34f400e46134826176d07e4e56299a3da18d9",
+    "backend/services/commerce_provider.php": "4fab4c40ab4bfc72d87ad3e63d45e26163968188ad2b263bba2c5029026990ac",
+    "backend/services/commerce_preorder.php": "1553414880f811a3ea8f0328f75880c67f8ba8ded281c49bbca46cf103e154f3",
+    "backend/services/vps_health.php": "66681534a5b5790bcf383d6689d2171f147ca665cfe27a594a48c501a32624ff"
+  }
+}

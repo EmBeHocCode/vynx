@@ -11,10 +11,63 @@ VynxCloud gồm Landing công khai, Console khách hàng và Admin Dashboard. We
 | Website | [vynxcloud.me](https://vynxcloud.me) |
 | Source website | [EmBeHocCode/vynx](https://github.com/EmBeHocCode/vynx) |
 | Source trợ lý | [Meow-AI](https://github.com/EmBeHocCode/Meow-AI) và [Bot-MeowBibi](https://github.com/EmBeHocCode/Bot-MeowBibi) |
-| Cập nhật README | **08/12/2026, UTC+07**; bổ sung tiến độ điều phối ticket, giữ riêng các release đã bật ngày 07/12; không phải audit lại toàn hệ thống |
+| Cập nhật README | **12/12/2026, UTC+07**; bổ sung release luồng hỗ trợ ticket và báo cáo VPS/Hosting; không phải audit lại toàn hệ thống |
 | Baseline source đã đối chiếu | `2c1911c530d22ca272bce4ea601057b50088fc48` của repository website |
 | Backend / database | PHP page/controller/service, MySQLi, MariaDB/InnoDB |
 | Triển khai đã ghi nhận | Website và DB trên **Azure**. Backend Bot-MeowBibi chạy riêng trên **AWS** và trao đổi server-to-server qua tailnet. |
+
+### Cập nhật ticket và cPanel ngày 12/12/2026
+
+Đã triển khai và xác minh **18 file ứng dụng**, worker ticket mới và giao diện tương ứng.
+Chỉ phạm vi trong [manifest phát hành](deploy/releases/20261212-ticket-service/manifest.json)
+được khẳng định khớp bản chạy; không suy ra toàn bộ repository đã đồng bộ với server.
+Tám file phụ thuộc được chuẩn hóa xuống dòng để khớp hash của 15 tham chiếu worker;
+không đổi nội dung nghiệp vụ của các file phụ thuộc này.
+Không đổi quyền tài khoản, provider, khóa API hay hạn mức AI trong đợt này.
+
+| Thành phần | Hành vi và giới hạn |
+| --- | --- |
+| Hỗ trợ ticket | Bot hướng dẫn trong catalog nghiệp vụ; gặp trường hợp vượt phạm vi thì chuyển sang chờ người hỗ trợ. Không tự nhận đã sửa VPS hoặc xử lý thanh toán. |
+| Người hỗ trợ tiếp nhận | Nhân viên phải đủ quyền và có trạng thái online. Nhắc tối đa năm lần trong 30 giây; tiếp nhận có khóa độc quyền, bot ngừng trả lời khi người thật nắm vụ việc. |
+| Xác nhận hoàn tất | Nhân viên đề nghị khách xác nhận; khách có thể yêu cầu hỗ trợ tiếp. Xóa vĩnh viễn cần chủ ticket xác nhận rõ, token và revision còn hiệu lực, đúng lượt trả lời mới nhất. |
+| Xóa có giới hạn | Chỉ ticket đã được xác nhận cùng các dữ liệu phụ thuộc đã kiểm tra. Không xóa user, đơn hàng hay thanh toán; giữ dữ liệu hạn mức tối thiểu để không lách quota bằng xóa ticket. Không quét xóa ticket cũ hàng loạt. |
+| cPanel VPS/Hosting | Trong phòng chat quản trị được phép, nút “So sánh VPS và Hosting” mở các tab So sánh, Gói, Tháng trước và Cần kiểm tra. Giữ giới hạn tài khoản được chọn và quyền tài chính hiện có. |
+
+```mermaid
+stateDiagram-v2
+    [*] --> Bot
+    Bot --> ChoNhanVien: Vuot pham vi ho tro
+    ChoNhanVien --> NhanVien: Tiep nhan doc quyen
+    NhanVien --> ChoKhach: De nghi xac nhan hoan tat
+    ChoKhach --> NhanVien: Con can ho tro
+    ChoKhach --> XoaTicket: Chu ticket xac nhan xoa hop le
+    XoaTicket --> [*]
+```
+
+Số liệu cPanel tách **đơn được tạo, đã trả tiền và đã ghi nhận bàn giao**.
+Live, Demo và nguồn chưa xác minh không được cộng lẫn. Giá trị dòng hàng đã thanh toán
+không phải tiền ngân hàng thực nhận, lợi nhuận hoặc doanh thu đã trừ hoàn tiền.
+So sánh tháng trước dùng thời lượng tương đương; chưa có dữ liệu thì báo thiếu,
+không biến thành số không. Chưa có chỉ số lượt xem/chuyển đổi hay xu hướng tăng ticket
+đủ bằng chứng. Báo cáo này không được đưa vào model hoặc lịch sử hội thoại.
+
+**Kiểm thử thủ công bằng ticket giả:**
+
+1. Tạo ticket mới ở Console, hỏi một câu trong phạm vi hỗ trợ và kiểm tra giao diện trạng thái.
+2. Yêu cầu người hỗ trợ; dùng nhân viên đủ quyền đang online để nhận ticket. Kiểm tra thông báo ngừng và bot không chen vào.
+3. Nhân viên đề nghị hoàn tất; phía khách chọn tiếp tục để kiểm tra ticket quay lại luồng hỗ trợ.
+4. Chỉ trên ticket giả không cần giữ: chọn “Đã xong, xóa ticket”, đọc hộp xác nhận rồi xác nhận. Không dùng bước này cho ticket thật còn cần đối soát.
+5. Dùng tài khoản cPanel được phép, mở phòng chat và nút “So sánh VPS và Hosting”; đổi các tab/nguồn dữ liệu, kiểm tra nhãn Demo và phần thiếu dữ liệu.
+
+Đã có kiểm thử SQL/HTTP/browser cách ly, bằng chứng PHP đúng phiên bản,
+kiểm tra hash/quyền file thực tế, biên nhận kho hướng dẫn và lượt worker chạy tự nhiên sau bật.
+Trang chủ, đăng nhập và bốn tài nguyên UI trả HTTP 200. Đây **chưa phải**
+nghiệm thu hội thoại end-to-end trên tài khoản khách thật; đợt triển khai không phát sinh
+lượt gọi model thử hoặc xóa ticket khách. Các số đếm kiểm thử có giao nhau, không cộng thành tổng.
+Kiểm tra source đã checkout: `php -n tests/ticket-service-release.php`; lệnh này không chạy migration hoặc truy cập DB.
+Mã tương thích giữ quyền NTFS nằm tại `deploy/releases/20261212-ticket-service/ntfs/`.
+Kiểm thử của công cụ chỉ tạo file giả, không tự cài source hoặc chạy migration.
+Ca group SYSTEM cần quyền sẵn có của tài khoản chạy; không tự bật privilege hay đổi policy máy.
 
 ### Đọc trạng thái dự án
 

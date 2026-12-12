@@ -22,6 +22,7 @@
     let memoryStatus = 'none';
     let participants = {};
     const ticketTools = window.VynxMeowTickets?.create(root, { request: (action, fields) => request(action, fields), getRoom: () => selected, isRoomReady: () => !!selected && !selectedArchived && !sending && !loadingConversation && storageReady && settings.enabled });
+    const insightTools = window.VynxMeowInsights?.create(root, { request: (action, fields) => request(action, fields), getRoom: () => selected, isRoomReady: () => !!selected && !selectedArchived && !sending && !loadingConversation && storageReady && settings.enabled });
     const reviewTools = createReviewTools();
     const time = (value) => new Date(value * 1000).toLocaleString('vi-VN');
     const day = (value) => new Date(value * 1000).toLocaleDateString('vi-VN');
@@ -470,6 +471,7 @@
         el('message').maxLength = settings.max_message;
         el('chat-status').textContent = sending ? 'Đang xử lý…' : !storageReady ? 'Hội thoại chưa sẵn sàng' : selectedArchived ? 'Đã lưu trữ' : !settings.enabled ? 'Meow-AI đang tắt' : !selected ? 'Chưa chọn hội thoại' : 'Meow-AI';
         ticketTools?.update();
+        insightTools?.update();
         composerSize();
     }
     async function state() {
@@ -479,6 +481,7 @@
         participants = data.participants || {};
         reviewTools?.enable(data.review_workflow_enabled === true);
         ticketTools?.setEnabled(data.ticket_workflow_enabled === true);
+        insightTools?.setEnabled(data.insights_enabled === true);
         if (data.can_manage) {
         el('enabled').checked = settings.enabled;
         el('fast').checked = settings.fast;
@@ -543,6 +546,7 @@
     async function select(id) {
         if (sending) return;
         ticketTools?.reset();
+        insightTools?.reset();
         selected = id; selectedArchived = archivedView; loadingConversation = true; el('rename-form').hidden = true;
         el('title').textContent = 'Đang tải hội thoại…'; emptyChat(); controls();
         historyOpen(false, true);
@@ -551,6 +555,7 @@
     }
     function clearSelection() {
         ticketTools?.reset();
+        insightTools?.reset();
         selected = null; selectedArchived = false; loadingConversation = false; memoryStatus = 'none'; ++viewVersion;
         el('rename-form').hidden = true; emptyChat(); el('title').textContent = 'Chọn hội thoại'; controls();
     }
