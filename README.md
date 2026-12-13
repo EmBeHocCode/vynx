@@ -47,6 +47,13 @@ giả cách ly; đã kiểm tra formatter, quyền, trạng thái lịch chạy,
 320/390/1440 px. Đây không phải nghiệm thu mọi trang bằng tài khoản khách thật.
 Tác vụ không gọi model, không tự cấp lại VPS, thu tiền hoặc sửa trạng thái đơn hàng.
 
+Source đã phát hành: website `816297a9` trên nhánh
+[`codex/cpanel-dynamic-monitor-20261213`](https://github.com/EmBeHocCode/vynx/tree/codex/cpanel-dynamic-monitor-20261213),
+gói tác vụ tại Bot-MeowBibi `1e65c6a` trên `main`. Nhánh website chưa được merge vào
+`main`; không lấy README hoặc HEAD của nhánh khác làm bằng chứng toàn source đã deploy.
+Xem [cơ chế và cách kiểm tra](#kiem-tra-van-hanh-24h) để phân biệt báo cáo hiện tại,
+kết quả kiểm tra theo lịch và phạm vi chưa có dữ liệu.
+
 ### Cập nhật ticket và cPanel ngày 12/12/2026
 
 Đã triển khai và xác minh **18 file ứng dụng**, worker ticket mới và giao diện tương ứng.
@@ -107,7 +114,7 @@ Ca group SYSTEM cần quyền sẵn có của tài khoản chạy; không tự b
 | --- | --- |
 | **Có trong source** | Route, handler, schema hoặc kiểm soát đã tìm thấy ở baseline trên. Trạng thái cờ, quyền tích hợp và lịch chạy còn tùy môi trường. |
 | **Fixture / Sandbox** | Dữ liệu giả hoặc môi trường thử có phạm vi. Thanh toán Sandbox và adapter mô phỏng không cấp tài nguyên thật. |
-| **Đã triển khai theo hồ sơ** | Có release và kiểm tra cho đúng phạm vi ghi ngày. Điểm kiểm tra gần nhất trong hồ sơ triển khai của tài liệu này là **06/12/2026**. Lượt viết README không chạy audit website, mạng hoặc DB trực tiếp ngày 07/12. |
+| **Đã triển khai theo hồ sơ** | Có release và kiểm tra cho đúng phạm vi ghi ngày. Mốc gần nhất là **13/12/2026** cho 25 file thống kê/hiển thị và tác vụ kiểm tra 24 giờ; 12/12 cho luồng ticket. Không phải audit lại toàn website, hạ tầng hoặc mọi tài khoản. |
 | **Legacy / còn mở** | Đường tương thích, module chưa nghiệm thu đầy đủ hoặc vấn đề được theo dõi ở [hạn chế](#han-che). |
 
 Release **24/11** ghi nhận mở Wallet, QR Order và luồng ghi nhận SePay cùng các phần Payment, Fulfillment, tồn hàng và preorder theo từng đợt. **01/12** ghi nhận các cập nhật hồ sơ, Google, dashboard, menu và chat. Bản công bố source **06/12** tách mã đồng bộ từ website, thay đổi UI và phần chưa phát hành. Bản triển khai ticket chuyên sâu **B13** diễn ra riêng ngày 06/12, có hậu kiểm lịch chạy và ba lượt hội thoại kiểm thử bằng dữ liệu giả. Tồn hàng, trạng thái thu mới và năng lực nhà cung cấp cần kiểm lại theo từng lần sử dụng. [Thanh toán 24/11](docs/VYNXCLOUD_PAYMENT_STABILITY_RELEASE_2026-11-24.md) · [Tổng hợp 01/12](notes/RELEASE_BATCH_2026-12-01.md) · [Công bố source 06/12](notes/releases/2026-12-06/README.md) · [Ticket B13](#ticket-b13)
@@ -825,11 +832,17 @@ Xem [bàn giao dashboard](notes/FINANCE_DASHBOARD_RELEASE_2026-12-01.md). Giao d
 
 Trang `/cpanel/home?sales_month=2026-10`; service sales_report.php (`backend/services/sales_report.php`), quyền `finance.view`.
 
-Nhánh báo cáo **live legacy** chỉ tính khi invoice paid có checkout paid, khớp user/amount, operation thuộc `buy|renew|upgrade` và provider live tường minh trong request JSON. Dữ liệu demo và bản ghi thiếu/sai chứng cứ tách riêng.
+Giao diện hiện hành gọi `vynx_sales_monthly_report(..., true)`: tính giao dịch khi
+invoice và checkout đều paid, khớp user/amount và operation thuộc
+`buy|renew|upgrade`, **không lọc chế độ nguồn cấp**. Hóa đơn không đối chiếu được
+vẫn báo riêng, không tự cộng vào doanh số. Giá trị mặc định cũ của helper được giữ
+để tương thích công cụ đọc riêng chưa phát hành; không phải định nghĩa của UI hiện tại.
 
 `presentation_report.php` và dữ liệu trình bày vẫn tồn tại cho các khối legacy, nhưng các khối tiền/Order hiện hành đã dùng báo cáo ở mục 10.1. Dữ liệu thực sự lưu trong DB không tự chứng minh nguồn gốc tiền thật; dữ liệu trình bày/admin bổ sung phải được phân biệt khi sử dụng kết quả.
 
-Commerce mới có monitor riêng cho Paid chưa cấp, Review, hoàn và worker. `sales_report.php` live legacy còn dựa `vps_checkout`, không thay báo cáo tiền/Order mới hoặc đối soát kế toán. Không cộng đồng thời Payment và hóa đơn dịch vụ thành hai lần doanh thu.
+Commerce mới có monitor riêng cho Paid chưa cấp, Review, hoàn và worker.
+`sales_report.php` còn dựa `vps_checkout`, không thay báo cáo tiền/Order mới hoặc
+đối soát kế toán. Không cộng đồng thời Payment và hóa đơn dịch vụ thành hai lần doanh thu.
 
 | Chỉ số | Cách hiểu |
 | --- | --- |
@@ -837,7 +850,8 @@ Commerce mới có monitor riêng cho Paid chưa cấp, Review, hoàn và worker
 | Doanh số đã xác minh | Tổng amount invoice tương ứng |
 | Mua mới | Nhóm buy, tách renew và upgrade |
 | Theo ngày | Biểu đồ và bảng số liệu trong tháng được chọn |
-| Demo / chưa xác minh | Không nhập vào số live |
+| Nguồn cấp | Không dùng làm điều kiện loại giao dịch đã đối chiếu khỏi UI |
+| Hóa đơn chưa đối chiếu | Báo thiếu căn cứ và không cộng vào số đã xác minh |
 | Lợi nhuận | Chưa hiển thị khi thiếu giá vốn từng giao dịch |
 
 Tháng dùng thời điểm hoàn tất checkout `updated_at`, múi giờ Việt Nam, khoảng nửa mở đầu tháng → đầu tháng sau. Nếu tương lai dùng `updated_at` cho chỉnh sửa hậu kỳ phải thêm completion timestamp bất biến trước khi giữ công thức này.
@@ -846,18 +860,71 @@ Query dùng sentinel/validation để phân biệt đọc thành công nhưng r�
 
 ### 10.3. Tình trạng VPS
 
-Service vps_health.php (`backend/services/vps_health.php`), quyền `dashboard.view`.
+UI hiện hành dùng [vps_inventory.php](backend/services/vps_inventory.php), quyền
+`dashboard.view`. VPS đọc `tbl_cloudvps`, Hosting đọc `purchased_hosting`; gồm toàn bộ
+dịch vụ đã mua, không lọc theo nhà cung cấp. Helper `vps_health.php` cũ vẫn được giữ
+nguyên cho các dependency đã pin, không còn là nguồn của khối UI này.
 
 | Chỉ số | Tiêu chí |
 | --- | --- |
-| Active | Provider live, status active, expiry sau hiện tại |
+| Tổng đã mua | Mọi bản ghi dịch vụ trong bảng tương ứng, gồm cả đã đóng |
+| Active | Status active và expiry sau hiện tại |
 | Expiring | Tập con active, expiry trong 7 × 86400 giây tới |
-| Expired | Live, status non-terminal đã biết, expiry hợp lệ không sau hiện tại |
-| Attention | Live non-terminal còn lại: pending/suspended, expiry thiếu/sai hoặc status mâu thuẫn |
+| Expired | Status non-terminal đã biết, expiry hợp lệ không sau hiện tại |
+| Attention | Non-terminal còn lại: pending/suspended, expiry thiếu/sai hoặc status mâu thuẫn |
+| Closed | `terminated/deleted/cancelled`; Hosting có `trash` khác 0 cũng thuộc nhóm đã đóng |
 
-Demo, unknown provider và terminal `terminated/deleted/cancelled` tách riêng. Không cộng expiring thêm vào active để tạo tổng. Count và lịch sử dùng cùng tiêu chí; link `/cpanel/vps/history?health=active|expiring|expired|attention` giữ filter qua tìm kiếm/phân trang.
+Active, Expired, Attention và Closed là các nhóm không chồng lặp; Expiring nằm
+trong Active, không cộng thêm lần nữa để tạo tổng. Count và lịch sử VPS dùng cùng
+tiêu chí; tham số `health` nhận một trong `total|closed|active|expiring|expired|attention`
+và được giữ qua tìm kiếm/phân trang. Tên nguồn cấp không được dùng để suy ra sức khỏe dịch vụ.
 
 Panel phản ánh **DB tại lúc tải**, không phải uptime/power status provider. CPU/RAM/uptime chung đo máy chạy web, không đo máy VPS đang bán.
+
+<a id="kiem-tra-van-hanh-24h"></a>
+### 10.4. Skill Kiểm Tra Vận Hành Mỗi 24 Giờ
+
+Đây là tác vụ phần mềm đọc DB và áp dụng quy tắc nghiệp vụ, không phải lời nhắc
+Codex, fine-tuning hoặc model tự đoán số liệu. Khi mở báo cáo, UI đọc dữ liệu hiện
+tại; kết quả kiểm tra theo lịch là một snapshot riêng, có mốc hoàn tất và mốc kế tiếp.
+Thay đổi đơn hàng/dịch vụ trong DB không cần sửa các con số trong source.
+
+```mermaid
+flowchart TD
+    A["Nhịp lịch 5 phút"] --> B{"Đủ 86400 giây kể từ lần thử trước?"}
+    B -->|"Chưa"| C["Kết thúc, không truy vấn DB"]
+    B -->|"Đủ"| D["Kiểm cấu hình, nguồn và quyền; lưu trạng thái đang chạy"]
+    D --> E["Đọc tổng hợp đơn và toàn bộ dịch vụ đã mua"]
+    E --> F{"Có dấu hiệu cần xem xét?"}
+    F -->|"Có"| G["Kiểm lại quyền; tạo thông báo chung có chống trùng"]
+    F -->|"Không"| H["Lưu kết quả hoàn tất và mốc kế tiếp"]
+    G --> H
+    D -->|"Lỗi sau khi đã ghi nhận lần thử"| I["Giữ kết quả chưa xác minh; không tự thử lại trong kỳ"]
+    E -->|"Lỗi"| I
+```
+
+| Mục | Cơ chế hiện hành |
+| --- | --- |
+| Dấu hiệu theo dõi | Sắp hết hạn trong 7 ngày, đã hết hạn, trạng thái cần chú ý; đơn paid chưa ghi hoàn tất, không giới hạn tháng tạo đơn |
+| Kỳ kiểm tra | Chặn bằng state 86400 giây; heartbeat 5 phút nên mốc thực tế có thể muộn thêm một nhịp, ngoài chậm trễ hệ điều hành |
+| Phạm vi người nhận | Tài khoản `meowadmin` hiện được chọn, còn hoạt động và có `finance.view` cùng `dashboard.view`; không tự mở cho mọi staff |
+| Nội dung chuông | Sự kiện chung, không nhúng số liệu tài chính; số dấu hiệu khác số thông báo. Không có dấu hiệu thì vẫn lưu lần kiểm tra nhưng không gửi chuông |
+| Lưu trạng thái | Khóa độc quyền, ghi nhận lần thử trước khi thu thập; lỗi chưa rõ không bị tự chạy lại liên tục. Không xóa/reset state để ép chạy lại |
+| Giới hạn | Không tự sửa đơn, cấp lại dịch vụ, hoàn tiền hay kết luận nguyên nhân; thay code nguồn phải rà và cập nhật pin, không tự chấp nhận code mới |
+
+**Kiểm thử thủ công, không tạo giao dịch mới:**
+
+1. Dùng tài khoản được phép, mở phòng Meow-AI cPanel và nút **So sánh VPS và Hosting**.
+2. Đối chiếu tổng đã mua với lịch sử VPS/Hosting; phân biệt tổng dịch vụ với số đơn tạo trong kỳ.
+3. Đổi các tab **Gói**, **Tháng trước**, **Cần kiểm tra**; xem mốc đọc và phạm vi thay vì cộng các nhóm khác nghĩa.
+4. Mở **Kiểm tra 24 giờ** để xem lần hoàn tất/mốc kế tiếp; không coi `running`, `unknown` hoặc thiếu dữ liệu là kết quả 0.
+5. Kiểm tra chuông nếu có dấu hiệu; không chuyển tiền, đổi hạn dịch vụ hoặc tạo đơn giả trong DB đang phục vụ để ép cảnh báo.
+
+Lệnh kiểm source an toàn: `php -n tests/cpanel-monitor-release.php`.
+Nghiệm thu đã có SQL cách ly 294 kiểm tra, UI cách ly 110 kiểm tra và kiểm tra
+triển khai/khôi phục có phạm vi; các số đếm có giao nhau, không cộng thành tổng.
+Đã xác nhận lượt chạy theo lịch và thông báo trong DB; chưa thay thế nghiệm thu
+mọi trang bằng phiên khách thật. Không gọi model trong các bài kiểm tra của đợt này.
 
 <a id="meow-ai"></a>
 ## 11. Meow-AI, Chat Khách Và Chat Admin
@@ -1734,6 +1801,8 @@ Không tự restore dump cũ: có thể mất giao dịch sau backup. Không dow
 | Hạ tầng và bảo mật | Hồ sơ 05–06/12 ghi khóa đăng nhập tạm, IP tin cậy, timeout HTTP và cấu hình ingress/biên. CSP ghi Report-Only. |
 | Công bố source / Affiliate | Ngày 06/12 đồng bộ các nhóm source với manifest riêng. Trang Affiliate tối giản có bản deploy chọn lọc. Rủi ro chuyển hoa hồng legacy vẫn được theo dõi. [Biên bản](notes/releases/2026-12-06/README.md) |
 | Ticket chuyên sâu B13 | **18:27 ngày 06/12 UTC+07**, revision 3. Đối chiếu 33 pin nguồn, lượt chạy theo lịch và ba lượt thử ticket tổng hợp. [Phạm vi](#ticket-b13) |
+| Ticket và hỗ trợ người thật | **12/12**, source `94a260d2`; handoff, xác nhận hoàn tất và xóa ticket có giới hạn. [Manifest](deploy/releases/20261212-ticket-service/manifest.json) |
+| Thống kê và kiểm tra 24 giờ | **13/12**, source `816297a9`; 25 file, 133 pin hướng dẫn, lịch chạy và thông báo đã xác minh. [Manifest](deploy/releases/20261213-cpanel-monitor/manifest.json) |
 
 Các log 29/10 và số bảng/503 của đợt dormant 22/11 là hồ sơ lịch sử. Chúng không ghi đè kết quả mở thanh toán sau đó. Đợt menu cuối 01/12 chỉ deploy 6 file, không migration, không ghi database, không restart; sau đó 74 runtime file trong phạm vi tổng hợp khớp source phát hành. HTTP public 200 và finance API guest 401 đạt, stock/config/worker/webhook được bảo vệ hash. Không dùng tài khoản khách hoặc chuyển tiền mới để smoke trong đợt này. Đây không phải giám sát server liên tục.
 
@@ -1907,7 +1976,10 @@ Browser audit P1 từng không qua được setup session/policy: kết quả l�
 
 Khi rà lại legacy, chạy lại chính bộ audit tương ứng và ghi kết quả mới; không mang kết quả đỏ hoặc xanh cũ thành xác nhận cho HEAD hiện tại.
 
-Lợi nhuận chờ giá vốn; Hosting/Cronjob chờ chứng cứ billing; báo cáo so tháng trước/khách mua/gói bán chạy còn là hướng mở rộng. Ưu tiên an toàn giao dịch trước biểu đồ mới.
+Lợi nhuận vẫn chờ giá vốn; chưa gộp mọi luồng billing Hosting/Cronjob và checkout cũ
+vào một chỉ tiêu doanh thu. So tháng trước và xếp hạng gói VPS/Hosting trong phạm vi
+Commerce đã phát hành ngày 12–13/12; chưa có nguồn đầy đủ cho chuyển đổi từ lượt xem,
+xu hướng ticket bị xóa hoặc phân tích khách mua mở rộng. Ưu tiên an toàn giao dịch trước biểu đồ mới.
 
 VM web từng có số đo RAM/pagefile và vấn đề status trang lỗi ở hồ sơ cũ; không dùng chúng làm cấu hình/benchmark hiện hành. Cần đo lại trước quyết định nâng cấp hoặc tối ưu. Không tắt DB, antivirus, pagefile hay dịch vụ không thuộc phạm vi để che thiếu RAM.
 
