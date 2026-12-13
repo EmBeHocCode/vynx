@@ -95,3 +95,26 @@ deploy/releases/20261212-ticket-service/ntfs/** -text whitespace=blank-at-eol,bl
 backend/services/db.php -text
 backend/services/admin_permissions.php -text
 backend/services/notifications.php -text
+# Preserve reviewed cPanel inventory/monitor and neutral UI release bytes.
+backend/services/cpanel-monitor.php -text
+backend/services/vps_inventory.php -text
+backend/services/presentation_report.php -text
+backend/services/sales_report.php -text
+frontend/components/admin-monthly-sales.php -text
+frontend/components/admin-vps-health.php -text
+frontend/components/hosting-demo-notice.php -text
+frontend/components/presentation-banner.php -text
+frontend/components/presentation-dashboard.php -text
+frontend/pages/admin/vps/history.php -text
+frontend/pages/home/index.php -text
+frontend/pages/hosting/dashboard.php -text
+frontend/pages/hosting/history.php -text
+frontend/pages/hosting/index.php -text
+frontend/pages/hosting/order.php -text
+frontend/pages/landing/sections-v2.php -text
+frontend/pages/vps/dashboard.php -text
+frontend/pages/vps/history.php -text
+frontend/pages/vps/index.php -text
+scripts/cpanel-monitor-worker.php -text
+scripts/cpanel-monitor-state.php -text
+deploy/releases/20261213-cpanel-monitor/manifest.json -text

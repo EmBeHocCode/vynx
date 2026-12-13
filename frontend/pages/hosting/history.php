@@ -209,7 +209,7 @@ $total = $db->num_rows("SELECT id FROM `purchased_hosting` WHERE $where");
                                             <div class="d-flex align-items-center">
                                                 <div class="service-icon-box"><i class="bx bx-server"></i></div>
                                                 <div class="fw-bold text-dark"><?= htmlspecialchars($info_package['name'] ?? 'Gói Hosting') ?></div>
-                                                <?php if (vynx_hosting_is_demo($order)): ?><span class="badge bg-info text-dark ms-2"><?= htmlspecialchars(vynx_presentation_label($db,'internal_service','Mô phỏng'),ENT_QUOTES,'UTF-8') ?></span><?php endif; ?>
+                                                <?php if (vynx_hosting_is_demo($order)): ?><span class="badge bg-info text-dark ms-2"><?= htmlspecialchars(vynx_presentation_label($db,'internal_service','Khởi tạo nội bộ'),ENT_QUOTES,'UTF-8') ?></span><?php endif; ?>
                                             </div>
                                         </td>
                                         <td><span class="badge bg-light text-dark border">#<?= $order['order_id'] ?? $order['id'] ?></span></td>

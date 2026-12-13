@@ -125,6 +125,6 @@ $escape = static function ($value) { return htmlspecialchars((string)$value, ENT
 <script src="/assets/js/meow-ai-appearance.js?v=1" defer></script>
 <script src="/assets/js/customer-message-links.js?v=1" defer></script>
 <script src="/assets/js/meow-ai-tickets.js?v=2" defer></script>
-<script src="/assets/js/meow-ai-insights.js?v=1" defer></script>
+<script src="/assets/js/meow-ai-insights.js?v=2" defer></script>
 <script src="/assets/js/meow-ai-admin.js?v=11" defer></script>
 <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/admin/footer.php'; ?>

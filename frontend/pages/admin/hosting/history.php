@@ -233,7 +233,7 @@ $activeWhmId = (int)($activeWhm['id'] ?? 0);
                                                     <span class="fw-bold text-dark"><?= htmlspecialchars($hostingCustomerName, ENT_QUOTES, 'UTF-8') ?></span>
                                                     <div class="text-muted fs-xs">ID Khách: #<?= $row['user_id'] ?></div>
                                                     <div class="mt-1"><span class="badge bg-primary-light text-primary fw-bold"><?= htmlspecialchars($hostingPackageName, ENT_QUOTES, 'UTF-8') ?></span></div>
-                                                    <?php if (vynx_hosting_is_demo($row)): ?><span class="badge bg-info text-dark mt-1"><?= htmlspecialchars(vynx_presentation_label($db,'internal_service','Mô phỏng · ví demo'),ENT_QUOTES,'UTF-8') ?></span><?php endif; ?>
+                                                    <?php if (vynx_hosting_is_demo($row)): ?><span class="badge bg-info text-dark mt-1"><?= htmlspecialchars(vynx_presentation_label($db,'internal_service','Khởi tạo nội bộ'),ENT_QUOTES,'UTF-8') ?></span><?php endif; ?>
                                                 </div>
                                             </div>
                                         </td>

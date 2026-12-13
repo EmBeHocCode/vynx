@@ -1,0 +1,179 @@
+{
+  "schemaVersion": 1,
+  "release": "20261213-cpanel-monitor",
+  "date": "2026-12-13",
+  "supersedes": [
+    "20261212-ticket-service"
+  ],
+  "files": [
+    {
+      "path": "backend/services/cpanel-monitor.php",
+      "before": null,
+      "sha256": "76a1fee906d8bd08dca9980963f60545d572dcc1c1db8fd60306b8ad6600d08e",
+      "bytes": 11313
+    },
+    {
+      "path": "backend/services/vps_inventory.php",
+      "before": null,
+      "sha256": "f7b67a79ee626d750571b4c9c4bf2ebeec634c55dab9a46166c148d8ac4373ff",
+      "bytes": 4306
+    },
+    {
+      "path": "backend/services/cpanel-insights.php",
+      "before": "edc77210322ccc6a429b9b374e96ada1fc9e026d2f57df7edad45593c1f39f2f",
+      "sha256": "72bad2276068075d7bcdde412c117a64ce022f2b76e402e5a5c3cbf7f19c87b9",
+      "bytes": 22358
+    },
+    {
+      "path": "backend/services/presentation_report.php",
+      "before": "a3d57fa0119e856f10097c783d40cecf64994bbe16951a340cc816c43edb627b",
+      "sha256": "752c79808f86d7dbf739bc3b1ba1576bfd0a1cb2573891a24f0784bcc1778ded",
+      "bytes": 6312
+    },
+    {
+      "path": "backend/services/sales_report.php",
+      "before": "53e857fc860683996bba921c5f3bed7daa542bdbf9f80e2cf9f4a2224a5c1dfc",
+      "sha256": "f6f7f53c3de176bc511b3d9b3f0d68cc102eb508e741678668b28a8b375e0956",
+      "bytes": 9133
+    },
+    {
+      "path": "backend/services/inline-monthly-read.php",
+      "before": "ccf3dca59e1c4d838d1bc71e0459c3eab4b01f3300411e661cd4fc89d36dbe2b",
+      "sha256": "ec1d9f2ee86a9c5cd1cdabd3c751cb3ed5fc1a261f770f0bfe4a141b3134d98f",
+      "bytes": 10661
+    },
+    {
+      "path": "frontend/public/assets/js/meow-ai-insights.js",
+      "before": "95c7190f29fb6cca9c2fd85c07e041fffa8080b1679d07cb3f9bdfd9a9a8795e",
+      "sha256": "b6d7f3e0852e720011f087f225628b05112ccb8f0564e38858208bec5190fbf8",
+      "bytes": 17376
+    },
+    {
+      "path": "frontend/components/admin-vps-health.php",
+      "before": "f08912a59f783f481e3701bcef9afa40599dafdcf01c1d4a421ff3168642b2f5",
+      "sha256": "7566582c3b0288511bf393d7d01373f89bbb2572010d3ef5dfcc5d42562b1617",
+      "bytes": 2913
+    },
+    {
+      "path": "frontend/components/admin-monthly-sales.php",
+      "before": "eb3616f943e3de68d5ba1191d7cbd077a8784c6dac1d0173c59a1b8fbba9bd37",
+      "sha256": "09e4176351d512ce98241b222f7eead4cc81ef4499b4701166cbaa07a191d2cb",
+      "bytes": 5850
+    },
+    {
+      "path": "frontend/components/presentation-dashboard.php",
+      "before": "5fe0a50e3ac72ca3e1c3b9a709958d1457e9226e79f15d528f4dd8dbb125130a",
+      "sha256": "f45b739db186af0866a9e61bbd974a5e735099a144a25e4670f36a16256f5ead",
+      "bytes": 10311
+    },
+    {
+      "path": "frontend/components/presentation-banner.php",
+      "before": "faa4db617d67818d308b8682d5efcf78f37327fa36651721f1661ed4d6144db8",
+      "sha256": "521ce6cfbad7f828aa6fca48418234ca6df62649597b59133ac0818df8c95040",
+      "bytes": 725
+    },
+    {
+      "path": "frontend/components/hosting-demo-notice.php",
+      "before": "87407a4b40bf292abd6094b358f30c78e517230d469eccf5414ca70d9f369076",
+      "sha256": "4ea577c6874b7f0d1b67ddb89faf8f282630dbc85f7212afd89c30d24d447c5d",
+      "bytes": 1115
+    },
+    {
+      "path": "frontend/pages/admin/vps/history.php",
+      "before": "5fd54d2506f6948cfe816426451a4eb1c7b42ce4acbc1f06bc813109a4622bd0",
+      "sha256": "3109e5021eccee07daf03dec5527912d7324067141755c30cbc361daaaccfb23",
+      "bytes": 23293
+    },
+    {
+      "path": "frontend/pages/admin/vps/reconciliation.php",
+      "before": "c289c7a75455873c44afca3d5a867e25fc3d550bf15314c40aacef331f5c2333",
+      "sha256": "2fa097446500a123c27c1a27d414cbfa4089e916ea0cd1b5f1276ed55507ebc4",
+      "bytes": 7538
+    },
+    {
+      "path": "frontend/pages/admin/hosting/history.php",
+      "before": "fc61e8f7e7624fb9a1aece2daf54532ccdf9cd71dcc45ff44d932e7bd7d29b54",
+      "sha256": "8d4404532fdb8eceebff6bc5836f3f38f43a2d7b563c43dd7b37a7ba76751103",
+      "bytes": 38550
+    },
+    {
+      "path": "frontend/pages/vps/history.php",
+      "before": "a06597ccbccd5773b220a723351cb49f17980fd7a2b007c0a89b6b10c916ce35",
+      "sha256": "954b265348bf9248c39ec0955c7bd2f8376215d7ed013ba5cb56d14df58a8fc9",
+      "bytes": 17365
+    },
+    {
+      "path": "frontend/pages/vps/dashboard.php",
+      "before": "5ad8ffaa1f1472f08b42df53e2e4604efb31e504b8c8c60701c7281bc1d9f357",
+      "sha256": "cac4a5368838d3efdcdfb462b6aeb89e3bc3ead1bd7b897473116f5abd42a460",
+      "bytes": 24145
+    },
+    {
+      "path": "frontend/pages/vps/index.php",
+      "before": "95f07efcafcb4165b576cde1658752d5f70b987b59d27ff2506ff875af1b6594",
+      "sha256": "57b85eafdd5d8fe3eac3a412122ca3d5c2ea8e695b94af02e9b804be582d6e26",
+      "bytes": 47005
+    },
+    {
+      "path": "frontend/pages/hosting/history.php",
+      "before": "c59b8094aac802210fb0047642481a0f291b2f30258692fa29871258bf6fa895",
+      "sha256": "ac426ed55ddd2b8c7114dc7028aaf1f8b6c273a2ff9bbfb8700c8cc292ba250c",
+      "bytes": 14612
+    },
+    {
+      "path": "frontend/pages/hosting/dashboard.php",
+      "before": "33bd552cd3b58c2af422d0eba485de4eeda199625c195696fd573e7cd698ac99",
+      "sha256": "7c11e30e00b2d6afd92e442c758825ffa6f568ef3019a174706c3006adcb60da",
+      "bytes": 31719
+    },
+    {
+      "path": "frontend/pages/hosting/index.php",
+      "before": "2d33eb3910063f16c363d0ac13f963be7a8e6bf11620496a1d8dba473aea495a",
+      "sha256": "8bdc84b517a70d6e460f81183b7050465f22f187cd1698b6f12b0f367a7c6aad",
+      "bytes": 11473
+    },
+    {
+      "path": "frontend/pages/hosting/order.php",
+      "before": "b18b8ea52bd46000e126b32ee650321c44950cb400eb20869920c263ee559a75",
+      "sha256": "18e0aa8a024deff100c911ac30ec960d8e58b5b264cbac22f467e430974a3d2f",
+      "bytes": 30943
+    },
+    {
+      "path": "frontend/pages/home/index.php",
+      "before": "8319845f0da2862ea844100554a7e004f24ab65aeaa4c45080105356d49b13bc",
+      "sha256": "840a16223b6fe084e07ae4ce9af34d5cf145874a58a0c352a8b7d87fe0933173",
+      "bytes": 18352
+    },
+    {
+      "path": "frontend/pages/landing/sections-v2.php",
+      "before": "3f38ccd1ddf40846bbe5f782d86f81fc327dffb90774ec4db138d7d0144d5f2b",
+      "sha256": "19a227284fbc61d36f9645319fb0feb101e116120c357ea2cc40e61626b993ec",
+      "bytes": 27609
+    },
+    {
+      "path": "frontend/pages/admin/meow-ai.php",
+      "before": "00b4b49b98d8c310ad70ac76e38a125cd75c30102a57be36cd911dd82b856729",
+      "sha256": "6ac7d1a929b3c34c7dd9c18eb93dc6b23b99f6aa4c85ac77d56005df499bd8fb",
+      "bytes": 14108
+    }
+  ],
+  "preservedTicketWorkerProductionReferences": {
+    "backend/services/db.php": "583dac2d710d33858d1c897e9857d3aefa9404b88dc0e1adcffee4e2decaddfc",
+    "backend/services/basjoo_trial.php": "aa9085da93c20e95120f25adeddcfdb324c03f07ec2999e106119020d25de3c8",
+    "backend/services/basjoo_navigation.json": "cba37fc8909dabd08c60040e2a0becb90a531bc3cd68555b6c9a75bdf3872244",
+    "backend/services/ticket_console_reply.php": "9b3a276b388cbb6c554568ab6a2a9a557af6f4377f8adad177b3eb16b41c5caa",
+    "backend/services/ticket_workflow_business.php": "6b626af883591cba1b963c5eef41b18a418dda660ca605cdefc96d990fcaccb5",
+    "backend/services/admin_permissions.php": "8540d07ab7acbd543d9dfc743f5133bdbbab9e8ec8da743b6ab517e5e2eb00eb",
+    "backend/services/notifications.php": "1f6eb82be38d189a8ce650f97771036b3bc00a5694066b5cccb97fb0b421a3b9",
+    "backend/services/ticket_service_workflow.php": "1b176b5204b7986aac734f9706099e10b28dda15e68bfd2a1ee8b00135c11c79",
+    "backend/services/ticket_service_purge.php": "16558e60c30d5219a7352bb4deda405b3b12c74a2a64d0cf75981d4818daa972",
+    "backend/services/commerce.php": "b5d7687ab82258f86951df3faf4bd9aa8bfc9a055b71dce8243a76949fc78718",
+    "backend/services/commerce_payment.php": "5edb4fd58252ed7be1a92e685b6460b3186676f39b7487489b0fe7a8db747dda",
+    "backend/services/commerce_fulfillment.php": "89bd13430e3e7625f1e968c792e34f400e46134826176d07e4e56299a3da18d9",
+    "backend/services/commerce_provider.php": "4fab4c40ab4bfc72d87ad3e63d45e26163968188ad2b263bba2c5029026990ac",
+    "backend/services/commerce_preorder.php": "1553414880f811a3ea8f0328f75880c67f8ba8ded281c49bbca46cf103e154f3",
+    "backend/services/vps_health.php": "66681534a5b5790bcf383d6689d2171f147ca665cfe27a594a48c501a32624ff"
+  },
+  "monitorManifestSha256": "1aa124a8017da70061b533d42936d4bfbbd74dba6bcab99719a9ad56865bdb0d",
+  "monitorOperatorSha256": "7eb365ab5908467e39049fe4c675a1d0059d0688dc406ac4f9de54f808d31532"
+}

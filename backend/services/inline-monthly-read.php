@@ -111,30 +111,36 @@ function vynx_inline_metadata($db): void
 
 function vynx_inline_reply($db, array $context): string
 {
-    return $db->transaction(static function ($db) use ($context): string {
-        $actor = vynx_inline_guard($db, $context['binding'], $context['room']);
-        if ($context['selection']['month'] === null) return VYNX_INLINE_FINANCE_MARKER . "\nEm chỉ đọc doanh số VPS live theo một tháng, không phải lợi nhuận, tiền nạp hoặc tổng thu toàn web. Hãy ghi: Doanh số VPS tháng này hoặc Doanh số VPS 2026-11.";
-        require_once __DIR__ . '/sales_report.php';
-        try {
-            vynx_inline_metadata($db);
-            $report = vynx_sales_monthly_report(new VynxInlineMonthlyDatabase($db), $actor, $context['selection']['month']);
-        } catch (Throwable $error) {
-            $report = ['available'=>false];
-        }
-        if (($report['available'] ?? false) !== true || ($report['scope'] ?? '') !== 'verified_live_vps') {
-            return VYNX_INLINE_FINANCE_MARKER . "\nChưa đọc được báo cáo VPS đã xác minh. Không thể kết luận doanh số bằng 0; không chuyển yêu cầu này sang mô hình AI.";
-        }
-        $money = static fn($value) => number_format($value, 0, ',', '.') . ' đ';
-        $text = 'Doanh số VPS live ' . $report['period']['label'] . ': ' . $money($report['amount'])
-            . '; ' . $report['count'] . ' giao dịch mua/gia hạn/nâng cấp (không phải số máy duy nhất).';
-        foreach (['buy' => 'Mua', 'renew' => 'Gia hạn', 'upgrade' => 'Nâng cấp'] as $type => $label) {
-            $text .= "\n" . $label . ': ' . $report['types'][$type]['count'] . ' giao dịch; ' . $money($report['types'][$type]['amount']) . '.';
-        }
-        $text .= "\nKhông bao gồm demo, giao dịch chưa xác minh, Hosting hoặc nạp ví; không phải lợi nhuận. Mốc tháng dùng checkout.updated_at, thiếu thì invoice.created_at; không phải thời điểm ngân hàng quyết toán.";
-        $text .= "\nĐọc từ dữ liệu Vynx lúc " . (new DateTimeImmutable('now', new DateTimeZone('Asia/Ho_Chi_Minh')))->format('d/m/Y H:i:s') . ' (UTC+07:00).';
-        if (!$report['complete']) $text .= "\nBáo cáo chưa đầy đủ: còn giao dịch chưa đối chiếu, cần kiểm tra riêng.";
-        return VYNX_INLINE_FINANCE_MARKER . "\n" . $text;
-    });
+    require_once __DIR__ . '/cpanel-insights.php';
+    $root = dirname(__DIR__, 2);
+    if (($context['selection']['month'] ?? null) === null) {
+        vynx_cpanel_insights_transaction($db, static fn($view) => vynx_inline_guard($view, $context['binding'], $context['room']));
+        return VYNX_INLINE_FINANCE_MARKER . "\nChọn tháng cần thống kê giá trị đơn VPS đã thanh toán: tháng này, tháng trước hoặc YYYY-MM. Giá trị đơn hàng không phải lợi nhuận hay tiền ngân hàng thực nhận.";
+    }
+    $response = vynx_cpanel_insights_read($db, $root, $context['binding'], $context['room'],
+        ['period'=>'month','month'=>$context['selection']['month'],'top'=>5]);
+    if (($response['available'] ?? false) !== true) return VYNX_INLINE_FINANCE_MARKER . "\nChưa đọc được báo cáo VPS. Không thể kết luận số liệu bằng 0; yêu cầu này không được chuyển sang mô hình AI.";
+    $report = $response['report']; $metrics = $report['current']['vps']['all'];
+    $money = static fn(int $value): string => number_format($value,0,',','.') . ' đ';
+    $text = 'Thống kê VPS ' . $context['selection']['month'] . ': '
+        . number_format($metrics['createdOrders']) . ' đơn được tạo; '
+        . number_format($metrics['paidOrders']) . ' đơn đã thanh toán; giá trị dòng sản phẩm '
+        . $money($metrics['paidOrderLineValueVnd']) . '.';
+    $text .= "\nGhi nhận bàn giao trong kỳ: " . number_format($metrics['completedServiceEvents']) . ' lượt.';
+    $stock = $report['inventory']['vps'];
+    if (($stock['available'] ?? false) === true) {
+        $text .= "\nTổng VPS đã mua trong hệ thống: " . number_format($stock['counts']['total'])
+            . '; còn hoạt động theo trạng thái và hạn dùng: ' . number_format($stock['counts']['active'])
+            . '; đã hết hạn: ' . number_format($stock['counts']['expired']) . '.';
+    } else $text .= "\nChưa đọc được tổng dịch vụ đã mua.";
+    $top = $report['packageRanking']['products']['vps']['all'][0] ?? null;
+    if ($top !== null) {
+        $label = $top['packageName'] ?? ('Gói #' . $top['packageId']);
+        $text .= "\nGói có số lượng đã thanh toán cao nhất: " . $label . ': ' . number_format($top['paidUnits']) . ' sản phẩm.';
+    }
+    $text .= "\nSố đơn/giá trị theo đơn dịch vụ được tạo trong kỳ; tổng VPS đọc từ bảng dịch vụ, gồm cả luồng mua trước đây. Không phải lợi nhuận, tiền ngân hàng thực nhận hoặc kết quả đo uptime.";
+    $text .= "\nĐọc từ Vynx lúc " . $report['period']['observedAt'] . '.';
+    return VYNX_INLINE_FINANCE_MARKER . "\n" . $text;
 }
 
 function vynx_inline_has_marker(string $text): bool

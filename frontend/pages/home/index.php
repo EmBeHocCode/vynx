@@ -113,7 +113,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                 </div>
                                 <div class="plan-info">
                                     <div class="plan-name"><?= htmlspecialchars(strtoupper($host['name'])) ?></div>
-                                    <?php if($showcasePackage): ?><span class="badge bg-light text-muted"><?= htmlspecialchars(vynx_presentation_label($db,'package_badge','Gói mô phỏng'),ENT_QUOTES,'UTF-8') ?></span><?php endif; ?>
+                                    <?php if($showcasePackage): ?><span class="badge bg-light text-muted"><?= htmlspecialchars(vynx_presentation_label($db,'package_badge','Gói dịch vụ'),ENT_QUOTES,'UTF-8') ?></span><?php endif; ?>
                                     <div class="hosting-price"><?= format_cash($price_final) ?> <span>VNĐ/tháng</span></div>
                                 </div>
                             </div>
@@ -136,7 +136,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                     <i class="ri-check-line spec-check"></i>
                                 </li>
                                 <li>
-                                    <div class="spec-left"><i class="ri-map-pin-2-line"></i> Máy chủ: <?= $showcasePackage?htmlspecialchars(vynx_presentation_label($db,'server_location','Mô phỏng'),ENT_QUOTES,'UTF-8'):'Việt Nam' ?></div>
+                                    <div class="spec-left"><i class="ri-map-pin-2-line"></i> Máy chủ: <?= $showcasePackage?htmlspecialchars(vynx_presentation_label($db,'server_location','Chưa xác định'),ENT_QUOTES,'UTF-8'):'Việt Nam' ?></div>
                                     <i class="ri-check-line spec-check"></i>
                                 </li>
                                 <li>
@@ -178,7 +178,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                 </div>
                                 <div class="plan-info">
                                     <div class="vps-name"><?= htmlspecialchars(strtoupper($vps['name'])) ?></div>
-                                    <?php if(($vps['provider'] ?? '')==='demo'): ?><span class="badge bg-light text-muted"><?= htmlspecialchars(vynx_presentation_label($db,'internal_service','VPS mô phỏng'),ENT_QUOTES,'UTF-8') ?></span><?php endif; ?>
+                                    <?php if(($vps['provider'] ?? '')==='demo'): ?><span class="badge bg-light text-muted"><?= htmlspecialchars(vynx_presentation_label($db,'internal_service','Khởi tạo nội bộ'),ENT_QUOTES,'UTF-8') ?></span><?php endif; ?>
                                     <div class="vps-price"><?= format_cash($price_sell) ?> <span class="vps-price-period">VNĐ/tháng</span></div>
                                 </div>
                             </div>

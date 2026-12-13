@@ -2,6 +2,7 @@
 /* VYNX-FEATURE: PRESENTATION_REPORT | Dashboard demo đọc số liệu đang có, không sửa quy tắc loại demo của báo cáo thật. */
 require_once __DIR__ . '/presentation_dataset.php';
 require_once __DIR__ . '/sales_report.php';
+require_once __DIR__ . '/vps_inventory.php';
 
 function vynx_presentation_service_health(array $services, int $now): array
 {
@@ -42,10 +43,10 @@ function vynx_presentation_dashboard_report($db, array $actor, $month, ?int $now
         $customers = vynx_sales_integer($db->get_row_safe("SELECT COUNT(*) n FROM users WHERE COALESCE(level,'user') NOT IN ('admin','sp_admin','staff','ai_bot')")['n'] ?? null);
         $tickets = vynx_sales_integer($db->get_row_safe("SELECT COUNT(*) n FROM tbl_tickets WHERE status='open'")['n'] ?? null);
         $health = [];
-        foreach (['vps'=>'tbl_cloudvps','hosting'=>'purchased_hosting'] as $kind=>$table) {
-            // Tên bảng nằm trong whitelist nội bộ; không lấy từ GET. Không đọc password hoặc gọi API nhà cung cấp.
-            $rows = $db->get_list_safe("SELECT status,end_date FROM `$table` WHERE provider='demo'".($kind === 'hosting' ? ' AND trash=0' : ''), []);
-            $health[$kind] = vynx_presentation_service_health($rows, $now);
+        foreach (['vps','hosting'] as $kind) {
+            $inventory = vynx_service_inventory_report($db, $actor, $kind, $now);
+            if (($inventory['available'] ?? false) !== true) throw new RuntimeException('Service inventory unavailable');
+            $health[$kind] = $inventory['counts'];
         }
         $daily = [];
         for ($day=1; $day<=$period['days']; ++$day) $daily[sprintf('%s-%02d', $period['month'], $day)] = ['count'=>0,'amount'=>0];

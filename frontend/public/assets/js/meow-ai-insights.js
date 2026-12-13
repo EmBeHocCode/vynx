@@ -2,11 +2,15 @@
     'use strict';
     if (window.VynxMeowInsights) return;
     const instances = new WeakMap();
-    const modes = { live: 'Live', demo: 'Demo', unverified: 'Chưa xác minh' };
     const views = { compare: 'So sánh', packages: 'Gói', previous: 'Tháng trước', signals: 'Cần kiểm tra' };
     const number = value => {
         if (!Number.isSafeInteger(value) || value < 0) throw new Error('Số liệu không hợp lệ.');
         return new Intl.NumberFormat('vi-VN').format(value);
+    };
+    const checkedTime = value => {
+        if (!Number.isSafeInteger(value) || value <= 0) return null;
+        const date = new Date(value * 1000);
+        return Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat('vi-VN', {timeZone:'Asia/Ho_Chi_Minh', dateStyle:'short', timeStyle:'short'}).format(date) : null;
     };
     const node = (tag, text, className) => {
         const element = document.createElement(tag);
@@ -23,6 +27,7 @@
     function table(headings, rows) {
         const wrap = node('div', undefined, 'meow-insights-scroll');
         const element = node('table');
+        if (headings.length > 2) element.style.minWidth = '340px';
         const header = element.createTHead().insertRow();
         headings.forEach(title => { const th = node('th', title); th.scope = 'col'; header.append(th); });
         const body = element.createTBody();
@@ -33,7 +38,7 @@
         if (instances.has(root)) return instances.get(root);
         const send = root.querySelector('#meow-send');
         if (!send) return null;
-        let enabled = false, busy = false, generation = 0, report = null, room = null, view = 'compare', mode = 'live';
+        let enabled = false, busy = false, generation = 0, report = null, room = null, view = 'compare';
         const open = iconButton('bar-chart-grouped', 'So sánh VPS và Hosting');
         open.id = 'meow-insights-open'; open.hidden = true; send.before(open);
         const dialog = node('dialog', undefined, 'meow-insights-dialog'); dialog.id = 'meow-insights-dialog';
@@ -42,17 +47,12 @@
         const close = iconButton('close', 'Đóng báo cáo'); header.append(title, close);
         const status = node('p', '', 'meow-insights-status'); status.setAttribute('role', 'status');
         const tabs = node('div', undefined, 'meow-insights-tabs'); tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Số liệu đơn hàng');
-        const modeBar = node('div', undefined, 'meow-insights-modes'); modeBar.setAttribute('role', 'group'); modeBar.setAttribute('aria-label', 'Nguồn đơn');
         const content = node('section', undefined, 'meow-insights-content'); content.id = 'meow-insights-content'; content.setAttribute('role', 'tabpanel');
-        const tabButtons = {}, modeButtons = {};
+        const tabButtons = {};
         for (const [key, label] of Object.entries(views)) {
             const button = node('button', label); button.type = 'button'; button.setAttribute('role', 'tab');
             button.id = 'meow-insights-tab-' + key; button.setAttribute('aria-controls', content.id);
             button.addEventListener('click', () => { view = key; safeRender(); }); tabButtons[key] = button; tabs.append(button);
-        }
-        for (const [key, label] of Object.entries(modes)) {
-            const button = node('button', label); button.type = 'button';
-            button.addEventListener('click', () => { mode = key; safeRender(); }); modeButtons[key] = button; modeBar.append(button);
         }
         tabs.addEventListener('keydown', event => {
             if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
@@ -64,7 +64,7 @@
         for (const [url, label] of [['/cpanel/orders','Đơn hàng dịch vụ'],['/cpanel/vps/history','VPS đã mua'],['/cpanel/hosting/history','Hosting đã mua']]) {
             const link = node('a', label); link.href = url; footer.append(link);
         }
-        dialog.append(header, status, tabs, modeBar, content, footer); root.append(dialog);
+        dialog.append(header, status, tabs, content, footer); root.append(dialog);
         function clear() { report = null; room = null; content.replaceChildren(); status.textContent = ''; }
         function reset() { ++generation; busy = false; clear(); if (dialog.open) dialog.close(); update(); }
         function update() {
@@ -76,32 +76,59 @@
             for (const [key, button] of Object.entries(tabButtons)) {
                 button.setAttribute('aria-selected', String(view === key)); button.tabIndex = view === key ? 0 : -1;
             }
-            for (const [key, button] of Object.entries(modeButtons)) button.setAttribute('aria-pressed', String(mode === key));
             content.setAttribute('aria-labelledby', tabButtons[view].id);
             if (!report) return;
             const period = report.period, current = report.current;
-            if (!period || report.scope !== 'commerce_orders_only' || !current || !report.previous) throw new Error('Phạm vi báo cáo không hợp lệ.');
-            content.append(node('p', modes[mode] + ' · Giờ Việt Nam (UTC+07:00)', 'meow-insights-kicker'));
+            if (!period || report.scope !== 'orders_and_purchased_services' || !current || !report.previous) throw new Error('Phạm vi báo cáo không hợp lệ.');
+            content.append(node('p', 'Đơn hàng và dịch vụ đã mua · Giờ Việt Nam (UTC+07:00)', 'meow-insights-kicker'));
+            const monitor = report.monitor;
+            const monitorDetails = node('details', undefined, 'meow-insights-basis');
+            const completed = monitor?.available === true && monitor.state === 'completed';
+            const monitorLabel = completed ? 'Đã ghi nhận kết quả' : monitor?.state === 'running' ? 'Đang kiểm tra' : monitor?.state === 'unknown' ? 'Chưa xác minh kết quả' : 'Chưa có lần kiểm tra được xác nhận';
+            monitorDetails.append(node('summary', 'Kiểm tra 24 giờ · ' + monitorLabel + (monitor?.overdue === true ? ' · Quá mốc dự kiến' : '')));
+            monitorDetails.append(node('p', 'Lần hoàn tất gần nhất: ' + (checkedTime(monitor?.lastCheckedAt) ?? 'Chưa có dữ liệu') + '. Lần kế tiếp dự kiến: ' + (checkedTime(monitor?.nextCheckAt) ?? 'Chưa có dữ liệu') + '.'));
+            monitorDetails.append(node('p', completed && Number.isSafeInteger(monitor.alertCount) && monitor.alertCount >= 0 ? 'Số dấu hiệu cần xem xét ở lần hoàn tất: ' + number(monitor.alertCount) + '.' : 'Chưa có số dấu hiệu cần xem xét được xác nhận; không thể kết luận bằng 0.'));
+            content.append(monitorDetails);
             content.append(node('p', period.current.start + ' → ' + period.current.end + ' (không gồm mốc kết thúc)', 'meow-insights-period'));
-            content.append(node('p', 'Chỉ đơn hàng qua giỏ hàng; không gồm luồng cũ. Không phải tổng tiền thu toàn website.', 'meow-insights-scope'));
-            if (mode !== 'live') content.append(node('p', mode === 'demo' ? 'Dữ liệu mô phỏng, không phải doanh số live.' : 'Chưa đủ bằng chứng xác minh nguồn live.', 'meow-insights-caveat'));
+            content.append(node('p', 'Đơn trong kỳ chỉ gồm luồng giỏ hàng; dịch vụ đã mua được thống kê riêng, không giới hạn tháng tạo đơn. Không phải tổng tiền thu toàn website.', 'meow-insights-scope'));
             const details = node('details', undefined, 'meow-insights-basis');
             details.append(node('summary', 'Phạm vi số liệu'));
             details.append(node('p', 'Đơn tạo và đơn đã thanh toán: các đơn được tạo trong kỳ, với trạng thái thanh toán ghi nhận khi đọc. Đơn cọc chưa trả đủ không tính là đã thanh toán.'));
             details.append(node('p', 'Giá trị sản phẩm đã thanh toán là tổng giá trị các dòng sản phẩm trong những đơn này, chưa trừ hoàn tiền; không phải tiền ngân hàng thực nhận hay lợi nhuận.'));
             details.append(node('p', 'Lượt bàn giao ghi nhận: dịch vụ được ghi hoàn tất trong kỳ theo thời điểm bàn giao, có thể thuộc đơn tạo trước kỳ. Đây không phải kiểm tra máy chủ đang hoạt động. Đơn có cả VPS và Hosting có thể được đếm ở cả hai cột.'));
             const products = [['vps','VPS'],['hosting','Hosting']];
-            const metric = key => products.map(([kind, label]) => [label, number(current[kind][mode][key])]);
+            const metric = key => products.map(([kind, label]) => [label, number(current[kind].all[key])]);
             if (view === 'compare') {
+                content.append(node('h3', 'Đơn hàng trong kỳ'));
                 content.append(table(['Chỉ số','VPS','Hosting'], [
                     ['Đơn tạo trong kỳ', ...metric('createdOrders').map(x => x[1])],
                     ['Đơn đã thanh toán', ...metric('paidOrders').map(x => x[1])],
                     ['Giá trị sản phẩm đã thanh toán (VNĐ)', ...metric('paidOrderLineValueVnd').map(x => x[1])],
                     ['Lượt bàn giao ghi nhận', ...metric('completedServiceEvents').map(x => x[1])]
                 ]));
+                content.append(node('h3', 'Dịch vụ đã mua · Toàn bộ thời gian'));
+                for (const [kind, label] of products) {
+                    const inventory = report.inventory?.[kind];
+                    content.append(node('h3', label));
+                    if (inventory?.available !== true) {
+                        content.append(node('p', 'Chưa lấy được số dịch vụ ' + label + '; không thể kết luận bằng 0.', 'meow-insights-caveat'));
+                        continue;
+                    }
+                    const at = checkedTime(inventory.at);
+                    if (at === null) throw new Error('Mốc thống kê không hợp lệ.');
+                    content.append(table(['Chỉ số', 'Số dịch vụ'], [
+                        ['Tổng đã mua', number(inventory.counts.total)],
+                        ['Đang hoạt động theo dữ liệu', number(inventory.counts.active)],
+                        ['Sắp hết hạn (7 ngày)', number(inventory.counts.expiring)],
+                        ['Đã hết hạn', number(inventory.counts.expired)],
+                        ['Cần chú ý', number(inventory.counts.attention)],
+                        ['Đã đóng', number(inventory.counts.closed)]
+                    ]));
+                    content.append(node('p', 'Ghi nhận lúc ' + at + ' · Trạng thái và thời hạn trong hệ thống, không phải đo uptime. Sắp hết hạn nằm trong số đang hoạt động.', 'meow-insights-scope'));
+                }
             } else if (view === 'packages') {
                 for (const [kind, label] of products) {
-                    const rows = report.packageRanking?.products?.[kind]?.[mode];
+                    const rows = report.packageRanking?.products?.[kind]?.all;
                     if (!Array.isArray(rows) || rows.length > 5) throw new Error('Ranking không hợp lệ.');
                     content.append(node('h3', label));
                     if (!rows.length) { content.append(node('p', 'Không có sản phẩm đã thanh toán trong kỳ.')); continue; }
@@ -111,18 +138,27 @@
                         return [name, number(row.paidUnits), new Intl.NumberFormat('vi-VN',{maximumFractionDigits:2}).format(row.shareBps / 100) + '%'];
                     })));
                 }
-                details.append(node('p', 'Xếp hạng 5 gói theo số lượng sản phẩm đã thanh toán. Tỷ trọng tính trên toàn bộ số lượng cùng loại dịch vụ và nguồn của các đơn tạo trong kỳ. Tên gói lấy từ đơn đã lưu, không suy tên trong danh mục hiện tại.'));
+                details.append(node('p', 'Xếp hạng 5 gói theo số lượng sản phẩm đã thanh toán. Tỷ trọng tính trên toàn bộ số lượng cùng loại dịch vụ của các đơn tạo trong kỳ. Tên gói lấy từ đơn đã lưu, không suy tên trong danh mục hiện tại.'));
             } else if (view === 'previous') {
                 content.append(node('p', 'Kỳ trước: ' + period.previous.start + ' → ' + period.previous.end, 'meow-insights-period'));
                 if (!period.comparable) { content.append(node('p', 'Tháng trước ngắn hơn thời lượng đã qua. Chưa có so sánh cùng thời lượng.', 'meow-insights-caveat')); content.append(details); return; }
                 content.append(table(['Sản phẩm / chỉ số','Kỳ này','Kỳ trước'], products.flatMap(([kind, label]) => [
-                    [label + ' · Đơn tạo', number(current[kind][mode].createdOrders), number(report.previous[kind][mode].createdOrders)],
-                    [label + ' · Đơn đã thanh toán', number(current[kind][mode].paidOrders), number(report.previous[kind][mode].paidOrders)],
-                    [label + ' · Giá trị sản phẩm đã thanh toán (VNĐ)', number(current[kind][mode].paidOrderLineValueVnd), number(report.previous[kind][mode].paidOrderLineValueVnd)],
-                    [label + ' · Lượt bàn giao ghi nhận', number(current[kind][mode].completedServiceEvents), number(report.previous[kind][mode].completedServiceEvents)]
+                    [label + ' · Đơn tạo', number(current[kind].all.createdOrders), number(report.previous[kind].all.createdOrders)],
+                    [label + ' · Đơn đã thanh toán', number(current[kind].all.paidOrders), number(report.previous[kind].all.paidOrders)],
+                    [label + ' · Giá trị sản phẩm đã thanh toán (VNĐ)', number(current[kind].all.paidOrderLineValueVnd), number(report.previous[kind].all.paidOrderLineValueVnd)],
+                    [label + ' · Lượt bàn giao ghi nhận', number(current[kind].all.completedServiceEvents), number(report.previous[kind].all.completedServiceEvents)]
                 ])));
+                content.append(table(['Sản phẩm / chỉ số', 'Thay đổi so với kỳ trước'], products.flatMap(([kind, label]) =>
+                    [['createdOrders','Đơn tạo'],['paidOrders','Đơn đã thanh toán'],['paidOrderLineValueVnd','Giá trị đã thanh toán (VNĐ)'],['completedServiceEvents','Lượt bàn giao']].map(([key, name]) => {
+                        const change = report.changes?.[kind]?.all?.[key];
+                        if (change?.available !== true) return [label + ' · ' + name, 'Chưa có so sánh'];
+                        if (!Number.isSafeInteger(change.delta)) throw new Error('Thay đổi không hợp lệ.');
+                        return [label + ' · ' + name, (change.delta > 0 ? '+' : change.delta < 0 ? '-' : '') + number(Math.abs(change.delta))];
+                    })
+                )));
             } else {
-                content.append(table(['Sản phẩm','Đơn đã thanh toán, chưa ghi hoàn tất'], metric('paidNotCompletedInDatabase')));
+                content.append(table(['Sản phẩm','Toàn bộ đơn đã thanh toán, chưa ghi hoàn tất'], products.map(([kind, label]) => [label, number(report.operationalPending?.[kind])])));
+                content.append(node('p', 'Toàn bộ thời gian, không giới hạn kỳ tạo đơn đang chọn.', 'meow-insights-scope'));
                 content.append(node('p', 'Cần đối chiếu bước bàn giao; chưa thể kết luận tài nguyên chưa được tạo hay nguyên nhân chậm.', 'meow-insights-caveat'));
                 content.append(node('p', 'Mức quan tâm và chuyển đổi: chưa có dữ liệu lượt xem đã xác minh. Xu hướng ticket: chưa đủ lịch sử vì ticket có thể bị xóa vĩnh viễn.', 'meow-insights-caveat'));
                 details.append(node('p', 'Đơn cần đối chiếu có trạng thái chờ cấp, đang cấp hoặc cần hỗ trợ/đối soát. Số liệu không cho phép tự thử cấp lại hoặc kết luận lỗi nhà cung cấp.'));

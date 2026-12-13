@@ -32,7 +32,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
 <div class="pc-container">
     <div class="pc-content vynx-page service-form-page hosting-order-page">
         <?php require $__vynxRoot . '/frontend/components/hosting-demo-notice.php'; ?>
-        <?php if($showcaseOnly): ?><div class="alert alert-info" role="status">Gói mô phỏng để trưng bày đồ án. Giá và cấu hình không đại diện tài nguyên thật; không thể thanh toán hoặc cấp phát trên môi trường này.</div><?php endif; ?>
+        <?php if($showcaseOnly): ?><div class="alert alert-info" role="status">Gói hiện chỉ có thông tin trong danh mục; chưa thể thanh toán hoặc cấp phát trên môi trường này.</div><?php endif; ?>
 
         <!-- Đường dẫn điều hướng của trang -->
         <div class="mb-4">
@@ -216,7 +216,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                 <?php $commerceKind='hosting';$commerceProductId=$id;require $__vynxRoot.'/frontend/components/commerce-product.php'; ?>
                                 <?php if(!empty($user) && !empty($data_user['id']) && $db->site('commerce_phase1_enabled')!=='1'): ?>
                                 <button onclick="confirmAction(<?= $id ?>)" <?= $showcaseOnly?'disabled':'' ?> class="btn btn-primary w-100 py-3 mb-3 shadow-primary" style="border-radius: 12px; font-weight: 700; height: 48px;">
-                                    <i class="ri-bank-card-line fs-18 me-2" aria-hidden="true"></i> <?= $demoHosting&&!vynx_presentation_storefront_enabled($db) ? 'Tạo Hosting demo' : 'Xác nhận thanh toán' ?>
+                                    <i class="ri-bank-card-line fs-18 me-2" aria-hidden="true"></i> <?= $demoHosting&&!vynx_presentation_storefront_enabled($db) ? 'Đăng ký Hosting' : 'Xác nhận thanh toán' ?>
                                 </button>
                                 <?php endif; ?>
                                 <a href="/hosting" class="btn btn-outline-secondary w-100 py-2.5" style="border-radius: 12px; height: 44px;">
@@ -445,7 +445,7 @@ document.addEventListener('DOMContentLoaded', function () {
             currentPrice = pricePerMonth * selectedMonths;
             originalPrice = currentPrice;
             $('#coupon').val('');
-            $('#couponMsg').text(<?= json_encode($demoHosting ? vynx_presentation_label($db,'hosting_coupon','Mã giảm giá không áp dụng cho ví mô phỏng.') : 'Mã giảm giá sẽ được tự động áp dụng trực tiếp vào tổng thanh toán.',JSON_HEX_TAG|JSON_HEX_AMP) ?>).removeClass('text-success text-danger');
+            $('#couponMsg').text(<?= json_encode($demoHosting ? vynx_presentation_label($db,'hosting_coupon','Mã giảm giá không áp dụng cho luồng đăng ký Hosting này.') : 'Mã giảm giá sẽ được tự động áp dụng trực tiếp vào tổng thanh toán.',JSON_HEX_TAG|JSON_HEX_AMP) ?>).removeClass('text-success text-danger');
             updateSummary();
         });
     });
@@ -534,7 +534,7 @@ const hostingOrderIntent = VynxServiceIntents({
 });
 document.addEventListener('DOMContentLoaded', () => {
     $('#coupon').prop('disabled', true);
-    $('#couponMsg').text(<?= json_encode(vynx_presentation_label($db,'hosting_coupon','Mã giảm giá không áp dụng cho ví mô phỏng.'),JSON_HEX_TAG|JSON_HEX_AMP) ?>);
+    $('#couponMsg').text(<?= json_encode(vynx_presentation_label($db,'hosting_coupon','Mã giảm giá không áp dụng cho luồng đăng ký Hosting này.'),JSON_HEX_TAG|JSON_HEX_AMP) ?>);
     hostingOrderIntent.recover();
 });
 <?php endif; ?>
@@ -559,7 +559,7 @@ function confirmAction(id) {
 
     Swal.fire({
         title: 'Xác Nhận!',
-        text: <?= json_encode($demoHosting ? vynx_presentation_label($db,'hosting_confirmation','Tạo Hosting bằng ví mô phỏng? Số dư tài khoản thật giữ nguyên.') : 'Bạn đồng ý thực hiện thanh toán hosting?',JSON_HEX_TAG|JSON_HEX_AMP) ?>,
+        text: <?= json_encode($demoHosting ? (vynx_is_public_project_environment() ? 'Đăng ký Hosting bằng số dư ví tài khoản?' : vynx_presentation_label($db,'hosting_confirmation','Đăng ký Hosting bằng Ví Hosting riêng? Số dư ví tài khoản giữ nguyên.')) : 'Bạn đồng ý thực hiện thanh toán hosting?',JSON_HEX_TAG|JSON_HEX_AMP) ?>,
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#3085d6',

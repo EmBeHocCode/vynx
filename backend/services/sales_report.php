@@ -30,7 +30,7 @@ function vynx_sales_integer($value): int
  * Nhóm giao dịch buy/renew/upgrade theo tháng hoàn tất, chỉ cộng VPS live có hóa đơn/checkout khớp.
  * Tách demo và chưa xác minh; số giao dịch không phải số VPS duy nhất, doanh số không phải lợi nhuận.
  */
-function vynx_sales_monthly_report($db, array $actor, $month): array
+function vynx_sales_monthly_report($db, array $actor, $month, bool $allProviders = false): array
 {
     /* CHỨC NĂNG: THỐNG KÊ SỐ ĐƠN VÀ DOANH SỐ THEO THÁNG
      * $actor là người xem báo cáo; $month là tháng dạng YYYY-MM. Hàm trả số liệu cho dashboard,
@@ -48,13 +48,16 @@ function vynx_sales_monthly_report($db, array $actor, $month): array
     // CASE thứ nhất kiểm checkout đã paid, cùng người, cùng tiền và đúng loại buy/renew/upgrade.
     // CASE bên trong đọc provider trong request_json: live giữ loại giao dịch; demo tách riêng; còn lại unverified.
     // Mốc lọc là checkout.updated_at; nếu null thì dùng invoice.created_at bằng COALESCE, không dùng ngày nạp ví.
+    // The all-source UI counts matched service transactions, not provider-mode labels.
+    // Keep the legacy default for older private read-tool consumers.
+    $classification = $allProviders ? 'c.operation' : "CASE JSON_UNQUOTE(JSON_EXTRACT(IF(JSON_VALID(c.request_json),c.request_json,'{}'),'$.provider'))
+                    WHEN 'live' THEN c.operation WHEN 'demo' THEN 'demo' ELSE 'unverified' END";
     $sql = "SELECT '' AS day, 'sentinel' AS kind, 0 AS total, 0 AS amount
         UNION ALL
         SELECT DATE(COALESCE(c.updated_at,i.created_at)) AS day,
             CASE WHEN c.status='paid' AND c.user_id=i.user_id AND c.amount=i.amount
                 AND c.operation IN ('buy','renew','upgrade') THEN
-                CASE JSON_UNQUOTE(JSON_EXTRACT(IF(JSON_VALID(c.request_json),c.request_json,'{}'),'$.provider'))
-                    WHEN 'live' THEN c.operation WHEN 'demo' THEN 'demo' ELSE 'unverified' END
+                $classification
                 ELSE 'unverified' END AS kind,
             COUNT(*) AS total, SUM(i.amount) AS amount
         FROM tbl_invoices i LEFT JOIN vps_checkout c ON c.invoice_id=i.id
@@ -84,7 +87,7 @@ function vynx_sales_monthly_report($db, array $actor, $month): array
         // $types nhận tất cả nhóm, nhưng $daily chỉ cộng buy/renew/upgrade live, không trộn demo/chưa xác minh.
         foreach ($rows as $row) {
             $day = $row['day'] ?? ''; $kind = $row['kind'] ?? '';
-            if (!isset($daily[$day], $types[$kind]) || isset($seen[$day . ':' . $kind])) throw new RuntimeException('Invalid sales group');
+            if (!isset($daily[$day], $types[$kind]) || ($allProviders && $kind === 'demo') || isset($seen[$day . ':' . $kind])) throw new RuntimeException('Invalid sales group');
             $seen[$day . ':' . $kind] = true;
             $count = vynx_sales_integer($row['total'] ?? null); $amount = vynx_sales_integer($row['amount'] ?? null);
             if ($count < 1) throw new RuntimeException('Invalid sales count');
@@ -103,7 +106,8 @@ function vynx_sales_monthly_report($db, array $actor, $month): array
         // complete=false báo còn giao dịch chưa xác minh; không có nghĩa truy vấn thất bại. Demo vẫn tách riêng
         // và không làm tăng doanh số live, dù complete có thể là true khi chỉ có dữ liệu demo.
         return ['available'=>true, 'period'=>$period, 'count'=>$count, 'amount'=>$amount, 'types'=>$types,
-            'daily'=>$daily, 'complete'=>$types['unverified']['count'] === 0, 'scope'=>'verified_live_vps'];
+            'daily'=>$daily, 'complete'=>$types['unverified']['count'] === 0,
+            'scope'=>$allProviders ? 'verified_all_vps_transactions' : 'verified_live_vps'];
     } catch (Throwable $error) {
         // VYNX-FEATURE: MONTHLY_SALES | Truy vấn/dữ liệu sai trả available=false, không dựng báo cáo 0 đồng khiến hiểu nhầm không phát sinh giao dịch.
         return ['available'=>false, 'reason'=>'query', 'period'=>$period];

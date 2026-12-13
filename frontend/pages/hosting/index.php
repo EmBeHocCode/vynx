@@ -26,7 +26,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                     <span class="badge bg-light-primary text-primary mb-3 fw-bold">PREMIUM CLOUD HOSTING</span>
                     <h1 class="fw-extrabold text-white mb-2" style="font-size: 2.2rem; letter-spacing: -0.5px; font-weight: 800;">Cloud Hosting Siêu Tốc</h1>
                     <p class="text-white-50 mb-0" style="font-size: 0.95rem; max-width: 650px; line-height: 1.6;">
-                        <?= htmlspecialchars(vynx_presentation_label($db,'hosting_description','Các gói lưu trữ cho website WordPress và PHP. Xem cấu hình, hạn mức và giá của từng gói; sản phẩm mô phỏng được đánh dấu riêng.'),ENT_QUOTES,'UTF-8') ?>
+                        <?= htmlspecialchars(vynx_presentation_label($db,'hosting_description','Các gói lưu trữ cho website WordPress và PHP. Xem cấu hình, hạn mức, giá và khả năng kết nối của từng gói trước khi đăng ký.'),ENT_QUOTES,'UTF-8') ?>
                     </p>
                 </div>
             </div>
@@ -76,12 +76,12 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                             <div class="plan-icon-wrapper">
                                 <i class="ri-server-line" aria-hidden="true"></i>
                             </div>
-                            <span class="plan-badge <?= $badge_class ?>"><?= $showcasePackage?htmlspecialchars(vynx_presentation_label($db,'package_badge','Gói mô phỏng'),ENT_QUOTES,'UTF-8'):$badge_text ?></span>
+                            <span class="plan-badge <?= $badge_class ?>"><?= $showcasePackage?htmlspecialchars(vynx_presentation_label($db,'package_badge','Gói dịch vụ'),ENT_QUOTES,'UTF-8'):$badge_text ?></span>
                         </div>
 
                         <!-- Tên gói và giá bán -->
                         <h4 class="fw-bold text-dark mb-1" style="font-size: 1.2rem;"><?= htmlspecialchars(strtoupper($host['name'])) ?></h4>
-                        <?php if($showcasePackage&&!vynx_presentation_storefront_enabled($db)): ?><p class="small text-muted">Cấu hình và giá trưng bày cho đồ án, không phải dịch vụ từ nhà cung cấp.</p><?php endif; ?>
+                        <?php if($showcasePackage&&!vynx_presentation_storefront_enabled($db)): ?><p class="small text-muted">Thông tin gói trong danh mục; chưa cấp tài nguyên qua nhà cung cấp.</p><?php endif; ?>
                         <div class="mb-3">
                             <span class="fs-18 fw-extrabold text-primary" style="font-size: 1.25rem; font-weight: 800;"><?= format_cash($price_final) ?></span>
                             <span class="text-muted fs-12"> đ / tháng</span>
@@ -119,7 +119,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                 <div class="spec-left">
                                     <i class="ri-map-pin-2-line"></i> Vị trí máy chủ
                                 </div>
-                                <span class="spec-right-value"><?= $showcasePackage?htmlspecialchars(vynx_presentation_label($db,'server_location','Mô phỏng'),ENT_QUOTES,'UTF-8'):'Việt Nam' ?></span>
+                                <span class="spec-right-value"><?= $showcasePackage?htmlspecialchars(vynx_presentation_label($db,'server_location','Chưa xác định'),ENT_QUOTES,'UTF-8'):'Việt Nam' ?></span>
                             </li>
                             <li>
                                 <div class="spec-left">

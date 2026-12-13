@@ -23,7 +23,7 @@ $operations = ['buy'=>'Mua mới','renew'=>'Gia hạn','upgrade'=>'Nâng cấp']
         <tbody><?php foreach ($history['rows'] as $row): $context=vps_reconciliation_context($row); ?>
         <tr>
             <td><strong>#<?= (int)$row['invoice_id'] ?></strong><div><?= $escape($row['username']) ?></div><small class="text-muted text-break"><?= $escape($row['operation_key']) ?></small></td>
-            <td><?= $escape($operations[$row['operation']]??$row['operation']) ?><div class="text-muted"><?= $context ? ($context['provider']==='demo'?$escape(vynx_presentation_label($db,'internal_service','Mô phỏng')):'Nhà cung cấp thật') : 'Đơn cũ' ?></div></td>
+            <td><?= $escape($operations[$row['operation']]??$row['operation']) ?><div class="text-muted"><?= $context ? ($context['provider']==='demo'?$escape(vynx_presentation_label($db,'internal_service','Khởi tạo nội bộ')):'Qua nhà cung cấp') : 'Đơn cũ' ?></div></td>
             <td class="text-nowrap"><?= format_cash($row['amount']) ?>đ</td>
             <td><span class="badge <?= $row['status']==='paid'?'bg-success':($row['status']==='refunded'?'bg-secondary':'bg-warning text-dark') ?>"><?= $escape($labels[$row['status']]??$row['status']) ?></span></td>
             <td class="text-nowrap"><?= $escape($row['created_at']) ?></td>

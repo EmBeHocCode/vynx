@@ -252,7 +252,7 @@ if (isset($pkg_data['error']) && $pkg_data['error'] == 0 && isset($pkg_data['dat
                                             <div class="d-flex align-items-center">
                                                 <div class="service-icon-box"><i class="bx bx-cloud"></i></div>
                                                 <div class="fw-bold text-dark"><?= htmlspecialchars($pkg_name) ?></div>
-                                                <?php if (($vps['provider'] ?? 'live') === 'demo'): ?><small class="text-warning ms-2">Chưa cấp kết nối SSH/RDP thật</small><?php endif; ?>
+                                                <?php if (($vps['provider'] ?? 'live') === 'demo'): ?><small class="text-warning ms-2">Chưa có kết nối SSH/RDP</small><?php endif; ?>
                                             </div>
                                         </td>
                                         <td><div class="badge bg-light text-dark border"><i class="bx bx-layer me-1"></i><?= htmlspecialchars($os_name) ?></div></td>

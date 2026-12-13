@@ -603,7 +603,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                             <?php if ($vpsApi->isDemo()&&$db->site('commerce_phase1_enabled')!=='1'): ?>
                             <label for="acceptDemo" class="flex items-start gap-2.5 mb-4 text-sm leading-5 cursor-pointer">
                                 <input type="checkbox" id="acceptDemo" class="mt-0.5 shrink-0">
-                                <span>Dịch vụ hiện được khởi tạo trong hệ thống, chưa cấp kết nối SSH/RDP thật. Tôi đồng ý thanh toán bằng số dư ví.</span>
+                                <span>Dịch vụ hiện được khởi tạo trong hệ thống, chưa cấp kết nối SSH/RDP. Tôi đồng ý thanh toán bằng số dư ví.</span>
                             </label>
                             <?php endif; ?>
                              
@@ -817,7 +817,7 @@ function confirmAction(id) {
     }
     const demoCheckbox = document.getElementById('acceptDemo');
     if (demoCheckbox && !demoCheckbox.checked) {
-        showMessage('Vui lòng xác nhận dịch vụ chưa có kết nối SSH/RDP thật trước khi thanh toán.', 'warning');
+        showMessage('Vui lòng xác nhận dịch vụ chưa có kết nối SSH/RDP trước khi thanh toán.', 'warning');
         demoCheckbox.focus();
         return;
     }

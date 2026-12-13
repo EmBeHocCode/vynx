@@ -11,10 +11,41 @@ VynxCloud gồm Landing công khai, Console khách hàng và Admin Dashboard. We
 | Website | [vynxcloud.me](https://vynxcloud.me) |
 | Source website | [EmBeHocCode/vynx](https://github.com/EmBeHocCode/vynx) |
 | Source trợ lý | [Meow-AI](https://github.com/EmBeHocCode/Meow-AI) và [Bot-MeowBibi](https://github.com/EmBeHocCode/Bot-MeowBibi) |
-| Cập nhật README | **12/12/2026, UTC+07**; bổ sung release luồng hỗ trợ ticket và báo cáo VPS/Hosting; không phải audit lại toàn hệ thống |
+| Cập nhật README | **13/12/2026, UTC+07**; bổ sung thống kê toàn bộ dịch vụ đã mua và kiểm tra vận hành mỗi 24 giờ; không phải audit lại toàn hệ thống |
 | Baseline source đã đối chiếu | `2c1911c530d22ca272bce4ea601057b50088fc48` của repository website |
 | Backend / database | PHP page/controller/service, MySQLi, MariaDB/InnoDB |
 | Triển khai đã ghi nhận | Website và DB trên **Azure**. Backend Bot-MeowBibi chạy riêng trên **AWS** và trao đổi server-to-server qua tailnet. |
+
+### Thống kê và kiểm tra vận hành ngày 13/12/2026
+
+Đã triển khai [25 file ứng dụng](deploy/releases/20261213-cpanel-monitor/manifest.json),
+xác minh kho hướng dẫn 133 pin và bật lịch kiểm tra vận hành. Lần chạy theo lịch đầu tiên
+đã hoàn tất; thông báo chuông được đối chiếu bằng truy vấn chỉ đọc. Không thay đổi
+worker ticket, quy tắc thanh toán, cấp dịch vụ hoặc quyền tài khoản trong đợt này.
+
+- **Dịch vụ đã mua:** đếm mọi bản ghi VPS/Hosting, không lọc theo chế độ nguồn cấp;
+  tách hoạt động theo dữ liệu, sắp hết hạn, hết hạn, cần chú ý và đã đóng.
+- **Đơn hàng, xếp hạng và kỳ trước:** đọc tổng hợp từ DB; đơn trộn nhiều nguồn không
+  bị cộng trùng trong cùng loại sản phẩm. Tên gói lấy từ snapshot đơn, không bịa tên hiện tại.
+- **Kiểm tra mỗi 24 giờ:** phát hiện dịch vụ sắp/hết hạn, trạng thái cần kiểm tra và
+  đơn đã thanh toán nhưng chưa ghi hoàn tất, kể cả đơn từ tháng cũ. Một nhịp lịch 5 phút
+  chỉ kiểm tra đã đến hạn hay chưa; ngoài kỳ kiểm tra không truy vấn DB.
+- **Cảnh báo có kiểm soát:** thông báo chung tối đa một lần cho kỳ kiểm tra; số liệu
+  chi tiết phải qua quyền tài chính và phạm vi tài khoản hiện có khi mở cPanel.
+  Không có dữ liệu thì báo chưa đọc được, không tự biến lỗi thành số 0.
+- **Hiển thị:** dùng nhãn dịch vụ thống nhất trên cPanel, Console và cửa hàng;
+  vẫn giữ cảnh báo thiếu thông tin kết nối và các giới hạn nghiệp vụ thực tế.
+
+Tổng dịch vụ bao gồm luồng mua trước đây. Số đơn/giá trị trong báo cáo so sánh vẫn
+theo kỳ tạo đơn Commerce; chưa gộp doanh số hóa đơn cũ vào chỉ tiêu đó. Giá trị dòng
+hàng đã thanh toán không phải tiền ngân hàng thực nhận hoặc lợi nhuận. Trạng thái
+và hạn dùng trong DB không phải phép đo uptime của máy chủ. Chưa có nguồn đủ tin cậy
+để kết luận lượt xem/chuyển đổi hoặc xu hướng ticket đã bị xóa.
+
+Kiểm tra source: `php -n tests/cpanel-monitor-release.php`. Kiểm thử SQL dùng dữ liệu
+giả cách ly; đã kiểm tra formatter, quyền, trạng thái lịch chạy, rollback và UI
+320/390/1440 px. Đây không phải nghiệm thu mọi trang bằng tài khoản khách thật.
+Tác vụ không gọi model, không tự cấp lại VPS, thu tiền hoặc sửa trạng thái đơn hàng.
 
 ### Cập nhật ticket và cPanel ngày 12/12/2026
 
@@ -45,7 +76,8 @@ stateDiagram-v2
 ```
 
 Số liệu cPanel tách **đơn được tạo, đã trả tiền và đã ghi nhận bàn giao**.
-Live, Demo và nguồn chưa xác minh không được cộng lẫn. Giá trị dòng hàng đã thanh toán
+Ở bản 12/12, số liệu còn tách theo nguồn; bản 13/12 phía trên đã thay bằng tổng hợp
+không lọc chế độ nguồn cấp. Giá trị dòng hàng đã thanh toán
 không phải tiền ngân hàng thực nhận, lợi nhuận hoặc doanh thu đã trừ hoàn tiền.
 So sánh tháng trước dùng thời lượng tương đương; chưa có dữ liệu thì báo thiếu,
 không biến thành số không. Chưa có chỉ số lượt xem/chuyển đổi hay xu hướng tăng ticket
@@ -57,7 +89,7 @@ không biến thành số không. Chưa có chỉ số lượt xem/chuyển đ�
 2. Yêu cầu người hỗ trợ; dùng nhân viên đủ quyền đang online để nhận ticket. Kiểm tra thông báo ngừng và bot không chen vào.
 3. Nhân viên đề nghị hoàn tất; phía khách chọn tiếp tục để kiểm tra ticket quay lại luồng hỗ trợ.
 4. Chỉ trên ticket giả không cần giữ: chọn “Đã xong, xóa ticket”, đọc hộp xác nhận rồi xác nhận. Không dùng bước này cho ticket thật còn cần đối soát.
-5. Dùng tài khoản cPanel được phép, mở phòng chat và nút “So sánh VPS và Hosting”; đổi các tab/nguồn dữ liệu, kiểm tra nhãn Demo và phần thiếu dữ liệu.
+5. Dùng tài khoản cPanel được phép, mở phòng chat và nút “So sánh VPS và Hosting”; đổi các tab, đối chiếu tổng dịch vụ đã mua và mở phần “Kiểm tra 24 giờ” để xem mốc gần nhất/kế tiếp.
 
 Đã có kiểm thử SQL/HTTP/browser cách ly, bằng chứng PHP đúng phiên bản,
 kiểm tra hash/quyền file thực tế, biên nhận kho hướng dẫn và lượt worker chạy tự nhiên sau bật.
