@@ -11,45 +11,133 @@ VynxCloud gồm Landing công khai, Console khách hàng và Admin Dashboard. We
 | Website | [vynxcloud.me](https://vynxcloud.me) |
 | Source website | [EmBeHocCode/vynx](https://github.com/EmBeHocCode/vynx) |
 | Source trợ lý | [Meow-AI](https://github.com/EmBeHocCode/Meow-AI) và [Bot-MeowBibi](https://github.com/EmBeHocCode/Bot-MeowBibi) |
-| Cập nhật README | **13/12/2026, UTC+07**; làm rõ phạm vi catalog khi chưa có nguồn cung, thống kê dịch vụ đã mua, kiểm tra vận hành mỗi 24 giờ và VPS NAT chưa mở bán; không phải audit lại toàn hệ thống |
+| Cập nhật README | **13/12/2026, UTC+07**; làm rõ phạm vi đồ án, chức năng thương mại điện tử, sản phẩm và mức độ sẵn sàng kinh doanh khi chưa có nguồn cung; không phải audit lại toàn hệ thống |
 | Baseline source đã đối chiếu | `2c1911c530d22ca272bce4ea601057b50088fc48` của repository website |
 | Backend / database | PHP page/controller/service, MySQLi, MariaDB/InnoDB |
 | Triển khai đã ghi nhận | Website và DB trên **Azure**. Backend Bot-MeowBibi chạy riêng trên **AWS** và trao đổi server-to-server qua tailnet. |
 
 <a id="pham-vi-catalog-nguon-cung"></a>
-### Phạm vi sản phẩm khi chưa có nguồn cung
+<a id="pham-vi-do-an-thuong-mai"></a>
+### Phạm vi đồ án và mức độ sẵn sàng thương mại
 
-**Áp dụng cho catalog VPS/Hosting hiện có, không chỉ ba gói NAT.** Theo phạm vi
-chủ dự án xác nhận ngày 13/12/2026, dự án chưa có nguồn cung thương mại được xác
-minh để cam kết bán và cấp tài nguyên cho khách hàng bên ngoài. Việc có tên gói,
-cấu hình, giá hoặc bản ghi dịch vụ trong database không tự chứng minh đã có hàng,
-máy chủ sẵn cấp, hợp đồng nhà cung cấp hoặc hoạt động kinh doanh thương mại.
+**VynxCloud hiện được xây dựng và nghiệm thu trong phạm vi đồ án.** Website có
+các luồng thương mại điện tử và quản lý dịch vụ, nhưng việc phần mềm chạy được
+không đồng nghĩa dự án đã có nguồn tài nguyên để bán ra thị trường. Theo xác
+nhận của chủ dự án ngày 13/12/2026, dự án **chưa có nguồn cung thương mại được
+xác minh để cam kết cấp VPS/Hosting cho khách hàng bên ngoài**. Giới hạn này áp
+dụng cho cách trình bày toàn hệ thống, không chỉ riêng ba gói NAT mới.
 
-| Nhóm sản phẩm | Mục đích hiện tại | Giới hạn cần nêu rõ |
+#### 1. Đồ án giải quyết vấn đề gì?
+
+Đồ án xây dựng một nơi để người học có thể tìm hiểu cấu hình VPS/Hosting,
+so sánh chi phí, tạo yêu cầu mua, theo dõi quá trình xử lý và nhận hỗ trợ.
+Đối tượng hướng tới là học sinh, sinh viên và nhóm dự án nhỏ có ngân sách hạn
+chế, cần môi trường học tập, làm bài lab, dựng website hoặc triển khai ứng dụng.
+Đây là **đối tượng phục vụ dự kiến**, không phải khẳng định đã có khách hàng trả tiền.
+
+Phần quản trị giúp người vận hành quản lý danh mục, đơn, giao dịch, hồ sơ dịch
+vụ và yêu cầu hỗ trợ theo quyền. Trợ lý thông minh bổ sung tư vấn, hướng dẫn,
+trao đổi hỗ trợ và đọc thông tin/báo cáo trong phạm vi được cấp quyền; không
+thay thế toàn bộ người quản trị hoặc được tự quyết mọi thao tác nhạy cảm.
+
+Phạm vi xây dựng là **phần mềm thương mại và quản lý vận hành dịch vụ**.
+Đồ án không tự xây dựng một trung tâm dữ liệu, không phát triển hypervisor và
+không chứng minh khả năng cung cấp tài nguyên chỉ bằng cách tạo bản ghi trong DB.
+
+#### 2. Điểm nào của hệ thống là thương mại điện tử?
+
+Sản phẩm dự kiến kinh doanh là **quyền sử dụng dịch vụ VPS/Hosting theo cấu hình
+và chu kỳ**, không phải hàng hóa giao nhận tại kho. Luồng phần mềm bao gồm:
+
+1. **Giới thiệu và lựa chọn dịch vụ:** catalog có tên gói, CPU/RAM/lưu trữ, giá,
+   chu kỳ và điều kiện sử dụng để người xem tìm hiểu trước khi chọn.
+2. **Báo giá và tạo đơn:** backend kiểm tra lựa chọn, giá và khả năng nhận đơn;
+   lưu Order cùng cấu hình/giá tại thời điểm đặt, thay vì chỉ có form liên hệ.
+3. **Ghi nhận thanh toán:** phân biệt nạp ví với trả cho một đơn; quản lý phương
+   thức, số tiền và trạng thái Payment theo môi trường/cấu hình được phép.
+4. **Xử lý sau thanh toán:** có luồng Fulfillment để theo dõi yêu cầu cấp dịch
+   vụ, kết quả xử lý, trường hợp cần đối soát và hồ sơ dịch vụ được ghi nhận.
+5. **Quản lý và hỗ trợ sau giao dịch:** người dùng xem lịch sử, dịch vụ và thời
+   hạn; người vận hành xử lý theo quyền, theo dõi báo cáo và tiếp nhận hỗ trợ.
+
+Những chức năng này là cơ sở **chứng minh luồng thương mại điện tử về mặt kỹ
+thuật của đồ án**. Chưa có nguồn cung hoặc chưa có doanh thu không làm mất đi
+phần mềm đã xây dựng, nhưng cũng không cho phép gọi các ca kiểm thử là giao
+dịch kinh doanh với khách hàng hoặc coi hệ thống đã sẵn sàng mở bán. Đây không
+phải xác nhận hệ thống đã hoàn tất mọi điều kiện kinh doanh hay nghĩa vụ pháp lý.
+
+#### 3. Chưa có nguồn cung thì các sản phẩm hiện đang là gì?
+
+**Catalog là danh mục cấu hình dịch vụ được giới thiệu trong ứng dụng; không
+phải bằng chứng về kho tài nguyên sẵn cấp.** Một gói được hiển thị với CPU, RAM,
+SSD và giá cho biết ứng dụng đang mô tả lựa chọn nào. Nó chưa xác nhận có máy
+chủ tương ứng, có đối tác nhận cấp, có giá đầu vào hoặc có thời gian bàn giao.
+
+| Nhóm sản phẩm | Hiện được dùng để làm gì? | Không được suy ra điều gì? |
 | --- | --- | --- |
-| Các gói VPS/Hosting đã có | Giới thiệu cấu hình và nghiệm thu chức năng catalog, báo giá, Order, Payment, Fulfillment, quản lý dịch vụ và hỗ trợ theo luồng được cấu hình | Không dùng kết quả xử lý trong ứng dụng để khẳng định đã cấp được tài nguyên từ nhà cung cấp; các lựa chọn kết nối phải có bằng chứng riêng |
-| Ba gói NAT dự kiến | Giới thiệu cấu hình và giá dự kiến, trạng thái chưa mở bán | Tách khỏi danh mục đặt hàng; không nhận đơn, tiền hoặc cọc |
-| Giai đoạn mở bán thương mại | Xác minh nguồn cấp, giá và khả năng tích hợp; nghiệm thu cấp phát và xử lý lỗi trước khi mở bán | Chưa hoàn thành chỉ bằng việc thêm gói hoặc bật một cấu hình provider |
+| Các gói VPS/Hosting đã có | Giới thiệu cấu hình và nghiệm thu luồng chọn gói, tạo đơn, ghi nhận thanh toán, xử lý cấp phát, quản lý hồ sơ dịch vụ và hỗ trợ theo cấu hình | Không suy ra nguồn hàng sẵn có hoặc tài nguyên đã được bàn giao cho khách bên ngoài |
+| Ba gói NAT dự kiến | Giới thiệu cấu hình và giá dự kiến, trạng thái chưa mở bán; tách khỏi catalog đặt hàng | Không nhận đơn, tiền hoặc cọc; không cam kết cổng mạng, hệ điều hành hay khả năng kết nối chưa xác minh |
+| Các bản ghi dịch vụ trong DB | Lưu kết quả nghiệp vụ để ứng dụng hiển thị và quản lý theo chủ sở hữu, trạng thái, thời hạn | Số bản ghi không chứng minh số máy chủ đang chạy hoặc số dịch vụ thương mại đã giao |
 
-**Không nhầm mô tả phạm vi với trạng thái khóa bán.** Đợt bổ sung catalog NAT
-không thay đổi các gói cũ, các đơn/dịch vụ đã có hoặc cấu hình thanh toán. Một số
-luồng đang có vẫn có thể trừ số dư nghiệp vụ, ghi Payment/invoice hoặc tạo QR khi
-đủ điều kiện; chưa có nhà cung cấp không tự biến kênh thanh toán thành sandbox.
-Không khẳng định toàn bộ gói cũ đã chặn thu tiền nếu chưa kiểm tra và triển khai
-biện pháp đó riêng. Trạng thái `Paid` là kết quả ghi nhận thanh toán, không phải
-chứng cứ đã bàn giao VPS/Hosting; trạng thái cấp phát trong DB cũng không thay
-thế việc nghiệm thu kết nối và tài nguyên ở nguồn cấp.
+Các trường hợp nghiệm thu dùng môi trường và dữ liệu được kiểm soát. Nếu adapter
+nội bộ tạo hồ sơ dịch vụ trong DB, kết quả đó chứng minh được bước xử lý/lưu dữ
+liệu của ứng dụng, **không chứng minh đã tạo được VPS có thể SSH/RDP hoặc tài
+khoản Hosting sử dụng được ở một nguồn cấp bên ngoài**. Việc bàn giao dịch vụ
+phải có kiểm tra độc lập tại đúng nguồn cấp và thông tin kết nối được phép sử dụng.
 
-**Cách trình bày phạm vi đồ án:**
+#### 4. Hệ thống đang hoạt động đến đâu?
 
-> Đề tài tập trung xây dựng và kiểm thử nền tảng thương mại điện tử dịch vụ
-> VPS/Hosting có trợ lý thông minh hỗ trợ tư vấn và quản lý vận hành. Catalog
-> hiện phục vụ giới thiệu cấu hình và nghiệm thu các luồng nghiệp vụ. Dự án chưa
-> có nguồn cung thương mại được xác minh để cam kết cấp tài nguyên cho khách hàng;
-> việc kết nối nhà cung cấp và mở bán thương mại là giai đoạn triển khai tiếp theo.
+Cần phân biệt ba lớp trạng thái sau khi xem demo hoặc báo cáo:
 
-Kết quả đồ án được minh chứng bằng chức năng và kiểm thử có phạm vi, không bằng
-tuyên bố đã có doanh thu, khách hàng thương mại hoặc hạ tầng chưa được xác minh.
+| Lớp trạng thái | Có thể kiểm tra bằng gì? | Giới hạn của kết luận |
+| --- | --- | --- |
+| Website và trợ lý được triển khai | Truy cập trang, kiểm tra phiên/quyền, giao diện, API, tác vụ và các bản phát hành có bằng chứng | Online chỉ cho biết phần mềm có thể được truy cập, không chứng minh có hàng để bán hoặc mọi tính năng đều đã nghiệm thu |
+| Quy trình nghiệp vụ của ứng dụng | Ca kiểm thử có đầu vào, thao tác, kết quả và trạng thái/lịch sử ghi nhận; đối chiếu đúng module và môi trường | Không lấy một ca đạt để khẳng định toàn bộ hệ thống hoặc tích hợp bên ngoài đều đạt |
+| Cấp dịch vụ thương mại đầu cuối | Nguồn cấp đã xác minh, kết quả cấp phát, kết nối sử dụng được và kiểm tra vòng đời của dịch vụ | Chưa được coi là hoàn thành khi chưa có nguồn cung và nghiệm thu bàn giao |
+
+**Thanh toán và cấp tài nguyên là hai việc khác nhau.** `Paid` xác nhận kết quả
+ghi nhận thanh toán của ứng dụng; không tự xác nhận đã có máy chủ. Trạng thái
+hoàn tất trong DB cũng cần được đối chiếu với kết quả bàn giao ở nguồn cấp.
+Bot không được báo đã tạo, khởi động, sửa hoặc bàn giao dịch vụ chỉ vì đã trả
+lời trong chat; phải có thao tác được phép và kết quả xác minh tương ứng.
+
+**Tài liệu này không tự khóa bán hoặc đổi môi trường thanh toán.** Các gói cũ,
+đơn/dịch vụ đã có và cấu hình thanh toán được giữ nguyên trong đợt bổ sung NAT.
+Một số luồng đang có vẫn có thể trừ số dư nghiệp vụ, ghi Payment/invoice hoặc
+tạo QR khi đủ điều kiện. Chưa có nhà cung cấp không tự biến kênh thanh toán thành
+sandbox. Chỉ ba gói NAT mới được tách khỏi luồng đặt hàng; không khẳng định mọi
+gói cũ đã chặn thu tiền nếu chưa kiểm tra và triển khai biện pháp đó riêng.
+
+#### 5. Điều kiện mở bán và cách trình bày khi bảo vệ
+
+Trước khi chuyển sang vận hành thương mại, cần nghiệm thu riêng:
+
+1. **Nguồn cung:** đối tác hoặc hạ tầng, quyền cung cấp dịch vụ, cấu hình và khả
+   năng cấp tài nguyên có thể kiểm tra; không chỉ có một URL/API trong source.
+2. **Sản phẩm và giá:** cấu hình thực sự cung cấp được, chi phí đầu vào, giá bán,
+   chu kỳ, tài nguyên còn khả dụng và giới hạn sử dụng của từng gói.
+3. **Bàn giao và vòng đời:** cấp phát, thông tin kết nối, gia hạn, nâng cấp,
+   tạm ngừng, hết hạn và xử lý lỗi theo những thao tác gói đó hỗ trợ.
+4. **Tiền và rủi ro:** môi trường thanh toán phù hợp, đối soát, trường hợp đã thu
+   nhưng chưa cấp được, yêu cầu trùng, kết quả chưa rõ và quy trình hoàn tiền.
+5. **Vận hành:** phạm vi hỗ trợ, thông báo cho khách, giám sát, bảo vệ dữ liệu,
+   sao lưu/khôi phục và các yêu cầu kinh doanh liên quan trước khi mở cho khách.
+
+**Cách giải thích ngắn gọn với giảng viên:**
+
+> Đồ án của nhóm xây dựng một nền tảng thương mại điện tử cho dịch vụ VPS/Hosting,
+> hướng tới người học có ngân sách hạn chế. Hệ thống triển khai các luồng từ
+> giới thiệu cấu hình, báo giá, tạo đơn, ghi nhận thanh toán đến quản lý dịch vụ
+> và hỗ trợ bằng trợ lý thông minh. Hiện nhóm nghiệm thu các chức năng trong
+> phạm vi đồ án và môi trường được kiểm soát, chưa có nguồn cung thương mại được
+> xác minh để cam kết cấp tài nguyên cho khách hàng. Vì vậy, kết quả trình bày là
+> phần mềm và các luồng nghiệp vụ đã kiểm thử, không phải tuyên bố đã vận hành
+> một đơn vị bán VPS/Hosting thương mại. Kết nối nguồn cấp và nghiệm thu bàn giao
+> đầu cuối là bước tiếp theo trước khi mở bán.
+
+Khi bảo vệ, mỗi chức năng nên đi kèm **một tình huống kiểm thử, kết quả quan sát
+được và giới hạn của bằng chứng đó**. Không tự nhận đã có nguồn hàng, doanh thu,
+khách hàng thương mại hoặc đã hoàn tất tích hợp chỉ vì có màn hình hay dữ liệu.
 
 ### Danh mục VPS NAT chưa mở bán
 
@@ -189,7 +277,7 @@ Ca group SYSTEM cần quyền sẵn có của tài khoản chạy; không tự b
 | --- | --- |
 | **Có trong source** | Route, handler, schema hoặc kiểm soát đã tìm thấy ở baseline trên. Trạng thái cờ, quyền tích hợp và lịch chạy còn tùy môi trường. |
 | **Fixture / Sandbox** | Dữ liệu giả hoặc môi trường thử có phạm vi. Thanh toán Sandbox và adapter mô phỏng không cấp tài nguyên thật. |
-| **Đã triển khai theo hồ sơ** | Có release và kiểm tra cho đúng phạm vi ghi ngày. Mốc gần nhất là **13/12/2026** cho 25 file thống kê/hiển thị và tác vụ kiểm tra 24 giờ; 12/12 cho luồng ticket. Không phải audit lại toàn website, hạ tầng hoặc mọi tài khoản. |
+| **Đã triển khai theo hồ sơ** | Có release và kiểm tra cho đúng phạm vi ghi ngày. Mốc gần nhất là **13/12/2026** cho 25 file thống kê/hiển thị, tác vụ kiểm tra 24 giờ và bản tám file catalog NAT dự kiến; 12/12 cho luồng ticket. Không phải audit lại toàn website, hạ tầng hoặc mọi tài khoản. |
 | **Legacy / còn mở** | Đường tương thích, module chưa nghiệm thu đầy đủ hoặc vấn đề được theo dõi ở [hạn chế](#han-che). |
 
 Release **24/11** ghi nhận mở Wallet, QR Order và luồng ghi nhận SePay cùng các phần Payment, Fulfillment, tồn hàng và preorder theo từng đợt. **01/12** ghi nhận các cập nhật hồ sơ, Google, dashboard, menu và chat. Bản công bố source **06/12** tách mã đồng bộ từ website, thay đổi UI và phần chưa phát hành. Bản triển khai ticket chuyên sâu **B13** diễn ra riêng ngày 06/12, có hậu kiểm lịch chạy và ba lượt hội thoại kiểm thử bằng dữ liệu giả. Tồn hàng, trạng thái thu mới và năng lực nhà cung cấp cần kiểm lại theo từng lần sử dụng. [Thanh toán 24/11](docs/VYNXCLOUD_PAYMENT_STABILITY_RELEASE_2026-11-24.md) · [Tổng hợp 01/12](notes/RELEASE_BATCH_2026-12-01.md) · [Công bố source 06/12](notes/releases/2026-12-06/README.md) · [Ticket B13](#ticket-b13)
@@ -200,6 +288,7 @@ Release **24/11** ghi nhận mở Wallet, QR Order và luồng ghi nhận SePay 
 
 | Chủ đề | Chủ đề |
 | --- | --- |
+| [Phạm vi đồ án và mức độ sẵn sàng thương mại](#pham-vi-do-an-thuong-mai) | [Phạm vi sản phẩm và nguồn cung](#pham-vi-catalog-nguon-cung) |
 | [1. Bài toán và phạm vi](#bai-toan) | [12. Dữ liệu và ERD](#database) |
 | [2. Tính năng và hiện trạng](#tinh-nang) | [13. Route và API](#route-api) |
 | [3. Kiến trúc tổng thể](#kien-truc) | [14. Frontend và motion](#frontend) |
@@ -217,6 +306,10 @@ Release **24/11** ghi nhận mở Wallet, QR Order và luồng ghi nhận SePay 
 ## 1. Bài Toán Và Phạm Vi
 
 Khách cần chọn cấu hình theo nhu cầu, theo dõi số dư, đơn và dịch vụ. Người vận hành cần quản lý catalog, duyệt/đối soát, hỗ trợ và hiểu kết quả kinh doanh. Trợ lý phải dùng đúng dữ liệu được phép, không biến lời chat thành bằng chứng thanh toán hoặc quyền quản trị.
+
+Phần này mô tả bài toán và thiết kế. Để hiểu phần đã xây dựng, mục đích của
+catalog khi chưa có nguồn cung và ranh giới giữa nghiệm thu đồ án với kinh doanh,
+xem [phạm vi đồ án và mức độ sẵn sàng thương mại](#pham-vi-do-an-thuong-mai).
 
 ### Đối tượng và mục đích sử dụng
 
