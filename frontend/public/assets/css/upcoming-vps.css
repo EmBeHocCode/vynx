@@ -1,0 +1,37 @@
+.upcoming-vps {
+    --upcoming-border: var(--border, var(--bs-border-color, #e5e7eb));
+    --upcoming-surface: var(--card, var(--bs-body-bg, #fff));
+    --upcoming-text: var(--foreground, var(--bs-body-color, #212529));
+    --upcoming-muted: var(--muted-foreground, var(--bs-secondary-color, #667085));
+    margin-block: 32px;
+    color: var(--upcoming-text);
+    letter-spacing: 0;
+}
+.upcoming-vps--landing {
+    --upcoming-border: var(--landing-border);
+    --upcoming-surface: var(--landing-card);
+    --upcoming-text: var(--landing-foreground);
+    --upcoming-muted: var(--landing-muted-foreground);
+}
+.upcoming-vps-heading h2 { margin: 0 0 8px; font-size: 22px; line-height: 1.4; }
+.upcoming-vps-heading p { margin: 0 0 20px; color: var(--upcoming-muted); font-size: 14px; }
+.upcoming-vps-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.upcoming-vps-plan { min-width: 0; padding: 20px; border: 1px solid var(--upcoming-border); border-radius: 8px; background: var(--upcoming-surface); }
+.upcoming-vps-plan h3 { margin: 12px 0 16px; font-size: 19px; line-height: 1.4; overflow-wrap: anywhere; }
+.upcoming-vps-state { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--upcoming-muted); }
+.upcoming-vps-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px; margin: 0 0 20px; }
+.upcoming-vps-price small { flex: 0 0 100%; color: var(--upcoming-muted); font-size: 12px; }
+.upcoming-vps-price strong { font-size: 26px; line-height: 1.4; overflow-wrap: anywhere; }
+.upcoming-vps-price span { color: var(--upcoming-muted); font-size: 13px; }
+.upcoming-vps-plan dl { display: grid; gap: 10px; margin: 0; font-size: 14px; }
+.upcoming-vps-plan dl div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 8px; }
+.upcoming-vps-plan dt { font-weight: 400; color: var(--upcoming-muted); }
+.upcoming-vps-plan dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.upcoming-vps-locked { display: flex; align-items: center; gap: 6px; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--upcoming-border); color: var(--upcoming-muted); font-size: 13px; }
+.upcoming-vps-details { margin-top: 16px; font-size: 14px; color: var(--upcoming-muted); }
+.upcoming-vps-details summary { cursor: pointer; min-height: 44px; padding-block: 12px; color: var(--upcoming-text); }
+.upcoming-vps-details p { max-width: 85ch; margin: 4px 0 12px; line-height: 1.65; }
+@media (max-width: 767px) {
+    .upcoming-vps-grid { grid-template-columns: 1fr; }
+    .upcoming-vps-plan { padding: 18px; }
+}

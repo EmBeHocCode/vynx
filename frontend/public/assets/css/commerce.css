@@ -77,3 +77,8 @@ html[data-theme="dark"] .commerce-line-feedback,html.dark .commerce-line-feedbac
 .commerce-payment[data-payment-view="paid"] .commerce-payment-status{border-left-color:#16734c;}
 @media(max-width:767px){.commerce-payment .commerce-qr{grid-template-columns:minmax(0,1fr);gap:20px;}.commerce-payment .commerce-qr img{max-width:260px;justify-self:center;}.commerce-payment fieldset{grid-template-columns:minmax(0,1fr);}}
 @media(max-width:767px){.commerce-account-page .account-sidebar-column+main.commerce{flex:0 0 100%;max-width:100%}.commerce a.commerce-order-row>span:last-child{text-align:left}}
+.commerce-stock-status[data-product-stock="out_of_stock"]{display:flex;align-items:baseline;gap:8px;color:#b42318;font-weight:600;line-height:1.6;animation:commerce-stock-emphasis 1.4s ease-in-out 3;}
+.commerce-stock-status[data-product-stock="out_of_stock"]::before{content:"!";flex:0 0 18px;text-align:center;font-weight:800;}
+html[data-theme="dark"] .commerce-stock-status[data-product-stock="out_of_stock"],html.dark .commerce-stock-status[data-product-stock="out_of_stock"],body[data-pc-theme="dark"] .commerce-stock-status[data-product-stock="out_of_stock"]{color:#ffb4ab;}
+@keyframes commerce-stock-emphasis{0%,100%{opacity:1}50%{opacity:.72}}
+@media(prefers-reduced-motion:reduce){.commerce-stock-status[data-product-stock="out_of_stock"]{animation:none;}}

@@ -215,6 +215,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                 }
                 ?>
             </div>
+            <?php $upcomingVpsSurface = 'console'; require $__vynxRoot . '/frontend/components/upcoming-vps.php'; ?>
         </div>
         </section>
         </main>

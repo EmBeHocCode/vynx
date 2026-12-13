@@ -118,3 +118,11 @@ frontend/pages/vps/index.php -text
 scripts/cpanel-monitor-worker.php -text
 scripts/cpanel-monitor-state.php -text
 deploy/releases/20261213-cpanel-monitor/manifest.json -text
+# Preserve exact bytes for the read-only upcoming VPS catalog release.
+backend/catalog/upcoming-vps.json -text
+backend/services/upcoming_vps.php -text
+frontend/components/upcoming-vps.php -text
+frontend/public/assets/css/upcoming-vps.css -text
+frontend/pages/admin/vps/plan.php -text
+frontend/public/assets/css/commerce.css -text
+deploy/releases/20261213-upcoming-vps/manifest.json -text

@@ -11,10 +11,43 @@ VynxCloud gồm Landing công khai, Console khách hàng và Admin Dashboard. We
 | Website | [vynxcloud.me](https://vynxcloud.me) |
 | Source website | [EmBeHocCode/vynx](https://github.com/EmBeHocCode/vynx) |
 | Source trợ lý | [Meow-AI](https://github.com/EmBeHocCode/Meow-AI) và [Bot-MeowBibi](https://github.com/EmBeHocCode/Bot-MeowBibi) |
-| Cập nhật README | **13/12/2026, UTC+07**; bổ sung thống kê toàn bộ dịch vụ đã mua và kiểm tra vận hành mỗi 24 giờ; không phải audit lại toàn hệ thống |
+| Cập nhật README | **13/12/2026, UTC+07**; thống kê dịch vụ đã mua, kiểm tra vận hành mỗi 24 giờ và catalog VPS NAT chưa mở bán; không phải audit lại toàn hệ thống |
 | Baseline source đã đối chiếu | `2c1911c530d22ca272bce4ea601057b50088fc48` của repository website |
 | Backend / database | PHP page/controller/service, MySQLi, MariaDB/InnoDB |
 | Triển khai đã ghi nhận | Website và DB trên **Azure**. Backend Bot-MeowBibi chạy riêng trên **AWS** và trao đổi server-to-server qua tailnet. |
+
+### Danh mục VPS NAT chưa mở bán
+
+**Trạng thái bản sửa này:** đã kiểm thử source và giao diện cách ly; chưa triển khai
+lên website đang chạy. Không dùng nội dung mục này để khẳng định bản online đã cập nhật.
+
+Ba gói **Cheap NAT 1/2/3** được giới thiệu riêng ở Landing, Console mục VPS
+và cPanel quản lý gói. Cấu hình và **giá dự kiến**, chưa phải báo giá có thể thanh toán:
+
+| Gói | vCPU | RAM | SSD | Giá dự kiến/tháng |
+| --- | ---: | ---: | ---: | ---: |
+| Cheap NAT 1 | 1 | 512 MB | 15 GB | 19.000đ |
+| Cheap NAT 2 | 1 | 1 GB | 15 GB | 29.000đ |
+| Cheap NAT 3 | 2 | 2 GB | 20 GB | 59.000đ |
+
+Dữ liệu nằm tại [catalog dự kiến](backend/catalog/upcoming-vps.json), được
+[helper kiểm tra](backend/services/upcoming_vps.php) và dùng chung bởi
+[component hiển thị](frontend/components/upcoming-vps.php). Đây là danh mục công bố
+dự kiến theo cấu hình tham khảo, **chưa có nhà cung cấp hay tài nguyên được xác minh**.
+Không tạo hàng trong bảng gói đang bán, không có Product ID/Provider ID, không
+đưa vào giỏ hàng, nhận cọc, thu tiền hay cấp VPS. SKU dạng `planned-nat-*` không
+được chấp nhận ở các trường mã sản phẩm/đơn hàng dạng số. Gói và dịch vụ hiện có
+không thay đổi. Đồng bộ API hoặc bật hiển thị gói cũ không tự mở bán các gói này.
+
+NAT dự kiến dùng chung IPv4; chưa công bố cổng chuyển tiếp, băng thông, hệ điều hành,
+khả năng SSH/RDP hoặc ngày cấp dịch vụ. Trước khi bán phải có nguồn cấp, ánh xạ
+cổng và giá được xác minh, sau đó tích hợp riêng vào catalog checkout và kiểm thử
+thanh toán/cấp phát. Không chỉ đổi nhãn `coming_soon` thành `available`: helper
+hiện tại chủ động từ chối mọi trạng thái ngoài `coming_soon`.
+
+Kiểm tra source độc lập: `php -n tests/upcoming-vps.php`. Kiểm thử này không gọi
+DB, provider hay thu tiền; không thay thế nghiệm thu website đã deploy. Catalog
+dự kiến chưa tham gia bản xuất catalog tự động của bot, không được diễn giải là hàng sẵn bán.
 
 ### Thống kê và kiểm tra vận hành ngày 13/12/2026
 

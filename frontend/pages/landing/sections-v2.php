@@ -115,6 +115,10 @@ if (window.VynxEntrance && window.VynxEntrance.start) window.VynxEntrance.start(
     </div>
 </section>
 
+<div class="landing-container">
+    <?php $upcomingVpsSurface = 'landing'; require $projectRoot . '/frontend/components/upcoming-vps.php'; ?>
+</div>
+
 <section class="landing-section v2-use-cases" id="use-case" aria-labelledby="use-case-title">
     <div class="landing-container">
         <div class="landing-section-heading" data-reveal="fade"><span class="landing-section-kicker">04 / Ý TƯỞNG TRIỂN KHAI</span><h2 id="use-case-title">Dành cho cách bạn xây dựng.</h2><p>Chọn tài nguyên theo yêu cầu của ứng dụng và môi trường vận hành.</p></div>

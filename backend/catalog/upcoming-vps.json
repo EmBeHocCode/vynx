@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "currency": "VND",
+  "price_scope": "indicative",
+  "plans": [
+    {"sku": "planned-nat-1", "name": "Cheap NAT 1", "vcpu": 1, "ram_mb": 512, "ssd_gb": 15, "monthly_vnd": 19000, "network": "shared_ipv4_nat", "state": "coming_soon"},
+    {"sku": "planned-nat-2", "name": "Cheap NAT 2", "vcpu": 1, "ram_mb": 1024, "ssd_gb": 15, "monthly_vnd": 29000, "network": "shared_ipv4_nat", "state": "coming_soon"},
+    {"sku": "planned-nat-3", "name": "Cheap NAT 3", "vcpu": 2, "ram_mb": 2048, "ssd_gb": 20, "monthly_vnd": 59000, "network": "shared_ipv4_nat", "state": "coming_soon"}
+  ]
+}
