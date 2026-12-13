@@ -11,10 +11,45 @@ VynxCloud gồm Landing công khai, Console khách hàng và Admin Dashboard. We
 | Website | [vynxcloud.me](https://vynxcloud.me) |
 | Source website | [EmBeHocCode/vynx](https://github.com/EmBeHocCode/vynx) |
 | Source trợ lý | [Meow-AI](https://github.com/EmBeHocCode/Meow-AI) và [Bot-MeowBibi](https://github.com/EmBeHocCode/Bot-MeowBibi) |
-| Cập nhật README | **13/12/2026, UTC+07**; thống kê dịch vụ đã mua, kiểm tra vận hành mỗi 24 giờ và catalog VPS NAT chưa mở bán; không phải audit lại toàn hệ thống |
+| Cập nhật README | **13/12/2026, UTC+07**; làm rõ phạm vi catalog khi chưa có nguồn cung, thống kê dịch vụ đã mua, kiểm tra vận hành mỗi 24 giờ và VPS NAT chưa mở bán; không phải audit lại toàn hệ thống |
 | Baseline source đã đối chiếu | `2c1911c530d22ca272bce4ea601057b50088fc48` của repository website |
 | Backend / database | PHP page/controller/service, MySQLi, MariaDB/InnoDB |
 | Triển khai đã ghi nhận | Website và DB trên **Azure**. Backend Bot-MeowBibi chạy riêng trên **AWS** và trao đổi server-to-server qua tailnet. |
+
+<a id="pham-vi-catalog-nguon-cung"></a>
+### Phạm vi sản phẩm khi chưa có nguồn cung
+
+**Áp dụng cho catalog VPS/Hosting hiện có, không chỉ ba gói NAT.** Theo phạm vi
+chủ dự án xác nhận ngày 13/12/2026, dự án chưa có nguồn cung thương mại được xác
+minh để cam kết bán và cấp tài nguyên cho khách hàng bên ngoài. Việc có tên gói,
+cấu hình, giá hoặc bản ghi dịch vụ trong database không tự chứng minh đã có hàng,
+máy chủ sẵn cấp, hợp đồng nhà cung cấp hoặc hoạt động kinh doanh thương mại.
+
+| Nhóm sản phẩm | Mục đích hiện tại | Giới hạn cần nêu rõ |
+| --- | --- | --- |
+| Các gói VPS/Hosting đã có | Giới thiệu cấu hình và nghiệm thu chức năng catalog, báo giá, Order, Payment, Fulfillment, quản lý dịch vụ và hỗ trợ theo luồng được cấu hình | Không dùng kết quả xử lý trong ứng dụng để khẳng định đã cấp được tài nguyên từ nhà cung cấp; các lựa chọn kết nối phải có bằng chứng riêng |
+| Ba gói NAT dự kiến | Giới thiệu cấu hình và giá dự kiến, trạng thái chưa mở bán | Tách khỏi danh mục đặt hàng; không nhận đơn, tiền hoặc cọc |
+| Giai đoạn mở bán thương mại | Xác minh nguồn cấp, giá và khả năng tích hợp; nghiệm thu cấp phát và xử lý lỗi trước khi mở bán | Chưa hoàn thành chỉ bằng việc thêm gói hoặc bật một cấu hình provider |
+
+**Không nhầm mô tả phạm vi với trạng thái khóa bán.** Đợt bổ sung catalog NAT
+không thay đổi các gói cũ, các đơn/dịch vụ đã có hoặc cấu hình thanh toán. Một số
+luồng đang có vẫn có thể trừ số dư nghiệp vụ, ghi Payment/invoice hoặc tạo QR khi
+đủ điều kiện; chưa có nhà cung cấp không tự biến kênh thanh toán thành sandbox.
+Không khẳng định toàn bộ gói cũ đã chặn thu tiền nếu chưa kiểm tra và triển khai
+biện pháp đó riêng. Trạng thái `Paid` là kết quả ghi nhận thanh toán, không phải
+chứng cứ đã bàn giao VPS/Hosting; trạng thái cấp phát trong DB cũng không thay
+thế việc nghiệm thu kết nối và tài nguyên ở nguồn cấp.
+
+**Cách trình bày phạm vi đồ án:**
+
+> Đề tài tập trung xây dựng và kiểm thử nền tảng thương mại điện tử dịch vụ
+> VPS/Hosting có trợ lý thông minh hỗ trợ tư vấn và quản lý vận hành. Catalog
+> hiện phục vụ giới thiệu cấu hình và nghiệm thu các luồng nghiệp vụ. Dự án chưa
+> có nguồn cung thương mại được xác minh để cam kết cấp tài nguyên cho khách hàng;
+> việc kết nối nhà cung cấp và mở bán thương mại là giai đoạn triển khai tiếp theo.
+
+Kết quả đồ án được minh chứng bằng chức năng và kiểm thử có phạm vi, không bằng
+tuyên bố đã có doanh thu, khách hàng thương mại hoặc hạ tầng chưa được xác minh.
 
 ### Danh mục VPS NAT chưa mở bán
 
@@ -187,7 +222,13 @@ Khách cần chọn cấu hình theo nhu cầu, theo dõi số dư, đơn và d�
 
 VynxCloud hướng tới học sinh THPT và sinh viên cao đẳng, đại học có ngân sách hạn chế. Các tình huống phù hợp gồm học Linux và quản trị máy chủ, dựng website môn học, thử môi trường lập trình, triển khai bài lab và chạy dự án cá nhân hoặc nhóm nhỏ. Người học có thể xem cấu hình, chu kỳ và giá tham khảo ngay từ catalog, tìm hiểu chi phí trước khi tạo đơn và chọn gói theo CPU, RAM, dung lượng đĩa hoặc nhu cầu Hosting. Điều kiện tài khoản, trạng thái gói và chính sách thanh toán được kiểm tra khi mua.
 
-Chế độ đồ án phục vụ trình diễn các bước chọn gói, trả tiền mô phỏng, theo dõi cấp phát và hỗ trợ. Giá và trạng thái trong chế độ này cần được gọi đúng là dữ liệu demo. Khi kinh doanh qua nhà cung cấp, VynxCloud đóng vai trò reseller và quản lý giao dịch, hỗ trợ, vận hành dịch vụ khách đã mua. Khả năng cấp tài nguyên, giá và điều kiện sử dụng phụ thuộc gói và nguồn cấp có thể xác minh.
+Chế độ đồ án phục vụ nghiệm thu các bước chọn gói, tạo đơn, ghi nhận thanh toán,
+theo dõi cấp phát và hỗ trợ theo môi trường được cấu hình. Dữ liệu trình diễn và
+trạng thái xử lý nội bộ cần được phân biệt với chứng cứ bàn giao tài nguyên;
+adapter nội bộ không tự chuyển kênh thanh toán sang sandbox. Khi nguồn cấp đã
+được xác minh và đủ điều kiện mở bán, VynxCloud có thể vận hành theo mô hình
+reseller, quản lý giao dịch, hỗ trợ và dịch vụ khách hàng. Khả năng cấp tài
+nguyên, giá và điều kiện sử dụng phải được nghiệm thu theo gói và nguồn cấp.
 
 | Tác nhân | Hành trình |
 | --- | --- |
