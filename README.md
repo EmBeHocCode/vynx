@@ -18,8 +18,11 @@ VynxCloud gồm Landing công khai, Console khách hàng và Admin Dashboard. We
 
 ### Danh mục VPS NAT chưa mở bán
 
-**Trạng thái bản sửa này:** đã kiểm thử source và giao diện cách ly; chưa triển khai
-lên website đang chạy. Không dùng nội dung mục này để khẳng định bản online đã cập nhật.
+**Đã triển khai ngày 13/12/2026, UTC+07.** Trang chủ và Console công khai đã được
+đối chiếu trực tiếp: đủ ba gói, đúng cấu hình/giá dự kiến và không có thao tác mua
+hoặc đặt cọc. Kiểm tra giao diện sáng/tối trên desktop/mobile đạt; phần cPanel
+được đối chiếu source triển khai và kiểm thử giao diện cách ly, chưa nghiệm thu
+lại bằng tài khoản quản trị thật trong đợt này.
 
 Ba gói **Cheap NAT 1/2/3** được giới thiệu riêng ở Landing, Console mục VPS
 và cPanel quản lý gói. Cấu hình và **giá dự kiến**, chưa phải báo giá có thể thanh toán:
@@ -45,9 +48,13 @@ cổng và giá được xác minh, sau đó tích hợp riêng vào catalog che
 thanh toán/cấp phát. Không chỉ đổi nhãn `coming_soon` thành `available`: helper
 hiện tại chủ động từ chối mọi trạng thái ngoài `coming_soon`.
 
-Kiểm tra source độc lập: `php -n tests/upcoming-vps.php`. Kiểm thử này không gọi
-DB, provider hay thu tiền; không thay thế nghiệm thu website đã deploy. Catalog
-dự kiến chưa tham gia bản xuất catalog tự động của bot, không được diễn giải là hàng sẵn bán.
+Kiểm tra source độc lập: `php -n tests/upcoming-vps.php` và
+`php -n tests/upcoming-vps-release.php`. [Manifest triển khai tám file](deploy/releases/20261213-upcoming-vps/manifest.json)
+giữ nguyên các phụ thuộc của worker ticket và tác vụ kiểm tra 24 giờ; kho hướng
+dẫn vẫn 133 tham chiếu/35 bản ghi, chỉ cập nhật một tham chiếu giao diện quản lý gói.
+Kiểm thử source không gọi DB, provider hay thu tiền; public HTTP/UI được kiểm tra
+riêng sau deploy. Catalog dự kiến chưa tham gia bản xuất catalog tự động của bot,
+không được diễn giải là hàng sẵn bán.
 
 ### Thống kê và kiểm tra vận hành ngày 13/12/2026
 
