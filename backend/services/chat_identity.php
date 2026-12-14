@@ -45,7 +45,7 @@ function vynx_chat_identity_context(array $actor,string $surface,array $ownTurns
         $role='guest';$rawLevel=null;
     }else{
         if((!is_int($actor['id']??null)&&!is_string($actor['id']??null))||!preg_match('/^[1-9][0-9]{0,9}$/D',(string)($actor['id']??''))||!in_array($actor['banned']??null,[0,'0',false],true)
-            ||!is_string($actor['level']??null)||!function_exists('vynx_admin_role'))throw new DomainException('Verified active actor required');
+            ||!array_key_exists('level',$actor)||($actor['level']!==null&&!is_string($actor['level']))||!function_exists('vynx_admin_role'))throw new DomainException('Verified active actor required');
         $role=vynx_admin_role($actor);$rawLevel=$actor['level'];
         if($role==='ai_bot'||($surface==='admin_chat'&&!vynx_admin_can($actor,'ai.chat')))throw new DomainException('Invalid conversational actor');
     }
@@ -96,7 +96,7 @@ function vynx_chat_identity_actor_matches(array $context,array $actor):bool
 {
     if($context['verifiedRole']==='guest')return ($actor['is_guest']??false)===true&&($actor['id']??null)===0;
     return (int)($actor['id']??0)===$context['actorId']&&in_array($actor['banned']??null,[0,'0',false],true)
-        &&($actor['level']??null)===$context['rawLevel']&&vynx_admin_role($actor)===$context['verifiedRole'];
+        &&array_key_exists('level',$actor)&&$actor['level']===$context['rawLevel']&&vynx_admin_role($actor)===$context['verifiedRole'];
 }
 
 function vynx_chat_support_actor($db,array $ticket):array

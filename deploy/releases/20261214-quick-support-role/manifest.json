@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "release": "20261214-quick-support-role",
+  "date": "2026-12-14",
+  "scope": "QUICK_SUPPORT_EXPLICIT_NULL_CUSTOMER_ROLE_COMPATIBILITY",
+  "files": [
+    {
+      "path": "backend/services/chat_identity.php",
+      "before": "d689617890484f3bf6694318d06c017467289698b4f8ea11218d86f2ea6067b7",
+      "sha256": "55a2ffa16b4c638b7c58dfe4a1bf96a7e53727fdc0e8700bb61a99bd47f728c0",
+      "bytes": 9905
+    }
+  ],
+  "verification": {
+    "nullableRoleChecks": 75,
+    "sourceDerivedCandidateChecks": 107,
+    "flagOffTraceAndPayloadComparisons": 3,
+    "existingMeowPermissionChecks": 48,
+    "operatorBuilderGroups": 17,
+    "operatorScopeChecks": 19,
+    "operatorPhaseChecks": 93,
+    "operatorFixtureCases": 4,
+    "azurePhpVersion": "8.2.34",
+    "sourceAndGuideVerified": true,
+    "guidePins": 133,
+    "guidanceRecords": 35,
+    "sourceManifestSha256": "7ab7bdbcc8d632fe3385033cd15c7c05aea16f960b50055eadc98e9d6bcfd2f7",
+    "accountDataModified": false,
+    "providerEvaluationCalls": 0,
+    "authenticatedCustomerChatE2e": "NOT_RUN"
+  }
+}
