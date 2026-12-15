@@ -9,7 +9,7 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
 $title = 'Đăng ký - ' . $db->site('title');
-$captchaEnabled = $db->site('status_captcha') == 1;
+$captchaEnabled = true;
 ?>
 <!DOCTYPE html>
 <html lang="vi" data-vynx-custom-cursor="off">
@@ -263,10 +263,11 @@ function showMessage(message, type = 'info') {
 
             <div class="divider">Hoặc</div>
 
-            <a href="/login/google" class="google-login">
+            <button type="button" data-google-entry="<?= htmlspecialchars(vynx_url('/login/google'), ENT_QUOTES, 'UTF-8') ?>" class="google-login" style="width:100%;font:inherit;cursor:pointer;">
                 <span class="google-icon"></span>
                 Tiếp tục với Google
-            </a>
+            </button>
+            <p id="google-entry-status" role="status" aria-live="polite" style="font-size:13px;line-height:1.5;"></p>
 
             <div class="register-link mt-4 text-center">
                 Đã có tài khoản? <a href="/login">Đăng nhập ngay</a>
@@ -385,5 +386,6 @@ $(document).ready(function() {
 });
 </script>
 
+<script src="<?= vynx_url('/assets/js/auth-google-entry.js') ?>?v=<?= filemtime($__vynxRoot.'/frontend/public/assets/js/auth-google-entry.js') ?>"></script>
 </body>
 </html>

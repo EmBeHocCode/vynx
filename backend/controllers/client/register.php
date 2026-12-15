@@ -10,12 +10,14 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 }
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
+require_once $__vynxRoot . '/backend/services/auth_entry.php';
 use PragmaRX\Google2FA\Google2FA;
 // csrf_token là mã đi kèm form, được đối chiếu với mã lưu trong phiên trình duyệt này.
 // Thiếu mã hoặc hai mã khác nhau thì die trả lỗi rồi dừng; chưa chạy tới phần tạo tài khoản.
-if (!isset($_POST["csrf_token"]) || $_POST["csrf_token"] != $_SESSION["csrf_token"]) {
-    die(jsonMsg('error', 'Invalid CSRF Protection Token'));
-}
+try {
+    vynx_auth_entry_csrf($_POST, $_SESSION);
+    vynx_auth_entry_captcha($db, $_POST);
+} catch (DomainException $error) { die(jsonMsg('error', $error->getMessage())); }
 /* CHỨC NĂNG: ĐĂNG KÝ TÀI KHOẢN - BƯỚC 1: ĐỌC THÔNG TIN FORM
  * File này nhận dữ liệu đăng ký, không phải nơi vẽ giao diện đăng ký.
  * $_POST chứa các ô khách vừa gửi từ trang đăng ký. Các dòng này mới đọc và làm sạch dữ liệu,
@@ -38,30 +40,14 @@ $permanentAddress = trim(Anti_xss($_POST['permanent_address'] ?? ''));
 $nameLength = function_exists('mb_strlen') ? mb_strlen($name, 'UTF-8') : strlen($name);
 $addressLength = function_exists('mb_strlen') ? mb_strlen($address, 'UTF-8') : strlen($address);
 $permanentAddressLength = function_exists('mb_strlen') ? mb_strlen($permanentAddress, 'UTF-8') : strlen($permanentAddress);
-$acceptPolicies = isset($_POST['accept_policies']) ? (string)$_POST['accept_policies'] : '';
+$acceptPolicies = $_POST['accept_policies'] ?? '';
 // Mẫu này chỉ nhận chữ cái không dấu, số, dấu _ và dấu ., dài 3-32 ký tự.
 // Phía dưới còn loại tên dài <= 4, nên muốn qua cả hai bước thì thực tế phải dài 5-32 ký tự.
 // Lưu ý: câu báo lỗi bên dưới nhắc dấu -, nhưng mẫu hiện tại không nhận dấu -; comment mô tả theo code.
 $Cuser = "/^[A-Za-z0-9_.]{3,32}$/";
 $ipRegister = myip();
 // checkAccountCreationLimit();
-// VYNX-FEATURE: AUTH_REGISTER | Chỉ hỏi Google kiểm CAPTCHA khi quản trị đang bật tính năng này.
-// Trình duyệt gửi mã captcha; server gửi mã đó cho Google rồi đọc trường success trong phản hồi.
-// Chưa gửi mã hoặc Google trả false thì dừng đăng ký. Tắt cấu hình chỉ bỏ qua khối này, không xóa tính năng.
-if ($db->site('status_captcha') == 1) {
-    if (empty($_POST['captcha'])) {
-        die(JsonMsg('error', 'Vui lòng xác thực captcha'));
-    }
-    $secret = $db->site('secret_key');
-    $ip = $_SERVER['REMOTE_ADDR'];
-    $response = Anti_xss($_POST['captcha']);
-    $url = "https://www.google.com/recaptcha/api/siteverify?secret=$secret&response=$response&remoteip=$ip";
-    $fire = curl_get($url);
-    $data = json_decode($fire);
-    if ($data->success == false) {
-        die(JsonMsg('error', 'Vui lòng xác thực captcha'));
-    }
-}
+// Registration always verifies CAPTCHA through auth_entry.php before reading account fields.
 // VYNX-FEATURE: AUTH_REGISTER | Kiểm từng điều kiện theo thứ tự, chỉ trả lỗi đầu tiên đang gặp.
 // Ví dụ vừa thiếu email vừa thiếu điện thoại: khách sẽ được nhắc email trước, không nhận mọi lỗi cùng lúc.
 // num_rows_safe đếm tài khoản có cùng giá trị trong DB; > 0 nghĩa là đã có người dùng giá trị đó.
@@ -136,7 +122,7 @@ if ($acceptPolicies !== '1') {
         'profile_visibility' => 'public',
         'device'=>(string)($_SERVER['HTTP_USER_AGENT'] ?? ''),
         'ip' => myip(),
-        'ref_id'        => !empty($_SESSION['ref']) ? $_SESSION['ref'] : 0,
+        'ref_id'        => vynx_auth_referrer($db, $_SESSION['ref'] ?? 0),
         'token' => md5(random('QWERTYUIOPASDGHJKLZXCVBNMqwertyuiopasdfghjklzxcvbnm0123456789', 6).time()),
         'secretkey' => $google2fa->generateSecretKey(),
         'create_date' => gettime()

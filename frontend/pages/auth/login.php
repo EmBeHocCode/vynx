@@ -25,7 +25,7 @@ if (!empty($user)) {
 }
 
 $title = $db->site('title');
-$captchaEnabled = $db->site('status_captcha') == 1;
+$captchaEnabled = true;
 $prefillUsername = '';
 $prefillPassword = '';
 $hasPendingLogin = false;
@@ -230,10 +230,15 @@ function showMessage(message, type = 'info') {
 
             <div class="divider">Hoặc đăng nhập với</div>
 
-            <a href="<?= htmlspecialchars(vynx_url('/login/google') . ($loginReturnTo !== null ? '?next=' . rawurlencode($loginReturnTo) : ''), ENT_QUOTES, 'UTF-8') ?>" class="google-login">
+            <label for="accept_policies" style="display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.6;margin-bottom:14px;">
+                <input type="checkbox" id="accept_policies" value="1" style="width:17px;height:17px;flex:0 0 17px;margin-top:3px;">
+                <span>Tôi đồng ý <a href="<?= vynx_url('/policies/terms') ?>" target="_blank" rel="noopener">Điều khoản sử dụng</a> và đã đọc <a href="<?= vynx_url('/policies/privacy') ?>" target="_blank" rel="noopener">Chính sách bảo mật</a> để tiếp tục với Google.</span>
+            </label>
+            <button type="button" data-google-entry="<?= htmlspecialchars(vynx_url('/login/google'), ENT_QUOTES, 'UTF-8') ?>" data-next="<?= htmlspecialchars($loginReturnTo ?? '', ENT_QUOTES, 'UTF-8') ?>" class="google-login" style="width:100%;font:inherit;cursor:pointer;">
                 <span class="google-icon"></span>
                 Đăng nhập với Google
-            </a>
+            </button>
+            <p id="google-entry-status" role="status" aria-live="polite" style="font-size:13px;line-height:1.5;"></p>
 
             <div class="register-link">
                 Chưa có tài khoản? <a href="/register">Đăng ký ngay</a>
@@ -379,5 +384,6 @@ $(document).ready(function() {
 });
 </script>
 
+<script src="<?= vynx_url('/assets/js/auth-google-entry.js') ?>?v=<?= filemtime($__vynxRoot.'/frontend/public/assets/js/auth-google-entry.js') ?>"></script>
 </body>
 </html>
