@@ -1,0 +1,151 @@
+diff --git a/backend/services/meow_ai.php b/backend/services/meow_ai.php
+--- a/backend/services/meow_ai.php
++++ b/backend/services/meow_ai.php
+@@ -5,6 +5,51 @@
+ require_once __DIR__ . '/inline-monthly-read.php';
+ require_once __DIR__ . '/search_filters.php';
+ require_once __DIR__ . '/chat_identity.php';
++// Included only by the derived cPanel service; no endpoint or startup side effects.
++function vynx_cpanel_basjoo_budget_proof(array $payload, array $config, array $actor): array
++{
++    if (($config['ready'] ?? false) !== true || (parse_url($config['url'], PHP_URL_PATH) ?: '') !== '/api/v1/integrations/vynx/web-chat') {
++        throw new RuntimeException('Chua gan endpoint MeowBibi chat quan tri da duyet.');
++    }
++    require_once __DIR__ . '/basjoo_trial.php';
++    $support = vynx_basjoo_trial_config();
++    if (($support['mode'] ?? '') !== 'support' || !vynx_basjoo_trial_selected($actor, $support)) {
++        throw new RuntimeException('Chua co ngan sach MeowBibi cho chat quan tri.');
++    }
++    if (($payload['context']['private_room']['owner_id'] ?? null) !== (string)$actor['id'] ||
++        ($payload['sessionId'] ?? '') !== 'vynx-admin-' . ($payload['context']['private_room']['conversation_id'] ?? '')) {
++        throw new DomainException('Pham vi chat quan tri da thay doi.');
++    }
++    // Encode once before reserving; proof and transport bind these exact bytes.
++    $raw = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
++    $issued = (string)time();
++    $nonce = bin2hex(random_bytes(16));
++    if (!vynx_basjoo_support_reserve($support, vynx_basjoo_trial_directory() . '/support-usage.json',
++        vynx_basjoo_support_customer($actor, $support))) {
++        throw new OverflowException('Da het ngan sach ho tro tu dong hom nay; chua goi AI.');
++    }
++    $bodySha = hash('sha256', $raw);
++    $signature = hash_hmac('sha256', implode("\n", ['vynx.cpanel.basjoo.budget.v1', $issued, $nonce, $bodySha]), $config['key']);
++    return ['raw' => $raw, 'headers' => [
++        'X-Vynx-Budget-Issued: ' . $issued,
++        'X-Vynx-Budget-Nonce: ' . $nonce,
++        'X-Vynx-Budget-Body-Sha: ' . $bodySha,
++        'X-Vynx-Budget-Signature: ' . $signature,
++    ]];
++}
++
++function vynx_cpanel_basjoo_request($db, array $config, array $payload, int $timeout, array $reservedActor): array
++{
++    // Re-read authority immediately before budget/provider; final existing send
++    // transaction still revalidates actor/room/identity before persisting the answer.
++    $fresh = $db->get_row_safe('SELECT id,level,banned FROM users WHERE id=?', [(int)$reservedActor['id']]);
++    if (!$fresh || !vynx_ai_action_access($fresh, 'send', 'POST') ||
++        (int)$fresh['id'] !== (int)$reservedActor['id'] || $fresh['level'] !== $reservedActor['level']) {
++        throw new DomainException('Quyen chat quan tri da thay doi.');
++    }
++    $proof = vynx_cpanel_basjoo_budget_proof($payload, $config, $fresh);
++    return vynx_ai_bridge_request($config, 'POST', '', $payload, $timeout, $proof);
++}
+ if (is_file(__DIR__ . '/admin_permissions.php')) require_once __DIR__ . '/admin_permissions.php';
+
+ function vynx_ai_search_conversations($db, int $owner, bool $archived, array $input): array
+@@ -57,17 +102,9 @@
+
+ function vynx_ai_bridge_config(): array
+ {
+-    $url = trim((string)getenv('VYNX_MEOW_API_URL'));
+-    $key = trim((string)getenv('VYNX_MEOW_API_KEY'));
+-    $parts = parse_url($url);
+-    $loopback = is_array($parts) && in_array($parts['host'] ?? '', ['localhost', '127.0.0.1', '[::1]'], true);
+-    $valid = filter_var($url, FILTER_VALIDATE_URL) && is_array($parts) &&
+-        !isset($parts['user']) && !isset($parts['pass']) &&
+-        !isset($parts['query']) && !isset($parts['fragment']) &&
+-        (($parts['scheme'] ?? '') === 'https' || (($parts['scheme'] ?? '') === 'http' && $loopback)) &&
+-        str_ends_with(rtrim($parts['path'] ?? '', '/'), '/api/web-chat') &&
+-        strlen($url) <= 2048 && preg_match('/^[\x21-\x7e]{16,512}$/D', $key);
+-    return ['ready' => (bool)$valid, 'url' => rtrim($url, '/'), 'key' => $key];
++    $key = @file_get_contents(dirname(__DIR__, 3) . '/VynxCloud-secrets/cpanel/bridge.key');
++    $ok = is_string($key) && preg_match('/^[a-f0-9]{64}$/D',$key) === 1;
++    return ['ready'=>$ok,'url'=>'http://127.0.0.1:18000/api/v1/integrations/vynx/web-chat','key'=>$ok?$key:''];
+ }
+
+ function vynx_ai_settings($db): array
+@@ -141,14 +178,20 @@
+     if ((int)($row['total'] ?? 0) >= 10) throw new OverflowException('Tối đa 10 tin nhắn mỗi phút.');
+ }
+
+-function vynx_ai_bridge_request(array $config, string $method, string $suffix, ?array $payload, int $timeout): array
++function vynx_ai_bridge_request(array $config, string $method, string $suffix, ?array $payload, int $timeout, ?array $cpanelProof = null): array
+ {
+     if (!$config['ready']) throw new RuntimeException('Chưa cấu hình kết nối Meow-AI an toàn.');
++    $base='http://127.0.0.1:18000/api/v1/integrations/vynx/';
++    if (!in_array([$config['url'],$method,$suffix], [
++        [$base.'web-chat','GET','/capabilities'],[$base.'web-chat','POST',''],
++        [$base.'vynx-memory','POST',''],[$base.'vynx-memory','DELETE','']
++    ], true)) throw new RuntimeException('Invalid cPanel route');
+     $curl = curl_init($config['url'] . $suffix);
++    if (!curl_setopt($curl, CURLOPT_PROXY, '')) throw new RuntimeException('cPanel proxy disabled');
+     $body = '';
+     curl_setopt_array($curl, [
+         CURLOPT_CUSTOMREQUEST => $method,
+-        CURLOPT_HTTPHEADER => ['Accept: application/json', 'Content-Type: application/json', 'Authorization: Bearer ' . $config['key']],
++        CURLOPT_HTTPHEADER => array_merge(['Accept: application/json', 'Content-Type: application/json', 'Authorization: Bearer ' . $config['key']], $cpanelProof['headers'] ?? []),
+         CURLOPT_CONNECTTIMEOUT => min(5, $timeout), CURLOPT_TIMEOUT => $timeout,
+         CURLOPT_FOLLOWLOCATION => false, CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
+         CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+@@ -158,7 +201,11 @@
+             return strlen($chunk);
+         },
+     ]);
+-    if ($payload !== null) curl_setopt($curl, CURLOPT_POSTFIELDS, json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
++    if ($payload !== null) {
++        $encoded = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
++        if ($cpanelProof !== null && (!isset($cpanelProof['raw']) || !hash_equals($cpanelProof['raw'], $encoded))) throw new RuntimeException('CPanel payload changed');
++        curl_setopt($curl, CURLOPT_POSTFIELDS, $encoded);
++    }
+     $ok = curl_exec($curl);
+     $status = (int)curl_getinfo($curl, CURLINFO_HTTP_CODE);
+     curl_close($curl);
+@@ -845,7 +892,7 @@
+         $actor = $db->get_row_safe($pilot ? 'SELECT id,username,level,banned FROM users WHERE id=? FOR UPDATE'
+             : 'SELECT id,level,banned FROM users WHERE id=? FOR UPDATE', [$owner]);
+         if (!$actor || !vynx_ai_action_access($actor, 'send', 'POST')) throw new DomainException('Quyền chat quản trị đã bị thu hồi.');
+-        if ($chatIdentityOn || $pilot) $chatActor = $actor;
++        $chatActor = $actor;
+         vynx_ai_owned($db, $owner, $id);
+         vynx_ai_rate($db, $owner);
+         $pending = $db->get_row_safe("SELECT id FROM vynx_ai_messages WHERE conversation_id=? AND status='pending' AND created_at >= DATE_SUB(NOW(), INTERVAL 90 SECOND) LIMIT 1", [$id]);
+@@ -896,25 +943,22 @@
+         if ($text === null) {
+             if ($inline === null && $chatIdentityOn) vynx_ai_check_bridge($config);
+             require_once __DIR__ . '/ai_finance.php';
+-            $finance = vynx_ai_finance_context($db,$contextUser);
+-            $payload = [
++            $finance = ['available'=>false];
++            $reply = vynx_cpanel_basjoo_request($db, $config, [
+                 'integration' => 'vynx_admin_v1', 'sessionId' => 'vynx-admin-' . $id,
+                 'actor' => 'admin', 'role' => 'manager', 'responseMode' => 'chat', 'fast' => $settings['fast'],
+                 'message' => $message,
+                 'context' => ['site' => 'VynxCloud', 'surface' => 'admin-dashboard', 'permissions' => ['chat_only'], 'live_data_available' => $finance['available'], 'finance'=>$finance,
+                     'private_room' => ['owner_id' => (string)$owner, 'conversation_id' => $id],
+                     'private_memory' => vynx_ai_memory_scope($db, $owner), 'history' => $history] + ($chatContext === null ? [] : ['address_style'=>vynx_cpanel_chat_style($chatContext)]),
+-            ];
+-            $reply = $openChat
+-                ? vynx_cpanel_basjoo_request($db,$config,$payload,$settings['timeout'],$chatActor)
+-                : vynx_ai_bridge_request($config, 'POST', '', $payload, $settings['timeout']);
++            ], $settings['timeout'], $chatActor);
+             if (($reply['sessionId'] ?? '') !== 'vynx-admin-' . $id || ($reply['role'] ?? '') !== 'manager') throw new RuntimeException('Bot trả sai phạm vi hội thoại.');
+             $text = vynx_cpanel_chat_opening(vynx_ai_text($reply['reply'] ?? null, 32000));
+         }
+         $db->transaction(static function ($db) use ($owner, $id, $messageId, $text, $inline, $chatContext, $chatActor) {
+             $actor = $db->get_row_safe('SELECT id,level,banned FROM users WHERE id=? FOR UPDATE', [$owner]);
+             if (!$actor || !vynx_ai_action_access($actor, 'send', 'POST')) throw new DomainException('Quyền chat quản trị đã bị thu hồi.');
+-            if ($chatActor!==null && $actor['level']!==$chatActor['level']) throw new DomainException('Vai trò đã thay đổi.');
++            if ($actor['level'] !== $chatActor['level']) throw new DomainException('Role changed');
+             if ($chatContext !== null && (!vynx_chat_identity_enabled(dirname(__DIR__,2)) || !vynx_chat_identity_actor_matches($chatContext,$actor))) throw new DomainException('Danh tính hội thoại đã thay đổi.');
+             vynx_ai_owned($db, $owner, $id);
+             if ($inline !== null) {

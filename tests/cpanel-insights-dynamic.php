@@ -99,7 +99,7 @@ try{
     insight_check(vynx_cpanel_insights_handle($db,$root,$db->binding,'GET',[],$now)['httpStatus']===405,'HTTP method gate');
     insight_check(vynx_cpanel_insights_handle($db,$root,$db->binding,'POST',['id'=>$room,'period'=>'month_to_date','extra'=>1],$now)['httpStatus']===400,'HTTP extras rejected');
     $db=new InsightsFakeDB(time());
-    $text=vynx_inline_reply($db,['selection'=>['month'=>null],'binding'=>$db->binding,'room'=>$room]);
+    $text=vynx_inline_reply($db,['selection'=>['month'=>null],'binding'=>$db->binding,'room'=>$room],$root);
     insight_check(vynx_inline_has_marker($text) && strpos($text,'YYYY-MM')!==false,'actual inline clarify preserves marker');
     $rows=[['content'=>VYNX_INLINE_FINANCE_MARKER."\nPrivate aggregate"]];
     insight_check(vynx_inline_history($db,$db->binding,$room,$rows)[0]['content']==='Private aggregate','actual inline history reauthorizes financial marker');

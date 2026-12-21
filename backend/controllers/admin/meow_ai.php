@@ -87,7 +87,7 @@ try {
         $manage = vynx_ai_can($actor, 'system.write');
         $result = ['status' => 'success', 'can_manage'=>$manage, 'settings' => $manage ? $settings : array_intersect_key($settings, array_flip(['enabled','max_message'])), 'configured' => vynx_ai_bridge_config()['ready'], 'storage_ready' => $ready, 'ticket_workflow_enabled'=>vynx_ticket_workflow_enabled($root, $actor), 'participants' => vynx_ai_participants($db, $actor)];
         $result['review_workflow_enabled'] = vynx_admin_review_enabled($root, $actor);
-        $result['insights_enabled'] = vynx_inline_enabled($root) && ($actor['username'] ?? '') === 'meowadmin' && vynx_admin_can($actor, 'finance.view');
+        $result['insights_enabled'] = vynx_inline_report_allowed($actor,$root);
         if ($manage) $result['duty'] = vynx_support_duty($db,$owner);
     } elseif (in_array($action,['check_in','check_out'],true) && $method === 'POST') {
         vynx_support_shift($db,$owner,$action);

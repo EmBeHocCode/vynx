@@ -11,10 +11,10 @@ VynxCloud gồm Landing công khai, Console khách hàng và Admin Dashboard. We
 | Website | [vynxcloud.me](https://vynxcloud.me) |
 | Source website | [EmBeHocCode/vynx](https://github.com/EmBeHocCode/vynx) |
 | Source trợ lý | [Meow-AI](https://github.com/EmBeHocCode/Meow-AI) và [Bot-MeowBibi](https://github.com/EmBeHocCode/Bot-MeowBibi) |
-| Cập nhật README | **13/12/2026, UTC+07**; làm rõ phạm vi đồ án, chức năng thương mại điện tử, sản phẩm và mức độ sẵn sàng kinh doanh khi chưa có nguồn cung; không phải audit lại toàn hệ thống |
+| Cập nhật README | **15/12/2026, UTC+07**: hỏi báo cáo VPS/Hosting trong chat quản trị; giữ nguyên phạm vi thương mại và nguồn cung đã mô tả ngày 13/12. |
 | Baseline source đã đối chiếu | `2c1911c530d22ca272bce4ea601057b50088fc48` của repository website |
 | Backend / database | PHP page/controller/service, MySQLi, MariaDB/InnoDB |
-| Triển khai đã ghi nhận | Website và DB trên **Azure**. Backend Bot-MeowBibi chạy riêng trên **AWS** và trao đổi server-to-server qua tailnet. |
+| Triển khai đã ghi nhận | Website, DB và API MeowBibi cùng trên máy chủ Azure. Chat nhanh, ticket và cPanel dùng API nội bộ; báo cáo trong chat được tính ngay trong PHP. |
 
 <a id="pham-vi-catalog-nguon-cung"></a>
 <a id="pham-vi-do-an-thuong-mai"></a>
@@ -179,6 +179,55 @@ Kiểm thử source không gọi DB, provider hay thu tiền; public HTTP/UI đ�
 riêng sau deploy. Catalog dự kiến chưa tham gia bản xuất catalog tự động của bot,
 không được diễn giải là hàng sẵn bán.
 
+<a id="cpanel-p4"></a>
+### Chat quản trị: khách hàng, đơn hàng và dịch vụ (15/12/2026)
+
+**Đã triển khai P4 ở chế độ theo vai trò.** Trong phòng riêng, người có quyền có thể hỏi liên tiếp bằng tiếng Việt. [Bộ điều phối](backend/services/meow_ai.php) gọi [công cụ tra cứu](backend/services/cpanel-agent.php) hoặc [báo cáo chi tiết](backend/services/cpanel-insights.php). Đây là luồng đọc: không tạo đơn, xác nhận thu tiền, gia hạn hay thay đổi dịch vụ.
+
+#### Thử một cuộc hội thoại
+
+| Lượt hỏi trong cùng phòng | Kết quả cần kiểm tra |
+| --- | --- |
+| Tháng 11/2026 có bao nhiêu khách mới? | Đếm tài khoản khách còn trong hệ thống có ngày tạo hợp lệ trong tháng, không tính quản trị, nhân viên hay bot. Đây không phải số người duy nhất hay bằng chứng về kênh đăng ký. |
+| Trong số đó ai đã mua VPS rồi? | Vẫn xét nhóm đăng ký tháng 11, lọc người đã có đơn VPS thanh toán đến lúc đọc. Không bắt buộc đơn được tạo hay trả tiền ngay trong tháng 11. Danh sách tối đa 10 dòng. |
+| Còn những người chưa mua thì sao? | So lại cùng nhóm và sản phẩm. Nếu không đủ căn cứ xác định bộ lọc, bot cần hỏi lại. |
+| Tháng này bán được tổng cộng bao nhiêu đơn? | Chuyển từ đếm khách sang đếm đơn đã thanh toán theo **tháng tạo đơn**. Một giỏ có cả VPS và Hosting chỉ tính một đơn trong tổng chung. |
+| Hiện có cảnh báo nào? | Phân biệt kết quả lần kiểm tra gần nhất với cảnh báo được tính lại lúc hỏi. Đơn đã trả chưa hoàn tất ở màn hình giám sát có thể thuộc kỳ trước. |
+
+#### Đối chiếu với giao diện
+
+| Hỏi thử | Đối chiếu trong bảng VPS và Hosting |
+| --- | --- |
+| Có bao nhiêu VPS đang hoạt động? | **So sánh**: toàn bộ dịch vụ đã mua, đang hoạt động theo hồ sơ, sắp hết hạn trong 7 ngày, hết hạn, cần chú ý và đã đóng. Sắp hết hạn là một phần của đang hoạt động. |
+| Gói Hosting nào bán chạy nhất? | **Gói**: tối đa 5 gói, số lượng đã thanh toán, số đơn đã trả và tỷ trọng theo số lượng. |
+| Doanh số VPS tháng trước? | **Đơn hàng**: đơn tạo trong kỳ, số đã thanh toán, giá trị dòng sản phẩm, số lượng, lượt bàn giao ghi nhận. Có thể nêu tháng bằng `11/2026`, `11-2026`, `2026-11` hoặc “tháng 11 năm 2026”. |
+| So với các tháng trước thì tăng hay giảm đấy? | **Xu hướng**: nếu không nêu số tháng, so tháng hiện tại với 3 tháng trước. Có thể yêu cầu từ 1 đến 12 tháng, so hai tháng cụ thể, xem quý hoặc năm. Khi có kỳ đang diễn ra, đối chiếu cùng lượng thời gian đã qua, giới hạn theo kỳ ngắn nhất. |
+| 24h qua có gì bất thường không? | **Cần kiểm tra**: lần kiểm tra gần nhất, số nhóm cảnh báo chung, mốc tiếp theo và tình trạng hiện tại, kể cả đơn đã trả chưa ghi nhận hoàn tất từ các kỳ trước. |
+
+**Cách hiểu:** 24 giờ là khoảng cách giữa hai lần kiểm tra, không phải lịch sử mọi phát sinh trong 24 giờ trượt. Đơn tính theo thời điểm tạo qua giỏ hàng, trạng thái thanh toán tại lúc đọc; một đơn hỗn hợp có thể xuất hiện ở cả hai nhóm. Giá trị sản phẩm không phải lợi nhuận hoặc tiền ngân hàng thực nhận. Chưa ghi nhận hoàn tất không chứng minh máy chưa được cấp. Nếu không đọc được dữ liệu, bot nói rõ thay vì tự điền 0.
+
+#### Quyền và dữ liệu chuyển cho AI
+
+- Chế độ `roles` kiểm tra `admin`, `sp_admin` hoặc `staff` đang hoạt động, phiên và chủ phòng. P4 yêu cầu đủ `admin.access`, `ai.chat`, `dashboard.view`, `finance.view`, `orders.view` và `users.view`. Không phải cứ là nhân viên thì đọc được. Cấu hình cũ chỉ cấp cho `meowadmin` không tự mở rộng.
+- Trong 24 tin đã gửi gần nhất, chỉ lấy tối đa 4 bộ lọc báo cáo hợp lệ của đúng phòng và chủ sở hữu. AI nhận câu hỏi cùng bộ lọc, số đếm trước đó để đề xuất công cụ. PHP kiểm tra tham số, quyền và chạy truy vấn định sẵn. Luôn đọc lại kết quả khi hỏi tiếp.
+- Lượt diễn đạt P4 nhận số liệu tổng hợp đã kiểm tra. Tên tài khoản, ID trong danh sách và chi tiết cảnh báo do PHP ghép tại web, không đưa danh sách vào yêu cầu viết câu trả lời. Quyền được kiểm lại trước khi lưu. Báo cáo có dấu bảo vệ không được đưa vào lịch sử chat thông thường.
+- Yêu cầu thiếu kỳ hoặc tham chiếu sai dẫn đến câu hỏi làm rõ, không tự mở danh sách. Lỗi quyền, nguồn hoặc kết nối không được coi là số 0. Báo cáo chi tiết, so sánh kỳ và xếp hạng vẫn do PHP tính riêng.
+
+#### Kiểm tra lại từ source
+
+```sh
+php -n tests/cpanel-inline-dynamic.php
+php -n -d extension=mbstring tests/cpanel-insights-dynamic.php
+python tests/cpanel-agent-sql.py .
+git apply --check --ignore-space-change deploy/releases/20261215-cpanel-chat/signed-bridge.patch
+```
+
+Hai bộ PHP dùng dữ liệu giả, gồm [hội thoại nối tiếp](tests/cpanel-chat-analytics.php) và [kiểm tra P4](tests/cpanel-agent.php). Nếu PHP không tìm thấy mbstring, chỉ rõ `extension_dir`. [Bài kiểm tra SQL](tests/cpanel-agent-sql.py) chạy MariaDB bootstrap trong thư mục tạm, tắt mạng. Có thể đặt `PHP_BIN` và `MARIADB_BIN` nếu không dùng XAMPP mặc định.
+
+**Khi dựng bản tích hợp:** source mặc định giữ đường kết nối tương thích để kiểm thử. Lệnh cuối chỉ kiểm tra [bản vá kết nối có chữ ký](deploy/releases/20261215-cpanel-chat/signed-bridge.patch). Trên bản sao dùng để đóng gói, bỏ `--check` để áp dụng. Bản vá dùng khóa riêng ở thư mục `VynxCloud-secrets/cpanel` bên cạnh webroot thay cho đường dẫn riêng của máy triển khai. Cần cấu hình quyền, hạn mức và [API MeowBibi](https://github.com/EmBeHocCode/Bot-MeowBibi/tree/main/deploy/releases/cpanel-chat-20261215) tương ứng; khóa và cấu hình vận hành không nằm trong Git.
+
+**Phạm vi nghiệm thu:** đã kiểm tra 55 tình huống gửi, 16 truy vấn MariaDB cách ly và mô phỏng kết nối cho cả ba vai trò. Chưa đối chiếu bản sửa cuối bằng phiên đăng nhập thật.
+
 ### Thống kê và kiểm tra vận hành ngày 13/12/2026
 
 Đã triển khai [25 file ứng dụng](deploy/releases/20261213-cpanel-monitor/manifest.json),
@@ -277,7 +326,7 @@ Ca group SYSTEM cần quyền sẵn có của tài khoản chạy; không tự b
 | --- | --- |
 | **Có trong source** | Route, handler, schema hoặc kiểm soát đã tìm thấy ở baseline trên. Trạng thái cờ, quyền tích hợp và lịch chạy còn tùy môi trường. |
 | **Fixture / Sandbox** | Dữ liệu giả hoặc môi trường thử có phạm vi. Thanh toán Sandbox và adapter mô phỏng không cấp tài nguyên thật. |
-| **Đã triển khai theo hồ sơ** | Có release và kiểm tra cho đúng phạm vi ghi ngày. Mốc gần nhất là **13/12/2026** cho 25 file thống kê/hiển thị, tác vụ kiểm tra 24 giờ và bản tám file catalog NAT dự kiến; 12/12 cho luồng ticket. Không phải audit lại toàn website, hạ tầng hoặc mọi tài khoản. |
+| **Đã triển khai theo hồ sơ** | **15/12/2026**: hỏi báo cáo qua chat quản trị; 13/12 cho 25 file thống kê/hiển thị, tác vụ kiểm tra 24 giờ và bản tám file catalog NAT dự kiến; 12/12 cho luồng ticket. Không phải audit lại toàn website, hạ tầng hoặc mọi tài khoản. |
 | **Legacy / còn mở** | Đường tương thích, module chưa nghiệm thu đầy đủ hoặc vấn đề được theo dõi ở [hạn chế](#han-che). |
 
 Release **24/11** ghi nhận mở Wallet, QR Order và luồng ghi nhận SePay cùng các phần Payment, Fulfillment, tồn hàng và preorder theo từng đợt. **01/12** ghi nhận các cập nhật hồ sơ, Google, dashboard, menu và chat. Bản công bố source **06/12** tách mã đồng bộ từ website, thay đổi UI và phần chưa phát hành. Bản triển khai ticket chuyên sâu **B13** diễn ra riêng ngày 06/12, có hậu kiểm lịch chạy và ba lượt hội thoại kiểm thử bằng dữ liệu giả. Tồn hàng, trạng thái thu mới và năng lực nhà cung cấp cần kiểm lại theo từng lần sử dụng. [Thanh toán 24/11](docs/VYNXCLOUD_PAYMENT_STABILITY_RELEASE_2026-11-24.md) · [Tổng hợp 01/12](notes/RELEASE_BATCH_2026-12-01.md) · [Công bố source 06/12](notes/releases/2026-12-06/README.md) · [Ticket B13](#ticket-b13)
@@ -501,7 +550,7 @@ Nguồn: [bootstrap](backend/bootstrap/init.php), [Order Service](backend/servic
 
 PHP 8.2 là runtime đã dùng trong hồ sơ deploy. Composer có PHPMailer, Google API Client, Google2FA QRCode, Bacon QR Code và Pusher SDK; phiên bản cụ thể xem [composer.lock](composer.lock). Frontend HTML/CSS/JS, jQuery, Bootstrap và các thư viện/icon có sẵn; landing có các engine JS scoped.
 
-Local dùng Apache/XAMPP hoặc PHP Router trên loopback. Website production được ghi nhận qua Cloudflare và Caddy trên Azure Windows, chuyển tiếp đến PHP/router và MariaDB. Backend Bot-MeowBibi trên AWS là thành phần độc lập. Sơ đồ topology và mốc kiểm tra nằm ở [Vận hành](#van-hanh).
+Local dùng Apache/XAMPP hoặc PHP Router trên loopback. Website production qua Cloudflare và Caddy, chuyển tiếp đến PHP/router và MariaDB. Từ mốc 15/12, API MeowBibi chạy riêng trên cùng máy chủ, chỉ nghe nội bộ. Sơ đồ cũ trong [Vận hành](#van-hanh) mô tả cấu hình lịch sử.
 
 ### Đường đi của một request
 
@@ -1864,7 +1913,7 @@ flowchart TB
     subgraph Private["Kết nối server-to-server riêng"]
         Tail["Tailscale · scope và xác thực ứng dụng"]
     end
-    subgraph AWS["AWS · backend trợ lý riêng"]
+    subgraph AWS["05–06/12 · backend riêng trước khi chuyển API"]
         AI["Basjoo / Bot-MeowBibi"]
     end
     U -->|"HTTPS"| CF

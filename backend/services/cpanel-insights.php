@@ -268,7 +268,7 @@ function vynx_cpanel_insights_read($db, string $appRoot, array $binding, string 
     foreach (['vynx_inline_enabled','vynx_inline_guard','vynx_sales_integer'] as $function) if (!function_exists($function)) return $absent('dependency');
     if (!vynx_inline_enabled($appRoot)) return $absent('disabled');
     try { $period = vynx_cpanel_insights_period($now ?? time(), $selected ? $request['month'] : null); } catch (Throwable $e) { return $absent('clock'); }
-    $guard = static fn($view) => vynx_inline_guard($view, $binding, $room, false, true, false, $now ?? time());
+    $guard = static fn($view) => vynx_inline_guard($view, $binding, $room, false, true, false, $now ?? time(), $appRoot);
     try { $actor = vynx_cpanel_insights_transaction($db, $guard); } catch (Throwable $e) { return $absent('permission'); }
     try {
         $report = vynx_cpanel_insights_transaction($db, static fn($view): array => vynx_cpanel_insights_collect($view, $period));
