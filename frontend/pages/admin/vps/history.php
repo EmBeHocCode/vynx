@@ -3,7 +3,7 @@ require_once dirname(__DIR__, 4) . '/frontend/layouts/admin/header.php';
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/sidebar.php');
 
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/backend/services/search_filters.php');
-require_once dirname(__DIR__, 4) . '/backend/services/vps_health.php';
+require_once dirname(__DIR__, 4) . '/backend/services/vps_inventory.php';
 $username = vynx_search_input($_GET, 'username');
 $status = vynx_search_input($_GET, 'status');
 $ip = vynx_search_input($_GET, 'ip');
@@ -26,7 +26,7 @@ if ($status !== '') {
 }
 $healthValue = $_GET['health'] ?? '';
 $health = is_string($healthValue) ? $healthValue : '';
-$healthFilter = vynx_vps_health_filter($healthValue, time());
+$healthFilter = vynx_vps_inventory_filter($healthValue, time());
 $healthInvalid = $healthValue !== '' && !$healthFilter;
 if ($healthFilter) {
     $clauses[] = '(' . $healthFilter['sql'] . ')';
@@ -43,7 +43,7 @@ $page = $paging['page'];
 $from = $paging['offset'];
 $searchUrl = htmlspecialchars(vynx_search_url('/cpanel/vps/history', compact('username', 'status', 'ip', 'q', 'health')), ENT_QUOTES, 'UTF-8');
 $listOrder = $db->get_list_safe("SELECT * FROM `tbl_cloudvps` WHERE $where ORDER BY id DESC LIMIT $from,$limit", $params);
-$historyHealth = vynx_vps_health_report($db, $data_user);
+$historyHealth = vynx_vps_inventory_report($db, $data_user);
 $total_vps_active = $historyHealth['counts']['active'] ?? null;
 $total_vps_expired = $historyHealth['counts']['expired'] ?? null;
 $total_vps_suspended = $historyHealth['counts']['attention'] ?? null;
@@ -69,7 +69,7 @@ if (isset($pkg_data['error']) && $pkg_data['error'] == 0 && isset($pkg_data['dat
                 <div class="block block-rounded block-link-pop border-start border-success border-4 mb-0 shadow-sm">
                     <div class="block-content block-content-full d-flex align-items-center justify-content-between p-4">
                         <div>
-                            <div class="fs-sm fw-semibold text-uppercase text-muted">Đang hoạt động · VPS thật</div>
+                            <div class="fs-sm fw-semibold text-uppercase text-muted">Đang hoạt động theo dữ liệu</div>
                             <div class="fs-1 fw-bold text-dark mt-1"><?= $total_vps_active ?? '--' ?></div>
                         </div>
                         <div class="vps-stat-icon bg-success-light text-success">
@@ -82,7 +82,7 @@ if (isset($pkg_data['error']) && $pkg_data['error'] == 0 && isset($pkg_data['dat
                 <div class="block block-rounded block-link-pop border-start border-danger border-4 mb-0 shadow-sm">
                     <div class="block-content block-content-full d-flex align-items-center justify-content-between p-4">
                         <div>
-                            <div class="fs-sm fw-semibold text-uppercase text-muted">Hết hạn · VPS thật</div>
+                            <div class="fs-sm fw-semibold text-uppercase text-muted">Đã hết hạn</div>
                             <div class="fs-1 fw-bold text-dark mt-1"><?= $total_vps_expired ?? '--' ?></div>
                         </div>
                         <div class="vps-stat-icon bg-danger-light text-danger">
@@ -95,7 +95,7 @@ if (isset($pkg_data['error']) && $pkg_data['error'] == 0 && isset($pkg_data['dat
                 <div class="block block-rounded block-link-pop border-start border-warning border-4 mb-0 shadow-sm">
                     <div class="block-content block-content-full d-flex align-items-center justify-content-between p-4">
                         <div>
-                            <div class="fs-sm fw-semibold text-uppercase text-muted">Cần chú ý · VPS thật</div>
+                            <div class="fs-sm fw-semibold text-uppercase text-muted">Cần chú ý</div>
                             <div class="fs-1 fw-bold text-dark mt-1"><?= $total_vps_suspended ?? '--' ?></div>
                         </div>
                         <div class="vps-stat-icon bg-warning-light text-warning">
@@ -120,8 +120,8 @@ if (isset($pkg_data['error']) && $pkg_data['error'] == 0 && isset($pkg_data['dat
                             <label class="form-label" for="vps-health-filter">Theo dõi dịch vụ</label>
                             <select class="form-select" id="vps-health-filter" name="health">
                                 <option value="">Tất cả dịch vụ</option>
-                                <?php foreach (vynx_vps_health_filters(time()) as $healthKey => $option): ?>
-                                    <option value="<?= $healthKey ?>" <?= $health === $healthKey ? 'selected' : '' ?>><?= htmlspecialchars($option['label'], ENT_QUOTES, 'UTF-8') ?> · VPS thật</option>
+                                <?php foreach (vynx_vps_inventory_filters(time()) as $healthKey => $option): ?>
+                                    <option value="<?= $healthKey ?>" <?= $health === $healthKey ? 'selected' : '' ?>><?= htmlspecialchars($option['label'], ENT_QUOTES, 'UTF-8') ?></option>
                                 <?php endforeach; ?>
                             </select>
                             <?php if ($healthInvalid): ?><p class="text-danger mt-2" role="alert">Bộ lọc dịch vụ không hợp lệ. Vui lòng chọn lại.</p><?php endif; ?>

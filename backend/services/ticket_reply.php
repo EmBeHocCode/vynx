@@ -6,7 +6,7 @@ function vynx_ticket_admin_reply($db,array $actor,int $ticketId,string $message)
 {
     if(!vynx_admin_can($actor,'ticket.write')||$ticketId<1||trim($message)==='')throw new DomainException('Không có quyền hoặc nội dung phản hồi không hợp lệ.');
     $saved=$db->transaction(static function($db)use($actor,$ticketId,$message):array{
-        $ticket=$db->get_row_safe('SELECT id,user_id,channel FROM tbl_tickets WHERE id=? FOR UPDATE',[$ticketId]);
+        $ticket=$db->get_row_safe('SET STATEMENT max_statement_time=2 FOR SELECT id,user_id,channel,status FROM tbl_tickets WHERE id=? FOR UPDATE',[$ticketId]);
         if(!$ticket||($ticket['channel']??'')==='landing_chat')throw new DomainException('Yêu cầu hỗ trợ không còn khả dụng.');
         return vynx_ticket_console_reply_locked($db,$actor,$ticket,$message,true,false);
     });

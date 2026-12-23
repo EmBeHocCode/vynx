@@ -8,6 +8,7 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 }
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
+require_once $__vynxRoot . '/backend/services/ticket_service_workflow.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -39,6 +40,15 @@ $action = (string)($_POST['action'] ?? 'list');
 $userId = (int)$data_user['id'];
 $isAdmin = vynx_admin_can($data_user, 'admin.access');
 
+if($action==='flow_alerts'){
+    if(!vynx_ticket_service_enabled())notification_respond('success','Chưa bật thông báo tiếp nhận ticket.',['can_receive_ticket_handoff'=>false,'handoff_alerts'=>[]]);
+    try{
+        $auth=vynx_ticket_service_http_auth($data_user,$_SESSION,session_id());
+        $alerts=vynx_ticket_service_alerts($db,$auth);
+        notification_respond('success','Đã kiểm tra yêu cầu cần tiếp nhận.',$alerts);
+    }catch(DomainException $error){notification_respond('error','Không có quyền nhận yêu cầu hoặc phiên đã hết hạn.',['can_receive_ticket_handoff'=>false,'handoff_alerts'=>[]],403);}
+    catch(Throwable $error){error_log('Ticket handoff alert failed: '.get_class($error));notification_respond('error','Chưa đồng bộ được yêu cầu tiếp nhận.',['handoff_alerts'=>[]],503);}
+}
 if ($action === 'mark_read') {
     // VYNX-FEATURE: NOTIFICATIONS | Service ràng buộc user_id khi cập nhật; không tin quyền sở hữu từ notification_id.
     // [Đánh dấu đã đọc] ID dương chọn một thông báo, 0 là tất cả của user theo hợp đồng service hiện tại.
@@ -50,4 +60,6 @@ if ($action === 'mark_read') {
 
 // VYNX-FEATURE: NOTIFICATIONS | Trả lại tối đa 12 mục và số chưa đọc sau thao tác để chuông đồng bộ một lần.
 $inbox = notification_load_inbox($db, $userId, $isAdmin, 12);
+$inbox['can_receive_ticket_handoff']=vynx_ticket_service_enabled()
+    &&vynx_ticket_service_can_receive($db,vynx_ticket_service_http_auth($data_user,$_SESSION,session_id()));
 notification_respond('success', 'Đã đồng bộ thông báo.', $inbox);

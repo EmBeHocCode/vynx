@@ -88,7 +88,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
         </div>
 
         <?php if (($row['provider'] ?? 'live') === 'demo'): ?>
-        <div class="alert alert-warning mb-4" role="status">Dịch vụ đã khởi tạo trong hệ thống; chưa có máy chủ hoặc kết nối SSH/RDP thật.</div>
+        <div class="alert alert-warning mb-4" role="status">Dịch vụ đã khởi tạo trong hệ thống; chưa được cấp máy chủ hoặc kết nối SSH/RDP qua nhà cung cấp.</div>
         <?php endif; ?>
 
         <?php if ($is_expired): ?>

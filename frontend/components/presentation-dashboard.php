@@ -10,18 +10,16 @@ $displayText = static fn($key,$fallback) => $demoEsc(vynx_presentation_label($db
 ?>
 <section class="presentation-dashboard" aria-labelledby="presentation-dashboard-title">
     <header class="presentation-heading">
-        <div><h2 id="presentation-dashboard-title"><?= $displayText('dashboard_title','Hoạt động mô phỏng') ?></h2><p><?= $displayText('dashboard_subtitle','Dữ liệu từ database demo · Không phải doanh thu thật') ?></p></div>
-        <?php if (vynx_admin_can($data_user,'finance.view') && ($data_user['level'] ?? '') === 'admin'): ?><button type="button" id="refreshPresentationDates" class="btn btn-outline-primary"><i class="ri-refresh-line me-1" aria-hidden="true"></i><?= $displayText('refresh_dates','Làm mới mốc trình bày') ?></button><?php endif; ?>
+        <div><h2 id="presentation-dashboard-title"><?= $displayText('dashboard_title','Tổng quan hoạt động') ?></h2><p><?= $displayText('dashboard_subtitle','Hóa đơn và dịch vụ ghi nhận trong hệ thống · Không phải đối soát ngân hàng') ?></p></div>
     </header>
-    <p id="presentationRefreshStatus" role="status" class="small"></p>
     <?php if (!$demoReport['available']): ?>
-        <p class="vynx-sales-status" role="alert"><?= $demoReport['reason']==='month' ? 'Tháng không hợp lệ. Chọn tháng theo định dạng YYYY-MM.' : ($demoReport['reason']==='permission' ? 'Tài khoản không có quyền xem báo cáo tài chính.' : $displayText('report_unavailable','Chưa lấy được dữ liệu demo. Đây không phải kết quả 0 đơn hoặc 0 đồng.')) ?></p>
+        <p class="vynx-sales-status" role="alert"><?= $demoReport['reason']==='month' ? 'Tháng không hợp lệ. Chọn tháng theo định dạng YYYY-MM.' : ($demoReport['reason']==='permission' ? 'Tài khoản không có quyền xem báo cáo tài chính.' : $displayText('report_unavailable','Chưa lấy được dữ liệu. Đây không phải kết quả 0 đơn hoặc 0 đồng.')) ?></p>
         <?php if ($demoReport['reason']==='month'): ?><a href="<?= $demoEsc(vynx_url('/cpanel/home')) ?>">Về tháng hiện tại</a><?php endif; ?>
     <?php else: ?>
     <dl class="presentation-kpis">
-        <div><dt><?= $displayText('customers','Khách hàng demo') ?></dt><dd data-demo-metric="customers"><?= number_format($demoReport['customers']) ?></dd><small>Không gồm quản trị viên</small></div>
+        <div><dt><?= $displayText('customers','Khách hàng') ?></dt><dd data-demo-metric="customers"><?= number_format($demoReport['customers']) ?></dd><small>Không gồm quản trị viên</small></div>
         <div><dt>Hóa đơn đã thanh toán</dt><dd data-demo-metric="paid"><?= number_format($demoReport['totals']['paid']) ?></dd><small>Trên <span data-demo-metric="invoice-total"><?= number_format($demoReport['totals']['orders']) ?></span> hóa đơn dịch vụ</small></div>
-        <div><dt><?= $displayText('sales','Doanh số mô phỏng') ?></dt><dd class="presentation-money" data-demo-metric="amount"><?= $demoMoney($demoReport['totals']['amount']) ?></dd><small>Chỉ đơn đã thanh toán · Không phải lợi nhuận</small></div>
+        <div><dt><?= $displayText('sales','Giá trị hóa đơn đã thanh toán') ?></dt><dd class="presentation-money" data-demo-metric="amount"><?= $demoMoney($demoReport['totals']['amount']) ?></dd><small>Chỉ hóa đơn đã thanh toán · Không phải lợi nhuận</small></div>
         <div><dt>Ticket đang mở</dt><dd data-demo-metric="tickets"><?= number_format($demoReport['tickets']) ?></dd><small><a href="<?= $demoEsc(vynx_url('/cpanel/ticket')) ?>">Xem yêu cầu hỗ trợ <i class="ri-arrow-right-line" aria-hidden="true"></i></a></small></div>
     </dl>
 
@@ -36,9 +34,9 @@ $displayText = static fn($key,$fallback) => $demoEsc(vynx_presentation_label($db
             <div><dt>Số hóa đơn · <span data-demo-period><?= $demoEsc($demoReport['period']['label']) ?></span></dt><dd data-demo-metric="month-orders"><?= number_format($demoReport['selected']['orders']) ?></dd></div>
             <div><dt>Đã thanh toán</dt><dd data-demo-metric="month-paid"><?= number_format($demoReport['selected']['paid']) ?></dd></div>
             <div><dt>Chờ thanh toán</dt><dd data-demo-metric="month-unpaid"><?= number_format($demoReport['selected']['unpaid']) ?></dd></div>
-            <div><dt><?= $displayText('sales','Doanh số mô phỏng') ?></dt><dd data-demo-metric="month-amount"><?= $demoMoney($demoReport['selected']['amount']) ?></dd></div>
+            <div><dt><?= $displayText('sales','Giá trị hóa đơn đã thanh toán') ?></dt><dd data-demo-metric="month-amount"><?= $demoMoney($demoReport['selected']['amount']) ?></dd></div>
         </dl>
-        <?php if ($demoReport['selected']['orders']===0): ?><p class="vynx-sales-empty"><?= $displayText('empty_month','Không có đơn mô phỏng trong tháng đã chọn. Tổng toàn thời gian phía trên không thay đổi.') ?></p><?php endif; ?>
+        <?php if ($demoReport['selected']['orders']===0): ?><p class="vynx-sales-empty"><?= $displayText('empty_month','Không có hóa đơn trong tháng đã chọn. Tổng toàn thời gian phía trên không thay đổi.') ?></p><?php endif; ?>
         <div class="vynx-sales-detail">
             <div class="vynx-sales-trend"><h3>Doanh số theo ngày</h3>
                 <?php $demoMax=max(1,...array_column($demoReport['daily'],'amount')); ?>
@@ -59,8 +57,9 @@ $displayText = static fn($key,$fallback) => $demoEsc(vynx_presentation_label($db
     <div class="presentation-service-grid">
     <?php foreach (['vps'=>['Cloud VPS','/cpanel/vps/history'],'hosting'=>['Hosting','/cpanel/hosting/history']] as $kind=>[$label,$path]): $health=$demoReport['health'][$kind]; ?>
         <section class="presentation-service" aria-labelledby="demo-health-<?= $kind ?>">
-            <header><div><h2 id="demo-health-<?= $kind ?>"><?= $label ?></h2><p><strong data-demo-metric="<?= $kind ?>-total"><?= $health['total'] ?></strong> <?= $displayText('services_suffix','dịch vụ mô phỏng') ?></p></div><a href="<?= $demoEsc(vynx_url($path)) ?>" class="btn btn-outline-secondary btn-sm" aria-label="Quản lý <?= $label ?>" title="Quản lý <?= $label ?>"><i class="ri-arrow-right-line" aria-hidden="true"></i></a></header>
-            <dl><?php foreach (['active'=>'Đang hoạt động','expiring'=>'Sắp hết hạn (7 ngày)','expired'=>'Đã hết hạn','attention'=>'Cần chú ý'] as $key=>$statusLabel): ?><div><dt><?= $statusLabel ?></dt><dd data-demo-metric="<?= $kind.'-'.$key ?>"><?= $health[$key] ?></dd></div><?php endforeach; ?></dl>
+            <header><div><h2 id="demo-health-<?= $kind ?>"><?= $label ?></h2><p><strong data-demo-metric="<?= $kind ?>-total"><?= $health['total'] ?></strong> <?= $displayText('services_suffix','dịch vụ được quản lý trong hệ thống') ?></p></div><a href="<?= $demoEsc(vynx_url($path)) ?>" class="btn btn-outline-secondary btn-sm" aria-label="Quản lý <?= $label ?>" title="Quản lý <?= $label ?>"><i class="ri-arrow-right-line" aria-hidden="true"></i></a></header>
+            <dl><?php foreach (['active'=>'Đang hoạt động theo dữ liệu','expiring'=>'Sắp hết hạn (7 ngày)','expired'=>'Đã hết hạn','attention'=>'Cần chú ý'] as $key=>$statusLabel): ?><div><dt><?= $statusLabel ?></dt><dd data-demo-metric="<?= $kind.'-'.$key ?>"><?= $health[$key] ?></dd></div><?php endforeach; ?></dl>
+            <p class="small text-muted">Theo trạng thái và thời hạn lưu trong hệ thống, không phải kiểm tra uptime.</p>
             <p class="small text-muted">Sắp hết hạn là một phần của đang hoạt động. <?= $health['closed'] ?> dịch vụ đã đóng; trạng thái từ database, không đo uptime.</p>
         </section>
     <?php endforeach; ?>
@@ -69,7 +68,7 @@ $displayText = static fn($key,$fallback) => $demoEsc(vynx_presentation_label($db
     <details class="presentation-recent presentation-orders" open>
         <summary class="presentation-orders-summary"><span><strong id="presentation-orders-title" role="heading" aria-level="2">Hóa đơn dịch vụ gần đây</strong><small>10 hóa đơn mới nhất</small></span><i class="ri-arrow-down-s-line" aria-hidden="true"></i></summary>
         <div class="presentation-orders-scroll" role="region" aria-labelledby="presentation-orders-title" tabindex="0">
-        <?php if (!$demoReport['recent']): ?><p class="text-muted"><?= $displayText('empty_orders','Chưa có đơn mô phỏng.') ?></p><?php endif; ?>
+        <?php if (!$demoReport['recent']): ?><p class="text-muted"><?= $displayText('empty_orders','Chưa có hóa đơn dịch vụ.') ?></p><?php endif; ?>
         <ol class="list-unstyled mb-0" data-demo-recent><?php foreach ($demoReport['recent'] as $invoice): ?>
             <li class="presentation-order">
                 <div><a href="<?= $demoEsc(vynx_url('/cpanel/user/edit/'.(int)$invoice['user_id'])) ?>"><?= $demoEsc($invoice['name'] ?: $invoice['username']) ?></a><p><?= $demoEsc($invoice['description']) ?></p></div>
@@ -78,12 +77,6 @@ $displayText = static fn($key,$fallback) => $demoEsc(vynx_presentation_label($db
         <?php endforeach; ?></ol>
         </div>
     </details>
-    <p class="small text-muted mt-3">Cập nhật <span data-demo-updated><?= date('H:i d/m/Y',$demoReport['at']) ?></span><?php if(!vynx_presentation_storefront_enabled($db)): ?> · Không gọi nhà cung cấp, gửi mail hoặc chạy model thật từ bản demo.<?php endif; ?></p>
+    <p class="small text-muted mt-3">Cập nhật <span data-demo-updated><?= date('H:i d/m/Y',$demoReport['at']) ?></span> · Báo cáo đọc dữ liệu lưu trong hệ thống; không kiểm tra nhà cung cấp hoặc xác minh tiền vào ngân hàng.</p>
     <?php endif; ?>
 </section>
-<script>
-$(function(){ $('#refreshPresentationDates').on('click',function(){
-    const button=$(this);if(button.prop('disabled'))return;button.prop('disabled',true);$('#presentationRefreshStatus').text('Đang cập nhật mốc thời gian…');
-    $.ajax({url:<?= json_encode(vynx_url('/model/admin/presentation-data'),JSON_HEX_TAG|JSON_HEX_AMP) ?>,method:'POST',dataType:'json',data:{csrf_token:csrf_token},success:function(result){$('#presentationRefreshStatus').text(result.msg||'Chưa thể cập nhật.');if(result.status==='success')location.reload();},error:function(){$('#presentationRefreshStatus').text('Chưa thể cập nhật. Vui lòng thử lại.');},complete:function(){button.prop('disabled',false);}});
-}); });
-</script>

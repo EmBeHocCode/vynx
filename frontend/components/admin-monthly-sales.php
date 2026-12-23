@@ -5,7 +5,7 @@
 require_once dirname(__DIR__, 2) . '/backend/services/sales_report.php';
 $salesDefaultMonth = (new DateTimeImmutable('now', new DateTimeZone('Asia/Ho_Chi_Minh')))->format('Y-m');
 $salesSelectedMonth = $_GET['sales_month'] ?? $salesDefaultMonth;
-$sales = vynx_sales_monthly_report($db, $data_user, $salesSelectedMonth);
+$sales = vynx_sales_monthly_report($db, $data_user, $salesSelectedMonth, true);
 $salesEsc = static fn($value) => htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $salesMoney = static fn($amount) => number_format($amount, 0, ',', '.') . ' ₫';
 try { $salesFormMonth = vynx_sales_month($salesSelectedMonth)['month']; }
@@ -41,7 +41,7 @@ catch (InvalidArgumentException $error) { $salesFormMonth = $salesDefaultMonth; 
             <p class="vynx-sales-status" role="status"><?= number_format($sales['types']['unverified']['count']) ?> hóa đơn chưa đủ căn cứ phân loại; chưa cộng vào số liệu đã xác minh.</p>
         <?php endif; ?>
         <?php if ($sales['count'] === 0): ?>
-            <p class="vynx-sales-empty"><?= $sales['complete'] ? 'Không phát sinh giao dịch Cloud VPS thật đã xác minh trong tháng này.' : 'Chưa có giao dịch Cloud VPS thật đủ căn cứ để tính trong tháng này.' ?></p>
+            <p class="vynx-sales-empty"><?= $sales['complete'] ? 'Không phát sinh giao dịch Cloud VPS đã xác minh trong tháng này.' : 'Chưa có giao dịch Cloud VPS đủ căn cứ để tính trong tháng này.' ?></p>
         <?php endif; ?>
         <div class="vynx-sales-detail">
             <div class="vynx-sales-trend">
@@ -64,6 +64,6 @@ catch (InvalidArgumentException $error) { $salesFormMonth = $salesDefaultMonth; 
                 <?php endforeach; ?>
             </tbody></table></div>
         </div>
-        <p class="vynx-sales-scope">Phạm vi: Cloud VPS thật đã đối chiếu hóa đơn và giao dịch thành công. Chưa gồm Hosting/Cronjob hoặc lợi nhuận. <?= number_format($sales['types']['demo']['count']) ?> giao dịch demo được loại khỏi doanh số.</p>
+        <p class="vynx-sales-scope">Phạm vi: tất cả hóa đơn Cloud VPS đã đối chiếu với giao dịch mua mới, gia hạn hoặc nâng cấp thành công, không phân biệt nguồn khởi tạo. Hóa đơn chưa đối chiếu được không được cộng hoặc suy đoán. Chưa gồm Hosting/Cronjob, tiền chuyển vào ví hoặc lợi nhuận.</p>
     <?php endif; ?>
 </section>

@@ -22,6 +22,15 @@ if (!empty($data_user['id']) && vynx_admin_can($data_user, 'ticket.write')) {
     notification_mark_related_read($db, (int)$data_user['id'], 'ticket', $id, ['ticket_message']);
 }
 
+$ticketServiceUiEnabled = false;
+if (($ticket['channel'] ?? '') === 'console') {
+    $ticketServiceUiHelper = $_SERVER['DOCUMENT_ROOT'] . '/backend/services/ticket_service_workflow.php';
+    if (is_file($ticketServiceUiHelper)) {
+        require_once $ticketServiceUiHelper;
+        $ticketServiceUiEnabled = vynx_ticket_service_enabled();
+    }
+}
+
 $title = "Chi tiết Ticket #" . $ticket['id'] . " - " . htmlspecialchars($ticket['subject']);
 $pageStyles = ['/assets/css/ticket-chat.css?v=' . time()];
 require_once(realpath($_SERVER["DOCUMENT_ROOT"]) . '/frontend/layouts/admin/header.php');
@@ -250,6 +259,10 @@ if (!function_exists('ticket_reply_avatar_url')) {
 
 <link rel="stylesheet" href="<?= htmlspecialchars(vynx_url('/assets/css/customer-message-links.css'), ENT_QUOTES, 'UTF-8') ?>?v=1">
 <script src="<?= htmlspecialchars(vynx_url('/assets/js/customer-message-links.js'), ENT_QUOTES, 'UTF-8') ?>?v=1"></script>
+<?php if ($ticketServiceUiEnabled): ?>
+<link rel="stylesheet" href="<?= htmlspecialchars(vynx_url('/assets/css/ticket-service-workflow.css'), ENT_QUOTES, 'UTF-8') ?>?v=20261212-2">
+<script src="<?= htmlspecialchars(vynx_url('/assets/js/ticket-service-workflow.js'), ENT_QUOTES, 'UTF-8') ?>?v=20261212-2"></script>
+<?php endif; ?>
 <link rel="stylesheet" href="<?= htmlspecialchars(vynx_url('/assets/css/ticket-composer-ui.css'), ENT_QUOTES, 'UTF-8') ?>?v=20261208-1">
 <script src="<?= htmlspecialchars(vynx_url('/assets/js/ticket-composer-ui.js'), ENT_QUOTES, 'UTF-8') ?>?v=20261208-1"></script>
 <script>
@@ -261,6 +274,11 @@ let lastReplyId = Number(ticketThread?.dataset.lastReplyId || 0);
 let ticketSendInFlight = false;
 let ticketDeleted = false;
 let ticketPolling = null;
+if (<?= json_encode($ticketServiceUiEnabled) ?>) {
+    window.VynxTicketServiceWorkflow?.mount({ root: ticketThread?.closest('.ticket-conversation-card'), thread: ticketThread, ticketId,
+        role: 'admin', endpoint: ticketEndpoint, csrfToken: csrf_token, onDeleted: clearDeletedTicket });
+}
+
 
 function clearDeletedTicket() {
     document.dispatchEvent(new CustomEvent('vynx:ticket-ended'));
@@ -354,6 +372,7 @@ function fetchTicketReplies() {
         last_id: lastReplyId,
         csrf_token: csrf_token
     }, function(res) {
+        window.VynxTicketServiceWorkflow?.update(ticketThread, res);
         if (res.deleted) { clearDeletedTicket(); return; }
         if (res.status !== 'success') return;
         const incomingReplies = (res.replies || []).filter(reply => Number(reply.is_admin) === 0);
@@ -407,6 +426,7 @@ function adminReplyTicket() {
         message: message,
         csrf_token: csrf_token
     }, function(res) {
+        window.VynxTicketServiceWorkflow?.update(ticketThread, res);
         if(res.status == 'success') {
             if (window.VynxSounds && typeof window.VynxSounds.playSend === 'function') {
                 window.VynxSounds.playSend();

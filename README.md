@@ -4,6 +4,9 @@
 
 > **Đề tài** — Xây dựng website thương mại điện tử cung cấp dịch vụ CloudVPS có trợ lý thông minh hỗ trợ tư vấn khách hàng và quản lý vận hành dịch vụ.
 
+**Tác giả:** Nguyễn Lâm Hùng và Nguyễn Thị Kim Ngân.
+**Dành cho giảng viên:** [Mở và kiểm tra bài nộp](#giang-vien) · [Cài đặt chi tiết](#local) · [Kịch bản trình diễn](#bao-cao) · [Kiểm thử và giới hạn](#kiem-thu-ban-giao).
+
 VynxCloud gồm Landing công khai, Console khách hàng và Admin Dashboard. Website quản lý tài khoản, catalog, đơn hàng, ví, thanh toán, dịch vụ, email và hỗ trợ; Meow-AI bổ sung tư vấn, hướng dẫn và báo cáo có kiểm soát quyền. **Phạm vi Commerce hiện tại chỉ VPS và Hosting.** Domain nhập khi mua Hosting là domain khách đã sở hữu để kết nối dịch vụ; không có sản phẩm đăng ký/bán Domain riêng.
 
 | Thông tin | Giá trị |
@@ -11,10 +14,44 @@ VynxCloud gồm Landing công khai, Console khách hàng và Admin Dashboard. We
 | Website | [vynxcloud.me](https://vynxcloud.me) |
 | Source website | [EmBeHocCode/vynx](https://github.com/EmBeHocCode/vynx) |
 | Source trợ lý | [Meow-AI](https://github.com/EmBeHocCode/Meow-AI) và [Bot-MeowBibi](https://github.com/EmBeHocCode/Bot-MeowBibi) |
-| Cập nhật README | **08/12/2026, UTC+07**; bổ sung tiến độ điều phối ticket, giữ riêng các release đã bật ngày 07/12; không phải audit lại toàn hệ thống |
-| Baseline source đã đối chiếu | `2c1911c530d22ca272bce4ea601057b50088fc48` của repository website |
+| Cập nhật bản bàn giao | **23/12/2026, UTC+07**. Đây là mã nguồn website, không phải bản sao máy chủ hay dữ liệu vận hành. |
+| Mốc đối chiếu | [Commerce và mã giảm giá](https://github.com/EmBeHocCode/vynx/commit/2a908f0603b1f68f4fb8ba1003091e2a7ede8ca3), bổ sung các module web đã đối chiếu riêng. Các mốc lịch sử ở dưới chỉ áp dụng cho phạm vi ghi ngày. |
 | Backend / database | PHP page/controller/service, MySQLi, MariaDB/InnoDB |
 | Triển khai đã ghi nhận | Website và DB trên **Azure**. Backend Bot-MeowBibi chạy riêng trên **AWS** và trao đổi server-to-server qua tailnet. |
+
+<a id="giang-vien"></a>
+
+## Hướng dẫn cho giảng viên
+
+**Bài toán.** Sinh viên cần chọn gói máy chủ hoặc lưu trữ phù hợp ngân sách, biết mình phải trả bao nhiêu và theo dõi dịch vụ sau mua. Website nối ba phần: người mua chọn gói và thanh toán; hệ thống ghi nhận đơn, tiền và kết quả cấp dịch vụ riêng biệt; quản trị viên kiểm tra số liệu và tiếp nhận trường hợp cần hỗ trợ. Trợ lý tư vấn dựa trên danh mục; quyền đọc và thao tác vẫn do website kiểm tra.
+
+**Mở bài nộp điện tử.** Mỗi sinh viên dùng một thư mục `MSSV_Họ tên SV/`. Bảng dưới là quy ước sắp xếp bài nộp, **không phải** danh sách file đã có sẵn trên GitHub.
+
+| Mục | Nội dung và cách đọc |
+| --- | --- |
+| `Readme.md` | Tên tác giả, tên đề tài và mục lục bài nộp. Có thể dùng [mẫu Readme nộp bài](docs/README_NOP_BAI.md); điền thông tin cá nhân trong bản nộp riêng. |
+| `Word/` | Một file `.docx` chứa toàn văn báo cáo đã tổng hợp. |
+| `Resource/` | Tài liệu tham khảo, sơ đồ, hình minh họa, video trình diễn và phần mềm hỗ trợ nếu có. |
+| `Source/` | `vynx/` chứa mã website và README này. [Bot-MeowBibi](https://github.com/EmBeHocCode/Bot-MeowBibi) là dự án riêng, không cần chạy bot để kiểm tra nghiệp vụ mua hàng bằng dữ liệu giả. |
+
+**Thử nhanh trên Windows, không cần tài khoản thật.** Mở PowerShell tại thư mục có `composer.json`. Dùng PHP 8.2 CLI có `mbstring` trên PATH. Không cần DB, Composer hay khóa API cho các bài này.
+
+```powershell
+php -v
+php tests/instructor-demo.php
+php tests/upcoming-vps.php
+php tests/vps-inventory.php
+```
+
+Kết quả mong đợi: **5 dòng PASS** cho tư vấn và quyền hiển thị ticket, **64 kiểm tra** cho danh mục dự kiến, **93 kiểm tra** cho thống kê dịch vụ. Nếu chỉ có PHP của XAMPP, dùng đường dẫn tới `php.exe` thay cho `php`. Muốn xem luồng có đăng nhập, chuyển sang [preview cô lập](#preview-giang-vien). Muốn xem cách hệ thống tính tiền, xem [ví dụ mã giảm giá](#vi-du-coupon).
+
+**Dành cho nhóm chuẩn bị bài nộp:** tại thư mục Git của website đã cập nhật, dùng Python 3.10 trở lên và Git để [xuất bản dành cho giảng viên](scripts/export-instructor.py) từ commit hiện tại. Không cần Python khi chỉ đọc hoặc chạy bài thử PHP.
+
+```powershell
+python scripts/export-instructor.py ../Vynx-Source.zip
+```
+
+Giải nén vào thư mục của sinh viên, điền thông tin cá nhân trong `Readme.md` ở cấp ngoài cùng. Bổ sung Word và Resource riêng. Lệnh dùng [quy tắc xuất](.gitattributes) để loại cấu hình chạy, SQL cũ, avatar và thư viện cài lại được. Bản xuất bỏ bớt ghi chú vận hành, ngắt hàm HTTP tới bot nội bộ và từ chối ghi đè file ZIP đã có. Không nộp nguyên thư mục máy chủ hay thư mục Git có lịch sử. Kiểm tra lại danh sách file sau khi giải nén.
 
 ### Đọc trạng thái dự án
 
@@ -22,7 +59,7 @@ VynxCloud gồm Landing công khai, Console khách hàng và Admin Dashboard. We
 | --- | --- |
 | **Có trong source** | Route, handler, schema hoặc kiểm soát đã tìm thấy ở baseline trên. Trạng thái cờ, quyền tích hợp và lịch chạy còn tùy môi trường. |
 | **Fixture / Sandbox** | Dữ liệu giả hoặc môi trường thử có phạm vi. Thanh toán Sandbox và adapter mô phỏng không cấp tài nguyên thật. |
-| **Đã triển khai theo hồ sơ** | Có release và kiểm tra cho đúng phạm vi ghi ngày. Điểm kiểm tra gần nhất trong hồ sơ triển khai của tài liệu này là **06/12/2026**. Lượt viết README không chạy audit website, mạng hoặc DB trực tiếp ngày 07/12. |
+| **Đã triển khai theo hồ sơ** | Có bản phát hành và kiểm tra cho đúng phạm vi ghi ngày. Đối chiếu source không đồng nghĩa đã chạy lại mọi chức năng trên môi trường thật. |
 | **Legacy / còn mở** | Đường tương thích, module chưa nghiệm thu đầy đủ hoặc vấn đề được theo dõi ở [hạn chế](#han-che). |
 
 Release **24/11** ghi nhận mở Wallet, QR Order và luồng ghi nhận SePay cùng các phần Payment, Fulfillment, tồn hàng và preorder theo từng đợt. **01/12** ghi nhận các cập nhật hồ sơ, Google, dashboard, menu và chat. Bản công bố source **06/12** tách mã đồng bộ từ website, thay đổi UI và phần chưa phát hành. Bản triển khai ticket chuyên sâu **B13** diễn ra riêng ngày 06/12, có hậu kiểm lịch chạy và ba lượt hội thoại kiểm thử bằng dữ liệu giả. Tồn hàng, trạng thái thu mới và năng lực nhà cung cấp cần kiểm lại theo từng lần sử dụng. [Thanh toán 24/11](docs/VYNXCLOUD_PAYMENT_STABILITY_RELEASE_2026-11-24.md) · [Tổng hợp 01/12](notes/RELEASE_BATCH_2026-12-01.md) · [Công bố source 06/12](notes/releases/2026-12-06/README.md) · [Ticket B13](#ticket-b13)
@@ -97,7 +134,7 @@ Xem thêm [luồng đăng nhập](#auth), [Order và cấp dịch vụ](#checkou
 | Auth | Mật khẩu, session thiết bị, remember-me, khôi phục username/mật khẩu bằng mã email, 2FA, Google | Mã email khác TOTP; không tự tắt 2FA khi reset mật khẩu |
 | Hồ sơ | Họ tên, email, điện thoại, CCCD tùy chọn, địa chỉ tùy chọn, avatar/frame, công khai/riêng tư; xác nhận qua email hiện tại | Mua cần email đã xác minh; thay email làm mất dấu xác minh cũ, phải xác minh địa chỉ mới |
 | Ví | QR nạp ngân hàng, polling, lịch sử, callback/settlement | Nạp vào ví khác mua dịch vụ và khác doanh số |
-| VPS | Catalog, chu kỳ/OS/addon, mua trực tiếp, gia hạn/nâng cấp/action theo module | Coupon còn ở workflow VPS cũ, không áp vào mua trực tiếp mới; demo không có SSH/RDP |
+| VPS | Catalog, chu kỳ/OS/addon, mua trực tiếp, đặt trước, mã giảm giá, gia hạn/nâng cấp theo module | Gói NAT sắp ra mắt chỉ để xem; gói mô phỏng không có SSH/RDP |
 | Đặt hàng / Orders | Mua trực tiếp, bản nháp báo giá nội bộ, giá/supply backend, quote hash, request key, snapshot; giữ API giỏ cũ | Không giữ tài nguyên; unknown chặn checkout; `/customer/cart` chuyển sang Orders |
 | Payment / Fulfillment | Trạng thái độc lập, ví/QR, worker theo unit, Review, hoàn theo phương thức gốc | Release đã mở thanh toán. Gói hết hàng chặn mua ngay. Đặt trước vẫn có thể nhận cọc khi offer được duyệt, đang mở và còn ETA hợp lệ. Cấp dịch vụ live phụ thuộc nghiệm thu provider và nguồn hàng. |
 | Đặt trước | Offer/ETA, cọc 50%, báo có hàng, trả còn lại, hủy quá hẹn | Không cấp khi chỉ nhận cọc; cần supply còn hiệu lực trước trả tiếp |
@@ -148,7 +185,7 @@ Mục tài khoản dùng thuật ngữ **Thanh toán** và chỉ cung cấp nạ
 | Đơn hàng dịch vụ | Danh sách/chi tiết Order, xác nhận/hủy, Payment, Fulfillment, preorder, waitlist và cảnh báo | Không coi các tab quản lý này là các đơn độc lập hoặc các khoản thu trùng |
 | Tài khoản | Tạo/quản lý/khóa theo quyền, hồ sơ, avatar/khung, public/private | Form hồ sơ tách khỏi tiền, role, mật khẩu, 2FA và binding Google |
 | Thanh toán → Ngân hàng | Nguồn nhận, cấu hình và lịch sử nạp theo module | Không thay dashboard tổng hợp QR Order; không phải toàn bộ tiền vào chỉ từ `invoices` |
-| Mã giảm giá | Giá trị giảm, khoảng giá áp dụng, lượt và lịch sử dùng | Coupon VPS legacy không tự áp vào mọi loại Order mới |
+| Mã giảm giá | Phần trăm, khoảng giá, số lượt và lịch sử | Commerce hỗ trợ mua trực tiếp và đặt trước VPS/Hosting; không suy rộng sang nạp ví hay gia hạn |
 | Affiliate | Lịch sử hoa hồng, chuyển hoa hồng và cấu hình | Không mặc định có lệnh chi tiền ngân hàng tự động |
 | Bài viết/đánh giá | Nội dung diễn đàn, kiểm duyệt/sửa/ẩn/xóa đánh giá có lịch sử | Public feed phải tôn trọng nguồn dữ liệu và quyền riêng tư |
 | Yêu cầu hỗ trợ | Danh sách ticket, trả lời, đóng/tiếp tục theo từng kênh | SMTP chậm không được biến phản hồi đã lưu thành thất bại |
@@ -173,7 +210,7 @@ Chưa công bố có hệ gợi ý sản phẩm bằng machine learning, định
 
 | Module | Nội dung đã có | Giới hạn cần nói rõ |
 | --- | --- | --- |
-| Mã giảm giá VPS legacy | Phần trăm giảm, min/max giá trị đơn, tổng lượt, một tài khoản đã dùng, giữ/trả lượt gắn checkout | `vps_coupon.php` không tự kiểm trường ngày hết hạn riêng; Commerce mới không mặc nhiên dùng coupon này |
+| Mã giảm giá VPS/Hosting | Tính giá ở máy chủ, kiểm tra khoảng giá, số lượt và người dùng. Đặt trước tính cọc trên giá đã giảm. | Chỉ kiểm tra thời hạn riêng nếu dữ liệu có `expires_at`. Không tự tạo trường ngày hết hạn trong cPanel. |
 | Affiliate | Theo dõi người giới thiệu/hoa hồng, lịch sử, cấu hình quản trị; chuyển `ref_money` về `money` | Handler rút legacy cộng ví rồi trừ hoa hồng bằng các bước riêng, chưa có transaction/idempotency bao trùm; không mô tả an toàn cạnh tranh hoàn chỉnh |
 | Diễn đàn | Bài theo danh mục, bình luận/trả lời, like/dislike/emoji, thông báo, quản trị trạng thái/ghim | Guard quyền/CSRF/ownership theo action; có route/menu không chứng minh mọi tình huống moderation đã nghiệm thu |
 | Đánh giá | Sao/nội dung, điều kiện khách, bài sau mua gắn sản phẩm, bài chung, avatar/profile, kiểm duyệt và lịch sử sửa | Không tự gán sản phẩm cho bài chung hoặc coi dữ liệu mẫu là đánh giá từ khách thật |
@@ -389,7 +426,8 @@ Tên dài do đăng ký Google được trình bày bằng họ tên hoặc “T
 ```mermaid
 flowchart TB
     Start["Yêu cầu xác thực hoặc khôi phục"] --> Kind{"Nhánh"}
-    Kind -->|"Google"| OAuth["Sinh state dùng một lần trong session"]
+    Kind -->|"Google công khai"| Consent["POST: đồng ý chính sách, CSRF và CAPTCHA"]
+    Consent --> OAuth["Sinh state dùng một lần trong session"]
     OAuth --> Callback["Callback đối chiếu state và danh tính Google"]
     Callback --> Link{"Binding Vynx hợp lệ?"}
     Link -->|"Có"| Ban["Kiểm tài khoản và yêu cầu 2FA"]
@@ -594,7 +632,13 @@ flowchart TD
 | Cấp dịch vụ | Ghi `dispatching` trước network, named lock + operation key/unit; adapter VPS/Hosting cũ không thu tiền | `commerce_fulfillment.php`, `commerce_provider.php` |
 | Vận hành | Admin link dịch vụ đã đối soát, xác nhận chưa tạo có chứng từ, retry/hoàn và audit; monitor/heartbeat | `commerce_monitor.php`, `frontend/components/commerce-fulfillment-admin.php` |
 
-`out_of_stock`, `maintenance`, `unknown`, giá thay đổi hoặc dữ liệu supply hết hạn sẽ chặn checkout. Bản nháp không giữ tài nguyên; Order thường có hạn trả tiền 30 phút, không giữ máy vô thời hạn. Giao diện sản phẩm hiện có **Thanh toán / Đặt trước**; popup chọn Wallet/QR khi Payment được bật. Nút đặt trước không ghi tỷ lệ nhưng popup xác nhận vẫn công khai mức cọc 50%, phần còn lại và ETA. Coupon ở workflow cũ không mặc nhiên được áp vào Commerce mới.
+`out_of_stock`, `maintenance`, `unknown`, giá thay đổi hoặc dữ liệu supply hết hạn sẽ chặn checkout. Bản nháp không giữ tài nguyên; Order thường có hạn trả tiền 30 phút, không giữ máy vô thời hạn. Giao diện sản phẩm hiện có **Thanh toán / Đặt trước**; popup chọn Wallet/QR khi Payment được bật. Nút đặt trước không ghi tỷ lệ nhưng popup xác nhận vẫn công khai mức cọc 50%, phần còn lại và ETA.
+
+<a id="vi-du-coupon"></a>
+
+**Ví dụ tính tiền:** gói 100.000 đồng, mã hợp lệ giảm 10% thì khách mua ngay trả 90.000 đồng. Nếu gói hết hàng, có lịch dự kiến và đang nhận đặt trước, khách cọc 45.000 đồng và trả nốt 45.000 đồng khi có hàng. Đây là ví dụ số học, không phải mã ưu đãi đang phát hành.
+
+[Trình duyệt](frontend/public/assets/js/commerce-product.js) gửi mã để xin báo giá, không tự quyết định giá thu. [Máy chủ](backend/services/commerce_coupon.php) kiểm tra lại khi tạo đơn và ghi nhận lượt dùng trong cùng giao dịch. Báo giá chưa giữ lượt. Đơn chưa thanh toán bị hủy hoặc hết hạn có thể trả lượt; đơn đã cọc hoặc đang đối soát không tự trả lượt. Khi thu phần còn lại, không áp mã lần hai.
 
 **Hoàn và kết quả chưa rõ:** Wallet hoàn đúng phần đã thu vào ví bằng transaction/ledger idempotent. QR do Admin hoàn ngân hàng bên ngoài rồi lưu chứng từ, không chuyển thành số dư ví. Provider timeout không chứng minh chưa tạo: phải Review/đối soát, không tự cấp lại hoặc tự hoàn. Chỉ Admin tối cao được xác nhận provider chưa tạo bằng chứng từ; các quyền vẫn kiểm lại tại backend.
 
@@ -943,7 +987,17 @@ Trước đó, ba yêu cầu tổng hợp đã lược dữ liệu nhạy cảm 
 
 [Bộ kiểm thử UI](tests/ui/ticket-live-refresh.cjs) chạy bảy tình huống bằng Edge/Playwright với request bị chặn và dữ liệu giả. Kiểm tra độc lập 19 ca và ảnh 1440/390/320 px bổ sung bằng chứng về lifecycle, tranh chấp cursor và giao diện; không cộng các ca chồng nhau. Chạy bằng `VYNX_TEST_PLAYWRIGHT=<đường dẫn module playwright>` và `node --test tests/ui/ticket-live-refresh.cjs`. Đây chưa phải kiểm thử đăng nhập và hội thoại thực tế trên production. Bản UI thuộc commit `579071c6` đã được triển khai có phạm vi lúc **19:24 ngày 07/12 UTC+07**: hash source và ACL gốc khớp, 123 pin/35 tài liệu được kiểm lại, trang chủ và đăng nhập trả HTTP 200. Không đổi DB, worker hay restart dịch vụ. Bộ rollout đạt 38 tình huống/214 kiểm tra cục bộ; fixture ACL khác thư mục cha và qua hai phiên SSH đã được kiểm trên Azure trước lần áp dụng cuối. Lần áp dụng đầu gặp lỗi ACL đã được khôi phục về đúng baseline trước khi phát hành lại; không coi lần lỗi là pass.
 
-Repository Bot-MeowBibi hiện ở chế độ **private** theo chủ dự án. Liên kết source bot trong tài liệu cần quyền truy cập; repository website công khai không chứa source bot private, cấu hình runtime, dữ liệu khách hàng hoặc bằng chứng triển khai nội bộ.
+Mã máy chủ bot và tác vụ riêng không thuộc bản xuất website. Nếu repository bot giới hạn truy cập, cần cấp quyền riêng cho người chấm. Không dùng cấu hình hay dữ liệu của môi trường thật để minh họa.
+
+#### Luồng hỗ trợ có trong bản bàn giao 23/12
+
+| Tình huống | Website xử lý phần nào? | Xem source |
+| --- | --- | --- |
+| Khách hỏi “Gói NAT 1 giá bao nhiêu?” | PHP lọc danh mục công khai rồi trả giá dự kiến, ghi rõ chưa mở bán. Không phải câu nào cũng gửi qua mô hình AI. | [Tư vấn](backend/services/catalog_chat.php), [danh mục](backend/catalog/upcoming-vps.json) |
+| Khách cần hỗ trợ chuyên sâu | Khi quy trình mới được bật, ticket có thể chờ người tiếp nhận, được nhân viên phụ trách hoặc chờ khách xác nhận. Đề nghị kết thúc không phải lệnh xóa; cần xác nhận riêng của chủ ticket. | [Quy trình](backend/services/ticket_service_workflow.php), [kiểm tra trước khi xóa](backend/services/ticket_service_purge.php) |
+| Quản trị viên hỏi “Có bao nhiêu VPS sắp hết hạn?” | Website kiểm quyền và truy vấn theo điều kiện định sẵn. Nhóm sắp hết hạn trong 7 ngày nằm trong nhóm hoạt động, không cộng hai lần. Không đủ dữ liệu không có nghĩa kết quả bằng 0. | [Báo cáo cPanel](backend/services/cpanel-insights.php), [lọc dịch vụ](backend/services/vps_inventory.php), [xử lý câu hỏi tiếp nối](backend/services/cpanel-agent.php) |
+
+Các module trên là phần **web**. Chạy local không tự tạo lịch giám sát, không khởi động worker trả lời ticket, không cấp quyền quản trị hay kết nối bot thật. Các thao tác `ops_*` dưới đây thuộc luồng tương thích trước đó, không dùng song song với `flow_*`.
 
 <a id="ticket-operations"></a>
 #### Điều phối ticket ngày 08/12/2026
@@ -1144,6 +1198,10 @@ Provider, nguồn cấp và ID dịch vụ xác định cách liên kết với 
 
 ### 12.6. Schema và migration
 
+Bảng khởi tạo trong [database/schema.sql](database/schema.sql) chỉ chứa cấu trúc nền, không có câu lệnh INSERT. Với bài thử, [trình tạo dữ liệu HTTP](tests/checkout-http.php) chọn migration theo nhóm kiểm thử, tạo các tài khoản, gói dịch vụ và đơn giả trong DB tạm. [Danh mục trưng bày](database/fixtures/presentation-storefront.json) và [đánh giá mẫu](database/fixtures/review-examples.json) không phải phản hồi thực tế. Không chạy tất cả file SQL theo thứ tự tên.
+
+Phần bổ sung ngoài thư mục migration cũ: [schema điều phối hỗ trợ](migrations/20261212_ticket_service_workflow.sql) tạo ba bảng cho trạng thái, người nhận và lượt sử dụng cần giữ. Đây là thành phần tùy chọn, không phải bước cài bắt buộc của preview. Chỉ dùng sau khi có các bảng phụ thuộc và cơ chế xác nhận phù hợp. Trạng thái tắt là bình thường trên bản cài mới.
+
 [database/schema.sql](database/schema.sql) là nền, không thay mọi migration. DB mới cần phần thiếu; DB đang hoạt động chỉ nâng phần cần thiết sau preflight/backup. Dependency điển hình: checkout trước đối soát/workflow; mapping/ca trực trước tài chính; memory jobs bổ sung sau module chat.
 
 MariaDB DDL không rollback như DML. Không import dump mẫu/reset DB để “sửa nhanh”, không xóa checkout hoặc lịch sử để quay lại code cũ.
@@ -1201,7 +1259,7 @@ Không chạy nối tiếp `--apply` theo README để thay thế audit dependen
 | `/forum/post/{id}` | GET | Chi tiết bài, bình luận/trả lời và phản ứng | Thành viên theo guard | [Source](backend/controllers/forum/detail.php) |
 | `/user/{id}` | GET | Trang hồ sơ theo public projection và lựa chọn riêng tư | Theo visibility | [Source](frontend/pages/public-profile.php) |
 | `/profile/{id}` | GET | Alias hồ sơ công khai | Tương thích, cùng guard | [Source](frontend/pages/public-profile.php) |
-| `/login/google` | GET / POST | Khởi tạo OAuth, nhận callback và liên kết khi đủ proof | OAuth state và quyền theo luồng | [Source](backend/controllers/client/google.php) |
+| `/login/google` | POST / GET | POST bắt đầu đăng nhập công khai; GET nhận callback | Đồng ý chính sách, CSRF, CAPTCHA, state một lần; liên kết tài khoản có kiểm tra riêng | [Source](backend/controllers/client/google.php) |
 | `/login` | GET | Trang đăng nhập mật khẩu | Công khai | [Source](frontend/pages/auth/login.php) |
 | `/forgot-password` | GET | Yêu cầu khôi phục username hoặc mật khẩu | Công khai, theo mã email và giới hạn | [Source](frontend/pages/auth/forgot-password.php) |
 | `/reset-password/{token}` | GET | Trang đặt lại mật khẩu có mã ràng buộc | Proof còn hiệu lực | [Source](frontend/pages/auth/reset-password.php) |
@@ -1320,7 +1378,7 @@ Không chạy nối tiếp `--apply` theo README để thay thế audit dependen
 | `/model/support-chat` | POST | Visit, gửi tin, polling, receipt, typing, tiếp tục/kết thúc | Visit/session và quyền theo action | [Source](backend/controllers/public/support_chat.php) |
 | `/model/forum/action` | POST | Action bài, bình luận, phản ứng, thông báo diễn đàn | Phiên, ownership và quyền theo action | [Source](backend/controllers/forum/action.php) |
 | `/api/deposit/status` | GET | Trạng thái khoản nạp ngân hàng | Chính chủ | [Source](backend/controllers/client/deposit_status.php) |
-| `/model/register` | POST | Action đăng ký | Validation, CSRF và CAPTCHA theo cấu hình | [Source](backend/controllers/client/register.php) |
+| `/model/register` | POST | Đăng ký tài khoản | Đồng ý chính sách, CSRF và CAPTCHA bắt buộc | [Source](backend/controllers/client/register.php) |
 | `/model/legal/accept` | POST | Ghi chấp thuận trong luồng cần điều khoản | Phiên, chọn policy theo handler | [Source](backend/controllers/client/legal_acceptance.php) |
 | `/model/review-invitation` | POST | Lời mời đánh giá trong Console | Chính chủ, điều kiện workflow | [Source](backend/controllers/client/review_invitation.php) |
 | `/model/login` | POST | Action đăng nhập mật khẩu | CSRF, CAPTCHA theo cấu hình, giới hạn và TOTP | [Source](backend/controllers/client/login.php) |
@@ -1445,12 +1503,23 @@ Email dùng mẫu thương hiệu HTML kèm plain text, sender `VynxCloud`, Mess
 
 PHP 8.2 là runtime đã kiểm trong hồ sơ; Composer 2; MariaDB/InnoDB; Apache rewrite/AllowOverride. Extension thường cần: mysqli, curl, openssl, session, fileinfo, mbstring, gd và XML/ZIP theo dependency. Node/Playwright chỉ cần cho test browser hoặc công cụ phát triển.
 
-### Bắt đầu với checkout mới
+| Mục đích | Cần chuẩn bị | Không cần |
+| --- | --- | --- |
+| Xem nghiệp vụ bằng 3 bài thử nhanh | PHP 8.2 CLI, mbstring | DB, đăng nhập, AI, thanh toán |
+| Xem preview cục bộ | PHP CLI có mysqli, curl, mbstring, session, proc_open; MariaDB riêng cho bài thử; quyền tạo và dọn DB tạm | Domain, Apache, SePay, SMTP, tài khoản Google |
+| Cài website đầy đủ | Composer 2, cấu hình local, DB và migration theo từng tính năng, webserver có router | Không cần cấu hình production của nhóm |
+
+Kiểm tra bằng `php --ini`, `php -m` và `composer --version`. Trên máy có nhiều PHP, cần chọn đúng bản CLI; bật extension cho Apache chưa chắc đã bật cho CLI.
+
+### Cài website đầy đủ trên bản sao phát triển
+
+Nếu mục tiêu chỉ là xem trước, **bỏ qua phần này** và dùng hướng dẫn preview phía dưới. Với bản đã giải nén, vào `Source/vynx` và bỏ qua hai lệnh Git đầu tiên.
 
 ```powershell
 git clone https://github.com/EmBeHocCode/vynx.git vynx-local
 Set-Location vynx-local
 composer install
+composer check-platform-reqs
 if (-not (Test-Path config.php)) { Copy-Item config.example.php config.php }
 ```
 
@@ -1458,25 +1527,38 @@ Không clone/copy đè source/config đang có. Trước khi khởi động, rà
 
 Không đưa dump khách thật vào môi trường demo hoặc Git. Nếu đang mở bản sao dữ liệu mã hóa cần giữ AES key/IV tương ứng; đổi tùy tiện có thể làm mất khả năng giải mã mật khẩu dịch vụ. `.gitignore` không tự bỏ theo dõi file đã được commit từ trước, nên luôn xem danh sách staged trước push; không công khai giá trị trong config/dump.
 
-Bật Apache/MariaDB rồi mở [local](http://localhost/vynx_v1.1.0/). DocumentRoot vẫn là root repo. PHP built-in server không áp `.htaccess`, cần router phù hợp và chỉ bind loopback khi phát triển.
+Mẫu an toàn: [config.example.php](config.example.php). Đặt `database` là tên DB thử mới, chẳng hạn `vynx_lab`; `username` là tài khoản riêng chỉ dùng cho DB đó; `password` do người cài tự đặt. Tự tạo khóa và IV cục bộ theo kích thước ghi trong file mẫu, không dùng chuỗi mẫu làm khóa. Để trống token nhà cung cấp; không nhập thông tin thanh toán, bot hoặc SMTP thật. Thiếu tích hợp thì kiểm tra bằng fixture, không bỏ qua xác thực.
+
+Nếu dùng Apache, đặt DocumentRoot đúng thư mục repo và cấu hình rewrite, trỏ tên local về máy cá nhân. Không mặc định tên thư mục của người phát triển. PHP built-in server không áp `.htaccess`, cần router phù hợp và chỉ bind loopback khi phát triển.
+
+<a id="preview-giang-vien"></a>
 
 ### Mở Preview Cô Lập Để Kiểm Tra Nghiệp Vụ
 
-Đây là lựa chọn phù hợp để kiểm tra giao diện/luồng mà không dùng DB snapshot khách. Cần MariaDB local đang chạy và tài khoản test có quyền tạo/xóa **database tạm của harness**:
+Đây là cách mở **một phần** website bằng tài khoản và dữ liệu giả. Không chạy trên máy chủ thật. Khởi động MariaDB thử trên localhost. Mở PowerShell trong root source, dùng tài khoản MariaDB riêng có quyền tạo/xóa DB tạm mang tiền tố `vynx_test_http_`. Không để trống tên tài khoản: bộ thử cũ sẽ dùng mặc định root. Không cần tự tạo tài khoản người dùng website hay import SQL.
 
 ```powershell
-powershell -NoProfile -File scripts/preview-commerce.ps1 -Stability
+$dbTest = Get-Credential -Message "Tài khoản MariaDB chỉ dùng cho kiểm thử local"
+if (-not $dbTest -or -not $dbTest.UserName) { throw "Chưa chọn tài khoản kiểm thử" }
+$env:VYNX_TEST_DB_USER = $dbTest.UserName
+$env:VYNX_TEST_DB_PASSWORD = $dbTest.GetNetworkCredential().Password
+try {
+    .\scripts\preview-commerce.ps1 -Php (Get-Command php.exe).Source
+} finally {
+    Remove-Item Env:VYNX_TEST_DB_USER, Env:VYNX_TEST_DB_PASSWORD -ErrorAction SilentlyContinue
+    Remove-Variable dbTest
+}
 ```
 
-Script tạo root/DB thử riêng, provider demo, URL loopback có port được chọn lúc chạy; in `PREVIEW_URL` và `RUN_DIRECTORY`. Đọc URL/tài khoản fixture từ log của đúng lần chạy, không dùng URL port hoặc credential của phiên cũ. Không có tài khoản/mật khẩu admin production mặc định trong hướng dẫn này.
+Script gọi `php tests/checkout-http.php --demo --commerce-only --commerce-preview`. Đợi các kiểm tra hoàn tất rồi mở đúng `PREVIEW_URL` trên máy đang chạy. Đọc dòng `Fixture accounts` trong `stdout.log` ở `RUN_DIRECTORY` của **lần này**. Dùng tài khoản khách mở `/customer/orders`; dùng cửa sổ riêng và tài khoản admin mở `/cpanel/orders`. Không nộp log. Khi chưa có URL sau 5 phút, kiểm tra `stderr.log` và tiến trình của lần chạy trước khi thử lại.
 
 Khi xong, dừng riêng lần preview:
 
 ```powershell
-powershell -NoProfile -File scripts/preview-commerce.ps1 -Stop -RunDirectory "<RUN_DIRECTORY-cua-lan-chay>"
+.\scripts\preview-commerce.ps1 -Stop -RunDirectory "<RUN_DIRECTORY-cua-lan-chay>"
 ```
 
-Harness dọn DB/root tạm của nó; không kill hàng loạt PHP/Apache/MariaDB. Preview giả lập Payment/adapter và bỏ gửi effects ra ngoài, không phải nhận chuyển khoản thật.
+Runner nhận tín hiệu dừng rồi dọn DB và thư mục web tạm của nó. Chế độ mặc định chỉ kiểm tra đơn hàng, không dùng làm minh chứng thanh toán thật. Bài thử tách riêng cho tiền/cọc là [commerce-preorder.php](tests/commerce-preorder.php), cần Composer và MariaDB thử. Nếu máy không cho chạy PowerShell script, dùng ba bài PHP đầu trang hoặc nhờ quản trị phòng máy hỗ trợ, không đổi chính sách máy.
 
 ### Chạy Source Local Qua Router PHP
 
@@ -1490,7 +1572,7 @@ Nếu port đã có dịch vụ, chọn port khác thay vì tắt dịch vụ đ
 
 ### CAPTCHA Trong Môi Trường Thử
 
-Source phát hành dùng `options.status_captcha`, `site_key`, `secret_key` và kiểm CAPTCHA tại các handler auth tương ứng. Không có loader `captcha.local.php` được xác minh trong baseline này; tạo một file tên như vậy không tự vô hiệu CAPTCHA. Hướng dẫn cũ về file local-only đã bỏ vì không khớp source.
+Bản Git yêu cầu đồng ý điều khoản, chính sách và CAPTCHA khi đăng ký hoặc bắt đầu đăng nhập Google công khai. Cờ CAPTCHA cho đăng nhập mật khẩu không thay thế yêu cầu này. Không tạo được tài khoản mới khi thiếu cấu hình hợp lệ là hành vi dự kiến. Preview dùng tài khoản thử có sẵn. [Chi tiết xác thực và giới thiệu](docs/AUTH_GOOGLE_REFERRAL_20261215.md): đăng nhập không tự tạo hoa hồng; mã giới thiệu gắn với tài khoản mới, còn hoa hồng theo nghiệp vụ nạp ví đủ điều kiện.
 
 Fixture trong `tests/checkout-http.php` và `tests/support-chat-http.php` cấu hình CAPTCHA riêng cho DB thử, không sửa setting của web chính. Khi cần nghiệm thu CAPTCHA thực, dùng site/key cho domain thử đúng cấu hình; không tắt xác thực production để vượt lỗi localhost. UI dùng [auth-captcha.php](frontend/components/auth-captcha.php), [CSS](frontend/public/assets/css/auth-captcha.css) và [JS](frontend/public/assets/js/auth-captcha.js).
 
@@ -1669,6 +1751,17 @@ Biên bản 05/12 ghi nhận đã kiểm phục hồi bản backup mã hóa ngà
 <a id="kiem-thu"></a>
 ## 18. Kiểm Thử Và Phạm Vi Bằng Chứng
 
+<a id="kiem-thu-ban-giao"></a>
+
+### Kết quả kiểm tra bản bàn giao 23/12/2026
+
+| Phạm vi | Kết quả và cách hiểu |
+| --- | --- |
+| Danh mục, quyền ticket và báo cáo | [5 kiểm tra minh họa](tests/instructor-demo.php). Các bài [kho dịch vụ](tests/vps-inventory.php), [cPanel](tests/cpanel-inline-dynamic.php) dùng dữ liệu giả, không gửi yêu cầu model. |
+| HTTP local | Windows, PHP 8.2, MariaDB 10.4.32 cô lập: 44 kiểm tra của runner Commerce; mở được GET `/login` HTTP 200, nhận tín hiệu dừng và kết thúc mã 0. Kiểm thử runner trực tiếp, không phải toàn bộ màn hình thật hay mọi chế độ của script PowerShell. |
+| Bản mã giảm giá [2a908f06](https://github.com/EmBeHocCode/vynx/commit/2a908f0603b1f68f4fb8ba1003091e2a7ede8ca3) | 75/75 kiểm tra đặt trước và thanh toán, 2/2 tranh lượt và hoàn lượt trên MariaDB thử. 8/8 tình huống giao diện với API mô phỏng ở 360 và 1280 px. Không chuyển tiền thật. |
+| Giới hạn | Đối chiếu mã ứng dụng không bao gồm cấu hình bí mật, dữ liệu người dùng, đường truyền nội bộ, bộ chạy bot và lịch vận hành. Bản Git giữ luồng xác thực và giới thiệu riêng. Không khẳng định Git trùng máy chủ từng byte hoặc đã nghiệm thu OAuth, email, AI, ngân hàng và cấp máy thật. |
+
 ### Mốc Phát Hành 01/12/2026
 
 Trước commit/push/deploy, bản tổng hợp đúng payload phát hành được kiểm trong source/DB/HTTP tách biệt: **20 nhóm kiểm thử và 2 bộ browser chat bổ sung đều exit 0**. PHP/JS được kiểm cú pháp theo loại file trong allowlist 134 file; 74 file runtime sau deploy khớp đối chiếu. Đây là kiểm chứng theo đợt, **không phải coverage 100% toàn website** hoặc kết quả rerun mới của riêng lượt sửa README.
@@ -1784,7 +1877,7 @@ Không dùng lại danh sách “Payment chưa bật/12 bảng chưa áp” củ
 | Worker / Paid chưa cấp / Review | Có heartbeat/monitor, nhưng không có cam kết cảnh báo 24/7 hoặc tự phục hồi mọi trường hợp | Cảnh báo stale/Paid chưa cấp/outbox lỗi đến người phụ trách, runbook xử lý không cấp trùng/thu lại |
 | Hiệu ứng TOPUP | Có notification/Pusher/Telegram/referral theo cấu hình và outbox; từng ghi nhận effects ở Review | Theo dõi riêng từng channel, retry có kiểm soát; lỗi notify không làm settlement lặp và không mất khoản đã chốt |
 | Affiliate legacy | Cộng ví và trừ hoa hồng chưa nằm trong một transaction/idempotency bao trùm | Thêm khóa hàng/transaction/key và test double click/hai tab/crash trước mở rộng sử dụng |
-| Coupon | Kiểm giá/lượt của VPS legacy; chưa tích hợp thống nhất Commerce/Hosting, không kiểm thời hạn riêng ở helper hiện tại | Chốt chính sách loại sản phẩm/thời hạn, bổ sung vào đúng Order quote/reserve; không áp giảm giá chỉ ở frontend |
+| Coupon | Mua ngay và đặt trước đã dùng chung mã cho VPS/Hosting. Thời hạn theo cột tùy chọn. | Cần kiểm riêng quản lý thời hạn trong cPanel và nghiệm thu qua ngân hàng thật trước khi khẳng định kết quả đầu cuối |
 | Email và hồ sơ | OTP có giới hạn và bằng chứng, nhưng phụ thuộc SMTP/worker; chưa SMS/KYC | Nghiệm thu gửi/nhận/retry/revoke email mới, recovery không lộ tài khoản và thông báo lỗi rõ; không tự thêm CCCD bắt buộc |
 | Đặt trước live | Module đã bật nhưng offer/ETA/supply và cách hoàn cần thao tác vận hành | Kiểm cọc→hàng về→thư→trả còn lại→cấp, quá ETA→hủy/hoàn đúng nguồn trên staging, không dùng test fixture thay chứng nhận live |
 | Chat và retention | Khôi phục cùng tab/phiên, không đa thiết bị; đóng tab có thể mất capability nhưng không xóa server | Chốt thời hạn lưu/khôi phục/xóa dữ liệu, đo polling/concurrency; không tự thêm cron xóa khi chưa duyệt chính sách |
@@ -1801,7 +1894,7 @@ Không dùng lại danh sách “Payment chưa bật/12 bảng chưa áp” củ
 | P0 — Nhận tiền/cấp hàng | Giữ gói không có hàng bị chặn, kiểm Order đã trả nhưng chưa cấp, cảnh báo worker và quy trình đối soát | Không thu mới cho gói không khả dụng; mỗi khoản đã thu có trạng thái/căn cứ và người xử lý |
 | P1 — Nhất quán tài chính | Hoàn thiện đối soát chỉ đọc, effects retry và transaction/idempotency Affiliate | Test trùng/race/crash/rollback đạt, không ghi thêm tiền do replay hoặc notification |
 | P1 — Chăm sóc khách | Nghiệm thu email/OTP, lifecycle chat/retention và review invitation đang mở | Khách biết rõ đã gửi/chờ gì; không mất chat sai chính sách hoặc chặn hồ sơ nhầm |
-| P2 — Mở bán có kiểm soát | Hoàn thiện adapter/capacity, preorder end-to-end, coupon dùng chung theo chính sách | Mở từng gói sau checklist; demo/Sandbox/Live phân biệt rõ, rollback không mất giao dịch |
+| P2 — Mở bán có kiểm soát | Kiểm tra khả năng cấp dịch vụ, đặt trước từ đầu đến cuối và quản lý thời hạn mã | Mở từng gói sau checklist; demo/Sandbox/Live phân biệt rõ, rollback không mất giao dịch |
 | P2 — Chất lượng dài hạn | Load test staging, restore drill, đối chiếu báo cáo/giá vốn và bot grounded riêng | Có số đo, tiêu chí và evidence theo phạm vi; không đưa phần chưa nghiệm thu thành cam kết |
 
 **Không bật tính năng chỉ để hiện nút thanh toán.** Cờ thanh toán không thay cho khả năng cấp hàng/chính sách xử lý Paid. Các hướng trên là backlog, không phải lệnh tự bật feature, đổi cron/provider/credential hoặc triển khai lên production.
@@ -1830,6 +1923,16 @@ Kiểm thử scoped không phải pentest hoặc load test toàn site. Local/rel
 
 <a id="bao-cao"></a>
 ## 20. Dùng Cho Báo Cáo Và Trình Diễn
+
+**Kịch bản video 3 phút từ góc nhìn khách hàng** (quay trên môi trường minh họa đã chuẩn bị, không dùng tiền thật):
+
+| Thời gian | Tình huống và kết quả cần cho thấy |
+| --- | --- |
+| 00:00 đến 00:35 | Khách chưa đăng nhập mở danh mục, so sánh VPS và Hosting. Chỉ ra sự khác biệt giữa gói đang bán và NAT sắp mở bán. |
+| 00:35 đến 01:20 | Dùng tài khoản thử, chọn chu kỳ, áp mã hợp lệ và đối chiếu giá trước/sau. Mở lựa chọn ví hoặc QR; không quét QR thật. |
+| 01:20 đến 02:00 | So sánh với gói hết hàng có lịch hẹn. Chỉ ra số cọc, phần còn lại và điều kiện cấp dịch vụ. |
+| 02:00 đến 02:35 | Mở đơn giả đã chuẩn bị. Phân biệt đã thanh toán và đã cấp dịch vụ, sau đó mở lịch sử dịch vụ. |
+| 02:35 đến 03:00 | Hỏi giá NAT ở hỗ trợ nhanh, minh họa ticket khi cần xử lý sâu. Chỉ trình bày chức năng có dữ liệu minh chứng. |
 
 README này đủ làm bản đồ kỹ thuật; Báo cáo và PPT (`docs/BAO_CAO_VA_PPT.md`) có dàn ý 10 slide/10 phút và đoạn văn có thể biên tập cho đồ án.
 

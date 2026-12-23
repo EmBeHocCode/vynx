@@ -67,6 +67,10 @@ if (!function_exists('ticket_reply_payload')) {
 if (!function_exists('ticket_json_response')) {
     function ticket_json_response($status, $msg, $extra = [])
     {
+        global $db,$data_user,$ticket;
+        if(in_array($_POST['action']??null,['fetch','reply'],true)&&is_array($ticket??null)){
+            $extra=vynx_ticket_service_attach_response($db,$data_user,$_SESSION,session_id(),false,$ticket,$extra);
+        }
         header('Content-Type: application/json; charset=utf-8');
         die(json_encode(array_merge([
             'status' => $status,
@@ -81,11 +85,19 @@ if (!function_exists('ticket_json_response')) {
  * $subject là tiêu đề yêu cầu, $message là câu đầu khách viết. Chủ yêu cầu lấy từ người đang đăng nhập,
  * không nhận user_id khác từ form. Nội dung "hoàn tiền" trong message chỉ là lời yêu cầu, chưa thực hiện hoàn tiền.
  */
-if (in_array($action, ['ops_state', 'ops_update'], true)) {
+if (in_array($action, ['ops_state', 'ops_update'], true) && !vynx_ticket_service_enabled()) {
     require_once $__vynxRoot . '/backend/services/ticket_operations_http.php';
     vynx_ticket_ops_dispatch($db, $__vynxRoot, $data_user, $action, $_POST, false);
 }
-
+if(str_starts_with((string)$action,'flow_')){
+    if(!vynx_ticket_service_enabled())ticket_json_response('error','Chức năng hỗ trợ đang được cập nhật.',['workflow_enabled'=>false]);
+    try{
+        $auth=vynx_ticket_service_http_auth($data_user,$_SESSION,session_id());
+        $result=vynx_ticket_service_action($db,$auth,false,(string)$action,vynx_ticket_service_int($_POST['ticket_id']??null),$_POST);
+        ticket_json_response('success',!empty($result['deleted'])?'Đã xóa ticket theo xác nhận của bạn.':'Đã cập nhật yêu cầu hỗ trợ.',$result);
+    }catch(DomainException $error){http_response_code(in_array($error->getCode(),[400,403,404,409],true)?$error->getCode():409);ticket_json_response('error','Yêu cầu hoặc trạng thái ticket đã thay đổi. Vui lòng tải lại.',['retry_allowed'=>false]);}
+    catch(Throwable $error){http_response_code(503);error_log('Ticket workflow failed: '.get_class($error));ticket_json_response('error','Chưa xác nhận được kết quả. Không tự gửi lại thao tác.',['retry_allowed'=>false]);}
+}
 if ($action == 'create') {
     $subject = Anti_xss($_POST['subject'] ?? '');
     $message = Anti_xss($_POST['message'] ?? '');

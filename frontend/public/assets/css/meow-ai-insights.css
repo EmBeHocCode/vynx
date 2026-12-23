@@ -1,0 +1,39 @@
+.meow-insights-icon { width: 40px; height: 40px; min-width: 40px; display: inline-grid; place-items: center; flex-shrink: 0; }
+.meow-insights-icon[hidden] { display: none; }
+.meow-composer .meow-insights-icon { width: 40px; height: 40px; }
+.meow-insights-dialog { box-sizing: border-box; width: min(780px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--border, #dce0e5); border-radius: 6px; background: var(--card, #fff); color: var(--foreground, #24272d); letter-spacing: 0; overflow: auto; }
+.meow-insights-dialog::backdrop { background: rgb(0 0 0 / 45%); }
+.meow-insights-dialog * { box-sizing: border-box; letter-spacing: 0; }
+.meow-insights-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border, #dce0e5); }
+.meow-insights-dialog h2 { margin: 0; font-size: 18px; line-height: 1.4; }
+.meow-insights-dialog h3 { margin: 16px 0 8px; font-size: 15px; }
+.meow-insights-status { min-height: 20px; margin: 12px 16px; font-size: 12px; overflow-wrap: anywhere; color: var(--muted-foreground, #626975); }
+.meow-insights-tabs, .meow-insights-modes { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 12px 10px; }
+.meow-insights-tabs { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.meow-insights-tabs button, .meow-insights-modes button { min-height: 38px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 7px 9px; background: transparent; color: inherit; font-size: 13px; font-weight: 500; white-space: normal; }
+.meow-insights-tabs button { flex: 0 0 auto; white-space: nowrap; }
+.meow-insights-tabs button[aria-selected=true] { border-color: var(--primary, #c91648); }
+.meow-insights-modes button[aria-pressed=true] { background: var(--surface, #edf1f4); border-bottom-color: var(--foreground, #24272d); }
+.meow-insights-content { min-height: 180px; padding: 0 16px 16px; }
+.meow-insights-kicker { margin: 4px 0; font-size: 13px; font-weight: 600; }
+.meow-insights-period, .meow-insights-caveat { margin: 8px 0 12px; font-size: 12px; line-height: 1.65; overflow-wrap: anywhere; }
+.meow-insights-scope { margin: 8px 0 12px; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.meow-insights-basis { margin-top: 14px; border-top: 1px solid var(--border, #dce0e5); padding-top: 10px; }
+.meow-insights-basis summary { cursor: pointer; min-height: 36px; font-size: 12px; font-weight: 600; line-height: 1.5; padding: 8px 0; }
+.meow-insights-basis p { font-size: 12px; line-height: 1.65; color: var(--muted-foreground, #626975); overflow-wrap: anywhere; }
+.meow-insights-caveat { color: var(--muted-foreground, #626975); }
+.meow-insights-scroll { width: 100%; overflow-x: auto; }
+.meow-insights-dialog table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.5; table-layout: fixed; }
+.meow-insights-dialog th, .meow-insights-dialog td { padding: 10px 8px; vertical-align: top; text-align: right; border-bottom: 1px solid var(--border, #dce0e5); overflow-wrap: anywhere; }
+.meow-insights-dialog th:first-child, .meow-insights-dialog td:first-child { width: 48%; text-align: left; }
+.meow-insights-dialog th { font-size: 12px; font-weight: 600; }
+.meow-insights-dialog footer { display: flex; flex-wrap: wrap; gap: 10px 16px; padding: 12px 16px; border-top: 1px solid var(--border, #dce0e5); }
+.meow-insights-dialog footer a { font-size: 12px; color: var(--primary, #b61844); overflow-wrap: anywhere; }
+.meow-insights-dialog :focus-visible { outline: 2px solid var(--primary, #c91648); outline-offset: 2px; }
+@media (max-width: 600px) {
+    .meow-insights-icon { width: 44px; height: 44px; min-width: 44px; }
+    .meow-composer .meow-insights-icon { width: 44px; height: 44px; }
+    .meow-insights-dialog header, .meow-insights-content, .meow-insights-dialog footer { padding-left: 12px; padding-right: 12px; }
+    .meow-insights-tabs button, .meow-insights-modes button { min-height: 44px; font-size: 12px; }
+    .meow-insights-dialog th, .meow-insights-dialog td { padding: 8px 4px; font-size: 12px; }
+}

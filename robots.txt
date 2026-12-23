@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+Disallow: /backend/
+Disallow: /frontend/
+Disallow: /vendor/
+Disallow: /scripts/
+Disallow: /tests/
+Disallow: /database/
+Disallow: /db/
+Disallow: /sql-export/
+Disallow: /model/
+Disallow: /api/
+Disallow: /cron/
+
+Sitemap: https://vynxcloud.me/sitemap.xml

@@ -1,22 +1,50 @@
 <?php
 // Trusted inline reporting only. No HTTP, provider, credentials or model authority.
 const VYNX_INLINE_FINANCE_MARKER = '[VYNX_FINANCE_VPS_MONTH_V1]';
+const VYNX_AGENT_PREFIX = '[VYNX_READ_PLAN_V1]';
 const VYNX_INLINE_SQL_SHA256 = 'ae362ec305dcad5cdf087a5c6b3c18c266d6aa58f9ee92e85234b19714421067';
 
-function vynx_inline_enabled(string $appRoot): bool
+function vynx_inline_mode(string $appRoot): string
 {
     $root = realpath($appRoot);
-    if ($root === false || basename($root) !== 'VynxCloud') return false;
+    if ($root === false || basename($root) !== 'VynxCloud') return 'disabled';
     $private = dirname($root) . '/VynxCloud-secrets/admin-inline-read';
     $file = $private . '/config.json';
     foreach ([dirname($root) . '/VynxCloud-secrets', $private, $file] as $path) {
-        if (is_link($path) || realpath($path) === false) return false;
+        if (is_link($path) || realpath($path) === false) return 'disabled';
     }
-    if (!is_file($file) || filesize($file) > 4096) return false;
+    if (!is_file($file) || filesize($file) > 4096) return 'disabled';
     $data = json_decode((string)file_get_contents($file), true);
-    return is_array($data) && count($data) === 3 && ($data['enabled'] ?? null) === true
-        && ($data['canaryUsername'] ?? null) === 'meowadmin'
-        && is_string($data['appRoot'] ?? null) && $data['appRoot'] === $root;
+    if (!is_array($data) || count($data)!==3 || ($data['enabled']??null)!==true
+        || ($data['appRoot']??null)!==$root) return 'disabled';
+    // An existing single-account configuration never opts into role access implicitly.
+    if (($data['canaryUsername']??null)==='meowadmin') return 'canary';
+    // The daily monitor also reads this setting but never loads a chat transport.
+    if (($data['accessMode']??null)==='roles') return 'roles';
+    return 'disabled';
+}
+
+function vynx_inline_enabled(string $appRoot): bool
+{
+    return vynx_inline_mode($appRoot)!=='disabled';
+}
+
+function vynx_inline_agent_enabled(): bool
+{
+    if (!function_exists('vynx_cpanel_basjoo_request')) return false;
+    $mode=vynx_inline_mode(dirname(__DIR__,2));
+    return $mode==='roles' || ($mode==='canary' && getenv('VYNX_CPANEL_AGENT_V1')==='1');
+}
+
+function vynx_inline_report_allowed(array $actor, ?string $root=null): bool
+{
+    if (!vynx_admin_can($actor,'ai.chat') || !vynx_admin_can($actor,'finance.view')) return false;
+    $mode=vynx_inline_mode($root??dirname(__DIR__,2));
+    if ($mode==='canary') return ($actor['username']??null)==='meowadmin';
+    return $mode==='roles' && function_exists('vynx_cpanel_basjoo_request')
+        && in_array(vynx_admin_role($actor),['admin','sp_admin','staff'],true)
+        && vynx_admin_can($actor,'admin.access') && vynx_admin_can($actor,'dashboard.view')
+        && vynx_admin_can($actor,'orders.view');
 }
 
 function vynx_inline_binding(int $owner): array
@@ -33,7 +61,7 @@ function vynx_inline_date($value): ?int
 }
 
 function vynx_inline_guard($db, array $binding, string $room, bool $lock = false,
-    bool $finance = true, bool $archivedAllowed = false, ?int $now = null): array
+    bool $finance = true, bool $archivedAllowed = false, ?int $now = null, ?string $appRoot = null): array
 {
     if (!is_int($binding['owner'] ?? null) || $binding['owner'] <= 0
         || !is_int($binding['auth_session_id'] ?? null) || $binding['auth_session_id'] <= 0
@@ -42,9 +70,9 @@ function vynx_inline_guard($db, array $binding, string $room, bool $lock = false
         || !preg_match('/^[a-f0-9]{32}$/D', $room)) throw new DomainException('Phiên báo cáo không hợp lệ.');
     $suffix = $lock ? ' FOR UPDATE' : '';
     $actor = $db->get_row_safe('SELECT id,username,level,banned FROM users WHERE id=?' . $suffix, [$binding['owner']]);
-    if (!$actor || !vynx_ai_action_access($actor, 'send', 'POST')
-        || ($finance && (!vynx_admin_can($actor, 'finance.view') || ($actor['username'] ?? '') !== 'meowadmin'))) {
-        throw new DomainException('Không còn quyền xem báo cáo tài chính hoặc tài khoản chưa thuộc đợt thử giới hạn.');
+    if (!$actor || (int)($actor['id']??0)!==$binding['owner'] || !vynx_ai_action_access($actor, 'send', 'POST')
+        || ($finance && !vynx_inline_report_allowed($actor,$appRoot))) {
+        throw new DomainException('Tài khoản không còn quyền xem báo cáo này.');
     }
     $session = $db->get_row_safe('SELECT session_digest,revoked_at,expires_at,idle_expires_at FROM auth_sessions WHERE id=? AND user_id=?' . $suffix,
         [$binding['auth_session_id'], $binding['owner']]);
@@ -57,7 +85,7 @@ function vynx_inline_guard($db, array $binding, string $room, bool $lock = false
     }
     $conversation = $db->get_row_safe('SELECT id,archived FROM vynx_ai_conversations WHERE id=? AND owner_id=?' . $suffix,
         [$room, $binding['owner']]);
-    if (!$conversation || (!$archivedAllowed && !empty($conversation['archived']))) throw new DomainException('Hội thoại báo cáo không còn khả dụng.');
+    if (!$conversation || ($conversation['id']??null)!==$room || (!$archivedAllowed && !empty($conversation['archived']))) throw new DomainException('Hội thoại báo cáo không còn khả dụng.');
     return $actor;
 }
 
@@ -109,32 +137,38 @@ function vynx_inline_metadata($db): void
     throw new RuntimeException('Report requires unique invoice_id');
 }
 
-function vynx_inline_reply($db, array $context): string
+function vynx_inline_reply($db, array $context, ?string $root = null): string
 {
-    return $db->transaction(static function ($db) use ($context): string {
-        $actor = vynx_inline_guard($db, $context['binding'], $context['room']);
-        if ($context['selection']['month'] === null) return VYNX_INLINE_FINANCE_MARKER . "\nEm chỉ đọc doanh số VPS live theo một tháng, không phải lợi nhuận, tiền nạp hoặc tổng thu toàn web. Hãy ghi: Doanh số VPS tháng này hoặc Doanh số VPS 2026-11.";
-        require_once __DIR__ . '/sales_report.php';
-        try {
-            vynx_inline_metadata($db);
-            $report = vynx_sales_monthly_report(new VynxInlineMonthlyDatabase($db), $actor, $context['selection']['month']);
-        } catch (Throwable $error) {
-            $report = ['available'=>false];
-        }
-        if (($report['available'] ?? false) !== true || ($report['scope'] ?? '') !== 'verified_live_vps') {
-            return VYNX_INLINE_FINANCE_MARKER . "\nChưa đọc được báo cáo VPS đã xác minh. Không thể kết luận doanh số bằng 0; không chuyển yêu cầu này sang mô hình AI.";
-        }
-        $money = static fn($value) => number_format($value, 0, ',', '.') . ' đ';
-        $text = 'Doanh số VPS live ' . $report['period']['label'] . ': ' . $money($report['amount'])
-            . '; ' . $report['count'] . ' giao dịch mua/gia hạn/nâng cấp (không phải số máy duy nhất).';
-        foreach (['buy' => 'Mua', 'renew' => 'Gia hạn', 'upgrade' => 'Nâng cấp'] as $type => $label) {
-            $text .= "\n" . $label . ': ' . $report['types'][$type]['count'] . ' giao dịch; ' . $money($report['types'][$type]['amount']) . '.';
-        }
-        $text .= "\nKhông bao gồm demo, giao dịch chưa xác minh, Hosting hoặc nạp ví; không phải lợi nhuận. Mốc tháng dùng checkout.updated_at, thiếu thì invoice.created_at; không phải thời điểm ngân hàng quyết toán.";
-        $text .= "\nĐọc từ dữ liệu Vynx lúc " . (new DateTimeImmutable('now', new DateTimeZone('Asia/Ho_Chi_Minh')))->format('d/m/Y H:i:s') . ' (UTC+07:00).';
-        if (!$report['complete']) $text .= "\nBáo cáo chưa đầy đủ: còn giao dịch chưa đối chiếu, cần kiểm tra riêng.";
-        return VYNX_INLINE_FINANCE_MARKER . "\n" . $text;
-    });
+    require_once __DIR__ . '/cpanel-insights.php';
+    $root ??= dirname(__DIR__, 2);
+    if (($context['selection']['month'] ?? null) === null) {
+        vynx_cpanel_insights_transaction($db, static fn($view) => vynx_inline_guard($view, $context['binding'], $context['room'], false, true, false, null, $root));
+        return VYNX_INLINE_FINANCE_MARKER . "\nChọn tháng cần thống kê giá trị đơn VPS đã thanh toán: tháng này, tháng trước hoặc YYYY-MM. Giá trị đơn hàng không phải lợi nhuận hay tiền ngân hàng thực nhận.";
+    }
+    $response = vynx_cpanel_insights_read($db, $root, $context['binding'], $context['room'],
+        ['period'=>'month','month'=>$context['selection']['month'],'top'=>5]);
+    if (($response['available'] ?? false) !== true) return VYNX_INLINE_FINANCE_MARKER . "\nChưa đọc được báo cáo VPS. Không thể kết luận số liệu bằng 0; yêu cầu này không được chuyển sang mô hình AI.";
+    $report = $response['report']; $metrics = $report['current']['vps']['all'];
+    $money = static fn(int $value): string => number_format($value,0,',','.') . ' đ';
+    $text = 'Thống kê VPS ' . $context['selection']['month'] . ': '
+        . number_format($metrics['createdOrders']) . ' đơn được tạo; '
+        . number_format($metrics['paidOrders']) . ' đơn đã thanh toán; giá trị dòng sản phẩm '
+        . $money($metrics['paidOrderLineValueVnd']) . '.';
+    $text .= "\nGhi nhận bàn giao trong kỳ: " . number_format($metrics['completedServiceEvents']) . ' lượt.';
+    $stock = $report['inventory']['vps'];
+    if (($stock['available'] ?? false) === true) {
+        $text .= "\nTổng VPS đã mua trong hệ thống: " . number_format($stock['counts']['total'])
+            . '; còn hoạt động theo trạng thái và hạn dùng: ' . number_format($stock['counts']['active'])
+            . '; đã hết hạn: ' . number_format($stock['counts']['expired']) . '.';
+    } else $text .= "\nChưa đọc được tổng dịch vụ đã mua.";
+    $top = $report['packageRanking']['products']['vps']['all'][0] ?? null;
+    if ($top !== null) {
+        $label = $top['packageName'] ?? ('Gói #' . $top['packageId']);
+        $text .= "\nGói có số lượng đã thanh toán cao nhất: " . $label . ': ' . number_format($top['paidUnits']) . ' sản phẩm.';
+    }
+    $text .= "\nSố đơn/giá trị theo đơn dịch vụ được tạo trong kỳ; tổng VPS đọc từ bảng dịch vụ, gồm cả luồng mua trước đây. Không phải lợi nhuận, tiền ngân hàng thực nhận hoặc kết quả đo uptime.";
+    $text .= "\nĐọc từ Vynx lúc " . $report['period']['observedAt'] . '.';
+    return VYNX_INLINE_FINANCE_MARKER . "\n" . $text;
 }
 
 function vynx_inline_has_marker(string $text): bool
@@ -148,8 +182,19 @@ function vynx_inline_history($db, array $binding, string $room, array $rows): ar
     return $db->transaction(static function ($db) use ($binding, $room, $rows): array {
         $actor = vynx_inline_guard($db, $binding, $room, true, false, true);
         $can = vynx_admin_can($actor, 'finance.view');
+        $agentAccess = null;
         foreach ($rows as &$row) {
             if (vynx_inline_has_marker((string)($row['content'] ?? ''))) {
+                if (str_starts_with($row['content'],VYNX_INLINE_FINANCE_MARKER."\n".VYNX_AGENT_PREFIX)) {
+                    require_once __DIR__.'/cpanel-agent.php';
+                    $parts=explode("\n",$row['content'],3);
+                    $meta=json_decode(substr($parts[1],strlen(VYNX_AGENT_PREFIX)),true,6);
+                    $valid=($meta['scope']??null)===vynx_agent_scope(['binding'=>$binding,'room'=>$room]);
+                    $agentAccess ??= vynx_agent_eligible($actor);
+                    $row['content']=$valid && $agentAccess
+                        ? ($parts[2]??'') : '[Nội dung quản trị đã ẩn]';
+                    continue;
+                }
                 $row['content'] = $can ? str_replace(VYNX_INLINE_FINANCE_MARKER . "\n", '', $row['content'])
                     : '[Báo cáo tài chính đã ẩn vì tài khoản không có quyền xem]';
             }

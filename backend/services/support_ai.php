@@ -106,6 +106,9 @@ function vynx_support_ai_response(array $job, array $settings, $db = null): stri
         $identityReply = vynx_chat_identity_reply($job['chat_identity'],$job['message']);
         if ($identityReply !== null) return $identityReply;
     }
+    require_once __DIR__.'/catalog_chat.php';
+    $catalog = vynx_catalog_chat_reply($db, $job['message'], $job['history'] ?? []);
+    if ($catalog !== null) return $catalog;
     $trialReply = isset($job['chat_identity']) ? vynx_chat_basjoo_reply($job,$settings) : vynx_basjoo_trial_reply($job, $settings);
     if ($trialReply !== null) return $trialReply;
     $config = vynx_ai_bridge_config();

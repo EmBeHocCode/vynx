@@ -66,6 +66,10 @@ $margin = $db->site('vps_profit_margin_percent');
         <div class="d-md-flex d-block align-items-center justify-content-between my-4 page-header-breadcrumb">
             <h1 class="page-title fw-semibold fs-18 mb-0"><i class="fa-solid fa-box"></i> Quản lý Gói Cloud VPS</h1>
         </div>
+        <details class="mb-3">
+            <summary class="py-2">Gói NAT dự kiến, chưa mở bán</summary>
+            <?php $upcomingVpsSurface = 'admin'; require dirname(__DIR__, 4) . '/frontend/components/upcoming-vps.php'; ?>
+        </details>
         <div class="row">
             <div class="col-xl-12">
                 <div class="card custom-card">

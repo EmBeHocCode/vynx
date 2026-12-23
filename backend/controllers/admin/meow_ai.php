@@ -43,9 +43,25 @@ if (str_starts_with($action, 'review_')) {
     exit;
 }
 $inlineBinding = vynx_inline_binding($owner);
-if (str_starts_with($action, 'ticket_')) {
+if ($action === 'insights_read') {
     if ($method !== 'POST') { http_response_code(405); header('Allow: POST'); exit; }
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+    try {
+        require_once $root . '/backend/services/sales_report.php';
+        require_once $root . '/backend/services/cpanel-insights.php';
+        $input = array_diff_key($_POST, ['action'=>true,'csrf_token'=>true]);
+        $result = vynx_cpanel_insights_handle($db, $root, $inlineBinding, $method, $input);
+        http_response_code($result['httpStatus']);
+        echo json_encode($result['body'], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    } catch (Throwable $error) {
+        http_response_code(503);
+        echo json_encode(['status'=>'error','message'=>'Chưa đọc được báo cáo. Không thể kết luận số liệu bằng 0.'], JSON_UNESCAPED_UNICODE);
+    }
+    exit;
+}
+if (str_starts_with($action, 'ticket_')) {
+    if ($method !== 'POST') { http_response_code(405); header('Allow: POST'); exit; }
+    if ($action !== 'ticket_confirm' && session_status() === PHP_SESSION_ACTIVE) session_write_close();
     try {
         $db->query('SET NAMES utf8mb4');
         $ticketResult = vynx_ticket_workflow_handle($db, $root, $action, $_POST, $inlineBinding);
@@ -71,6 +87,7 @@ try {
         $manage = vynx_ai_can($actor, 'system.write');
         $result = ['status' => 'success', 'can_manage'=>$manage, 'settings' => $manage ? $settings : array_intersect_key($settings, array_flip(['enabled','max_message'])), 'configured' => vynx_ai_bridge_config()['ready'], 'storage_ready' => $ready, 'ticket_workflow_enabled'=>vynx_ticket_workflow_enabled($root, $actor), 'participants' => vynx_ai_participants($db, $actor)];
         $result['review_workflow_enabled'] = vynx_admin_review_enabled($root, $actor);
+        $result['insights_enabled'] = vynx_inline_report_allowed($actor,$root);
         if ($manage) $result['duty'] = vynx_support_duty($db,$owner);
     } elseif (in_array($action,['check_in','check_out'],true) && $method === 'POST') {
         vynx_support_shift($db,$owner,$action);

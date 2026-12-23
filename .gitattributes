@@ -73,3 +73,13 @@ frontend/public/assets/js/meow-ai-tickets.js -text
 frontend/public/assets/js/ticket-operations.js -text
 frontend/public/assets/js/ticket-composer-ui.js -text
 frontend/pages/account/affiliate.php -text
+
+# Files for a source handover come from git archive, not a copy of a working webroot.
+/config.php export-ignore
+/dichvulight.com.sql export-ignore
+/tvpslitecom_123.sql export-ignore
+/sql-export export-ignore
+/upload/avatars/** export-ignore
+/upload/avatars/.gitignore -export-ignore
+/upload/avatars/.htaccess -export-ignore
+/vendor export-ignore
