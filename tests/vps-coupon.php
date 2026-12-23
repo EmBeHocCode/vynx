@@ -26,7 +26,8 @@ $name = 'vynx_test_coupon_'.bin2hex(random_bytes(8)); $admin = null; $created = 
 try {
     $admin = new mysqli('localhost',getenv('VYNX_TEST_DB_USER') ?: 'root',getenv('VYNX_TEST_DB_PASSWORD') ?: '');
     $admin->query("CREATE DATABASE `$name` CHARACTER SET utf8mb4"); $created = true; $admin->select_db($name);
-    foreach (['database/schema.sql','backend/migrations/20261007_vps_checkout.sql'] as $file) {
+    foreach (['database/schema.sql','backend/migrations/20261007_vps_checkout.sql',
+              'backend/migrations/20261007_vps_demo.sql','backend/migrations/20261007_vps_reconciliation.sql'] as $file) {
         $admin->multi_query(file_get_contents(dirname(__DIR__).'/'.$file));
         do { if ($result=$admin->store_result()) $result->free(); } while ($admin->more_results() && $admin->next_result());
     }
@@ -34,7 +35,7 @@ try {
     $admin->query("INSERT INTO tbl_coupons (code,amount,used,discount,createdate,updatedate,`min`,`max`) VALUES ('LAST',1,0,10,NOW(),NOW(),1,1000)");
     $workers = [];
     foreach ([1,2] as $user) {
-        $process = proc_open([PHP_BINARY,__FILE__,'--worker',$name,(string)$user], [0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,dirname(__DIR__),null,['bypass_shell'=>true]);
+        $process = proc_open([PHP_BINARY,'-d','mysqli.default_port='.ini_get('mysqli.default_port'),__FILE__,'--worker',$name,(string)$user], [0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,dirname(__DIR__),null,['bypass_shell'=>true]);
         if (!is_resource($process)) throw new RuntimeException('Cannot start coupon worker');
         fclose($pipes[0]); $workers[] = [$process,$pipes];
     }

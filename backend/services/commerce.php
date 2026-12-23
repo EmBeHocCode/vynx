@@ -2,6 +2,7 @@
 require_once __DIR__.'/profile.php';
 require_once __DIR__.'/sales_mode.php';
 require_once __DIR__.'/commerce_stock.php';
+require_once __DIR__.'/commerce_coupon.php';
 // VYNX-FEATURE: COMMERCE_PHASE1 | Giỏ -> báo giá -> đơn chưa thanh toán. Không gọi ví hay cấp dịch vụ.
 final class VynxCommerceException extends DomainException {}
 
@@ -156,6 +157,7 @@ final class VynxCommerce
     // mỗi ý định mua có một slot cố định; mở lại hoặc mất response không sinh thêm bản nháp/đơn.
     public function purchaseQuote(array $user,array $input): array {
         $uid=$this->actor($user);$key=$this->purchaseKey($input);$item=vynx_commerce_item($input);
+        $coupon=vynx_commerce_coupon_code($input);
         $slot='direct_'.substr(hash('sha256',$key),0,32);
         $main=$this->cart($user);
         $id=$this->db->transaction(function()use($uid,$slot,$main,$item,$key){
@@ -177,7 +179,7 @@ final class VynxCommerce
             return $id;
         });
         if(is_array($id))return ['order'=>$id];
-        return $this->quote($user,$id,0);
+        return $this->quote($user,$id,0,null,$coupon);
     }
     // Chỉ tạo Order chưa trả tiền. Payment Service hiện có mới được phép trừ ví hoặc tạo QR;
     // không nhận giá, user_id hay cart_id từ frontend để quyết định đơn mua trực tiếp.
@@ -193,6 +195,7 @@ final class VynxCommerce
         if($item['quantity']!==1)throw new VynxCommerceException('Mỗi đơn đặt trước nhận một cấu hình; có thể tạo thêm đơn riêng.',400);
         // Tái sử dụng đúng catalog và phép tính giá của Cart, nhưng chưa bắt nguồn có hàng ngay.
         $quote=$this->calculate($user,['id'=>0,'revision'=>0,'items'=>[['id'=>0]+$item]]);
+        $quote=vynx_commerce_discount($this->db,(int)$user['id'],$quote,vynx_commerce_coupon_code($input));
         if($quote['items'][0]['availability']!=='out_of_stock')throw new VynxCommerceException('Chỉ nhận đặt trước cho sản phẩm hết hàng, đang chờ có hàng mới.',409);
         if($quote['total']<2||$quote['total']>2147483647)throw new VynxCommerceException('Chưa xác minh được giá hoặc cấu hình để nhận đặt trước.',409);
         return $quote;
@@ -237,10 +240,11 @@ final class VynxCommerce
         // Các lựa chọn OS chỉ phục vụ ô sửa cấu hình; không đưa cả menu vào snapshot lịch sử đơn.
         $body['os_options']=$osOptions;return $body;
     }
-    public function quote(array $user,int $id,$revision,?array $selection=null): array {
+    public function quote(array $user,int $id,$revision,?array $selection=null,string $coupon=''): array {
         $cart=$this->cart($user,$id);$this->revision($cart,$revision);
         $selected=$this->selectedCart($cart,$selection);
         $quote=$this->calculate($user,$selected);
+        $quote=vynx_commerce_discount($this->db,(int)$user['id'],$quote,$coupon);
         // Giá ở các dòng chưa chọn chỉ để khách xem, không tham gia tổng/hash/điều kiện tạo đơn.
         if(count($selected['items'])!==count($cart['items'])){
             $display=$this->calculate($user,$cart,true);$selectedMap=array_column($quote['items'],null,'cart_item_id');
@@ -277,6 +281,8 @@ final class VynxCommerce
             vynx_profile_assert_checkout($this->db,$uid);
             $this->revision($cart,$revision);
             $stored=json_decode($cart['quote_json']??'null',true);
+            // Only the server's saved quote can supply a code at checkout.
+            $fresh=vynx_commerce_discount($this->db,$uid,$fresh,$stored['items'][0]['coupon']['code']??'');
             if(!$stored||strtotime($cart['quoted_at'])<time()-300||!hash_equals($stored['hash'],$hash)||!hash_equals($fresh['hash'],$hash))throw new VynxCommerceException('Giá, cấu hình hoặc nguồn cấp đã thay đổi. Vui lòng lấy báo giá mới.',409);
             if(!$fresh['available'])throw new VynxCommerceException('Có sản phẩm được chọn chưa sẵn sàng. Hãy bỏ chọn hoặc đăng ký chờ riêng.',409);
             foreach($this->supply($fresh['items'],true) as $stock)if($stock['availability']!=='available')throw new VynxCommerceException($stock['reason'],409);
@@ -284,6 +290,7 @@ final class VynxCommerce
             $this->db->insert_safe('commerce_orders',['public_id'=>$public,'user_id'=>$uid,'checkout_key'=>$key,'request_hash'=>$requestHash,'cart_id'=>$id,
                 'total'=>$fresh['total'],'created_at'=>$now,'expires_at'=>date('Y-m-d H:i:s',time()+1800)]);
             $orderId=(int)$this->db->get_id_insert();
+            vynx_commerce_coupon_hold($this->db,$uid,$public,$fresh['items'][0]);
             foreach($fresh['items'] as $snapshot)$this->db->insert_safe('commerce_order_items',['order_id'=>$orderId,'product_kind'=>$snapshot['product_kind'],'product_id'=>$snapshot['product_id'],
                 'snapshot_json'=>vynx_commerce_json($snapshot),'quantity'=>$snapshot['quantity'],'unit_price'=>$snapshot['unit_price'],'line_total'=>$snapshot['line_total']]);
             $this->event($orderId,$uid,'created','Đã xác nhận Chính sách dịch vụ và Chính sách thanh toán; chưa thu tiền, chưa giữ tài nguyên.');
@@ -328,6 +335,7 @@ final class VynxCommerce
             $status=$action==='confirm'?'confirmed':($action==='cancel'?'cancelled':$locked['order_status']);
             if($action==='confirm'&&$locked['order_status']!=='pending')throw new VynxCommerceException('Đơn đã được xác nhận.',409);
             $this->db->query_safe('UPDATE commerce_orders SET order_status=?,revision=revision+1 WHERE id=?',[$status,$locked['id']]);
+            if($action==='cancel')vynx_commerce_coupon_release($this->db,array_replace($locked,['order_status'=>'cancelled']));
             $this->event((int)$locked['id'],$uid,$action,trim($note));
         });return ['public_id'=>$order['public_id']];
     }

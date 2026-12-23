@@ -584,7 +584,7 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                                 <label for="vpsCoupon" class="block text-sm font-semibold text-slate-700 mb-2">Mã giảm giá</label>
                                 <div class="flex gap-2 mb-2">
                                     <input id="vpsCoupon" type="text" maxlength="64" class="form-control" autocomplete="off">
-                                    <button id="applyVpsCouponButton" type="button" class="btn btn-outline-primary" style="flex-shrink:0" onclick="applyVpsCoupon()"><i class="ri-price-tag-3-line" aria-hidden="true"></i> Áp dụng</button>
+                                    <button id="applyVpsCouponButton" type="button" class="btn btn-outline-primary" style="flex-shrink:0" <?= $db->site('commerce_phase1_enabled')==='1' ? 'data-commerce-apply' : 'onclick="applyVpsCoupon()"' ?> <?= empty($data_user['id'])?'disabled':'' ?>><i class="ri-price-tag-3-line" aria-hidden="true"></i> Áp dụng</button>
                                 </div>
                                 <p id="vpsCouponStatus" class="text-sm mb-3" role="status" aria-live="polite"></p>
                                 <div id="vpsDiscountRow" class="flex justify-between text-sm mb-2 hidden"><span>Giảm giá:</span><span id="vpsDiscountAmount"></span></div>
@@ -772,7 +772,8 @@ function totalPayment() {
     const totalCost = currentPrice + addonTotal;
     
     // Đây chỉ là giá hiển thị; backend vẫn kiểm lại trước khi tạo đơn.
-    $('#summarySubtotal').text(formatter.format(appliedVpsCoupon ? appliedVpsCoupon.total : Math.ceil(totalCost)) + ' VNĐ');
+    const quantity = Number(document.querySelector('[data-purchase-quantity]')?.value || 1);
+    $('#summarySubtotal').text(formatter.format(appliedVpsCoupon ? appliedVpsCoupon.total : Math.ceil(totalCost) * quantity) + ' VNĐ');
     if (appliedVpsCoupon) {
         $('#vpsDiscountRow').removeClass('hidden');
         $('#vpsDiscountAmount').text('-' + formatter.format(appliedVpsCoupon.discount) + ' VNĐ');

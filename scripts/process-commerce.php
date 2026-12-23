@@ -21,5 +21,6 @@ try{
     if($isolated&&($db->site('commerce_provider_mode')!=='demo'||$db->site('vps_provider_mode')!=='demo'||$db->site('hosting_provider_mode')!=='demo'))throw new RuntimeException('Isolated worker requires demo-only adapters');
     if(isset($args['status'])){echo vynx_commerce_json(vynx_commerce_monitor($db)).PHP_EOL;exit;}
     $summary=['payments'=>(new VynxCommercePayment($db))->tick(),'fulfillment'=>(new VynxCommerceFulfillment($db))->tick(),'effects'=>vynx_commerce_effect_tick($db,$isolated?static fn()=>'skipped':null)];
+    $summary['released_coupons']=vynx_commerce_coupon_expire($db);
     $ok=$summary['payments']['failed']===0&&$summary['fulfillment']['errors']===0;vynx_commerce_heartbeat($db,$ok?'ok':'error',$summary);echo vynx_commerce_json($summary).PHP_EOL;
 }catch(Throwable $e){if(isset($db)){try{vynx_commerce_heartbeat($db,'error',['error'=>get_class($e)]);}catch(Throwable $ignored){}}fwrite(STDERR,'Commerce worker needs attention: '.get_class($e).PHP_EOL);exit(1);}

@@ -6,6 +6,7 @@ while ($__vynxRoot !== dirname($__vynxRoot) && !is_file($__vynxRoot . '/backend/
 $_SERVER['DOCUMENT_ROOT'] = $__vynxRoot;
 require_once $__vynxRoot . '/backend/bootstrap/init.php';
 $demoHosting = vynx_hosting_demo_enabled($db);
+$commerceHosting = $db->site('commerce_phase1_enabled') === '1';
 $showcaseOnly=false;
 
 if (isset($_GET["id"])) {
@@ -170,12 +171,12 @@ require_once realpath($_SERVER['DOCUMENT_ROOT'] . '/frontend/layouts/app/header.
                         </div>
                         <div class="card-body p-4">
                             <div class="input-group mb-2">
-                                <input type="text" id="coupon" class="form-control border shadow-none" placeholder="Nhập mã giảm giá (nếu có)" style="height: 46px; border-radius: 10px 0 0 10px;">
-                                <button class="btn btn-primary" type="button" onclick="checkCoupon()" <?= $demoHosting ? 'disabled' : '' ?> style="border-radius: 0 10px 10px 0; font-weight: 700; height: 46px;">
+                                <input type="text" id="coupon" maxlength="64" aria-label="Mã giảm giá" class="form-control border shadow-none" placeholder="Nhập mã giảm giá (nếu có)" style="height: 46px; border-radius: 10px 0 0 10px;">
+                                <button class="btn btn-primary" type="button" <?= $commerceHosting ? 'data-commerce-apply' : 'onclick="checkCoupon()"' ?> <?= ($commerceHosting ? empty($data_user['id']) : $demoHosting) ? 'disabled' : '' ?> style="border-radius: 0 10px 10px 0; font-weight: 700; height: 46px;">
                                     <i class="ri-price-tag-3-line me-1"></i> Áp dụng
                                 </button>
                             </div>
-                            <span class="small text-muted" id="couponMsg">Mã giảm giá sẽ được tự động áp dụng trực tiếp vào tổng thanh toán.</span>
+                            <span class="small text-muted" role="status" id="couponMsg">Mã giảm giá sẽ được tự động áp dụng trực tiếp vào tổng thanh toán.</span>
                         </div>
                     </div>
                 </div>
@@ -444,8 +445,12 @@ document.addEventListener('DOMContentLoaded', function () {
             selectedMonths = parseInt(this.dataset.month);
             currentPrice = pricePerMonth * selectedMonths;
             originalPrice = currentPrice;
+            <?php if (!$commerceHosting): ?>
             $('#coupon').val('');
             $('#couponMsg').text(<?= json_encode($demoHosting ? vynx_presentation_label($db,'hosting_coupon','Mã giảm giá không áp dụng cho ví mô phỏng.') : 'Mã giảm giá sẽ được tự động áp dụng trực tiếp vào tổng thanh toán.',JSON_HEX_TAG|JSON_HEX_AMP) ?>).removeClass('text-success text-danger');
+            <?php else: ?>
+            $('#couponMsg').text($('#coupon').val().trim() ? 'Đã đổi chu kỳ. Hãy áp dụng lại mã.' : '');
+            <?php endif; ?>
             updateSummary();
         });
     });
@@ -533,8 +538,10 @@ const hostingOrderIntent = VynxServiceIntents({
     statusData: { csrf_token: csrf_token, action: 'operation_status' }
 });
 document.addEventListener('DOMContentLoaded', () => {
+    <?php if (!$commerceHosting): ?>
     $('#coupon').prop('disabled', true);
     $('#couponMsg').text(<?= json_encode(vynx_presentation_label($db,'hosting_coupon','Mã giảm giá không áp dụng cho ví mô phỏng.'),JSON_HEX_TAG|JSON_HEX_AMP) ?>);
+    <?php endif; ?>
     hostingOrderIntent.recover();
 });
 <?php endif; ?>
